@@ -103,6 +103,8 @@ final class SidePanelPartySection
 	/** T-216: your DPS from your live card; null after the fight. */
 	private String yourDps;
 	private SidePanelPartyChart chart;
+	/** T-230: the Timeline's subhead, folding the chart. */
+	private SidePanelTimelineFold timeline;
 	private MetricSwitch words;
 	private Picture headingPicture;
 	private SidePanelParts.Line heading;
@@ -242,6 +244,7 @@ final class SidePanelPartySection
 		meter = null;
 		awayLine = null;
 		chart = null;
+		timeline = null;
 		words = null;
 		clearMember();
 	}
@@ -276,12 +279,27 @@ final class SidePanelPartySection
 		{
 			meter.setSelected(selected);
 		}
-		if (chart != null)
-		{
-			chart.set(shown, focus(), metric);
-		}
+		chartSet(shown, metric);
 		member(shown, true);
 		onPlacement.run();
+	}
+
+	/**
+	 * The chart's figures, unless its Timeline is folded (T-230: then it's neither set nor painted; opening sets it from
+	 * the board as it is).
+	 */
+	private void chartSet(PanelSnapshot.PartyTab t, SidePanelParty.Metric m)
+	{
+		if (chart != null && t != null && (timeline == null || !timeline.folded()))
+		{
+			chart.set(t, focus(), m);
+		}
+	}
+
+	/** T-230: Party's Timeline subhead; null without one. For tests. */
+	SidePanelTimelineFold timeline()
+	{
+		return timeline;
 	}
 
 	/** The member whose panels show; {@link SidePanelParty#YOU_ID} for yours. */
@@ -308,10 +326,7 @@ final class SidePanelPartySection
 			words.set(m);
 		}
 		// T-216: the chart follows the switch too: damage, luck or skill over the fight.
-		if (chart != null && shown != null)
-		{
-			chart.set(shown, focus(), m);
-		}
+		chartSet(shown, m);
 	}
 
 	SidePanelParty.Metric metric()
@@ -360,6 +375,7 @@ final class SidePanelPartySection
 		meter = null;
 		awayLine = null;
 		chart = null;
+		timeline = null;
 		words = null;
 		memberBuiltFor = null;
 		if (!t.sharing)
@@ -436,10 +452,14 @@ final class SidePanelPartySection
 		list.add(card);
 		// Its Timeline, as Damage's: the subhead, then the chart, on a card of its own under the meter's.
 		final JPanel box = SidePanelParts.card(5);
-		box.add(SidePanelFightTab.subhead(SidePanelFightTab.TIMELINE, null));
+		// T-230: its subhead folds the chart on its own, remembered under "partyTimeline".
+		timeline = new SidePanelTimelineFold(SidePanelTimelineFold.PARTY, folds);
+		box.add(timeline);
 		chart = new SidePanelPartyChart();
-		chart.set(t, focus(), metric);
 		box.add(chart);
+		timeline.body(chart);
+		timeline.onOpen(() -> chartSet(shown, metric));
+		chartSet(t, metric);
 		list.add(box);
 		final SidePanelSection section = new SidePanelSection(PARTY, "Party", PanelSnapshot.Text.NONE, list, folds);
 		// T-216: live too, its first word "dps" as the column's: the chart and the sort follow it.
@@ -709,10 +729,7 @@ final class SidePanelPartySection
 			awayLine.set(PanelSnapshot.Text.small(t.away, SidePanelStyle.MUTED), null, PanelSnapshot.Text.NONE);
 			awayLine.setTip(t.awayTip);
 		}
-		if (chart != null)
-		{
-			chart.set(t, focus(), metric);
-		}
+		chartSet(t, metric);
 		member(t, false);
 	}
 

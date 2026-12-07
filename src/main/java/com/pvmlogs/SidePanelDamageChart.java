@@ -70,6 +70,7 @@ final class SidePanelDamageChart extends JComponent
 	/** The series changed (an update): the image is drawn again now. Swing's thread. */
 	void update()
 	{
+		updates++;
 		if (image != null && fits(scale))
 		{
 			final long started = PerfProbe.start(perf);
@@ -82,9 +83,24 @@ final class SidePanelDamageChart extends JComponent
 		repaint();
 	}
 
+	/** T-230: for tests, the updates and paints so far (a folded Timeline makes neither). */
+	private int updates;
+	private int paints;
+
+	int updates()
+	{
+		return updates;
+	}
+
+	int paints()
+	{
+		return paints;
+	}
+
 	@Override
 	protected void paintComponent(Graphics g)
 	{
+		paints++;
 		if (getWidth() <= 0 || getHeight() <= 0)
 		{
 			return;

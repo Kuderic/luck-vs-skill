@@ -139,6 +139,8 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private final SidePanelChartData chartData = new SidePanelChartData();
 	/** T-112: the chart and strip on show, for the shared hover line; null when the tab has none. */
 	private SidePanelDamageChart chartView;
+	/** T-230: Damage's Timeline subhead, which folds the chart; null without a chart. For tests. */
+	private SidePanelTimelineFold timelineFold;
 	private SidePanelTickStrip stripView;
 	/**
 	 * T-099: the Damage card's switch, Boss, Adds or All ({@link FightTab#byTarget}), for the session: in memory, as
@@ -512,6 +514,11 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private int insertAt = -1;
 	/** For tests: the slots rebuilt on their own so far. */
 	private int slotBuilds;
+
+	SidePanelTimelineFold timelineFold()
+	{
+		return timelineFold;
+	}
 
 	int slotBuilds()
 	{
@@ -1205,7 +1212,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	 * member's name for theirs); where the line's expected differs from the figure above, the chart and the legend say
 	 * why on hover. The range is left unnamed.
 	 */
-	private Piece chartPiece(FightTab tab, JPanel card)
+	private Piece chartPiece(FightTab tab, JPanel card, SidePanelTimelineFold fold)
 	{
 		// T-218: Damage rebuilt in its slot (a row more) keeps its chart and the image it has drawn.
 		final SidePanelDamageChart chart = chartView != null ? chartView : new SidePanelDamageChart(chartData);
@@ -1237,7 +1244,8 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		card.add(ends);
 		final SidePanelParts.Legend legend = new SidePanelParts.Legend(SidePanelStyle.CONTENT_WIDTH - 14);
 		card.add(legend);
-		return new Piece(card, t ->
+		fold.body(chart, ends, legend);
+		final java.util.function.Consumer<FightTab> update = t ->
 		{
 			ends.set(new PanelSnapshot.Row(Text.small("0:00", SidePanelStyle.MUTED), Text.small(t.chart.end,
 				SidePanelStyle.MUTED)));
@@ -1262,6 +1270,22 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 				legend.setToolTipText(note);
 			}
 			chart.update();
+		};
+		// T-230: folded, nothing of it is set, drawn or painted (its data keeps coming in for the strip, which shares
+		// it); opened, it catches up with the last snapshot at once.
+		fold.onOpen(() ->
+		{
+			if (last != null && last.chart != null)
+			{
+				update.accept(last);
+			}
+		});
+		return new Piece(card, t ->
+		{
+			if (!fold.folded())
+			{
+				update.accept(t);
+			}
 		});
 	}
 
@@ -1403,8 +1427,11 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		if (tab.chart != null)
 		{
 			final JPanel box = SidePanelParts.card(5);
-			box.add(subhead(TIMELINE, null));
-			seconds = chartPiece(tab, box);
+			// T-230: the subhead folds the chart on its own, remembered under "timeline".
+			final SidePanelTimelineFold fold = new SidePanelTimelineFold(SidePanelTimelineFold.DAMAGE, folds);
+			timelineFold = fold;
+			box.add(fold);
+			seconds = chartPiece(tab, box, fold);
 			list.add(box);
 		}
 		else
