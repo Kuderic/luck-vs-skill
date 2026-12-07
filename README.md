@@ -1,8 +1,28 @@
 # Luck vs Skill
 
-A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
+A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills, for you and your RuneLite party. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
 It works out what each of your attacks should have done, from your gear, levels, boosts and prayers against the boss's defence, and compares that with what you actually hit. The gap between your kill and a perfect one splits into two parts: **Luck** (the dice) and **Skill** (the time you weren't attacking, or were attacking without the right setup).
+
+<table>
+<tr>
+<td><img src="docs/images/recorded-live.gif" alt="Video: the side panel during an Alchemical Hydra kill, updating as the hits land" width="302"></td>
+<td><img src="docs/images/recorded-kill.gif" alt="Video: the kill moment at the Alchemical Hydra: the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="302"></td>
+</tr>
+<tr><td>During the fight, as your hits land</td><td>The kill: 2:02 against a usual 2:14, grade A</td></tr>
+</table>
+
+## Bossing with friends
+In a RuneLite party, the Fight tab opens on a **Party** section above your own card.
+
+<img src="docs/images/panel-party.png" alt="The Fight tab in a party of three at Zebak after the kill: each member's damage, luck and skill, and the party's damage over time" width="242">
+
+- **During the fight:** a row for each member who's in it, with their DPS as it runs, their luck so far on a small track and their Skill so far. Each member's own figures only: nothing about the boss, and no grade until the kill.
+- **After the kill:** each member's damage, luck and skill side by side, and the party's damage over time, charted by the figure you pick. Click a member to open their Fight tab: their card and sections, as they see them.
+- **Members who don't run the plugin** are listed by name and picture, and the damage nobody shared is split among those who were in the fight, as an estimate.
+- **How sharing works:** each member's plugin sends only their own figures, through RuneLite's own party service, to the party they joined. It's on by default; one setting, **Share with my RuneLite party**, turns it off. Exactly what's sent is under [What it sends](#what-it-sends).
+
+The picture is drawn by the plugin's own code from a made-up room with invented names.
 
 ## What it shows
 
@@ -33,26 +53,22 @@ During the fight the card updates as your hits land: the clock, your luck so far
 **Celebrations** (on by default) is the kill-end moment: the die roll and the flash on the card as a kill ends. Turn it off under the plugin's Side panel settings and the card shows settled; the Fight tab is otherwise the same.
 
 ### Below the card
-- **Damage:** your damage against expected in its header (`234 · exp 240`); each weapon, spell and special with its DPS against expected (`6.8 dps · exp 7.2`), to judge which weapon does best against a boss or its adds; your thrall, cannon, burn and the rest apart; at a boss with adds, the boss, its adds or both. A timeline of your damage against average rolls.
+- **Damage:** your damage against expected in its header (`234 · exp 240`); each weapon, spell and special with its DPS against expected (`6.8 dps · exp 7.2`), to judge which weapon does best against a boss or its adds; your thrall, cannon, burn and the rest apart; at a boss with adds, the boss, its adds or both. A timeline of your actual damage against expected, which folds away if you'd rather not watch it move.
 - **Luck, Where the time went, Skill:** the luck curve; one time bar splitting the kill's time into best play, what skill lost and what luck saved or cost (`skill −0.7 s · luck −1 s`), with the time a boss's shield held you back (the Alchemical Hydra's) shown apart; uptime, prayer, gear and stat boost, and your attack rhythm.
 - **Defence:** when your special attacks (or your party's) lower the boss's Defence, the Defence left, each special against its chance, and what the drain was worth. A missed special counts as bad luck.
 - **Damage taken,** after the fight by kind. At a boss with attack rules (Vardorvis so far), the food you ate because of damage you could have avoided counts against your skill, and damage taken says how much was avoidable.
-- **Your party:** in a RuneLite party, a Party section at the top of the Fight tab, open by default: a row for each member who was in the fight, with their DPS while it runs, then their damage, Luck and Skill once it's over, from members who run Luck vs Skill too; the party's timeline, charted by the figure you pick; click a member to see their Fight tab. Members who don't run it are listed by name and picture, and the damage nobody shared is split only among those who were in the fight. Discord pictures show when RuneLite's Discord plugin provides them.
+- **Your party:** the Party section above, when you're in a RuneLite party ([Bossing with friends](#bossing-with-friends)). Discord pictures show when RuneLite's Discord plugin provides them.
 
 ### History and Trip
 **History** shows your progress at each boss: your personal bests (fastest kill, fastest with average luck, best Skill), how your grades spread, your streaks and badges, and your kill time against your time with average luck, kill by kill. Then every saved kill with its time, luck and grade, your bosses and your monster runs, and Tools (CSV export, a new trip, saving a debug log). **Trip** sums the session's kills.
 
 <table>
 <tr>
-<td><img src="docs/images/panel-history.png" alt="The side panel's History tab at Vardorvis: personal bests, grades against the last 50, a Flawless badge counted twice, and the kills with their luck and grades" width="242"></td>
+<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra, from a recording: personal bests, grades against the last 50, badges, and the kills with their luck and grades"></td>
 <td><img src="docs/images/panel-trip.png" alt="The side panel's Trip tab" width="242"></td>
 </tr>
 <tr><td>History</td><td>Trip</td></tr>
 </table>
-
-The Fight tab through a kill, then the card once the boss dies (the same simulated General Graardor kill, at 7.5× speed):
-
-<img src="docs/images/panel-fight-live.gif" alt="The Fight tab updating through a General Graardor kill, then the kill card" width="242">
 
 ### The fight overlay
 Live during the fight, the breakdown after the kill: damage against expected, Luck, Skill (uptime, prayer, gear and stat boost), and your usual time.
@@ -88,7 +104,7 @@ Nothing about the boss's attacks or when to do anything, and no comparison with 
 - Scales bosses for party size and raid level in the Chambers of Xeric and the Tombs of Amascut.
 - Exports fights to CSV.
 
-All the pictures here are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop: the overlays are see-through in game. The panel's boss icons are the game's own and don't show in these pictures.
+The videos and the History picture are recorded from a real Alchemical Hydra trip on the release candidate, the side panel only. The other pictures are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop: the overlays are see-through in game, and the boss icons, the game's own, don't show in the drawn ones.
 
 ## What it sends
 One download, your own numbers to your RuneLite party if you're in one, and nothing uploaded anywhere else.
@@ -157,7 +173,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
-**README pictures:** everything in `docs/images/` comes from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files.
+**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg (the panel's columns only, 12 fps, a palette per clip); every frame is checked for names before it's committed, since the repo is public.
 ```
 ./gradlew shadowJar
 java -Djava.awt.headless=true -cp build/libs/pvm-logs-unspecified-all.jar com.pvmlogs.ReadmePictures
