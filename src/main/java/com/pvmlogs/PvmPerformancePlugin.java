@@ -4175,6 +4175,9 @@ public class PvmPerformancePlugin extends Plugin
 			variance = uncapped[1];
 			capThen = -1;
 		}
+		// T-228: the chance it shows a hitsplat over 0, for STATS CHECK: its rolls that show 0 (flat armour, no push) aren't
+		// misses. A special keeps its land chance.
+		final double shown = special ? expectedChances : combatCalc.shownLandChance(accuracy, targetId);
 		debug.log("  scored as %s: max %d, chances %.2f, avg %.2f, var %.1f%s",
 			special ? "a SPECIAL" : "an ordinary attack", maxHit, expectedChances, averageHit, variance,
 			originIsAuthoritative && beforeSwitch ? beforeSwitchNote(figuresTick)
@@ -4203,7 +4206,7 @@ public class PvmPerformancePlugin extends Plugin
 			// Already landed: capped at what was left just before its splat (T-103), a thrall's in the tick between included.
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
-			fight.recordExpected(maxHit, expectedChances, at[0], at[1]);
+			fight.recordExpected(maxHit, expectedChances, at[0], at[1], shown);
 			// T-172: and to its part of the Wardens' phase 2, by the npc it was scored against.
 			fight.recordWardensExpected(targetId, at[0], at[1]);
 			trip(fight).recordExpected(expectedChances, at[0], at[1]);
@@ -4217,6 +4220,7 @@ public class PvmPerformancePlugin extends Plugin
 				line == null ? null : line.latest(), checkable, checkable ? combatCalc.wornNow() : null,
 				figuresTick, special, specWeapon, capThen, certain, checkable ? combatCalc.blowpipeDartInUse() : null);
 			pending.scoredNpcId = targetId;
+			pending.shown = shown;
 			pendingSamples.add(pending);
 		}
 		// Spent: they describe one attack, not the next.
@@ -4627,6 +4631,8 @@ public class PvmPerformancePlugin extends Plugin
 		private final int tick;
 		private final int maxHit;
 		private final double accuracy;
+		// T-228: the chance it shows a hitsplat over 0 (CombatCalc.shownLandChance), -1 for the accuracy.
+		private double shown = -1;
 		private final double averageHit;
 		private final double variance;
 		// The attack in the fight's timeline the expectation is for (T-035), or null.
@@ -4722,7 +4728,7 @@ public class PvmPerformancePlugin extends Plugin
 					// Other attacks may have gone out while it flew: the expectation is this one's.
 					line.expectNextFor(sample.attack);
 				}
-				sample.fight.recordExpected(sample.maxHit, sample.accuracy, averageHit, variance);
+				sample.fight.recordExpected(sample.maxHit, sample.accuracy, averageHit, variance, sample.shown);
 				sample.fight.recordWardensExpected(sample.scoredNpcId, averageHit, variance);
 				drainLuck.booked(sample.fight, sample.madeTick, client.getTickCount(), sample.special, sample.specWeapon,
 					averageHit, variance, sample.certain);
@@ -8927,7 +8933,8 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				final double chances = combatCalc.attackLandChance(accuracy, npc.getId());
 				final double variance = varianceOf(moments);
-				current.recordExpected(combatCalc.maxHit(npc.getId()), chances, average, variance);
+				current.recordExpected(combatCalc.maxHit(npc.getId()), chances, average, variance,
+					combatCalc.shownLandChance(accuracy, npc.getId()));
 				trip(current).recordExpected(chances, average, variance);
 			}
 		}

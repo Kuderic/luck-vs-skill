@@ -3136,6 +3136,91 @@ class CombatCalc
 		return accuracy < 0 ? accuracy : shapeLandChance(ordinaryShape(), accuracy, hitsPerAttack(npcId));
 	}
 
+	/**
+	 * T-228: the chance an ordinary attack at this accuracy shows a hitsplat over 0, for STATS CHECK's landed count, which
+	 * counts the splats that show one: {@link #attackLandChance} less a successful roll that shows 0, by the attack's shape
+	 * (each of its hitsplats' maxima), with the bolt's proc, which lands whatever the accuracy roll. A successful roll
+	 * shows 0 where flat armour takes it to 0 (the Eclipse Moon's 4 and 6, the DPS calc's data: rolls up to them, pushed
+	 * 0 included) or where nothing pushes a 0 to 1 ({@link #pushesZero}). An accuracy of 1 (a guaranteed max, the
+	 * Wardens' poise) shows every time. Before, STATS CHECK took the accuracy alone and counted those 0s as misses.
+	 */
+	double shownLandChance(double accuracy, int npcId)
+	{
+		if (accuracy < 0 || accuracy >= 1.0 || missDeals(npcId) > 0)
+		{
+			return accuracy < 0 ? accuracy : 1.0;
+		}
+		final OrdinaryShape shape = ordinaryShape();
+		final int own = ownMaxHit(npcId);
+		final int[] maxima = rerolled(shapeMaxima(shape, Math.max(0, own), hitsPerAttack(npcId)), rerollCap(npcId));
+		final int shift = flatArmourShift(npcId);
+		final boolean push = pushesZero(npcId);
+		final double ordinary = shownChance(shape, accuracy, maxima, shift, push);
+		final EnchantedBolt bolt = loadedBolt(npcId);
+		if (bolt == EnchantedBolt.RUBY && EnchantedBolt.rubyDamage(targetCurrentHp(npcId)) > 0)
+		{
+			final double p = bolt.chance(hasKandarinHardDiary());
+			return p + (1 - p) * ordinary;
+		}
+		if (bolt == EnchantedBolt.DIAMOND)
+		{
+			final double p = bolt.chance(hasKandarinHardDiary());
+			return p * (1 - zeroShare((int) (1.15 * own), shift, push)) + (1 - p) * ordinary;
+		}
+		return ordinary;
+	}
+
+	/**
+	 * T-228: of a successful hitsplat's rolls from 0 to {@code max}, the share that shows 0: a 0 pushed to 1 where
+	 * {@code push}, then the flat armour's {@code shift} (−armour), never below 0.
+	 */
+	static double zeroShare(int max, int shift, boolean push)
+	{
+		if (max < 0)
+		{
+			return 1.0;
+		}
+		int zeros = 0;
+		for (int r = 0; r <= max; r++)
+		{
+			if (Math.max(0, (push && r == 0 ? 1 : r) + shift) == 0)
+			{
+				zeros++;
+			}
+		}
+		return zeros / (max + 1.0);
+	}
+
+	/** T-228: the chance an attack of this shape shows a hitsplat over 0: each hitsplat's accuracy, less its rolls of 0. */
+	static double shownChance(OrdinaryShape shape, double accuracy, int[] maxima, int shift, boolean push)
+	{
+		final double first = accuracy * (1 - zeroShare(maxima[0], shift, push));
+		switch (shape)
+		{
+			case MACUAHUITL:
+			{
+				// The second hitsplat comes only after a first that landed (T-226): a first that rolled 0 can still be shown by it.
+				final double z = zeroShare(maxima[0], shift, push);
+				final double second = maxima.length > 1 ? accuracy * (1 - zeroShare(maxima[1], shift, push)) : 0;
+				return accuracy * (1 - z * (1 - second));
+			}
+			case SPLIT:
+			case SCYTHE:
+			case TWO_FULL:
+			case TWO_THREE_QUARTERS:
+			{
+				double none = 1;
+				for (int max : maxima)
+				{
+					none *= 1 - accuracy * (1 - zeroShare(max, shift, push));
+				}
+				return 1 - none;
+			}
+			default:
+				return first;
+		}
+	}
+
 	static double landChance(double accuracy, int hits)
 	{
 		return accuracy < 0 ? accuracy : 1.0 - Math.pow(1.0 - accuracy, hits);

@@ -967,6 +967,15 @@ class Fight
 	 */
 	void recordExpected(int maxHit, double accuracy, double averageHit, double damageVariance)
 	{
+		recordExpected(maxHit, accuracy, averageHit, damageVariance, landedChance(accuracy, maxHit));
+	}
+
+	/**
+	 * As above, T-228: with the chance the attack shows a hitsplat over 0 ({@link CombatCalc#shownLandChance}), which
+	 * STATS CHECK's landed count is held against; the accuracy where it's negative.
+	 */
+	void recordExpected(int maxHit, double accuracy, double averageHit, double damageVariance, double shown)
+	{
 		if (maxHit > 0)
 		{
 			sumExpectedMaxHit += maxHit;
@@ -975,7 +984,7 @@ class Fight
 		if (accuracy >= 0 && averageHit >= 0)
 		{
 			sumExpectedAccuracy += accuracy;
-			final double landed = landedChance(accuracy, maxHit);
+			final double landed = shown >= 0 ? Math.min(1, shown) : landedChance(accuracy, maxHit);
 			sumExpectedLanded += landed;
 			sumExpectedLandedVariance += landed * (1 - landed);
 			sumExpectedAverageHit += averageHit;

@@ -555,6 +555,7 @@ class DamageModifiers
 		insideSeen.clear();
 		situationSeen.clear();
 		meleeSeen.clear();
+		footprints.clear();
 	}
 
 	/**
@@ -570,7 +571,9 @@ class DamageModifiers
 		}
 		noteForm(npc, boss);
 		final int distance = hasMeleeRule(boss.damageModifiers) ? meleeDistance(npc) : NO_DISTANCE;
-		final Boolean inMelee = distance == NO_DISTANCE ? null : distance == IN_MELEE;
+		final Engaged engaged = distance == NO_DISTANCE ? null : engaged(npc, distance);
+		// The titan moving back is the boss's behaviour: the live figures leave it out (the guardrail), the scoring takes it.
+		final Boolean inMelee = engaged == null ? null : live ? engaged.player || engaged.others > 0 : engaged.any();
 		final ModifierTracker.Situation situation = hasSituationRule(boss.damageModifiers) ? situation(npc, style)
 			: ModifierTracker.Situation.UNKNOWN;
 		final List<BossRules.ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
@@ -582,7 +585,8 @@ class DamageModifiers
 		}
 		if (distance != NO_DISTANCE)
 		{
-			meleeSeen.put(client.getTickCount(), new MeleeSeen(npc.getIndex(), npc.getName(), distance, style, mods));
+			meleeSeen.put(client.getTickCount(), new MeleeSeen(npc.getIndex(), npc.getName(), distance, style, mods,
+				engaged));
 			meleeSeen.keySet().removeIf(t -> client.getTickCount() - t > MELEE_SEEN_TICKS);
 		}
 		return live ? ModifierTracker.shownLive(mods) : mods;
@@ -732,15 +736,121 @@ class DamageModifiers
 		final int distance;
 		final CombatCalc.Style style;
 		final List<BossRules.ModifierRule> mods;
+		final Engaged engaged;
 
-		MeleeSeen(int npcIndex, String npcName, int distance, CombatCalc.Style style, List<BossRules.ModifierRule> mods)
+		MeleeSeen(int npcIndex, String npcName, int distance, CombatCalc.Style style, List<BossRules.ModifierRule> mods,
+			Engaged engaged)
 		{
 			this.npcIndex = npcIndex;
 			this.npcName = npcName;
 			this.distance = distance;
 			this.style = style;
 			this.mods = mods;
+			this.engaged = engaged;
 		}
+	}
+
+	/**
+	 * T-228: whether a titan is engaged in melee, which ends the Royal Titans' ranged boost: the player in its melee
+	 * distance (T-120), another player in it, or the titan moving back towards the players. OSRS Wiki, Royal
+	 * Titans/Strategies (read 2026-12-07): the boost holds "whenever the titans are out of melee distance", and "This lasts
+	 * until the Titans turn around to start engaging in melee combat once again"; "lasting until the Titans start to move
+	 * back within melee distance". T-120 read the first as the player's own distance alone.
+	 */
+	static final class Engaged
+	{
+		final boolean player;
+		final int others;
+		final boolean approaching;
+
+		Engaged(boolean player, int others, boolean approaching)
+		{
+			this.player = player;
+			this.others = others;
+			this.approaching = approaching;
+		}
+
+		boolean any()
+		{
+			return player || others > 0 || approaching;
+		}
+	}
+
+	// T-228: each titan's footprint and its gap to the nearest player on the latest tick it was asked about, and on the one
+	// before, to tell it moving back towards the players.
+	private static final class Footprint
+	{
+		final int tick;
+		final int x;
+		final int y;
+		final int gap;
+
+		Footprint(int tick, int x, int y, int gap)
+		{
+			this.tick = tick;
+			this.x = x;
+			this.y = y;
+			this.gap = gap;
+		}
+	}
+
+	private final Map<Integer, Footprint[]> footprints = new HashMap<>();
+
+	private Engaged engaged(NPC npc, int distance)
+	{
+		final WorldArea area = npc.getWorldArea();
+		final Player me = client.getLocalPlayer();
+		int others = 0;
+		int gap = Integer.MAX_VALUE;
+		if (area != null)
+		{
+			for (Player p : client.getTopLevelWorldView().players())
+			{
+				final WorldPoint at = p == null ? null : p.getWorldLocation();
+				if (at == null || at.getPlane() != area.getPlane())
+				{
+					continue;
+				}
+				final int d = meleeDistance(area.getX(), area.getY(), area.getWidth(), area.getHeight(), at.getX(), at.getY());
+				gap = Math.min(gap, gapOf(d));
+				if (p != me && d == IN_MELEE)
+				{
+					others++;
+				}
+			}
+		}
+		boolean approaching = false;
+		if (area != null && gap != Integer.MAX_VALUE)
+		{
+			final int tick = client.getTickCount();
+			final Footprint[] seen = footprints.computeIfAbsent(npc.getIndex(), k -> new Footprint[2]);
+			final Footprint now = new Footprint(tick, area.getX(), area.getY(), gap);
+			if (seen[0] != null && seen[0].tick < tick)
+			{
+				seen[1] = seen[0];
+			}
+			seen[0] = now;
+			final Footprint before = seen[1];
+			approaching = before != null && tick - before.tick <= 2
+				&& approaching(before.x, before.y, before.gap, now.x, now.y, now.gap);
+		}
+		return new Engaged(distance == IN_MELEE, others, approaching);
+	}
+
+	/** A meleeDistance(...) figure as tiles of gap: 0 under or next to the footprint, cardinal or diagonal. */
+	static int gapOf(int meleeDistance)
+	{
+		return meleeDistance == IN_MELEE || meleeDistance == DIAGONAL || meleeDistance <= 0 ? 0 : meleeDistance - 1;
+	}
+
+	/**
+	 * T-228: whether a titan moved back towards the players since the tick before: its footprint moved and the nearest
+	 * player is nearer to it. The player walking up to a titan standing still isn't it. Eric's log of 2026-11-26: 23 of
+	 * Branda's shots thrown nearer than the shot before landed 10 times against 20.0 expected at x6.
+	 */
+	static boolean approaching(int beforeX, int beforeY, int beforeGap, int x, int y, int gap)
+	{
+		return (x != beforeX || y != beforeY) && gap < beforeGap;
 	}
 
 	private static boolean hasMeleeRule(BossRules.DamageModifierRules rules)
@@ -781,8 +891,12 @@ class DamageModifiers
 					.append(m.attackRoll[0] / Math.max(1, m.attackRoll[1]));
 			}
 		}
-		return String.format("MOD %s: ranged attack thrown on tick %d, the player %s: %s", seen.npcName, tick,
-			describeDistance(seen.distance), boosts.length() == 0 ? "no accuracy boost" : "ranged accuracy " + boosts);
+		final String engaged = seen.engaged == null ? ""
+			: (seen.engaged.others > 0 ? ", " + seen.engaged.others + " other player(s) in its melee distance" : "")
+			+ (seen.engaged.approaching ? ", it moved back towards the players" : "");
+		return String.format("MOD %s: ranged attack thrown on tick %d, the player %s%s: %s", seen.npcName, tick,
+			describeDistance(seen.distance), engaged,
+			boosts.length() == 0 ? "no accuracy boost" : "ranged accuracy " + boosts);
 	}
 
 	static String describeDistance(int distance)
