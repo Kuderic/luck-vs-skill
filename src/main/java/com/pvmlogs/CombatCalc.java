@@ -1177,6 +1177,32 @@ class CombatCalc
 	}
 
 	/**
+	 * T-229: the target's full hitpoints as a raid has them ({@link RaidScaling#hitpoints}), for the cap where nothing has
+	 * been counted yet. The table's alone capped a shot at a Baboon Thrall, read before its fight opened, at its 2 where it
+	 * has 4 (its measured figure, T-153): averaged 1.94 for a 4 that landed.
+	 */
+	private int raidMaxHitpoints(int npcId)
+	{
+		final int table = targetMaxHitpoints(npcId);
+		if (client == null || table <= 0)
+		{
+			return table;
+		}
+		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		return RaidScaling.hitpoints(client, table, npcId, npc == null ? null : npc.getVersion());
+	}
+
+	/**
+	 * T-229: the cap this tick's figures for the target were read at ({@link #overkillCap}), or -1 where nothing capped
+	 * them.
+	 */
+	int figuresCap(int npcId)
+	{
+		final int cap = overkillCap(npcId);
+		return cap == Integer.MAX_VALUE ? -1 : cap;
+	}
+
+	/**
 	 * The most this attack could actually deal: what the target has LEFT.
 	 *
 	 * <p>Overkill, and it is not small over a trip. An attack expecting 25
@@ -1206,11 +1232,11 @@ class CombatCalc
 		// included - see TargetHealth. Both beat the count below, which saw only the player's and the thrall's damage. The
 		// count carries a boss rule's margin where it is known to run low (T-020, the Abyssal Sire).
 		final int known = targetIndex < 0 ? -1 : health.capRemaining(targetIndex, client.getTickCount());
+		final int max = raidMaxHitpoints(npcId);
 		if (known > 0)
 		{
-			return known;
+			return phaseCapped(npcId, known, max);
 		}
-		final int max = targetMaxHitpoints(npcId);
 		if (max <= 0)
 		{
 			return Integer.MAX_VALUE;
@@ -1218,7 +1244,25 @@ class CombatCalc
 		final int remaining = max - targetDamageTaken;
 		// At or past zero the count has lost the target - something else killed it, or damage arrived that was not ours -
 		// and a cap of nothing would zero the expected damage. Not knowing caps nothing.
-		return remaining > 0 ? remaining : Integer.MAX_VALUE;
+		return remaining > 0 ? phaseCapped(npcId, remaining, max) : Integer.MAX_VALUE;
+	}
+
+	/**
+	 * T-229: what is left capped at the boss's next phase threshold ({@link BossRules.PhaseCaps}), of {@code full}.
+	 * Akkha's damage stops at each 20% of his hitpoints: at [34129] of Eric's log of 2026-12-01 a shot paid 13 in
+	 * experience and its splat was the 9 that left him on 896 of 1120.
+	 */
+	private int phaseCapped(int npcId, int left, int full)
+	{
+		final BossRules.PhaseCaps caps = phaseCaps(monsters == null ? null : monsters.rules(), npcId);
+		return caps == null ? left : BossRules.PhaseCaps.cap(left, full, caps.percents);
+	}
+
+	/** T-229: the boss's phase caps, or null. */
+	static BossRules.PhaseCaps phaseCaps(BossRules rules, int npcId)
+	{
+		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		return boss == null ? null : boss.phaseCaps;
 	}
 
 	/**
@@ -1945,8 +1989,25 @@ class CombatCalc
 	 */
 	private int magicDefenceBonus(MonsterStatsProvider.MonsterStats npc, int npcId)
 	{
-		final int bonus = Math.max(0, npc.getDefMagic() + bossMagicDefenceChange(npcId)) + bossMagicDefenceFlat(npcId);
+		final int bonus = magicDefenceWithChange(npc.getDefMagic(), bossMagicDefenceChange(npcId))
+			+ bossMagicDefenceFlat(npcId);
 		return DrainRule.magicDefenceBonus(bonus, magicDefenceDrained());
+	}
+
+	/**
+	 * T-229: a magic defence bonus with its modifiers' change (T-087's burn stacks): the change takes it no lower than 0,
+	 * and a bonus already below 0 in the data stays as it is. The floor was on the sum, so the data's own negative bonus
+	 * read 0: Elidinis' Warden's -30 at P2 (the DPS calc's data), whose magic defence roll at raid level 345 is then 16,103,
+	 * not 30,311. Its poise share read 27-28% for the Eye of Ayak, where its max-hit poise splats (type 55) read 20, the
+	 * top of 30% of its 41 (Eric's logs of 2026-11-29 and 12-01).
+	 */
+	static int magicDefenceWithChange(int bonus, int change)
+	{
+		if (change >= 0)
+		{
+			return bonus + change;
+		}
+		return Math.max(Math.min(bonus, 0), bonus + change);
 	}
 
 	// ToA: 2% per five raid levels, additively. Defence level only - magic does not scale, nor do defence bonuses.

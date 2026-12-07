@@ -373,6 +373,11 @@
         "defenceFloor": 70,
         "regenTicks": 20,
         "source": "OSRS Wiki, read 2026-10-28: Tombs of Amascut/Strategies: Akkha '-10 (regens quickly)', i.e. no lower than 70 of 80; User:Orion/Regen (measured with Monster Examine): a level every 20 ticks. The raid level scales the defence roll, not the level, so the floor is on the unscaled level. DPS calc floor 70 agrees."
+      },
+      "phaseCaps": {
+        "percents": [80, 60, 40, 20],
+        "invulnerableWhileNpcs": [11797, 11798],
+        "source": "T-229. OSRS Wiki, read 2026-12-06: Tombs of Amascut/Strategies: 'When Akkha reaches 80% of his health, he will enter an invulnerable state', 'the mechanic is repeated at 60%, 40% and 20% thresholds'; Akkha: he 'will channel immunity from his shadows'. Eric's log of 2026-12-01: his bar stopped on 896, 672, 448 and 224 of 1120 each time ([34129]: a shot paid 13 in experience, its splat the 9 left above 896), and 8 shots landed 0 there with a shadow out."
       }
     },
     {
@@ -399,6 +404,19 @@
       "defenceDrain": {
         "defenceFloor": 50,
         "source": "OSRS Wiki, read 2026-10-28: Tombs of Amascut/Strategies: Zebak -20, no lower than 50 of 70. DPS calc agrees."
+      }
+    },
+    {
+      "name": "Baboons",
+      "npcIds": [11709, 11712, 11710, 11713, 11711, 11714, 11715, 11717],
+      "notes": "T-229. The Path of Apmeken's baboons. The Baboon Thrall (11718) and the Volatile Baboon (11716) have no such rule on the wiki. The Brawler's magic defence rolls off its Defence (wiki, the DPS calc), which a certain hit makes moot.",
+      "damageModifiers": {
+        "modifiers": [
+          {"name": "magic takes the max", "npcIds": [11709, 11712], "styles": ["MAGIC"], "guaranteedMax": true, "source": "T-229. OSRS Wiki, read 2026-12-06: Baboon Brawler: 'When attacking them with magic, they will take damage equal to the player's maximum hit' (29 May 2024)."},
+          {"name": "melee takes the max", "npcIds": [11710, 11713], "styles": ["MELEE"], "guaranteedMax": true, "source": "T-229. OSRS Wiki, read 2026-12-06: Baboon Thrower: 'When attacking them with melee, they will take damage equal to the player's maximum hit' (29 May 2024)."},
+          {"name": "ranged takes the max", "npcIds": [11711, 11714], "styles": ["RANGED"], "guaranteedMax": true, "source": "T-229. OSRS Wiki, read 2026-12-06: Baboon Mage: 'When attacking them with ranged, they will take damage equal to the player's maximum hit' (29 May 2024)."},
+          {"name": "ranged takes the max", "npcIds": [11715, 11717], "styles": ["RANGED"], "guaranteedMax": true, "source": "T-229. OSRS Wiki, read 2026-12-06: Baboon Shaman: 'Baboon Shamans now always take maximum damage from Ranged attacks' (25 June 2025); Cursed Baboon: 'Cursed Baboons now always take maximum damage from Ranged attacks' (25 June 2025); Tombs of Amascut/Strategies: 'Only the thralls do not guarantee a maximum hit.' Eric's 2026-12-01 log: 11 of 14 first hits on a Shaman with the bow of faerdhinen were its 40, and every Cursed Baboon's its 20."}
+        ]
       }
     },
     {

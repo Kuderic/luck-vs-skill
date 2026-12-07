@@ -239,6 +239,60 @@ class BossRules
 		 * all is decided by whether another player is there; see {@link RoomDamage}.
 		 */
 		List<RoomDamageRule> roomDamage;
+		/** T-229: the shares of its full hitpoints its damage stops at, a phase each (Akkha's); null for none. */
+		PhaseCaps phaseCaps;
+	}
+
+	/**
+	 * T-229: a boss whose damage stops at shares of its full hitpoints, each a phase: an attack deals no more than what is
+	 * left above the next one, and while {@code invulnerableWhileNpcs} are alive with its hitpoints on one, it takes
+	 * nothing at all. Akkha: 80, 60, 40 and 20%, his shadows.
+	 */
+	static final class PhaseCaps
+	{
+		int[] percents;
+		int[] invulnerableWhileNpcs;
+		String source;
+
+		/**
+		 * The most an attack can deal with {@code left} of {@code full}: what is left above the highest threshold below it
+		 * ({@code full x percent / 100}, rounded down), or all of it below the last; {@code left} unchanged where nothing
+		 * is known.
+		 */
+		static int cap(int left, int full, int[] percents)
+		{
+			if (left <= 0 || full <= 0 || percents == null)
+			{
+				return left;
+			}
+			int below = 0;
+			for (int p : percents)
+			{
+				final int threshold = (int) ((long) full * p / 100);
+				if (threshold < left)
+				{
+					below = Math.max(below, threshold);
+				}
+			}
+			return left - below;
+		}
+
+		/** Whether {@code left} of {@code full} sits on one of the thresholds. */
+		static boolean onThreshold(int left, int full, int[] percents)
+		{
+			if (left <= 0 || full <= 0 || percents == null)
+			{
+				return false;
+			}
+			for (int p : percents)
+			{
+				if ((int) ((long) full * p / 100) == left)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 
 	/**

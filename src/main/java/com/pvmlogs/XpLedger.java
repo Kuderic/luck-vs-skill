@@ -155,6 +155,23 @@ class XpLedger
 			return decoded() && highest == 0 && gains[MAGIC] > 0;
 		}
 
+		/**
+		 * T-229: the Magic this award paid beyond its damage's share, which is a spell's base experience: 2 a point
+		 * cast accurately, 1.33 a point beside defence's 1 cast defensively, scaled by the target's bonus, while the
+		 * base is not. A powered staff's attack pays the share alone, so its leftover is about 0: at Yama the Eye of
+		 * Ayak's throws read -1 to +1 (Eric's logs of 2026-11-26 to 12-03), the Purging staff's Dark Demonbane 43 and
+		 * 44 (its base is 43.5, OSRS Wiki). 0 when the award paid no Magic or doesn't decode.
+		 */
+		double spellBase()
+		{
+			if (!decoded() || gains[MAGIC] <= 0 || gains[HITPOINTS] <= 0)
+			{
+				return 0;
+			}
+			final double perPoint = gains[DEFENCE] > 0 ? 4.0 / 3.0 : 2.0;
+			return gains[MAGIC] - perPoint * highest * multiplier;
+		}
+
 		/** Whether what landed is what the drops say, at the current multiplier. */
 		boolean matches()
 		{
@@ -775,6 +792,22 @@ class XpLedger
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * T-229: the spell base the award paid on {@code tick} carries ({@link Award#spellBase()}), or 0 when no award of
+	 * that tick is still open.
+	 */
+	double spellBaseOn(int tick)
+	{
+		for (Award a : awards)
+		{
+			if (a.tick == tick)
+			{
+				return a.spellBase();
+			}
+		}
+		return 0;
 	}
 
 	int attackTickFor(int amount, int tick)

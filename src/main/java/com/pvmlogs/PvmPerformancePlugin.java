@@ -3512,7 +3512,7 @@ public class PvmPerformancePlugin extends Plugin
 			row[EXP_SPEC_AVERAGE] = expectedSpecAverageHit;
 			row[EXP_VARIANCE] = expectedVariance;
 			row[EXP_SPEC_VARIANCE] = expectedSpecVariance;
-			row[EXP_CAP] = capLeft(shown.getTargetIndex());
+			row[EXP_CAP] = rowCap(capLeft(shown.getTargetIndex()), combatCalc.figuresCap(shownId));
 			expectedByTick.put(client.getTickCount(), row);
 			rowIndexByTick.put(client.getTickCount(), shown.getTargetIndex());
 			modifiersByTick.put(client.getTickCount(), combatCalc.describeBossModifiers(shownId));
@@ -4201,7 +4201,7 @@ public class PvmPerformancePlugin extends Plugin
 			row[EXP_SPEC_AVERAGE] = meanOf(special);
 			row[EXP_VARIANCE] = varianceOf(ordinary);
 			row[EXP_SPEC_VARIANCE] = varianceOf(special);
-			row[EXP_CAP] = capLeft(npc.getIndex());
+			row[EXP_CAP] = rowCap(capLeft(npc.getIndex()), combatCalc.figuresCap(id));
 			row[EXP_WIDTH] = npc.getIndex();
 			aimedByTick.put(tick, row);
 		}
@@ -4210,6 +4210,18 @@ public class PvmPerformancePlugin extends Plugin
 			combatCalc.setTarget(was);
 			combatCalc.noteTargetDamageTaken(shown == null ? 0 : damageByIndex.getOrDefault(shown.getTargetIndex(), 0));
 		}
+	}
+
+	/**
+	 * T-229: the cap a row's figures were read at: what the count has left ({@link #capLeft(int)}), or, where it has
+	 * nothing, the calculator's own (its full hitpoints less what it saw dealt), -1 where neither capped them. With -1
+	 * where the calculator had capped, the landing capped them a second time: a shot at a Baboon Brawler read before its
+	 * fight opened, already averaged at its 25 left, went from 15.17 to 10.26 and a variance of 0, and the Baboon Thrall's
+	 * 1.94 to 0 (Eric's log of 2026-12-01, [34805] and [34798]).
+	 */
+	static int rowCap(int counted, int calculator)
+	{
+		return counted >= 0 ? counted : calculator;
 	}
 
 	/**
@@ -4223,8 +4235,51 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return -1;
 		}
-		noteDead(client.getTopLevelWorldView().npcs().byIndex(npcIndex), tick);
-		return capLeft(health.capRemaining(npcIndex, tick), deadSince.get(npcIndex), tick);
+		final NPC npc = client.getTopLevelWorldView().npcs().byIndex(npcIndex);
+		noteDead(npc, tick);
+		final int left = capLeft(health.capRemaining(npcIndex, tick), deadSince.get(npcIndex), tick);
+		// T-229: and no further than the boss's next phase threshold (Akkha's), as the calculator caps.
+		final BossRules.PhaseCaps caps = npc == null ? null
+			: CombatCalc.phaseCaps(monsterStats == null ? null : monsterStats.rules(), npc.getId());
+		return caps == null ? left : BossRules.PhaseCaps.cap(left, fightHitpoints(npc), caps.percents);
+	}
+
+	/**
+	 * T-229: whether the npc on this index takes nothing as an attack lands: its hitpoints on one of its phase thresholds
+	 * while one of the npcs that phase brings is alive (Akkha with a shadow up). Eric's log of 2026-12-01: 8 shots landed
+	 * 0 on Akkha at 896, 672, 448 or 224 of 1120 with a shadow out, scored at 152 expected.
+	 */
+	private boolean phaseInvulnerable(int npcIndex)
+	{
+		final NPC npc = npcIndex < 0 ? null : client.getTopLevelWorldView().npcs().byIndex(npcIndex);
+		final BossRules.PhaseCaps caps = npc == null ? null
+			: CombatCalc.phaseCaps(monsterStats == null ? null : monsterStats.rules(), npc.getId());
+		if (caps == null || caps.invulnerableWhileNpcs == null
+			|| !BossRules.PhaseCaps.onThreshold(health.capRemaining(npcIndex, client.getTickCount()), fightHitpoints(npc),
+			caps.percents))
+		{
+			return false;
+		}
+		for (NPC other : client.getTopLevelWorldView().npcs())
+		{
+			if (other != null && !other.isDead() && contains(caps.invulnerableWhileNpcs, other.getId()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean contains(int[] ids, int id)
+	{
+		for (int i : ids)
+		{
+			if (i == id)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -4527,7 +4582,8 @@ public class PvmPerformancePlugin extends Plugin
 			pendingSamples.remove(i);
 			// T-177: one scored against her core, landing with it closed (booked on the closing tick, after the change: [3442]
 			// of Eric's 11-05 log): it landed nowhere, and this splat is the next attack's.
-			if (coreClosedFor(sample.scoredNpcId, liveId))
+			final boolean invulnerable = phaseInvulnerable(npcIndex);
+			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable)
 			{
 				if (sample.fight != null)
 				{
@@ -4537,8 +4593,11 @@ public class PvmPerformancePlugin extends Plugin
 						trip(sample.fight).recordAttackNulled();
 					}
 				}
-				debug.log("CORE CLOSED before the attack thrown on tick %d landed: it landed nowhere, no damage and nothing "
-					+ "expected", sample.madeTick);
+				debug.log(invulnerable
+					? "INVULNERABLE as the attack thrown on tick %d landed (on a phase threshold, its phase's npcs alive): no "
+					+ "damage and nothing expected"
+					: "CORE CLOSED before the attack thrown on tick %d landed: it landed nowhere, no damage and nothing expected",
+					sample.madeTick);
 				i--;
 				continue;
 			}
@@ -7068,6 +7127,24 @@ public class PvmPerformancePlugin extends Plugin
 				attackSwitchTick = Integer.MIN_VALUE;
 			}
 		}
+		// T-229: unless the throw's Magic carries a spell's base and the weapon held before the switch had no spell in hand
+		// (a powered staff, a melee weapon): it was the spell, cast with what came after. At Yama a Dark Demonbane thrown
+		// on the tick of a switch from the Eye of Ayak was scored as the Eye's (max 32 for a 49), and one from the Soulflame
+		// horn as the horn's (max 16 for a 25): Eric's log of 2026-12-01, [74988] and [71620], each paying 43-44 Magic
+		// over its damage's share, the spell's base.
+		if (attackSwitchTick != Integer.MIN_VALUE)
+		{
+			final int before = heldTick(attackSwitchTick, attackThrownTick);
+			final double base = xpLedger.spellBaseOn(attackThrownTick);
+			if (spellCastAfterSwitch(base, spellByTick.containsKey(before), spellByTick.get(before)))
+			{
+				debug.log("  SWITCH CARRIED: the throw on %d paid %.0f Magic over its damage's share, a spell's base, and the %s "
+						+ "held on tick %d, before the switch on %d, had no spell in hand: scored as thrown with the %s",
+					attackThrownTick, base, itemName(weaponByTick.getOrDefault(before, -1)), before, attackSwitchTick,
+					itemName(weaponByTick.getOrDefault(attackSwitchTick, combatCalc.equippedWeaponId())));
+				attackSwitchTick = Integer.MIN_VALUE;
+			}
+		}
 		// What it was thrown with decides whether another npc's splat in its window is its splash (T-092).
 		lastAttackSplashes = hitsSeveralTargets(weaponByTick.getOrDefault(heldTick(attackSwitchTick, attackThrownTick),
 			combatCalc.equippedWeaponId()), combatCalc.isMeleeEquipped() ? null : combatCalc.activeSpellName());
@@ -7182,6 +7259,22 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean spendsTheCast(boolean fromProjectile, boolean fromCast)
 	{
 		return fromProjectile || fromCast;
+	}
+
+	/**
+	 * T-229: the least spell base taken as a spell's: the smallest combat spell's is 5.5 (Wind Strike, OSRS Wiki), and a
+	 * powered staff's attack reads within about 1 of none, from rounding.
+	 */
+	static final double SPELL_BASE_MIN = 5.0;
+
+	/**
+	 * T-229: whether an attack whose throw paid {@code spellBase} Magic over its damage's share was the spell in hand
+	 * after a switch made on its throw's tick, not the attack of the weapon held before it: that tick was read
+	 * ({@code heldRead}) and had no spell in hand ({@code held} null: a powered staff or a melee weapon).
+	 */
+	static boolean spellCastAfterSwitch(double spellBase, boolean heldRead, Spell held)
+	{
+		return spellBase >= SPELL_BASE_MIN && heldRead && held == null;
 	}
 
 	static boolean couldHaveThrown(boolean fromProjectile, boolean meleeBlow, Boolean heldMelee)
