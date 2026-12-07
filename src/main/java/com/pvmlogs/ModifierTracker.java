@@ -374,6 +374,60 @@ final class ModifierTracker
 		return false;
 	}
 
+	/** T-226: whether any of the boss's states opens on a hit of the player's over the max one hitsplat could deal. */
+	static boolean opensOnHitOverMax(BossRules.DamageModifierRules rules)
+	{
+		for (BossRules.StateRule s : states(rules))
+		{
+			if (s.startOnHitOverMax)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * T-226: one of the player's hitsplats on the boss, from an ordinary attack, landed over the most one hitsplat of it
+	 * could deal: the states that open on that open (the Hueycoatl's braziers, which nothing else shows).
+	 */
+	void onHitOverMax(int npcIndex, String name, BossRules.DamageModifierRules rules, int hit, int max, int tick)
+	{
+		final Boss b = boss(npcIndex, name, rules);
+		for (BossRules.StateRule s : states(rules))
+		{
+			if (s.startOnHitOverMax)
+			{
+				open(b, s, tick, String.format("a hitsplat of %d, over the %d one hitsplat could deal without it", hit, max));
+			}
+		}
+	}
+
+	/** T-226: whether the state is open on the npc at {@code tick}. */
+	boolean openOn(int npcIndex, String state, int tick)
+	{
+		final Boss b = bosses.get(npcIndex);
+		final Window w = b == null ? null : b.windows.get(state);
+		return w != null && w.openAt(tick);
+	}
+
+	/** T-226: a {@link BossRules.StateRule#wholeBoss} state opened on another of the boss's npcs: opened on this one too. */
+	void openWith(int npcIndex, String name, BossRules.DamageModifierRules rules, BossRules.StateRule s, int tick,
+		String signal)
+	{
+		open(boss(npcIndex, name, rules), s, tick, signal);
+	}
+
+	/** T-226: a {@link BossRules.StateRule#wholeBoss} state closed on another of the boss's npcs: closed on this one too. */
+	void closeWith(int npcIndex, BossRules.StateRule s, int tick, String signal)
+	{
+		final Boss b = bosses.get(npcIndex);
+		if (b != null)
+		{
+			close(b, s, tick, signal);
+		}
+	}
+
 	/** T-211: whether any of the boss's states listens for game messages, so the plugin logs them in its fights. */
 	static boolean listensForMessages(BossRules.DamageModifierRules rules)
 	{

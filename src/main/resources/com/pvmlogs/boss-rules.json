@@ -321,7 +321,10 @@
         "immune": true,
         "magicUsesDefence": true,
         "source": "OSRS Wiki, read 2026-10-28: Verzik Vitur: 'Her defence cannot be lowered.'; Temporary skill drain lists her as immune to stat drains; 'Verzik's magic defence is calculated from her defence level rather than magic' (Mod Ash: 'Defence like the Ice Demon, in all phases'). Ids as the old DefenceDrainCap had them, transitions left out."
-      }
+      },
+      "hitsplatCaps": [
+        {"npcIds": [8369, 8370, 10830, 10831, 10847, 10848, 14795, 14796, 14797, 14798], "cap": 3, "meleeCap": 10, "reroll": true, "source": "OSRS Wiki, read 2026-12-06: Maximum damage cap, Verzik Vitur (phase 1): 'Any hitsplats done to the boss with melee above 10 damage will be re-rolled to 0-10 damage.'; with ranged or magic 'above 3 damage (excluding Dawnbringer) will be re-rolled to 0-3 damage.' The Dawnbringer's Pulsate is exempt by its own flag. The first phase in all three difficulties, the seated form included. Specials other than Pulsate are held at the cap, not re-rolled (their shapes aren't walked for it yet)."}
+      ]
     },
     {
       "name": "Demonic Brutus",
@@ -473,11 +476,23 @@
     },
     {
       "name": "The Hueycoatl",
-      "npcIds": [14009, 14011, 14013, 14014, 14015, 14017, 14018],
+      "npcIds": [14009, 14011, 14012, 14013, 14014, 14015, 14017, 14018],
       "defenceDrain": {
         "maxDefenceDrain": 5,
         "source": "OSRS Wiki, read 2026-10-28: The Hueycoatl/Strategies: 'Defence-draining effects will only drain up to 5 levels' (125 to 120, head, body and tail alike). DPS calc floor 120 agrees."
-      }
+      },
+      "hitsplatCaps": [
+        {"npcIds": [14014, 14015], "cap": 4, "crushCap": 9, "reroll": true, "missDeals": 1, "source": "The cap: OSRS Wiki, read 2026-12-06: Maximum damage cap, The Hueycoatl (tail): '4/9 - Applies to all hitsplats; if the player's highest attack bonus is Crush, the cap is increased from 4 to 9.' What happens over it, and to a miss: MEASURED, not on the wiki (T-226): 346 dual macuahuitl attacks on the tail in Eric's logs of 2026-11-29 (build e654d8a), one hitsplat on each of the two ticks, 23 and 24 maxima, chance 0.87. A hitsplat over the cap is rolled again from 0 to the cap (every value up to it alike, the 0 pushed to 1), and a missed hitsplat shows as 1: a first hitsplat that missed shows both as 1 (XP 2). First hitsplats 0..9 seen 5, 91, 28, 26, 40, 32, 43, 36, 26, 19, predicted 0, 105, 30 each; second 4, 137, 34, 31, 30, 29, 23, 22, 20, 16, predicted 0, 137, 26 each; chi-squared 28 on about 18 degrees, where holding at the cap gives 1675. Left unexplained: 9 zeros in 815 hitsplats, and fewer 8s and 9s than 2s to 7s. A re-roll from 1 to 9 fits as well (27) and expects about 3% more."}
+      ],
+      "damageModifiers": {
+        "states": [
+          {"name": "braziers lit", "startOnHitOverMax": true, "wholeBoss": true, "endOnNpcId": [14012], "source": "T-226: no signal for the braziers is known. Not in the wiki, Eric's logs of 2026-11-29 or RuneLite's gamevals (no brazier object or varbit is named): so they count as lit from the first hitsplat of an ordinary attack over the most one could deal without them, on the head or the body, until her defeat (14012). In those logs they light about 40 ticks into the first head phase and stay lit through the second (hitsplats of 25 to 41 on 23 and 24 maxima from the third to the ninth tick of it). The attacks before that proof count without the bonus, and the attack that proves it reads lucky by its extra: a bias towards luck of a few percent on a kill where they light. The signalProbe below looks for a better signal."}
+        ],
+        "modifiers": [
+          {"name": "braziers", "state": "braziers lit", "npcIds": [14009, 14013, 14017, 14018], "multiply": [13, 10], "hiddenLive": true, "source": "OSRS Wiki, read 2026-12-06: The Hueycoatl: teams of three or more 'can balance their protection prayers in order to allow the seer to light up the braziers', 'activating a 30% damage bonus for players.' 'This bonus remains in effect as long as the braziers are lit.' On damage, not accuracy; rounded down (not stated): on a 24 max, ordinary hitsplats reached 31 and no more in Eric's logs (24 x 1.3 = 31.2; the larger were the burning claws' and other specials'). Not on the tail, whose hitsplats re-roll within 9 or 4 whatever the bonus. Hidden live: the overlay shows the player's own rate."}
+        ]
+      },
+      "signalProbe": {"npcIds": [14008], "linesPerFight": 200, "source": "T-226: for one kill, to find what shows the braziers lit: game messages with no sender (none naming a player), the seer's (14008) overhead text and animations, graphics on the player, objects and ground graphics that appear, and varbits that change. Remove once a signal is found."}
     },
     {
       "name": "Tekton",

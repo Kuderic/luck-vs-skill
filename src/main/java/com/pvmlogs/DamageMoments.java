@@ -167,6 +167,46 @@ final class DamageMoments
 		return new DamageMoments(chance * mean, chance * second);
 	}
 
+	/**
+	 * T-226: this roll with {@code chance}, else {@code onMiss}: a miss that shows a hitsplat of its own. The Hueycoatl's
+	 * tail shows a missed hitsplat as a 1 (measured, see its {@code hitsplatCaps} rule). An {@code onMiss} of 0 is
+	 * {@link #landing}.
+	 */
+	DamageMoments landingOr(double chance, double onMiss)
+	{
+		return new DamageMoments(chance * mean + (1.0 - chance) * onMiss,
+			chance * second + (1.0 - chance) * onMiss * onMiss);
+	}
+
+	/**
+	 * T-226: one landed hitsplat's roll from {@code min} to {@code trueMax}, every whole value alike, where a value over
+	 * {@code reroll} is rolled again from 0 to {@code reroll} (OSRS Wiki, Maximum damage cap: Verzik's first phase "will
+	 * be re-rolled to 0-10 damage"), then as {@link #shot}: the 0 pushed, the flat armour, held to {@code cap} (the hp
+	 * left). With a floor of 0 this is {@link #shot} of {@code min(trueMax, reroll)}: the re-roll leaves every value from
+	 * 0 to the cap alike.
+	 */
+	static DamageMoments rerolled(int min, int trueMax, int reroll, int cap, boolean push, int shift)
+	{
+		if (reroll == Integer.MAX_VALUE || trueMax <= reroll)
+		{
+			return shot(min, trueMax, cap, push, shift);
+		}
+		if (Math.max(0, min) == 0)
+		{
+			return shot(0, Math.max(0, reroll), cap, push, shift);
+		}
+		if (trueMax < min)
+		{
+			return ZERO;
+		}
+		final int n = trueMax - min + 1;
+		final DamageMoments kept = shot(min, Math.min(trueMax, reroll), cap, push, shift);
+		final int keptCount = Math.max(0, Math.min(trueMax, reroll) - min + 1);
+		final DamageMoments again = shot(0, Math.max(0, reroll), cap, push, shift);
+		final double keep = (double) keptCount / n;
+		return new DamageMoments(keep * kept.mean + (1 - keep) * again.mean, keep * kept.second + (1 - keep) * again.second);
+	}
+
 	/** This and an independent other, summed: two hitsplats with their own rolls. */
 	DamageMoments plus(DamageMoments other)
 	{

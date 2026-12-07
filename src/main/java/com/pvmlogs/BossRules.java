@@ -113,6 +113,92 @@ class BossRules
 	}
 
 	/**
+	 * T-226: a cap on each of the player's hitsplats on some of a boss's ids (OSRS Wiki, Maximum damage cap). Verzik's
+	 * first phase and the Hueycoatl's tail. The Dawnbringer's special is exempt by its own flag
+	 * ({@code SpecialAttack.ignoresDamageCap}), not here: the phase exempts Pulsate, not the staff.
+	 */
+	static final class HitsplatCap
+	{
+		/** The ids it holds on; the boss's every id when left out. */
+		int[] npcIds;
+		/** The cap for any style without its own below. */
+		int cap;
+		/** The cap for melee (Verzik's first phase: 10 against 3); null for {@link #cap}. */
+		Integer meleeCap;
+		/** The cap when crush is the player's highest attack bonus (the tail: 9 against 4); null for none. */
+		Integer crushCap;
+		/**
+		 * A hitsplat over the cap is rolled again from 0 to the cap ("re-rolled to 0-10 damage"), which leaves every value
+		 * up to the cap alike. False holds it at the cap.
+		 */
+		boolean reroll;
+		/** What a missed hitsplat shows (the tail: 1, measured); 0 for the usual 0. */
+		int missDeals;
+		String source;
+
+		/** Whether it holds on {@code npcId} of a boss whose ids these are. */
+		boolean holdsOn(int npcId)
+		{
+			if (npcIds == null)
+			{
+				return true;
+			}
+			for (int id : npcIds)
+			{
+				if (id == npcId)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** The cap for an attack of this kind. */
+		int capFor(boolean melee, boolean crushHighest)
+		{
+			if (crushCap != null && crushHighest)
+			{
+				return crushCap;
+			}
+			if (meleeCap != null && melee)
+			{
+				return meleeCap;
+			}
+			return cap;
+		}
+	}
+
+	/** T-226: the boss's hitsplat cap on {@code npcId}, or null for none. */
+	static HitsplatCap hitsplatCap(Boss boss, int npcId)
+	{
+		if (boss == null || boss.hitsplatCaps == null)
+		{
+			return null;
+		}
+		for (HitsplatCap c : boss.hitsplatCaps)
+		{
+			if (c != null && c.holdsOn(npcId))
+			{
+				return c;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * T-226: while one of the boss's states has no known signal, what its fights log, for one kill of Eric's to find one:
+	 * game messages with no sender and naming no player, the overhead text and animations of {@link #npcIds}, graphics on
+	 * the player, objects that spawn, and varbits that change. At most {@link #linesPerFight} lines a fight.
+	 */
+	static final class SignalProbe
+	{
+		/** The npcs besides the boss whose overhead text and animations are logged (the Hueycoatl's seer). */
+		int[] npcIds;
+		int linesPerFight;
+		String source;
+	}
+
+	/**
 	 * Schema 3 (T-041): how a version's hits on the player are named, as data. Each
 	 * hit is checked against {@link #attacks} in order and the first that fits names
 	 * it; one that fits none is {@link #unnamed}.
@@ -222,6 +308,13 @@ class BossRules
 		List<UptimeAllowance> uptimeAllowances;
 		/** T-191: a stall the strategy guides teach (Cerberus's), excused from uptime after the fight; null for none. */
 		StallRule stall;
+		/**
+		 * T-226: the most one of the player's hitsplats may deal on some of its ids, and what happens to one over it; null
+		 * for none.
+		 */
+		List<HitsplatCap> hitsplatCaps;
+		/** T-226: what to log in its fights while a state's signal is still being looked for; null for nothing. */
+		SignalProbe signalProbe;
 		/**
 		 * T-088: a world has only one of this boss (the Giant Mole), so after a trip away the same npc id on the same
 		 * world is the same boss, whatever its index.
@@ -440,6 +533,17 @@ class BossRules
 		 * For a state whose modifier shrinks the max, such a hit can't happen while it holds: proof it's over.
 		 */
 		boolean endOnMaxExceeded;
+		/**
+		 * T-226: one of the player's hitsplats on the boss over the most one hitsplat of the attack could deal without this
+		 * state's modifiers opens it: proof the boss takes more than the plugin expected (the Hueycoatl's lit braziers,
+		 * whose own signal isn't known). Only an ordinary attack's: a special's splat isn't checked.
+		 */
+		boolean startOnHitOverMax;
+		/**
+		 * T-226: the state is the room's, not one npc's: opened or closed on one of the boss's npcs, it opens or closes on
+		 * every one of them in the scene (the Hueycoatl's braziers light for the head and the body alike).
+		 */
+		boolean wholeBoss;
 		/**
 		 * T-222: a game message containing one of these texts (case ignored) shows it holding: the Hydra's "defences
 		 * partially absorb your attack!" with a shielded hit. A check: heard while it's closed, it's logged.

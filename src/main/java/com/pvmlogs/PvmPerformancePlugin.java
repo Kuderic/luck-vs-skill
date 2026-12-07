@@ -38,6 +38,7 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
+import net.runelite.api.ObjectComposition;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
@@ -55,6 +56,7 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.GraphicsObjectCreated;
 import net.runelite.api.events.FakeXpDrop;
 import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
@@ -499,6 +501,10 @@ public class PvmPerformancePlugin extends Plugin
 	// The boss modifiers each tick's figures were worked out with (T-078), for the ATTACK line: read at the booking they
 	// were the ones left after the attack's own splat had closed its window.
 	private final Map<Integer, String> modifiersByTick = new HashMap<>();
+	// T-226: the most one hitsplat of an attack thrown on each recent tick could deal, keyed by tick, for a boss with a state
+	// that opens on a hit over it (the Hueycoatl's braziers): a splat is judged by its throw's, not by a prayer flicked off
+	// since. With the npc id read for, so another target's row isn't taken.
+	private final Map<Integer, int[]> splatMaxByTick = new HashMap<>();
 	// Downtime the boss's mechanics force, excused from uptime up to each allowance's cap (T-074).
 	private final MechanicAllowances mechanics = new MechanicAllowances(line -> debug.log("%s", line));
 	// T-191: a strategy's stall (Cerberus held above 400 hp), heard during the fight and judged only at its end, so no
@@ -945,6 +951,7 @@ public class PvmPerformancePlugin extends Plugin
 		setupByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
+		splatMaxByTick.clear();
 		reflect.clear();
 		vengeanceUp = false;
 		lastHitsplatTick.clear();
@@ -1119,6 +1126,12 @@ public class PvmPerformancePlugin extends Plugin
 				xpLedger.spend(hitsplat.getAmount(), client.getTickCount(), true, npc.getId());
 				splatInFlight = new PlayerSplatRecord(npc.getIndex(), hitsplat.getAmount(), false, 0,
 					lastHitsplatTick.get(npc.getIndex()), lastAttackSeenTick);
+			}
+			// T-226: a hitsplat of an ordinary attack over the most one could deal opens a state with no signal of its own (the
+			// Hueycoatl's braziers, +30%).
+			if (!passedOn && damageModifiers.opensOnHitOverMax(npc) && ordinarySplatNow(client.getTickCount()))
+			{
+				damageModifiers.onHitOverMax(npc, hitsplat.getAmount(), recentSplatMax(npc.getId(), client.getTickCount()));
 			}
 			final int previousMineTick = lastMineHitsplatTick;
 			lastMineHitsplatTick = client.getTickCount();
@@ -3196,9 +3209,87 @@ public class PvmPerformancePlugin extends Plugin
 		perf.stop(PerfProbe.Slot.ON_GAME_OBJECT_SPAWNED, t0);
 	}
 
+	/**
+	 * T-226: whether a splat landing now is an ordinary attack's of the weapon held: no special's energy fell in the last
+	 * ten ticks, and the weapon is the one held for the last three, so the max read now is the attack's.
+	 */
+	private boolean ordinarySplatNow(int tick)
+	{
+		for (int drop : recentSpecDrops)
+		{
+			if (drop >= tick - 10)
+			{
+				return false;
+			}
+		}
+		final int weapon = combatCalc.equippedWeaponId();
+		for (int t = tick - 3; t < tick; t++)
+		{
+			final Integer held = weaponByTick.get(t);
+			if (held == null || held != weapon)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * T-226: the most one hitsplat of an attack at this npc thrown in the last four ticks could deal, by the rows read as
+	 * they went out (a melee blow's splats land up to two ticks after its throw, the macuahuitl's second among them); the
+	 * largest, so a tick with the prayer flicked off doesn't lower it. 0 where no row was read for it, which opens nothing.
+	 */
+	private int recentSplatMax(int npcId, int tick)
+	{
+		int largest = 0;
+		for (int t = tick - 4; t <= tick; t++)
+		{
+			final int[] row = splatMaxByTick.get(t);
+			if (row != null && row[0] == npcId)
+			{
+				largest = Math.max(largest, row[1]);
+			}
+		}
+		return largest;
+	}
+
+	/** T-226: whether a fight is open with a boss whose state's signal is looked for. */
+	private boolean probingNow()
+	{
+		return current != null && !current.isEnded() && targetNpc != null && damageModifiers.probing(targetNpc);
+	}
+
+	/** T-226: one thing in a fight with a boss whose state's signal is looked for, logged by its probe. */
+	private void probe(String what)
+	{
+		if (probingNow())
+		{
+			damageModifiers.probe(targetNpc, what);
+		}
+	}
+
+	@Subscribe
+	public void onGraphicsObjectCreated(GraphicsObjectCreated event)
+	{
+		// T-226: only for the probe (the Hueycoatl's braziers lighting could be a graphic on the ground).
+		if (event.getGraphicsObject() != null && probingNow())
+		{
+			final LocalPoint at = event.getGraphicsObject().getLocation();
+			probe(String.format("graphics object %d at %s", event.getGraphicsObject().getId(),
+				at == null ? "?" : WorldPoint.fromLocal(client, at)));
+		}
+	}
+
 	private void handleGameObjectSpawned(GameObjectSpawned event)
 	{
 		final int id = event.getGameObject().getId();
+		if (probingNow())
+		{
+			// T-226: an object's own name, never a player's.
+			final ObjectComposition def = client.getObjectDefinition(id);
+			probe(String.format("object %d (%s) spawned at %s", id, def == null ? "?" : def.getName(),
+				event.getGameObject().getWorldLocation()));
+		}
 		if (OlmPhase.isHeadObject(id))
 		{
 			// A new phase begins with nothing known about it yet.
@@ -3319,6 +3410,16 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleGraphicChanged(GraphicChanged event)
 	{
+		// T-226: the graphics on the player, for the probe (a brazier's bonus could show on them).
+		if (event.getActor() != null && event.getActor() == client.getLocalPlayer() && probingNow())
+		{
+			final StringBuilder ids = new StringBuilder();
+			for (ActorSpotAnim spot : event.getActor().getSpotAnims())
+			{
+				ids.append(ids.length() == 0 ? "" : ", ").append(spot.getId());
+			}
+			probe("graphics on the player: " + (ids.length() == 0 ? "none" : ids.toString()));
+		}
 		// A splash produces no hitsplat, so this is what sees a missed cast - but only the fast route: it needs the spotanim
 		// id to be right and the splash to land on the NPC the fight is open on, neither of which holds for an area spell.
 		// resolveCasts answers the same question without either.
@@ -3516,6 +3617,10 @@ public class PvmPerformancePlugin extends Plugin
 			expectedByTick.put(client.getTickCount(), row);
 			rowIndexByTick.put(client.getTickCount(), shown.getTargetIndex());
 			modifiersByTick.put(client.getTickCount(), combatCalc.describeBossModifiers(shownId));
+			if (targetNpc != null && targetNpc.getId() == shownId && damageModifiers.opensOnHitOverMax(targetNpc))
+			{
+				splatMaxByTick.put(client.getTickCount(), new int[]{shownId, combatCalc.largestHitsplatMax(shownId)});
+			}
 			// T-087: the row above scores the attack going out now with every modifier it lands with. What is shown live
 			// leaves out the ones the player must not be told about - the Maggot King's slam and punish - so the overlay and the side
 			// panel never change on a slam's tick (Jagex's rule: nothing of the boss's behaviour).
@@ -3551,6 +3656,7 @@ public class PvmPerformancePlugin extends Plugin
 			expectedByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
 			rowIndexByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
 			modifiersByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
+			splatMaxByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
 			// Once per target, and again whenever the version in use changes or the defence has moved (Vardorvis's follows his
 			// hitpoints), so a log shows the figures the attacks were judged by as they changed. Not gated on the debug
 			// setting: the panel's saved window keeps every line whether or not the file is being written.
@@ -4982,6 +5088,12 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			targetSeen.noteAnimation(client.getTickCount(), current.getTargetIndex(), event.getActor().getAnimation());
 			noteBossAnimation((NPC) event.getActor());
+		}
+		// T-226: the animations of an npc of the probe's (the Hueycoatl's seer).
+		if (event.getActor() instanceof NPC && targetNpc != null
+			&& damageModifiers.probesNpc(targetNpc, ((NPC) event.getActor()).getId()))
+		{
+			probe(String.format("npc %d animation %d", ((NPC) event.getActor()).getId(), event.getActor().getAnimation()));
 		}
 		// A boss's damage-modifier windows its animations open and close (T-057: the Leviathan's specials).
 		if (event.getActor() instanceof NPC && damageModifiers.hasModifiers((NPC) event.getActor()))
@@ -7371,6 +7483,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleVarbitChanged(VarbitChanged event)
 	{
+		if (event.getVarbitId() != -1 && probingNow())
+		{
+			// T-226: for the probe, in a fight with a boss whose state's signal is looked for.
+			probe(String.format("varbit %d -> %d", event.getVarbitId(), event.getValue()));
+		}
 		if (event.getVarbitId() == VarbitID.ARCEUUS_RESURRECTION_ACTIVE)
 		{
 			debug.log("THRALL resurrection active varbit -> %d", event.getValue());
@@ -7449,6 +7566,12 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			debug.log("OVERHEAD TEXT tick %d (%s, npc %d): %s", client.getTickCount(), current.getTargetName(),
 				targetNpc.getId(), event.getOverheadText());
+		}
+		// T-226: what an npc of the probe's says (the Hueycoatl's seer).
+		if (event.getActor() instanceof NPC && targetNpc != null
+			&& damageModifiers.probesNpc(targetNpc, ((NPC) event.getActor()).getId()))
+		{
+			probe(String.format("npc %d says: %s", ((NPC) event.getActor()).getId(), event.getOverheadText()));
 		}
 		// T-215: and handed to its states, in a fight or before one: the Hydra's roar as the vent sprays her ends her shield.
 		if (event.getActor() instanceof NPC)
@@ -7862,6 +7985,7 @@ public class PvmPerformancePlugin extends Plugin
 		setupByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
+		splatMaxByTick.clear();
 			vengeanceUp = false;
 			pendingMineHits.clear();
 			damageByIndex.clear();

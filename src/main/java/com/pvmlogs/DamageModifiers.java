@@ -79,6 +79,134 @@ class DamageModifiers
 		return npc != null && bossFor(npc.getId()) != null && tracker.isOpen(npc.getIndex(), state, client.getTickCount());
 	}
 
+	/**
+	 * T-226: the hitsplat cap on this npc (Verzik's first phase, the Hueycoatl's tail), from its boss's rules whether or
+	 * not it has damage modifiers; null for none.
+	 */
+	BossRules.HitsplatCap hitsplatCap(int npcId)
+	{
+		final BossRules rules = monsters.rules();
+		return rules == null ? null : BossRules.hitsplatCap(rules.forNpc(npcId), npcId);
+	}
+
+	/** T-226: whether one of this boss's states opens on a hit of the player's over the max one hitsplat could deal. */
+	boolean opensOnHitOverMax(NPC npc)
+	{
+		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		return boss != null && ModifierTracker.opensOnHitOverMax(boss.damageModifiers);
+	}
+
+	/**
+	 * T-226: one of the player's hitsplats on the npc, from an ordinary attack, beside the most one hitsplat of the attack
+	 * could deal now ({@code max}): over it, the states that open on such a hit open (the Hueycoatl's braziers).
+	 */
+	void onHitOverMax(NPC npc, int hit, int max)
+	{
+		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		if (boss == null || max <= 0 || hit <= max)
+		{
+			return;
+		}
+		final int now = client.getTickCount();
+		tracker.onHitOverMax(npc.getIndex(), boss.name, boss.damageModifiers, hit, max, now);
+		spread(npc, boss, now, "opened on npc " + npc.getId());
+	}
+
+	/**
+	 * T-226: the boss's {@link BossRules.StateRule#wholeBoss} states as they now stand on {@code from}, carried to its
+	 * other npcs in the scene: opened where open, closed where closed.
+	 */
+	private void spread(NPC from, BossRules.Boss boss, int tick, String signal)
+	{
+		if (boss.damageModifiers == null || boss.damageModifiers.states == null || client.getTopLevelWorldView() == null)
+		{
+			return;
+		}
+		for (BossRules.StateRule s : boss.damageModifiers.states)
+		{
+			if (s == null || !s.wholeBoss)
+			{
+				continue;
+			}
+			final boolean open = tracker.openOn(from.getIndex(), s.name, tick);
+			for (NPC other : client.getTopLevelWorldView().npcs())
+			{
+				if (other == null || other == from || bossFor(other.getId()) != boss)
+				{
+					continue;
+				}
+				if (open)
+				{
+					tracker.openWith(other.getIndex(), boss.name, boss.damageModifiers, s, tick, signal);
+				}
+				else
+				{
+					tracker.closeWith(other.getIndex(), s, tick, signal);
+				}
+			}
+		}
+	}
+
+	// T-226: the fight target the probe's lines are counted for, and how many it has had.
+	private int probeTarget = -1;
+	private int probeLines;
+
+	private BossRules.SignalProbe probeOf(NPC target)
+	{
+		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		return boss == null ? null : boss.signalProbe;
+	}
+
+	/** T-226: whether the fight's target is a boss whose fights log what could be a state's signal. */
+	boolean probing(NPC target)
+	{
+		return probeOf(target) != null;
+	}
+
+	/** T-226: whether this npc's overhead text and animations are logged in the target's fights (the Hueycoatl's seer). */
+	boolean probesNpc(NPC target, int npcId)
+	{
+		final BossRules.SignalProbe probe = probeOf(target);
+		if (probe == null || probe.npcIds == null)
+		{
+			return false;
+		}
+		for (int id : probe.npcIds)
+		{
+			if (id == npcId)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * T-226: one thing seen in a fight with a probing boss, logged as {@code PROBE tick N (boss, npc id): what}, at most
+	 * the probe's lines a fight (counted from the target's last change). The caller passes nothing that names a player.
+	 */
+	void probe(NPC target, String what)
+	{
+		final BossRules.SignalProbe probe = probeOf(target);
+		if (probe == null)
+		{
+			return;
+		}
+		if (target.getIndex() != probeTarget)
+		{
+			probeTarget = target.getIndex();
+			probeLines = 0;
+		}
+		final int limit = probe.linesPerFight > 0 ? probe.linesPerFight : 200;
+		if (probeLines >= limit)
+		{
+			return;
+		}
+		probeLines++;
+		log.accept(String.format("PROBE tick %d (%s, npc %d): %s%s", client.getTickCount(), bossFor(target.getId()).name,
+			target.getId(), what, probeLines == limit ? " (the fight's last probe line)" : ""));
+	}
+
 	/** Whether this npc has any damage modifiers: the hooks below do nothing for one that has none. */
 	boolean hasModifiers(NPC npc)
 	{
@@ -103,7 +231,34 @@ class DamageModifiers
 		if (boss != null)
 		{
 			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
+			// T-226: the Hueycoatl's braziers go out with her defeat, for the body too.
+			if (endsWholeBoss(boss, npc.getId()))
+			{
+				spread(npc, boss, client.getTickCount(), "npc " + npc.getId());
+			}
 		}
+	}
+
+	private static boolean endsWholeBoss(BossRules.Boss boss, int npcId)
+	{
+		if (boss.damageModifiers == null || boss.damageModifiers.states == null)
+		{
+			return false;
+		}
+		for (BossRules.StateRule s : boss.damageModifiers.states)
+		{
+			if (s != null && s.wholeBoss && s.endOnNpcId != null)
+			{
+				for (int id : s.endOnNpcId)
+				{
+					if (id == npcId)
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	/** The player cast this spell at the npc, landing on {@code landTick}. */
@@ -202,6 +357,36 @@ class DamageModifiers
 		if (boss != null)
 		{
 			noteForm(target, boss);
+			inherit(target, boss, client.getTickCount());
+		}
+	}
+
+	/**
+	 * T-226: a {@link BossRules.StateRule#wholeBoss} state open on another of the boss's npcs in the scene, opened on the
+	 * target too: one that came into view after it opened (a body segment).
+	 */
+	private void inherit(NPC target, BossRules.Boss boss, int tick)
+	{
+		if (boss.damageModifiers == null || boss.damageModifiers.states == null || client.getTopLevelWorldView() == null)
+		{
+			return;
+		}
+		for (BossRules.StateRule s : boss.damageModifiers.states)
+		{
+			if (s == null || !s.wholeBoss || tracker.openOn(target.getIndex(), s.name, tick))
+			{
+				continue;
+			}
+			for (NPC other : client.getTopLevelWorldView().npcs())
+			{
+				if (other != null && other != target && bossFor(other.getId()) == boss
+					&& tracker.openOn(other.getIndex(), s.name, tick))
+				{
+					tracker.openWith(target.getIndex(), boss.name, boss.damageModifiers, s, tick,
+						"open on npc " + other.getId());
+					break;
+				}
+			}
 		}
 	}
 
@@ -244,6 +429,11 @@ class DamageModifiers
 			return;
 		}
 		final boolean listens = ModifierTracker.listensForMessages(boss.damageModifiers);
+		if (boss.signalProbe != null && namesNoPlayer(message))
+		{
+			// T-226: every message with no sender, while the signal is looked for.
+			probe(target, "game message" + (type == null ? "" : " (" + type + ")") + ": " + message);
+		}
 		if (!listens && !ModifierTracker.hasShown(boss.damageModifiers))
 		{
 			return;
@@ -262,15 +452,11 @@ class DamageModifiers
 	/** T-215: has one of {@link #LOGGED_WORDS}, and names no player (a drop or a broadcast: "… received a drop: …"). */
 	static boolean worthLogging(String message)
 	{
-		if (message == null)
+		if (!namesNoPlayer(message))
 		{
 			return false;
 		}
 		final String m = message.toLowerCase(java.util.Locale.ROOT);
-		if (m.contains("received a drop") || m.contains("received a new") || m.contains(" has ") || m.contains("valuable drop"))
-		{
-			return false;
-		}
 		for (String w : LOGGED_WORDS)
 		{
 			if (m.contains(w))
@@ -279,6 +465,21 @@ class DamageModifiers
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * T-226: not a drop or broadcast, whose kind names a player ("… received a drop: …", "… has …"): what
+	 * {@link #worthLogging} and the probe leave out.
+	 */
+	static boolean namesNoPlayer(String message)
+	{
+		if (message == null)
+		{
+			return false;
+		}
+		final String m = message.toLowerCase(java.util.Locale.ROOT);
+		return !(m.contains("received a drop") || m.contains("received a new") || m.contains(" has ")
+			|| m.contains("valuable drop"));
 	}
 
 	/**
