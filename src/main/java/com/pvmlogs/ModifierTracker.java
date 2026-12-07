@@ -1012,6 +1012,28 @@ final class ModifierTracker
 	 * @param attackType the attack type rolled: STAB, SLASH, CRUSH, RANGED or MAGIC
 	 * @param highest    the player's highest attack bonus, as {@link #highestAccuracy} has it
 	 */
+	/**
+	 * T-227: whether the melee or ranged weapon in hand is a demonbane weapon ({@link GearBonusCalc#demonbaneWeapon});
+	 * null for a magic attack or an unknown type, which a {@code demonbaneWeapon} rule never holds for.
+	 */
+	static Boolean demonbaneWeapon(int weaponId, String attackType)
+	{
+		final AttackType type;
+		try
+		{
+			type = attackType == null ? null : AttackType.valueOf(attackType);
+		}
+		catch (IllegalArgumentException e)
+		{
+			return null;
+		}
+		if (type == null || type == AttackType.MAGIC)
+		{
+			return null;
+		}
+		return !GearBonusCalc.demonbaneWeapon(type, weaponId).isNone();
+	}
+
 	static List<BossRules.ModifierRule> forPlayer(List<BossRules.ModifierRule> mods, int weaponId, String category,
 		String attackType, String highest)
 	{
@@ -1022,6 +1044,7 @@ final class ModifierTracker
 			final boolean holds = (m.weapons == null || contains(m.weapons, weaponId))
 				&& (m.weaponCategories == null || category != null && m.weaponCategories.contains(category))
 				&& (m.highestAccuracy == null || m.highestAccuracy.equals(highest))
+				&& (m.demonbaneWeapon == null || m.demonbaneWeapon.equals(demonbaneWeapon(weaponId, attackType)))
 				&& (!Boolean.TRUE.equals(m.guaranteedMax) || m.attackTypes == null || m.attackTypes.contains(attackType));
 			if (!holds && out == null)
 			{

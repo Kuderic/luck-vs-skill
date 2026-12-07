@@ -125,6 +125,11 @@ class MonsterStatsProvider
 		// The Great Olm, listed only under the ids he wears while rising. The three parts are nothing alike - the head takes
 		// 200s across stab, slash and crush where the melee claw takes 50s, and the mage claw's magic defence is 50 against
 		// the melee claw's 200 - so the name fallback would be wrong about two targets in three.
+		// T-227: Doom of Mokhaiotl shielded and burrowed are her (14707's nine versions, Deep Delve and Delve 1 to 8, differ
+		// only in hitpoints): the data has neither id, so nothing was expected in those forms and the demonbane was lost
+		// (Eric's log of 2026-12-03: MAX EXCEEDED 52 > 40 with the Scorching bow, 52 its max against 14707).
+		aliases.put(NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS);
+		aliases.put(NpcID.DOM_BOSS_BURROWED, NpcID.DOM_BOSS);
 		aliases.put(NpcID.OLM_HAND_RIGHT, NpcID.OLM_HAND_RIGHT_SPAWNING);
 		aliases.put(NpcID.OLM_HAND_RIGHT_DYING, NpcID.OLM_HAND_RIGHT_SPAWNING);
 		aliases.put(NpcID.OLM_HAND_LEFT, NpcID.OLM_HAND_LEFT_SPAWNING);
@@ -314,6 +319,16 @@ class MonsterStatsProvider
 
 	private Choice resolve(Parsed d, int npcId)
 	{
+		// T-227: a boss the plugin keeps but can't score (Zalcano) is given no stats, as one the data doesn't have.
+		final String notScored = EncounterGroup.notScored(npcId);
+		if (notScored != null)
+		{
+			if (debug.isOn() && d.logged.add(npcId))
+			{
+				debug.log("NOT SCORED npc %d: %s - nothing will be expected against it (T-227)", npcId, notScored);
+			}
+			return null;
+		}
 		// A boss that changes id with its phases says which version each id is (T-020: the Abyssal Sire). The data lists
 		// some of its ids and not others, and an unlisted one resolved by name to whichever version came first.
 		final Choice ruled = byRuleVersion(d, npcId);
