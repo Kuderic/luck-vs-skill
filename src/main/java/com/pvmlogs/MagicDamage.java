@@ -156,6 +156,16 @@ final class MagicDamage
 	 */
 	DamageMoments onHit(double mitigation, int splatCap, int attackCap)
 	{
+		return onHit(mitigation, splatCap, attackCap, false);
+	}
+
+	/**
+	 * As above, T-226: where {@code reroll}, a splat over {@code splatCap} is rolled again from 0 to it (OSRS Wiki, Maximum
+	 * damage cap: Verzik's first phase, "re-rolled to 0-3 damage"), its 0 pushed up to 1 as the first roll's is, rather than
+	 * held at it.
+	 */
+	DamageMoments onHit(double mitigation, int splatCap, int attackCap, boolean reroll)
+	{
 		final int top = preHitRoll();
 		final int bottom = minHit();
 		if (top <= 0)
@@ -169,28 +179,64 @@ final class MagicDamage
 			// T-156: a successful 0 is pushed up to 1 (OSRS Wiki, Successful hit), before the twinflame's second splat and the
 			// target's share of it, as the DPS calc pushes; the Mark and Ahrim's leave a 1 a 1.
 			final int marked = afterMark(Math.max(1, rolled));
-			final double plain = landed(marked, mitigation, splatCap, attackCap);
+			final DamageMoments plain = landed(marked, mitigation, splatCap, attackCap, reroll);
 			if (ahrims)
 			{
-				final double proc = landed(ahrimsProc(marked), mitigation, splatCap, attackCap);
-				total += 0.75 * plain + 0.25 * proc;
-				squares += 0.75 * plain * plain + 0.25 * proc * proc;
+				final DamageMoments proc = landed(ahrimsProc(marked), mitigation, splatCap, attackCap, reroll);
+				total += 0.75 * plain.mean + 0.25 * proc.mean;
+				squares += 0.75 * plain.second + 0.25 * proc.second;
 			}
 			else
 			{
-				total += plain;
-				squares += plain * plain;
+				total += plain.mean;
+				squares += plain.second;
 			}
 		}
 		final int rolls = top - bottom + 1;
 		return new DamageMoments(total / rolls, squares / rolls);
 	}
 
-	private double landed(int first, double mitigation, int splatCap, int attackCap)
+	/** What one rolled hit deals, as moments: one value, or several alike where a splat over the cap is re-rolled. */
+	private DamageMoments landed(int first, double mitigation, int splatCap, int attackCap, boolean reroll)
 	{
-		final int one = Math.min(splatCap, mitigated(first, mitigation));
-		final int two = twinflame ? Math.min(splatCap, mitigated(twinflameSecond(first), mitigation)) : 0;
-		return Math.min(attackCap, (long) one + two);
+		final int one = mitigated(first, mitigation);
+		final int two = twinflame ? mitigated(twinflameSecond(first), mitigation) : 0;
+		if (!reroll || (one <= splatCap && two <= splatCap))
+		{
+			final double dealt = Math.min(attackCap, (long) Math.min(splatCap, one) + Math.min(splatCap, two));
+			return DamageMoments.fixed(dealt);
+		}
+		final boolean push = mitigation >= 1.0;
+		final int[] ones = splatValues(one, splatCap, push);
+		final int[] twos = twinflame ? splatValues(two, splatCap, push) : new int[]{0};
+		double sum = 0;
+		double squares = 0;
+		for (int a : ones)
+		{
+			for (int b : twos)
+			{
+				final double dealt = Math.min(attackCap, (long) a + b);
+				sum += dealt;
+				squares += dealt * dealt;
+			}
+		}
+		final int n = ones.length * twos.length;
+		return new DamageMoments(sum / n, squares / n);
+	}
+
+	/** T-226: a splat's value, or, over the cap, every value from 0 to the cap alike (its 0 pushed up to 1 where {@code push}). */
+	private static int[] splatValues(int value, int cap, boolean push)
+	{
+		if (value <= cap)
+		{
+			return new int[]{value};
+		}
+		final int[] values = new int[cap + 1];
+		for (int v = 0; v <= cap; v++)
+		{
+			values[v] = push && v == 0 ? 1 : v;
+		}
+		return values;
 	}
 
 	private static int mitigated(int damage, double mitigation)

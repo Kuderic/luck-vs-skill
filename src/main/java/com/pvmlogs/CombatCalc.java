@@ -122,18 +122,6 @@ class CombatCalc
 	/** Wiki (Scorching bow, read 2026-10-27): Scorching shackles burns a demon for 5 in all. */
 	private static final int SCORCHING_BURN = 5;
 
-	/**
-	 * Verzik's first phase, in all three difficulties. The seated form counts:
-	 * it is the same phase and the same cap, and the fight opens on it.
-	 */
-	private static final Set<Integer> VERZIK_FIRST_PHASE = Collections.unmodifiableSet(
-		new HashSet<>(Arrays.asList(
-			NpcID.VERZIK_INITIAL, NpcID.VERZIK_PHASE1,
-			NpcID.VERZIK_INITIAL_STORY, NpcID.VERZIK_PHASE1_STORY,
-			NpcID.VERZIK_INITIAL_HARD, NpcID.VERZIK_PHASE1_HARD,
-			NpcID.VERZIK_INITIAL_BASE, NpcID.VERZIK_INITIAL_QUICKSTART,
-			NpcID.VERZIK_INITIAL_HARD_BASE, NpcID.VERZIK_INITIAL_HARD_QUICKSTART)));
-
 	private static final Map<Integer, EquipmentInventorySlot> SLOT_BY_INDEX = new HashMap<>();
 
 	static
@@ -1404,9 +1392,9 @@ class CombatCalc
 			{
 				return null;
 			}
-			final int[] maxima = weaponStyle() == Style.MAGIC ? new int[]{first}
-				: shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-			return ModifierTracker.moments(mods, maxima, accuracy, hitCap(npcId), push, flatArmourShift(npcId));
+			final int[] maxima = rerolled(weaponStyle() == Style.MAGIC ? new int[]{first}
+				: shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId)), rerollCap(npcId));
+			return ModifierTracker.moments(mods, maxima, accuracy, heldCap(npcId), push, flatArmourShift(npcId));
 		}
 		if (weaponStyle() == Style.MAGIC)
 		{
@@ -1418,8 +1406,8 @@ class CombatCalc
 				return null;
 			}
 			// T-028: the variance from the same walk, the miss as the accuracy roll in front of it.
-			return magic.onHit(mitigation(npcId), damageCap(npcId), capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate))
-				.landing(accuracy);
+			return magic.onHit(mitigation(npcId), damageCap(npcId), capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate),
+				capRerolls(npcId)).landingOr(accuracy, missDeals(npcId));
 		}
 		// Averages, not best cases: a keris crit or an ahrim's proc raises the max hit but only lifts sustained damage by a
 		// few percent.
@@ -1429,14 +1417,15 @@ class CombatCalc
 		{
 			return null;
 		}
-		final int cap = hitCap(npcId);
+		// T-226: a boss cap that re-rolls lowers each hitsplat's max; the hp left still holds the roll.
+		final int cap = heldCap(npcId);
 		// T-203: the target's flat armour on each landed hitsplat, melee and ranged.
 		final int shift = flatArmourShift(npcId);
 		// A scythe swing is several hits, each rolling its own accuracy and damage, so one attack is expected to deal their
 		// sum. Each max is half the one before ROUNDED DOWN, which is why this walks them rather than multiplying by 1.75: a
 		// 51 max is 51, 25, 12, which is 88 and not 89.25.
 		final DamageMoments ordinary = shapeMoments(ordinaryShape(), averageMax, accuracy, hitsPerAttack(npcId), cap, push,
-			shift);
+			shift, rerollCap(npcId), missDeals(npcId));
 
 		final EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == null)
@@ -1568,38 +1557,66 @@ class CombatCalc
 	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
 		boolean push, int shift)
 	{
+		return shapeMoments(shape, averageMax, accuracy, scytheHits, cap, push, shift, Integer.MAX_VALUE, 0);
+	}
+
+	/**
+	 * As above, T-226: with a boss cap that re-rolls ({@code reroll}, Integer.MAX_VALUE for none) lowering each hitsplat's
+	 * max to it, and a missed hitsplat showing {@code missDeals} (the Hueycoatl's tail: 1). The dual macuahuitl's second
+	 * hitsplat comes only after a first that landed; a first that missed shows both as misses (Eric's tail: XP 2 for a
+	 * 1 and a 1).
+	 */
+	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
+		boolean push, int shift, int reroll, int missDeals)
+	{
 		switch (shape)
 		{
 			case SCYTHE:
-				return ordinaryMoments(averageMax, accuracy, scytheHits, cap, push, shift);
+				return ordinaryMoments(averageMax, accuracy, scytheHits, cap, push, shift, reroll, missDeals);
 			case SPLIT:
 			{
 				final double first = Math.floor(averageMax / 2.0);
-				return roll(first, cap, push, shift).landing(accuracy)
-					.plus(roll(averageMax - first, cap, push, shift).landing(accuracy));
+				return roll(first, cap, push, shift, reroll).landingOr(accuracy, missDeals)
+					.plus(roll(averageMax - first, cap, push, shift, reroll).landingOr(accuracy, missDeals));
 			}
 			case MACUAHUITL:
 			{
 				// The second lands only if the first did and its own roll passes: B1 (Y1 + B2 Y2).
 				final double first = Math.floor(averageMax / 2.0);
-				return roll(first, cap, push, shift).plus(roll(averageMax - first, cap, push, shift).landing(accuracy))
-					.landing(accuracy);
+				return roll(first, cap, push, shift, reroll)
+					.plus(roll(averageMax - first, cap, push, shift, reroll).landingOr(accuracy, missDeals))
+					.landingOr(accuracy, 2 * missDeals);
 			}
 			case TWO_FULL:
 			{
-				final DamageMoments arrow = roll(averageMax, cap, push, shift).landing(accuracy);
+				final DamageMoments arrow = roll(averageMax, cap, push, shift, reroll).landingOr(accuracy, missDeals);
 				return arrow.plus(arrow);
 			}
 			case TWO_THREE_QUARTERS:
 			{
-				final DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift).landing(accuracy);
+				final DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
 				return thrown.plus(thrown);
 			}
 			case THREE_QUARTERS:
-				return roll(averageMax * 0.75, cap, push, shift).landing(accuracy);
+				return roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
 			default:
-				return ordinaryMoments(averageMax, accuracy, 1, cap, push, shift);
+				return ordinaryMoments(averageMax, accuracy, 1, cap, push, shift, reroll, missDeals);
 		}
+	}
+
+	/** T-226: these maxima lowered to a re-rolling cap (Integer.MAX_VALUE for none): see {@link #rerollCap}. */
+	static int[] rerolled(int[] maxima, int reroll)
+	{
+		if (reroll == Integer.MAX_VALUE)
+		{
+			return maxima;
+		}
+		final int[] lowered = new int[maxima.length];
+		for (int i = 0; i < maxima.length; i++)
+		{
+			lowered[i] = Math.min(maxima[i], reroll);
+		}
+		return lowered;
 	}
 
 	/**
@@ -1609,6 +1626,15 @@ class CombatCalc
 	private static DamageMoments roll(double max, int cap, boolean push)
 	{
 		return roll(max, cap, push, 0);
+	}
+
+	/**
+	 * As below, T-226: a roll over a re-rolling cap ({@code reroll}) is rolled again from 0 to it, so every value up to it
+	 * is alike: the max lowered to it.
+	 */
+	private static DamageMoments roll(double max, int cap, boolean push, int shift, int reroll)
+	{
+		return roll(Math.min(max, reroll), cap, push, shift);
 	}
 
 	/**
@@ -1716,11 +1742,18 @@ class CombatCalc
 	/** As above, the target's flat armour as {@code shift} on each hit that lands (T-203). */
 	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift)
 	{
+		return ordinaryMoments(averageMax, accuracy, hits, cap, push, shift, Integer.MAX_VALUE, 0);
+	}
+
+	/** As above, T-226: each hit's max lowered to a re-rolling cap, and a missed hit showing {@code missDeals}. */
+	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift,
+		int reroll, int missDeals)
+	{
 		DamageMoments total = DamageMoments.ZERO;
 		double max = averageMax;
 		for (int hit = 0; hit < hits; hit++)
 		{
-			total = total.plus(roll(max, cap, push, shift).landing(accuracy));
+			total = total.plus(roll(max, cap, push, shift, reroll).landingOr(accuracy, missDeals));
 			max = Math.floor(max / 2.0);
 		}
 		return total;
@@ -2965,6 +2998,31 @@ class CombatCalc
 	}
 
 	/**
+	 * T-226: the most any one hitsplat of an ordinary attack going out now can deal, with the boss's modifiers on now, its
+	 * flat armour and its cap: the largest of the hits {@link #maxHit} adds up. A hitsplat over it shows the boss taking
+	 * more than the plugin knows of (the Hueycoatl's braziers). 0 where unavailable.
+	 */
+	int largestHitsplatMax(int npcId)
+	{
+		final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
+		final int cap = damageCap(npcId);
+		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		final int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
+		final int shift = flatArmourShift(npcId);
+		int largest = 0;
+		for (int hit = 0; hit < maxima.length; hit++)
+		{
+			final int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
+			largest = Math.max(largest, Math.min(cap, max > 0 ? Math.max(0, max + shift) : max));
+		}
+		if (weaponStyle() == Style.MAGIC)
+		{
+			largest = Math.max(largest, Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId))));
+		}
+		return largest;
+	}
+
+	/**
 	 * The max of the hit after this one in a scythe swing: half, rounded down.
 	 * Wiki: base 47 gives 47-23-11, base 48 gives 48-24-12.
 	 */
@@ -3009,6 +3067,11 @@ class CombatCalc
 	/** {@link #landChance(int)} at a given accuracy: the weapon's ordinary shape decides how its rolls combine (T-032). */
 	double attackLandChance(double accuracy, int npcId)
 	{
+		if (accuracy >= 0 && missDeals(npcId) > 0)
+		{
+			// T-226: a miss shows a hitsplat of its own (the Hueycoatl's tail: 1), so every attack shows damage.
+			return 1.0;
+		}
 		return accuracy < 0 ? accuracy : shapeLandChance(ordinaryShape(), accuracy, hitsPerAttack(npcId));
 	}
 
@@ -3111,34 +3174,58 @@ class CombatCalc
 		return weaponName != null && weaponName.toLowerCase(Locale.ROOT).contains("scythe of vitur");
 	}
 
+	/**
+	 * T-226: the most one hitsplat may deal on this npc, by its boss's {@code hitsplatCaps} rule (boss-rules.json):
+	 * Verzik's first phase (10 melee, 3 ranged and magic), the Hueycoatl's tail (9 if crush is the highest attack bonus,
+	 * else 4). Integer.MAX_VALUE where none holds. Whether one over it is re-rolled within it or held at it is
+	 * {@link #capRerolls}.
+	 *
+	 * <p>The Dawnbringer exemption is NOT written here, and deliberately: the phase exempts Pulsate, not the staff, so an
+	 * exemption at this level would uncap the Dawnbringer's ordinary attacks too. It lives on the special instead, as
+	 * {@code SpecialAttack.ignoresDamageCap}, which is the only caller allowed to skip this.
+	 */
 	private int damageCap(int npcId)
 	{
-		if (npcId == NpcID.HUEY_TAIL || npcId == NpcID.HUEY_TAIL_BROKEN)
-		{
-			return crushIsHighestAttackBonus() ? 9 : 4;
-		}
-		return verzikFirstPhaseCap(npcId);
+		final BossRules.HitsplatCap rule = capRule(npcId);
+		return rule == null ? Integer.MAX_VALUE
+			: rule.capFor(attackStyle().getAttackType().isMelee(), rule.crushCap != null && crushIsHighestAttackBonus());
+	}
+
+	private BossRules.HitsplatCap capRule(int npcId)
+	{
+		return modifiers == null ? null : modifiers.hitsplatCap(npcId);
+	}
+
+	/** T-226: whether a hitsplat over {@link #damageCap} is rolled again within it, rather than held at it. */
+	private boolean capRerolls(int npcId)
+	{
+		final BossRules.HitsplatCap rule = capRule(npcId);
+		return rule != null && rule.reroll;
 	}
 
 	/**
-	 * Verzik's first phase caps every hitsplat but the Dawnbringer's special:
-	 * ten for melee, three for ranged and magic. The cap is per hitsplat, which
-	 * is what {@link #cappedAverage} already models.
-	 *
-	 * <p>The Dawnbringer exemption is NOT written here, and deliberately: the
-	 * phase exempts Pulsate, not the staff, so an exemption at this level would
-	 * uncap the Dawnbringer's ordinary attacks too. It lives on the special
-	 * instead, as {@code SpecialAttack.ignoresDamageCap}, which is the only
-	 * caller allowed to skip this. Every other special IS capped here - a
-	 * godsword on the first phase is held to ten a hitsplat like anything else.
+	 * T-226: the re-rolling cap an ordinary hitsplat's max is lowered to: a roll from 0 to M, rolled again from 0 to C
+	 * when over C, is every value from 0 to C alike, so it rolls as if its max were min(M, C). Integer.MAX_VALUE for none.
 	 */
-	private int verzikFirstPhaseCap(int npcId)
+	private int rerollCap(int npcId)
 	{
-		if (!VERZIK_FIRST_PHASE.contains(npcId))
-		{
-			return Integer.MAX_VALUE;
-		}
-		return attackStyle().getAttackType().isMelee() ? 10 : 3;
+		return capRerolls(npcId) ? damageCap(npcId) : Integer.MAX_VALUE;
+	}
+
+	/** T-226: what a missed hitsplat shows on this npc: 1 on the Hueycoatl's tail (measured), else 0. */
+	int missDeals(int npcId)
+	{
+		final BossRules.HitsplatCap rule = capRule(npcId);
+		return rule == null ? 0 : rule.missDeals;
+	}
+
+	/**
+	 * The cap the hitsplat's own roll is held to, beside the re-roll: the hp left alone where the boss's cap re-rolls
+	 * ({@link #rerollCap} lowers the max instead), else both, as {@link #hitCap}.
+	 */
+	private int heldCap(int npcId)
+	{
+		return capRerolls(npcId) ? capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate) : hitCap(npcId);
 	}
 
 	private boolean crushIsHighestAttackBonus()
@@ -3663,7 +3750,8 @@ class CombatCalc
 			: 1.0;
 		final double scale = mitigation(npcId) * expectedShare;
 		// Every other special is capped like an ordinary hit: the phase exempts the Dawnbringer's, not specials in general,
-		// so a godsword there is still held to ten a hitsplat.
+		// so a godsword there is still held to ten a hitsplat. T-226: held at the cap, not re-rolled within it as the
+		// ordinary hits now are: the specials' own shapes (claws, the dinh's, a band) aren't walked for a re-roll yet.
 		final int cap = damageCap(npcId);
 		if (spec.cascadingAccuracy())
 		{
