@@ -6,10 +6,10 @@ It works out what each of your attacks should have done, from your gear, levels,
 
 <table>
 <tr>
-<td><img src="docs/images/recorded-live.gif" alt="Video: the side panel during an Alchemical Hydra kill, updating as the hits land" width="302"></td>
-<td><img src="docs/images/recorded-kill.gif" alt="Video: the kill moment at the Alchemical Hydra: the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="302"></td>
+<td><img src="docs/images/recorded-live.webp" alt="Video: the side panel during an Alchemical Hydra kill, updating as the hits land" width="302"></td>
+<td><img src="docs/images/recorded-kill.webp" alt="Video: the kill moment at the Alchemical Hydra: the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="302"></td>
 </tr>
-<tr><td>During the fight, as your hits land</td><td>The kill: 2:02 against a usual 2:14, grade A</td></tr>
+<tr><td>During the fight, as your hits land (<a href="docs/images/recorded-live.gif">GIF</a>)</td><td>The kill: 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill.gif">GIF</a>)</td></tr>
 </table>
 
 ## Bossing with friends
@@ -173,7 +173,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
-**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg (the panel's columns only, 12 fps, a palette per clip); every frame is checked for names before it's committed, since the repo is public.
+**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg (the panel's columns only, 12 fps): an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) and a GIF beside it, a palette per clip. Every frame is checked for names before it's committed, since the repo is public.
 ```
 ./gradlew shadowJar
 java -Djava.awt.headless=true -cp build/libs/pvm-logs-unspecified-all.jar com.pvmlogs.ReadmePictures
