@@ -337,6 +337,11 @@
       "defenceDrain": {
         "maxDefenceDrain": 30,
         "source": "OSRS Wiki, read 2026-10-28: Doom of Mokhaiotl/Strategies: 'Doom has a defence drain cap of 30, meaning that its Defence can only be lowered to a minimum of 60'; it 'resets defence on each floor' (each delve's Doom is a new npc, whose drains start afresh)."
+      },
+      "damageModifiers": {
+        "modifiers": [
+          {"name": "the shield resists", "npcIds": [14708], "demonbaneWeapon": false, "multiply": [0, 1], "hiddenLive": true, "source": "T-227. OSRS Wiki, read 2026-12-04: Doom of Mokhaiotl/Strategies: 'The Doom's shield can only be harmed with demonbane weapons', and its message 'The demonic shield resists your attack!'; the shield has 500 health (Eric's log of 2026-12-03, pvm-debug-20261203-214701: the shielded form's bar reads out of 500). So a melee or ranged attack without a demonbane weapon on her shielded form (14708) deals nothing. With one (the Scorching bow, Emberlight) she is scored as in her other forms: the Scorching bow's 52 there is its max against 14707, demonbane included. A spell isn't judged (demonbane spells aren't told apart here). hiddenLive: only the scoring takes it."}
+        ]
       }
     },
     {

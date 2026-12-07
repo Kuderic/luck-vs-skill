@@ -589,6 +589,11 @@ class BossRules
 		/** The weapon's category (WeaponCategory names: CROSSBOW, ...) is one of these; any when left out. */
 		List<String> weaponCategories;
 		/**
+		 * T-227: the melee or ranged weapon in hand is a demonbane weapon (true) or not (false), as
+		 * {@link GearBonusCalc#demonbaneWeapon} has it; either if null. A spell isn't judged: a magic attack never holds it.
+		 */
+		Boolean demonbaneWeapon;
+		/**
 		 * The player's highest attack bonus, over everything worn, is this one
 		 * (STAB, SLASH, CRUSH, RANGED or MAGIC): see
 		 * {@link ModifierTracker#highestAccuracy}.

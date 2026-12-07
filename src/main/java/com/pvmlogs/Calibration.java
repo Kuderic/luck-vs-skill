@@ -303,7 +303,8 @@ final class Calibration
 			}
 			for (Encounter room : rooms)
 			{
-				if (room.isMonsterRoom() || !LedgerHistory.isKill(room))
+				// T-227: a boss the plugin can't score (Zalcano) has no group: nothing of hers is luck to judge.
+				if (room.isMonsterRoom() || !LedgerHistory.isKill(room) || notScored(room))
 				{
 					continue;
 				}
@@ -556,6 +557,19 @@ final class Calibration
 	 * adds and weapons, then the older kills apart, while there is room. Each
 	 * off group says how a later build reads.
 	 */
+	/** T-227: whether every fight of the room is on a boss the plugin can't score ({@link EncounterGroup#notScored}). */
+	static boolean notScored(Encounter room)
+	{
+		for (Fight f : room.getFights())
+		{
+			if (EncounterGroup.notScored(f.getTargetId()) == null)
+			{
+				return false;
+			}
+		}
+		return !room.getFights().isEmpty();
+	}
+
 	static String report(List<Fight> history, BossRules rules)
 	{
 		final List<Group> all = groups(history, rules);

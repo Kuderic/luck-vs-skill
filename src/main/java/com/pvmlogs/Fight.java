@@ -94,6 +94,16 @@ class Fight
 	// Why this fight's expected side should not be trusted, or null: the target's stats carried a warning, or the attacks
 	// that landed were too far from the expected count to be luck. See StatsCheck.
 	private String statsWarning;
+
+	/**
+	 * Why this fight's expected side should not be trusted, or null. T-227: a boss the plugin can't score (Zalcano) says
+	 * so in every fight on her, those saved before T-227 included, so History, the records and CALIBRATION leave them out.
+	 */
+	String getStatsWarning()
+	{
+		final String notScored = EncounterGroup.notScored(targetId);
+		return notScored != null ? notScored : statsWarning;
+	}
 	// What the player took (T-018). damageTaken is hitpoints lost to hits only: before T-018 it was every splat on the
 	// player, heals and prayer drains included, and fights saved then keep that total. Damage over time on the player
 	// is beside it, not in it. All of these read 0 on a fight from an older history.

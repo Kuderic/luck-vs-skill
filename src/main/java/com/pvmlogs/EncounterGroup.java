@@ -28,7 +28,9 @@ final class EncounterGroup
 			// T-153: Ba-Ba's boulders and the Wardens' phase three energy siphons, broken between her and their attacks.
 			"Ba-Ba", "Wardens",
 			// T-163: the wilderness spiders' spiderlings, Scorpia's offspring, Scurrius's rats and Vorkath's zombified spawn.
-			"Venenatis", "Spindel", "Scorpia", "Scurrius", "Vorkath")));
+			"Venenatis", "Spindel", "Scorpia", "Scurrius", "Vorkath",
+			// T-227: Doom of Mokhaiotl's larvae and the volatile earth of her shockwave, broken between her attacks.
+			"Doom of Mokhaiotl")));
 
 	// Bosses the hiscores' list names otherwise or not at all (T-089), so each kill stays a fight of its own rather than
 	// joining a run of monsters: the Barrows brothers (the list has only "Barrows Chests"), the Gauntlet's Hunllefs (listed
@@ -36,6 +38,33 @@ final class EncounterGroup
 	private static final Set<String> ALSO_BOSSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
 		"ahrim the blighted", "dharok the wretched", "guthan the infested", "karil the tainted", "torag the corrupted",
 		"verac the defiled", "crystalline hunllef", "corrupted hunllef", "the mimic")));
+
+	/**
+	 * T-227: bosses whose kills are kept (time, kill count, history) but whose damage the plugin can't score, and why. On
+	 * the path of a target without monster data ({@link MonsterStatsProvider} returns nothing for it): no expected damage,
+	 * so no luck, no Skill grade, no record and no CALIBRATION group, with its fights' warning saying so
+	 * ({@link Fight#getStatsWarning}), old fights in history included.
+	 */
+	private static final Map<Integer, String> NOT_SCORED = buildNotScored();
+
+	private static Map<Integer, String> buildNotScored()
+	{
+		final Map<Integer, String> m = new HashMap<>();
+		// Zalcano: "Her damage comes from mining and imbued tephra, not from the attacks scored." The plugin's CALIBRATION
+		// over Eric's history (build e654d8a): 7 kills at A 4510 / E 791 = 5.70, mean z +24.67; his log of 2026-11-26
+		// (pvm-debug-20261126-153725): "landed 487 of 166". Her armour (orange splats) and the golem's tephra are the fight.
+		final String zalcano = "Not scored: Zalcano's damage comes from mining and imbued tephra, not the attacks the plugin "
+			+ "scores";
+		m.put(NpcID.ZALCANO, zalcano);
+		m.put(NpcID.ZALCANO_WEAK, zalcano);
+		return Collections.unmodifiableMap(m);
+	}
+
+	/** T-227: why this boss isn't scored, or null for one that is. */
+	static String notScored(int npcId)
+	{
+		return NOT_SCORED.get(npcId);
+	}
 
 	private EncounterGroup()
 	{
@@ -524,6 +553,14 @@ final class EncounterGroup
 		// The Maggot King (T-086) and his ur-maggot larvae, launched with his screeches from about 83% (wiki, Maggot
 		// King/Strategies). Not his corpse, which only stands to be looted.
 		put(groups, "Maggot King", NpcID.MAGGOT_KING, NpcID.UR_MAGGOT_LARVAE);
+		// T-227: Doom of Mokhaiotl in her three forms - herself, shielded and burrowed - and what she sends: the demonic
+		// larvae (DOM_DEMONIC_ENERGY and its ranged, magic and melee kinds, "2 Hitpoints"), and the volatile earth her
+		// shockwave runs along (OSRS Wiki, Doom of Mokhaiotl/Strategies, read 2026-12-04). Eric's log of 2026-12-03
+		// (pvm-debug-20261203-214701, build e654d8a): one kill was up to ten fights, each larva or form change ending her
+		// fight ("a different target was attacked") and opening one of its own.
+		put(groups, "Doom of Mokhaiotl", NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED,
+			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
+			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE);
 		// Araxxor (T-091), the araxytes his eggs hatch - Mirrorback, Ruptura and Acidic, 58 hitpoints each (wiki,
 		// Araxxor/Strategies) - the eggs, and his corpse, which he becomes at his death and lies as until it is harvested
 		// or destroyed (wiki, Araxxor). Eric's kill of 2026-10-29 was 4 fights on him and 3 on araxytes, each in its own
@@ -683,6 +720,9 @@ final class EncounterGroup
 	private static Set<Integer> buildAdds()
 	{
 		return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+			// T-227: Doom of Mokhaiotl's larvae and volatile earth.
+			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
+			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE,
 			// The Abyssal Sire's respiratory systems, spawns and scions: the scions' and spawns' drops are in the logs.
 			NpcID.ABYSSALSIRE_LUNG, NpcID.ABYSSALSIRE_LUNG_DYING,
 			NpcID.ABYSSALSIRE_SPAWN, NpcID.ABYSSALSIRE_SPAWN_DYING,
@@ -732,6 +772,10 @@ final class EncounterGroup
 	private static Set<Integer> buildUnscored()
 	{
 		return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+			// T-227: Doom of Mokhaiotl's larvae: "2 Hitpoints and can only be one-shot by demonbane weapons" (wiki, Doom of
+			// Mokhaiotl/Strategies); the monster data has none of them, nor the volatile earth. The time on them is hers.
+			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
+			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE,
 			// Hespori's flowers heal it and die to one hit whatever is swung at them, so their accuracy is a formality and their
 			// damage is a fraction of a real hit. Scored, they drag a kill's figures down for doing the thing the fight asks of
 			// you. The ticks spent on them still count, which is the part that is genuinely on the player.
@@ -884,6 +928,10 @@ final class EncounterGroup
 		// The Maggot King drops no loot event: he dies, and a corpse is left to loot (Eric's four kills of 2026-10-29, no
 		// LOOT line in any). His death closes the room (T-086).
 		rules.put("Maggot King", new DeathClose(1, ids(NpcID.MAGGOT_KING), ids()));
+		// T-227: each delve's Doom dies and the next floor's is a new npc; no loot event between them (Eric's log of
+		// 2026-12-03: a RECORD a kill, closed by her death while she was ungrouped).
+		rules.put("Doom of Mokhaiotl", new DeathClose(1, ids(NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED,
+			NpcID.DOM_BOSS_BURROWED), ids()));
 		// Yama drops no loot event either: none of his four kills in Eric's log of 2026-10-31 has a LOOT line, and each
 		// room ended only because a Void Flare split it (T-136). His room closes at his death.
 		rules.put("Yama", new DeathClose(1, ids(NpcID.YAMA), ids()));
@@ -966,6 +1014,8 @@ final class EncounterGroup
 		oneBoss(rules, "Zulrah", NpcID.SNAKEBOSS_BOSS_RANGED, NpcID.SNAKEBOSS_BOSS_MELEE, NpcID.SNAKEBOSS_BOSS_MAGIC);
 		// The King is the boss; a larva dying ends nothing but a fight on itself (T-086).
 		oneBoss(rules, "Maggot King", NpcID.MAGGOT_KING);
+		// T-227: Doom's three forms are her; a larva or the volatile earth going down ends nothing but a fight on itself.
+		oneBoss(rules, "Doom of Mokhaiotl", NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED);
 		// Araxxor is the boss; an araxyte dying ends nothing but a fight on itself (T-091). Not his corpse: it despawning
 		// when harvested, with a fight open on an araxyte left alive, is not a kill of that araxyte.
 		oneBoss(rules, "Araxxor", NpcID.ARAXXOR);
