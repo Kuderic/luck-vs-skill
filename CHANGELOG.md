@@ -34,6 +34,7 @@ Luck vs Skill is its own Plugin Hub entry. It began as a fork of Arodab's PvM Pe
 - Boss stats from the OSRS Wiki's DPS calculator, the right version picked from the health bar, and the bosses' own mechanics where they change your damage (the Leviathan, the Sire, the Royal Titans, Yama, the Wardens, the Alchemical Hydra's shield and others). Golembane weapons and flat armour as the DPS calculator has them. The max hit shown leaves out a bolt's special effect.
 - Chambers of Xeric and Tombs of Amascut scaling, by party size and raid level.
 - A hit a boss caps (the Hueycoatl's tail) re-rolls within the cap, as the game does, and the Hueycoatl's braziers count.
+- Vorkath's defence follows him through his waking form, and the Royal Titans' ×6 ranged accuracy ends while a titan is engaged in melee.
 - A boss with parts, phases or adds is one kill (Doom of Mokhaiotl through every form); weak adds, and a raid's weak monsters outside its rooms, are swatted in passing. Zalcano, a skilling boss, isn't scored. A run of monsters of one kind is one room, with a lighter view.
 - Downtime the boss forces (a stun, a dive, a burrow, the Hydra's form changes, lightning and fire) and stalls the guides teach (Cerberus above 400) aren't held against your uptime. An attack that went out late, as your XP shows, counts its late ticks.
 - Dying ends the kill. A boss you come back to after a death, an idle pause or a trip away carries on its kill; a world hop starts a new one.
