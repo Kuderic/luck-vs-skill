@@ -204,13 +204,13 @@ final class PerfProbe
 	// ---- T-217: the 5 s after a kill ----
 	// Eric, 2026-11-11: "Game freezes after a boss dies". A fight's PERF block is written at its end, before the kill's own
 	// work (the kill card, the record, History, the history save), so nothing timed the freeze. A kill opens a window: the
-	// same timers, frames and probes as a fight, plus the executor's jobs and the collector, reported once at its end.
+	// same timers, frames and probes as a fight, plus the executor's jobs, reported once at its end. The collectors aren't
+	// read: java.lang.management is on the Plugin Hub's rejected list since 2026-11-23 (T-197, ForbiddenApiTest), and no
+	// allowed API gives their counts (java.lang.Runtime is rejected too).
 	static final long AFTER_KILL_NANOS = 5_000_000_000L;
 	/** The kill the window is after, or null when no window is open. Read by the executor's jobs. */
 	private volatile String afterKill;
 	private volatile long afterKillStart;
-	private long gcCount0;
-	private long gcMillis0;
 	private final Object jobLock = new Object();
 	private final List<Job> jobs = new ArrayList<>();
 
@@ -885,9 +885,6 @@ final class PerfProbe
 		{
 			jobs.clear();
 		}
-		final long[] gc = gc();
-		gcCount0 = gc[0];
-		gcMillis0 = gc[1];
 		fightStartNanos = now;
 		afterKillStart = now;
 		afterKill = kill;
@@ -946,10 +943,7 @@ final class PerfProbe
 			lines.add("PERF after the kill, " + line.substring("PERF ".length()));
 		}
 		lines.add("PERF after the kill, executor: " + jobsSummary(now));
-		final long[] gc = gc();
-		lines.add(gc[0] < 0 || gcCount0 < 0 ? "PERF after the kill, garbage collection: not readable here"
-			: String.format("PERF after the kill, garbage collection: %d collections, %d ms paused%s", gc[0] - gcCount0,
-			gc[1] - gcMillis0, gcDetail()));
+		lines.add(GC_NOT_READ);
 		lastReport.addAll(lines);
 		return lines;
 	}
@@ -1007,47 +1001,12 @@ final class PerfProbe
 	}
 
 	/**
-	 * The collectors' total count and pause time in ms, from {@code java.lang.management}; {-1, -1} if they can't be read
-	 * (not on the Plugin Hub's forbidden list: ForbiddenApiTest).
+	 * The window's garbage-collection line. It used to give the collectors' count and pause time (T-217), from
+	 * {@code java.lang.management}, which the Plugin Hub rejects since 2026-11-23 (T-197); a pause still shows as a long
+	 * frame or a stall in the lines above.
 	 */
-	static long[] gc()
-	{
-		try
-		{
-			long count = 0;
-			long millis = 0;
-			for (java.lang.management.GarbageCollectorMXBean b : java.lang.management.ManagementFactory
-				.getGarbageCollectorMXBeans())
-			{
-				count += Math.max(0, b.getCollectionCount());
-				millis += Math.max(0, b.getCollectionTime());
-			}
-			return new long[]{count, millis};
-		}
-		catch (Throwable e)
-		{
-			return new long[]{-1, -1};
-		}
-	}
-
-	/** The collectors' names, for the line: the totals above are theirs. */
-	private static String gcDetail()
-	{
-		try
-		{
-			final StringBuilder out = new StringBuilder();
-			for (java.lang.management.GarbageCollectorMXBean b : java.lang.management.ManagementFactory
-				.getGarbageCollectorMXBeans())
-			{
-				out.append(out.length() == 0 ? " (collectors: " : ", ").append(b.getName());
-			}
-			return out.length() == 0 ? "" : out.append(")").toString();
-		}
-		catch (Throwable e)
-		{
-			return "";
-		}
-	}
+	static final String GC_NOT_READ = "PERF after the kill, garbage collection: gc not read (the Plugin Hub doesn't allow"
+		+ " java.lang.management)";
 
 	/** The 20 ms watch's line, the layout passes' and the stalls' (T-046 follow-up). */
 	private List<String> watchLines(long span)

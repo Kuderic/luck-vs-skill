@@ -79,7 +79,8 @@ public class AfterKillPerfTest
 			+ "history save 310.0 ms (6,705,225 bytes, 2500 fights; started 0.02 s after the kill, 15.0 ms after it was "
 			+ "queued); records 4.0 ms (nothing new; started 0.33 s after the kill"));
 		final String gc = find(lines, "PERF after the kill, garbage collection: ");
-		assertTrue(gc, gc.matches("PERF after the kill, garbage collection: \\d+ collections, \\d+ ms paused.*"));
+		// T-197: the collectors aren't read (java.lang.management is on the Plugin Hub's rejected list); the line says so.
+		assertEquals(PerfProbe.GC_NOT_READ, gc);
 		// Once: the window is closed.
 		assertFalse(probe.afterKillOpen());
 		assertTrue(probe.afterKillDueAt(kill + 6_000 * MS).isEmpty());
@@ -133,13 +134,5 @@ public class AfterKillPerfTest
 		probe.killEndedAt("Alchemical Hydra", 7_000 * MS);
 		probe.setOn(false);
 		assertFalse(probe.afterKillOpen());
-	}
-
-	@Test
-	public void garbageCollectionIsReadable()
-	{
-		// java.lang.management isn't on the Plugin Hub's forbidden list (ForbiddenApiTest); read where the JVM allows.
-		final long[] gc = PerfProbe.gc();
-		assertTrue(gc[0] >= 0 && gc[1] >= 0);
 	}
 }
