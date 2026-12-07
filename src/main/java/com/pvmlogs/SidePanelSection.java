@@ -317,36 +317,54 @@ final class SidePanelSection extends JPanel
 		return header.getToolTipText();
 	}
 
-	/** T-198: the expand mark, 7 px: a triangle pointing right while folded, down while open, centred on the title. */
-	private static final class Chevron extends JComponent
+	/**
+	 * T-198: the expand mark, 7 px: a triangle pointing right while folded, down while open, centred on the title. T-230:
+	 * at 5 px beside the Timeline subhead, centred on Small's line.
+	 */
+	static final class Chevron extends JComponent
 	{
 		boolean folded;
+		/** The triangle's base, odd: 7 for a section's title, 5 for a subhead. */
+		private final int size;
+		private final SidePanelStyle.Type line;
+
+		Chevron()
+		{
+			this(7, SidePanelStyle.Type.TITLE);
+		}
+
+		Chevron(int size, SidePanelStyle.Type line)
+		{
+			this.size = size;
+			this.line = line;
+		}
 
 		@Override
 		public java.awt.Dimension getPreferredSize()
 		{
-			return new java.awt.Dimension(7, SidePanelStyle.Type.TITLE.lineHeight());
+			return new java.awt.Dimension(size, line.lineHeight());
 		}
 
 		@Override
 		protected void paintComponent(java.awt.Graphics g)
 		{
 			g.setColor(SidePanelStyle.SECONDARY);
-			final int top = Math.min(getHeight(), SidePanelStyle.Type.TITLE.lineHeight()) / 2 - 3;
+			final int half = (size + 1) / 2;
+			final int top = Math.min(getHeight(), line.lineHeight()) / 2 - half + 1;
 			if (folded)
 			{
 				// ▸
-				for (int i = 0; i < 4; i++)
+				for (int i = 0; i < half; i++)
 				{
-					g.fillRect(1 + i, top + i, 1, 7 - 2 * i);
+					g.fillRect(1 + i, top + i, 1, size - 2 * i);
 				}
 			}
 			else
 			{
 				// ▾
-				for (int i = 0; i < 4; i++)
+				for (int i = 0; i < half; i++)
 				{
-					g.fillRect(i, top + 1 + i, 7 - 2 * i, 1);
+					g.fillRect(i, top + 1 + i, size - 2 * i, 1);
 				}
 			}
 		}

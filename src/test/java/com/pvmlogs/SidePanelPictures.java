@@ -47,6 +47,11 @@ public final class SidePanelPictures
 			textModes(out);
 			return;
 		}
+		if (args.length > 1 && "timeline".equals(args[1]))
+		{
+			timelineFold(out);
+			return;
+		}
 		if (args.length > 1 && "legend".equals(args[1]))
 		{
 			chartLegend(out);
@@ -2918,6 +2923,57 @@ public final class SidePanelPictures
 		}
 		larger = false;
 		SidePanelStyle.setText(false, false);
+	}
+
+	/**
+	 * T-230: the Timeline subhead folding its chart on its own: Damage live (a Hydra fight 2:06 in) and after the kill
+	 * (Araxxor KC 555), open and folded, the folded one's hover under it; Party's Timeline (the ToA duo) open and folded.
+	 * Normal and Larger, 1× and 2×, a folder each.
+	 */
+	private static void timelineFold(Path out) throws IOException
+	{
+		final String[] modes = {"normal", "larger"};
+		for (int m = 0; m < modes.length; m++)
+		{
+			smooth = false;
+			larger = m == 1;
+			final Path dir = out.resolve(modes[m]);
+			Files.createDirectories(dir);
+			final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
+			h.run(210);
+			final PanelSnapshot.FightTab live = SidePanelModel.fight(h.input(new SidePanelWeaponRows(), 0, false));
+			final PanelSnapshot.FightTab after = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+			final SidePanelParty.Input party = SidePanelPartyExamples.toaYouAndBrindle();
+			for (double scale : new double[]{1, 2})
+			{
+				write(dir, "a-live-open", scale, timelineCard(new PanelSnapshot(live), "damage", false, scale));
+				write(dir, "b-live-folded", scale, withTooltip(timelineCard(new PanelSnapshot(live), "damage", true,
+					scale), SidePanelStyle.tip(SidePanelTimelineFold.SHOW_TIP), scale));
+				write(dir, "c-after-open", scale, timelineCard(new PanelSnapshot(after), "damage", false, scale));
+				write(dir, "d-after-folded", scale, timelineCard(new PanelSnapshot(after), "damage", true, scale));
+				write(dir, "e-party-open", scale, timelineCard(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(party),
+					null, SidePanelParty.party(party)), SidePanelPartySection.PARTY, false, scale));
+				write(dir, "f-party-folded", scale, timelineCard(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(
+					party), null, SidePanelParty.party(party)), SidePanelPartySection.PARTY, true, scale));
+			}
+		}
+		larger = false;
+		SidePanelStyle.setText(false, false);
+	}
+
+	/** Section {@code id} of the Fight tab showing {@code snap}, its Timeline folded or open, cut out of its render. */
+	private static BufferedImage timelineCard(PanelSnapshot snap, String id, boolean folded, double scale)
+	{
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		panel.apply(snap);
+		final SidePanelTimelineFold fold = SidePanelPartySection.PARTY.equals(id) ? panel.partySection().timeline()
+			: panel.fightTab().timelineFold();
+		if (folded && !fold.folded())
+		{
+			fold.toggle();
+		}
+		styled(panel);
+		return card(panel, sectionOf(panel.fightTab(), id), scale);
 	}
 
 	/** The Damage section of this tab, cut out of its render. */
