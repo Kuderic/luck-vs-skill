@@ -549,12 +549,22 @@ final class DrainTracker
 	}
 
 	// Drained levels carried onto a form with other levels: none above its base, none below its floors. T-141: the Eye of
-	// ayak's reduction carries whole, onto the new form's bonus (the wiki: "This also applies to Zulrah").
+	// ayak's reduction carries whole, onto the new form's bonus (the wiki: "This also applies to Zulrah"). T-228: what is
+	// carried is what was taken off, not the level left: Vorkath wakes through npc 8058, whose table entry is the quest's
+	// (Defence 164), into his own 214, and the old form's undrained 164 carried as the level read as 50 drained. His
+	// shots were scored at Defence 164: a chance of 0.84 where 214 gives 0.80 (Eric's log of 2026-12-01).
 	static DrainRule.State within(DrainRule.State s, DrainRule.Target from, DrainRule.Target t)
 	{
-		return new DrainRule.State(clamp(s.defence, t.defenceFloor, t.defence), clamp(s.magic, t.magicFloor, t.magic),
-			t.magicDefence - DrainRule.magicDefenceReduction(s, from), Math.min(s.attack, t.attack),
-			Math.min(s.strength, t.strength), Math.min(s.ranged, t.ranged));
+		return new DrainRule.State(clamp(t.defence - (from.defence - s.defence), t.defenceFloor, t.defence),
+			clamp(t.magic - (from.magic - s.magic), t.magicFloor, t.magic),
+			t.magicDefence - DrainRule.magicDefenceReduction(s, from), carried(s.attack, from.attack, t.attack),
+			carried(s.strength, from.strength, t.strength), carried(s.ranged, from.ranged, t.ranged));
+	}
+
+	// T-228: a level less what was taken off it on the old form, no lower than 0 and no higher than the new form's base.
+	private static int carried(int level, int fromBase, int toBase)
+	{
+		return clamp(toBase - Math.max(0, fromBase - level), 0, toBase);
 	}
 
 	private static int clamp(int v, int lo, int hi)

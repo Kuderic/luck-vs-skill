@@ -399,13 +399,14 @@ public class DrainTrackerTest
 		final DrainRule.Target enraged = new DrainRule.Target(235, 178, 100, 200, 200, 100, 0, 0, false, false, false,
 			false);
 		tracker.changed(BOSS, 120, BOSS_ID + 1, "Boss", enraged, false);
-		assertEquals(140, bossState().state.defence);
+		// T-228: what was taken off carries (200 - 140 = 60), not the level left: 235 - 60.
+		assertEquals(175, bossState().state.defence);
 		assertEquals(BOSS_ID + 1, bossState().npcId);
 		assertEquals(235, bossState().target.defence);
 		tracker.changed(BOSS, 130, BOSS_ID + 2, "Boss", boss(), true);
 		assertEquals(200, bossState().state.defence);
 		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
-			"DRAIN RESET Boss (npc 12347, index 7): became npc 12347; defence 140 -> 200"));
+			"DRAIN RESET Boss (npc 12347, index 7): became npc 12347; defence 175 -> 200"));
 		// The drain and the reset: a form change that carries the drains is not an event.
 		assertEquals(2, bossState().events.size());
 	}
