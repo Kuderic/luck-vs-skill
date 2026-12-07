@@ -87,6 +87,9 @@ public final class ReadmePictures
 		png(out, "panel-history", SidePanelPictures.renderHistory(SidePanelProgressExamples.source(
 			SidePanelHistoryExamples.history(), SidePanelProgressExamples.vardorvis()), t -> { }, 1));
 		png(out, "panel-trip", SidePanelPictures.renderTrip(SidePanelExamples.trip(), 1));
+		// T-197 (12-06): the party after a kill, until a recording on the hub version replaces it. The side panel's own
+		// ToA example: you, Moss Pike and Brindle at Zebak, invented names and letter pictures, each from their own fight.
+		png(out, "panel-party", SidePanelPictures.party(SidePanelPartyExamples.toaYouAndBrindle(), null, -1, null, 1));
 
 		gif(out.resolve("panel-fight-live.gif"), killFrames());
 	}
