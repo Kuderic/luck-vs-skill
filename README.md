@@ -123,8 +123,9 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - Boss icons come from the game client itself.
 
 ## Known limits
-- **Checked against real kills** (read in debug logs, each kill's damage reconciled with the boss's hitpoints): Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Vorkath, Cerberus, Venenatis, Yama (duo), Hespori, the Royal Titans, the Great Olm (Chambers of Xeric, solo) and the Tombs of Amascut's bosses. Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
-<!-- T-197: the Orchestrator finalises this list from the plan's "Checked bosses" table when the release-candidate run passes. -->
+- **Checked against real kills** (read in debug logs, each kill's damage reconciled with the boss's hitpoints): Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus, and the Tombs of Amascut's Kephri, Ba-Ba, Zebak and the Wardens.
+- **Fixed in 1.0 and waiting for a check in a log:** Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha.
+- Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
 - **In the Tombs with a party,** a boss's hitpoints are read from its health bar; a monster without one is counted at its one-player hitpoints.
 - **Not modelled:**
   - the Awakened Desert Treasure II mechanics beyond their stats (the Awakened Leviathan's stun and pathfinder, for example);
