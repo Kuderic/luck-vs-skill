@@ -1,0 +1,27 @@
+{
+ "about": "T-236: weapons whose attacks put more than one splat on their target (AttackSplats): the scythes, the dual macuahuitls, and the weapons with two independent hits on one tick. Ids are numbers; each name is its gameval name, for reading only.",
+ "scythes": [
+  {"id": 22325, "name": "SCYTHE_OF_VITUR"},
+  {"id": 22486, "name": "SCYTHE_OF_VITUR_UNCHARGED"},
+  {"id": 25736, "name": "SCYTHE_OF_VITUR_OR"},
+  {"id": 25738, "name": "SCYTHE_OF_VITUR_UNCHARGED_OR"},
+  {"id": 25739, "name": "SCYTHE_OF_VITUR_BL"},
+  {"id": 25741, "name": "SCYTHE_OF_VITUR_UNCHARGED_BL"},
+  {"id": 28543, "name": "DEADMAN_BLIGHTED_SCYTHE_OF_VITUR"},
+  {"id": 28545, "name": "DEADMAN_BLIGHTED_SCYTHE_OF_VITUR_UNCHARGED"}
+ ],
+ "macuahuitls": [
+  {"id": 28997, "name": "DUAL_MACUAHUITL"},
+  {"id": 29850, "name": "BR_DUAL_MACUAHUITL"}
+ ],
+ "twoHitsOnOneTick": [
+  {"id": 29084, "name": "SULPHUR_BLADES"},
+  {"id": 29889, "name": "GLACIAL_TEMOTLI"},
+  {"id": 30957, "name": "EARTHBOUND_TECPATL"},
+  {"id": 4747, "name": "BARROWS_TORAG_WEAPON"},
+  {"id": 4958, "name": "BARROWS_TORAG_WEAPON_100"},
+  {"id": 4959, "name": "BARROWS_TORAG_WEAPON_75"},
+  {"id": 4960, "name": "BARROWS_TORAG_WEAPON_50"},
+  {"id": 4961, "name": "BARROWS_TORAG_WEAPON_25"}
+ ]
+}

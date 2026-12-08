@@ -1,5 +1,7 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
@@ -55,183 +57,17 @@ final class SlayerTasks
 	static
 	{
 		final Map<String, String[]> t = new HashMap<>();
-		put(t, "Aberrant spectres", "Spectre");
-		put(t, "Abyssal demons", "Abyssal Sire");
-		put(t, "The Abyssal Sire");
-		put(t, "The Alchemical Hydra");
-		put(t, "Ankou");
-		put(t, "Aquanites");
-		put(t, "Araxxor");
-		put(t, "Araxytes", "Araxxor");
-		put(t, "Aviansies", "Kree'arra", "Flight Kilisa", "Flockleader Geerin", "Wingman Skree");
-		put(t, "Bandits", "Bandit", "Black Heather", "Donny the Lad", "Speedy Keith");
-		put(t, "Banshees");
-		// The six brothers, none named "Barrows" (wiki, Barrows brothers; Boss Slayer: "Barrows brothers (not chests)").
-		put(t, "Barrows Brothers", "Ahrim the Blighted", "Dharok the Wretched", "Guthan the Infested", "Karil the Tainted",
-			"Torag the Corrupted", "Verac the Defiled");
-		put(t, "Basilisks");
-		put(t, "Bats", "Death wing");
-		put(t, "Bears", "Callisto", "Artio");
-		put(t, "Birds", "Chicken", "Rooster", "Terrorbird", "Seagull", "Vulture", "Duck", "Penguin", "Baby Roc");
-		put(t, "Black demons", "Demonic gorilla", "Balfrug Kreeyath", "Skotizo", "Porazdir");
-		put(t, "Black dragons");
-		put(t, "Black Knights", "Black Knight");
-		put(t, "Bloodveld");
-		put(t, "Blue dragons", "Vorkath");
-		put(t, "Brine rats");
-		// "Artio can be killed instead" (wiki, Boss Slayer), as the Bears task already has it.
-		put(t, "Callisto", "Artio");
-		put(t, "Catablepon");
-		put(t, "Cave bugs");
-		put(t, "Cave crawlers", "Chasm crawler");
-		put(t, "Cave horrors", "Cave abomination");
-		put(t, "Cave kraken", "Kraken");
-		put(t, "Cave slimes");
-		put(t, "Cerberus");
-		put(t, "Chaos druids");
-		put(t, "The Chaos Elemental");
-		put(t, "The Chaos Fanatic");
-		put(t, "Cockatrice", "Cockathrice");
-		put(t, "Cows", "Buffalo", "Brutus");
-		put(t, "Crabs", "Ammonite Crab", "Frost Crab", "King Sand Crab", "Rock Crab", "Giant Rock Crab", "Sand Crab", "Swamp Crab");
-		put(t, "Crawling hands", "Crushing hand");
-		// The Deranged archaeologist "may be killed as an alternative on a crazy archaeologist boss Slayer task", "unless
-		// the Wilderness is specified as the task location when given by Krystilia or Konar quo Maten" (wiki, Deranged
-		// archaeologist; Boss Slayer: "Deranged archaeologist can be killed instead").
-		// The Wilderness exception is NOT_IN_WILDERNESS below.
-		put(t, "Crazy Archaeologists", "Deranged archaeologist");
-		put(t, "Crocodiles");
-		put(t, "Custodian Stalkers", "Ancient Custodian");
-		put(t, "Dagannoth");
-		// "a group of three dagannoth" (wiki, Dagannoth Kings), none of whose names is "Dagannoth King".
-		put(t, "Dagannoth Kings", "Dagannoth Rex", "Dagannoth Prime", "Dagannoth Supreme");
-		put(t, "Dark beasts", "Night beast");
-		put(t, "Dark warriors", "Dark warrior");
-		put(t, "Deranged Archaeologist");
-		// The shadow hound is in the monster table of the wiki's Slayer task/Dogs.
-		put(t, "Dogs", "Jackal", "Temple Guardian", "Shadow hound");
-		put(t, "Drakes");
-		put(t, "Duke Sucellus");
-		put(t, "Dust devils", "Choke devil");
-		put(t, "Dwarves", "Dwarf", "Black Guard");
-		put(t, "Earth warriors");
-		put(t, "Elves", "Elf", "Iorwerth Warrior", "Iorwerth Archer");
-		put(t, "Ents");
-		put(t, "Fever spiders");
-		put(t, "Fire giants", "Branda the Fire Queen");
-		put(t, "Fleshcrawlers", "Flesh crawler");
-		put(t, "Fossil island wyverns", "Ancient wyvern", "Long-tailed wyvern", "Spitting wyvern", "Taloned wyvern");
-		put(t, "Frost dragons");
-		put(t, "Gargoyles", "Dusk", "Dawn");
-		put(t, "General Graardor");
-		put(t, "Ghosts", "Death wing", "Tortured soul", "Forgotten Soul", "Revenant");
-		put(t, "Ghouls");
-		put(t, "The Giant Mole");
-		put(t, "Goblins", "Sergeant Strongstack", "Sergeant Grimspike", "Sergeant Steelwill");
-		put(t, "Greater demons", "K'ril Tsutsaroth", "Tstanon Karlak", "Skotizo", "Tormented Demon");
-		put(t, "Green dragons", "Elvarg");
-		put(t, "The Grotesque Guardians", "Dusk", "Dawn");
-		put(t, "Gryphons");
-		put(t, "Harpie bug swarms");
-		put(t, "Hellhounds", "Cerberus");
-		put(t, "Hill giants", "Cyclops", "Reanimated giant", "Obor");
-		put(t, "Hobgoblins");
-		put(t, "Hydras");
-		put(t, "Icefiends");
-		put(t, "Ice giants", "Eldric the Ice King");
-		put(t, "Ice warriors", "Icelord");
-		put(t, "Infernal mages", "Malevolent mage");
-		// The Fight Caves' waves: "slayer experience from every volcanic creature killed in their respective area and
-		// benefits from the slayer helmet's bonus for the entire run" (wiki, Slayer task/TzHaar; names from Volcanic
-		// creatures).
-		put(t, "TzTok-Jad", "Tz-Kih", "Tz-Kek", "Tok-Xil", "Yt-MejKot", "Ket-Zek", "Yt-HurKot");
-		put(t, "Jellies", "Jelly");
-		put(t, "Jungle horrors");
-		put(t, "Kalphites");
-		put(t, "The Kalphite Queen");
-		put(t, "Killerwatts");
-		put(t, "The King Black Dragon");
-		put(t, "The Cave Kraken Boss", "Kraken");
-		put(t, "Kree'arra");
-		put(t, "K'ril Tsutsaroth");
-		put(t, "Kurask");
-		put(t, "Lava Dragons", "Lava dragon");
-		put(t, "Lesser demons", "Zakl'n Gritch");
-		// "Earthen Nagua can be found" at the Crypt of Tonali (wiki, Slayer task/Lesser Nagua).
-		put(t, "Lesser Nagua", "Sulphur Nagua", "Frost Nagua", "Amoxliatl", "Earthen Nagua");
-		put(t, "Lizardmen", "Lizardman");
-		put(t, "Lizards");
-		put(t, "The Maggot King");
-		put(t, "Magic axes");
-		put(t, "Mammoths");
-		put(t, "Metal dragons", "Bronze dragon", "Iron Dragon", "Steel dragon", "Mithril dragon", "Adamant dragon", "Rune dragon");
-		put(t, "Minotaurs");
-		put(t, "Mogres");
-		put(t, "Molanisks");
-		put(t, "Monkeys", "Tortured gorilla", "Demonic gorilla", "Padulah");
-		put(t, "Moss giants", "Bryophyta");
-		put(t, "Mutated zygomites", "Zygomite", "Fungi");
-		put(t, "Nechryael", "Nechryarch");
-		put(t, "Ogres", "Enclave guard", "Mogre", "Ogress", "Skogre", "Zogre");
-		put(t, "Otherworldly beings");
-		put(t, "The Phantom Muspah");
-		put(t, "Pirates", "Pirate");
-		// The pyrelord, "Stronger version of pyrefiends", and its superior, the infernal pyrelord (wiki, Slayer
-		// task/Pyrefiends).
-		put(t, "Pyrefiends", "Flaming pyrelord", "Pyrelord", "Infernal pyrelord");
-		// "Hell-rat behemoths" and "Scurrius can be fought" (wiki, Slayer task/Rats); the hyphen hides the first's "rat".
-		put(t, "Rats", "Hell-Rat Behemoth", "Scurrius");
-		put(t, "Red dragons");
-		put(t, "Revenants");
-		put(t, "Rockslugs");
-		put(t, "Rogues");
-		put(t, "Sarachnis");
-		put(t, "Scabarites", "Scarab swarm", "Locust rider", "Scarab mage", "Small Scarab");
-		put(t, "Scorpia");
-		// "various fightable lobsters also counts as scorpions", and Scorpia's offspring and guardians are in the page's
-		// table (wiki, Slayer task/Scorpions); "Scorpia's" is not the word "Scorpia".
-		put(t, "Scorpions", "Scorpia", "Lobstrosity", "Giant lobster", "Scorpia's offspring", "Scorpia's guardian");
-		put(t, "Sea snakes");
-		put(t, "Shades", "Loar", "Phrin", "Riyl", "Asyn", "Fiyr", "Urium");
-		put(t, "Shadow warriors");
-		put(t, "The Shellbane Gryphon");
-		put(t, "Skeletal wyverns");
-		// Skogres are in the Skeletons row of the wiki's Slayer task list and on Slayer task/Skeletons.
-		put(t, "Skeletons", "Vet'ion", "Calvar'ion", "Skeletal Mystic", "Skogre");
-		put(t, "Smoke devils");
-		put(t, "Sourhogs");
-		put(t, "Spiders", "Kalrag", "Sarachnis", "Venenatis", "Spindel", "Araxxor", "Araxyte");
-		put(t, "Spiritual creatures", "Spiritual ranger", "Spiritual mage", "Spiritual warrior");
-		put(t, "Suqahs");
-		put(t, "Terror dogs");
-		put(t, "The Leviathan");
-		put(t, "The Whisperer");
-		put(t, "The Thermonuclear Smoke Devil");
-		put(t, "Trolls", "Dad", "Arrg", "Stick", "Kraka", "Pee Hat", "Rock", "Twig", "Berry");
-		put(t, "Turoth");
-		// "TzHaar come in four varieties" (wiki, Slayer task/TzHaar); the hyphen keeps "Tzhaar" from matching them as a word.
-		put(t, "Tzhaar", "TzTok-Jad", "TzKal-Zuk", "TzHaar-Hur", "TzHaar-Mej", "TzHaar-Xil", "TzHaar-Ket");
-		// Venators, and their superior, are in the Vampyres row of the wiki's Slayer task list.
-		put(t, "Vampyres", "Vyrewatch", "Venator");
-		put(t, "Vardorvis");
-		put(t, "Venators");
-		// "Spindel may be killed instead" (wiki, Boss Slayer), as the Spiders task already has it.
-		put(t, "Venenatis", "Spindel");
-		// "Calvar'ion may be killed instead" (wiki, Boss Slayer), as the Skeletons task already has it.
-		put(t, "Vet'ion", "Calvar'ion");
-		put(t, "Vorkath");
-		put(t, "Wall beasts");
-		put(t, "Warped Creatures", "Warped terrorbird", "Warped tortoise", "Mutated terrorbird", "Mutated tortoise");
-		put(t, "Waterfiends");
-		put(t, "Werewolves", "Werewolf");
-		put(t, "Wolves", "Wolf");
-		put(t, "Wyrms", "Wyrmling", "Strykewyrm");
-		put(t, "Commander Zilyana");
-		put(t, "Zombies", "Undead", "Vorkath", "Zogre");
-		// The Inferno's waves, as for TzTok-Jad above.
-		put(t, "TzKal-Zuk", "Jal-Nib", "Jal-MejRah", "Jal-Ak", "Jal-AkRek-Mej", "Jal-AkRek-Xil", "Jal-AkRek-Ket", "Jal-ImKot",
-			"Jal-Xil", "Jal-Zek", "JalTok-Jad", "Jal-MejJak", "Yt-HurKot");
-		put(t, "Zulrah");
+		// T-236: the table is data/slayer-tasks.json, with RuneLite's BSD-2 notice and each addition's source.
+		for (JsonElement e : GameData.array("slayer-tasks.json", "tasks"))
+		{
+			final JsonArray targets = GameData.array(e.getAsJsonObject(), "targets");
+			final String[] names = new String[targets.size()];
+			for (int k = 0; k < names.length; k++)
+			{
+				names[k] = targets.get(k).getAsString();
+			}
+			put(t, GameData.str(e.getAsJsonObject(), "task"), names);
+		}
 		TARGETS = Collections.unmodifiableMap(t);
 	}
 

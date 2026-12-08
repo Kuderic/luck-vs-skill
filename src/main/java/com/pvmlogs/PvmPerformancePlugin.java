@@ -166,9 +166,9 @@ public class PvmPerformancePlugin extends Plugin
 	// The ancient spellbook's cast animations, for a spell clicked onto an NPC (T-066). 10092 (the "walkmerge" vertical cast)
 	// is the one measured, for the barrages above; T-057 listed only 1978 and 1979, so no stun ever opened. 10091 (the
 	// walkmerge single-target cast) is its pair for the rushes and blitzes by RuneLite's name, not yet seen in a log.
-	static final Set<Integer> ANCIENT_CAST_ANIMATIONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		AnimationID.ZAROS_CASTING, AnimationID.ZAROS_VERTICAL_CASTING, AnimationID.ZAROS_CASTING_WALKMERGE,
-		AnimationID.ZAROS_VERTICAL_CASTING_WALKMERGE)));
+	// T-236: these sets are data/animations.json.
+	private static final String DATA = "animations.json";
+	static final Set<Integer> ANCIENT_CAST_ANIMATIONS = GameData.idSet(DATA, "ancientCastAnimations");
 	// The click the MANUAL CAST trace last described, so one click is traced once however many animations follow it.
 	private int manualCastTraced = Integer.MIN_VALUE;
 	// Casts with no projectile, waiting to be told whether they landed. Usually none or one; two only while a long-range
@@ -717,10 +717,7 @@ public class PvmPerformancePlugin extends Plugin
 	// How close the only thrall in view must be to be taken for ours when its summon was never seen.
 	private static final int THRALL_FALLBACK_RADIUS = 3;
 	// Animations a thrall plays that are not attacks.
-	private static final Set<Integer> THRALL_NON_ATTACK_ANIMATIONS = Collections.unmodifiableSet(new HashSet<>(
-		java.util.Arrays.asList(AnimationID.GHOST_UPDATE_THRALL_SPAWN, AnimationID.SKELETON_UPDATE_THRALL_SPAWN,
-			AnimationID.GHOST_UPDATE_THRALL_SPAWN_RAISED, AnimationID.GHOST_UPDATE_TENDRILL_DEATH_THRALL,
-			AnimationID.SKELETON_UPDATE_CHAMPION_DEATH_THRALL)));
+	private static final Set<Integer> THRALL_NON_ATTACK_ANIMATIONS = GameData.idSet(DATA, "thrallNonAttackAnimations");
 
 	// Running totals for the trip, shown instead of the current fight when the overlay is set to whole-trip mode.
 	private final SessionTotals session = new SessionTotals(System.currentTimeMillis());
@@ -5811,8 +5808,7 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** The Royal Titans' elementals, each of whose deaths to the player brings the next attack a tick sooner (T-121). */
-	static final Set<Integer> HASTENS_ON_KILL = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		NpcID.RT_SUMMON_ELEMENTAL_FIRE, NpcID.RT_SUMMON_ELEMENTAL_ICE)));
+	static final Set<Integer> HASTENS_ON_KILL = GameData.idSet(DATA, "hastensOnKill");
 
 	/** How many ticks sooner kills since {@code fromTick} bring the next attack (T-121): one each. */
 	static int hasteSince(java.util.NavigableMap<Integer, Integer> kills, int fromTick)

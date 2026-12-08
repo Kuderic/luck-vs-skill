@@ -1,0 +1,191 @@
+{
+ "about": "T-236: BossColours' table: each boss's themed colour (RGB hex) by its names, compared lower case without apostrophes.",
+ "colours": [
+  {
+   "note": "Eric's twenty (2026-10-28 mockup).",
+   "rgb": "FF66B2",
+   "names": ["Vardorvis"]
+  },
+  {
+   "rgb": "9DA8FF",
+   "names": ["Duke Sucellus"]
+  },
+  {
+   "rgb": "52D6B0",
+   "names": ["The Leviathan"]
+  },
+  {
+   "rgb": "C08CFF",
+   "names": ["The Whisperer"]
+  },
+  {
+   "rgb": "7CFC5A",
+   "names": ["Zulrah"]
+  },
+  {
+   "rgb": "B8D0FF",
+   "names": ["Vorkath"]
+  },
+  {
+   "rgb": "E07CE0",
+   "names": ["Abyssal Sire"]
+  },
+  {
+   "rgb": "6FA8FF",
+   "names": ["Kraken"]
+  },
+  {
+   "rgb": "C8C0E8",
+   "names": ["Grotesque Guardians"]
+  },
+  {
+   "rgb": "B39DFF",
+   "names": ["The Royal Titans"]
+  },
+  {
+   "rgb": "9FD0FF",
+   "names": ["Corporeal Beast"]
+  },
+  {
+   "rgb": "B070FF",
+   "names": ["Nex"]
+  },
+  {
+   "rgb": "D070D0",
+   "names": ["The Nightmare", "Nightmare", "Phosani's Nightmare"]
+  },
+  {
+   "rgb": "50D890",
+   "names": ["The Hueycoatl"]
+  },
+  {
+   "rgb": "FF6FA0",
+   "names": ["Yama"]
+  },
+  {
+   "rgb": "9CE66A",
+   "names": ["Araxxor"]
+  },
+  {
+   "rgb": "A8E85A",
+   "names": ["Alchemical Hydra"]
+  },
+  {
+   "rgb": "9BD86B",
+   "names": ["Chambers of Xeric", "Chambers of Xeric: Challenge Mode"]
+  },
+  {
+   "rgb": "E8609A",
+   "names": ["Theatre of Blood", "Theatre of Blood: Hard Mode"]
+  },
+  {
+   "rgb": "E6C88C",
+   "names": ["Tombs of Amascut", "Tombs of Amascut: Expert Mode"]
+  },
+  {
+   "note": "The rest of the hiscores' bosses, in the same spirit.",
+   "rgb": "A0C8FF",
+   "names": ["Amoxliatl"]
+  },
+  {
+   "rgb": "D8B890",
+   "names": ["Artio", "Callisto", "Brutus"]
+  },
+  {
+   "rgb": "C8C0A0",
+   "names": ["Barrows Chests"]
+  },
+  {
+   "rgb": "8CD87A",
+   "names": ["Bryophyta", "Hespori"]
+  },
+  {
+   "rgb": "B8A0E8",
+   "names": ["Calvarion", "Vetion"]
+  },
+  {
+   "rgb": "E890C8",
+   "names": ["Cerberus", "Doom of Mokhaiotl"]
+  },
+  {
+   "rgb": "D890FF",
+   "names": ["Chaos Elemental", "Chaos Fanatic"]
+  },
+  {
+   "rgb": "8FB8FF",
+   "names": ["Commander Zilyana"]
+  },
+  {
+   "rgb": "C8B4E0",
+   "names": ["Crazy Archaeologist", "Deranged Archaeologist", "Scorpia"]
+  },
+  {
+   "rgb": "7AB8E8",
+   "names": ["Dagannoth Prime", "Tempoross"]
+  },
+  {
+   "rgb": "A8D890",
+   "names": ["Dagannoth Rex"]
+  },
+  {
+   "rgb": "D8C890",
+   "names": ["Dagannoth Supreme", "Shellbane Gryphon"]
+  },
+  {
+   "rgb": "C8C0E8",
+   "names": ["The Fractured Archive", "Zalcano"]
+  },
+  {
+   "rgb": "9BD86B",
+   "names": ["General Graardor"]
+  },
+  {
+   "rgb": "C8B48C",
+   "names": ["Giant Mole", "Obor", "Scurrius"]
+  },
+  {
+   "rgb": "A8E85A",
+   "names": ["Kalphite Queen"]
+  },
+  {
+   "rgb": "C8C8D8",
+   "names": ["King Black Dragon", "Thermonuclear Smoke Devil"]
+  },
+  {
+   "rgb": "E8E4C0",
+   "names": ["Kreearra"]
+  },
+  {
+   "rgb": "E87AB8",
+   "names": ["Kril Tsutsaroth", "Skotizo", "TzKal-Zuk", "TzTok-Jad"]
+  },
+  {
+   "rgb": "A8B8FF",
+   "names": ["Lunar Chests"]
+  },
+  {
+   "rgb": "A890FF",
+   "names": ["Phantom Muspah"]
+  },
+  {
+   "rgb": "9CE66A",
+   "names": ["Sarachnis", "Spindel", "Venenatis"]
+  },
+  {
+   "rgb": "E6C88C",
+   "names": ["Sol Heredit"]
+  },
+  {
+   "rgb": "B8E0F0",
+   "names": ["The Gauntlet"]
+  },
+  {
+   "rgb": "E8609A",
+   "names": ["The Corrupted Gauntlet"]
+  },
+  {
+   "rgb": "B8D0FF",
+   "names": ["Wintertodt"]
+  }
+ ]
+}

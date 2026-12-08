@@ -1,0 +1,63 @@
+{
+ "about": "T-236: Thralls' tables: each thrall's max hit, the projectiles a thrall fires, and the thralls that fire one. Ids are numbers; each name is its gameval name, for reading only.",
+ "maxHits": [
+  {
+   "maxHit": 1,
+   "npcs": [
+    {"id": 10878, "name": "ARCEUUS_THRALL_GHOST_LESSER"},
+    {"id": 10881, "name": "ARCEUUS_THRALL_SKELETON_LESSER"},
+    {"id": 10884, "name": "ARCEUUS_THRALL_ZOMBIE_LESSER"},
+    {"id": 15701, "name": "THRALL_IMP_MAGIC_LESSER"},
+    {"id": 15704, "name": "THRALL_IMP_RANGED_LESSER"},
+    {"id": 15707, "name": "THRALL_IMP_MELEE_LESSER"}
+   ]
+  },
+  {
+   "maxHit": 2,
+   "npcs": [
+    {"id": 10879, "name": "ARCEUUS_THRALL_GHOST_SUPERIOR"},
+    {"id": 10882, "name": "ARCEUUS_THRALL_SKELETON_SUPERIOR"},
+    {"id": 10885, "name": "ARCEUUS_THRALL_ZOMBIE_SUPERIOR"},
+    {"id": 15702, "name": "THRALL_IMP_MAGIC_SUPERIOR"},
+    {"id": 15705, "name": "THRALL_IMP_RANGED_SUPERIOR"},
+    {"id": 15708, "name": "THRALL_IMP_MELEE_SUPERIOR"}
+   ]
+  },
+  {
+   "maxHit": 3,
+   "npcs": [
+    {"id": 10880, "name": "ARCEUUS_THRALL_GHOST_GREATER"},
+    {"id": 10883, "name": "ARCEUUS_THRALL_SKELETON_GREATER"},
+    {"id": 10886, "name": "ARCEUUS_THRALL_ZOMBIE_GREATER"},
+    {"id": 15703, "name": "THRALL_IMP_MAGIC_GREATER"},
+    {"id": 15706, "name": "THRALL_IMP_RANGED_GREATER"},
+    {"id": 15709, "name": "THRALL_IMP_MELEE_GREATER"},
+    {"id": 15569, "name": "DEADMAN_THRALL_ZOMBIE_GREATER_ZUK"},
+    {"id": 15570, "name": "DEADMAN_THRALL_SKELETAL_GREATER_PRINCESS"},
+    {"id": 15571, "name": "DEADMAN_THRALL_GHOSTLY_GREATER_WISP"}
+   ]
+  }
+ ],
+ "projectiles": [
+  {"id": 1906, "name": "THRALL_RANGED_TRAVEL"},
+  {"id": 1907, "name": "THRALL_MAGIC_TRAVEL"},
+  {"id": 3730, "name": "LEAGUES_6_THRALL_IMP_MAGIC_ATTACK_VFX_PROJANIM"},
+  {"id": 3734, "name": "LEAGUES_6_THRALL_IMP_RANGED_ATTACK_VFX_PROJANIM"}
+ ],
+ "firesProjectile": [
+  {"id": 10878, "name": "ARCEUUS_THRALL_GHOST_LESSER"},
+  {"id": 10879, "name": "ARCEUUS_THRALL_GHOST_SUPERIOR"},
+  {"id": 10880, "name": "ARCEUUS_THRALL_GHOST_GREATER"},
+  {"id": 10881, "name": "ARCEUUS_THRALL_SKELETON_LESSER"},
+  {"id": 10882, "name": "ARCEUUS_THRALL_SKELETON_SUPERIOR"},
+  {"id": 10883, "name": "ARCEUUS_THRALL_SKELETON_GREATER"},
+  {"id": 15701, "name": "THRALL_IMP_MAGIC_LESSER"},
+  {"id": 15702, "name": "THRALL_IMP_MAGIC_SUPERIOR"},
+  {"id": 15703, "name": "THRALL_IMP_MAGIC_GREATER"},
+  {"id": 15704, "name": "THRALL_IMP_RANGED_LESSER"},
+  {"id": 15705, "name": "THRALL_IMP_RANGED_SUPERIOR"},
+  {"id": 15706, "name": "THRALL_IMP_RANGED_GREATER"},
+  {"id": 15570, "name": "DEADMAN_THRALL_SKELETAL_GREATER_PRINCESS"},
+  {"id": 15571, "name": "DEADMAN_THRALL_GHOSTLY_GREATER_WISP"}
+ ]
+}

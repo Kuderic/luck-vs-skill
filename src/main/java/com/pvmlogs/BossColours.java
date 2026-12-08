@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonElement;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
@@ -23,10 +24,6 @@ final class BossColours
 {
 	/** A boss with no themed colour: a soft parchment gold, apart from the warning's yellow. */
 	static final int ACCENT = 0xE6D6A8;
-
-	private static final int CHAMBERS = 0x9BD86B;
-	private static final int THEATRE = 0xE8609A;
-	private static final int TOMBS = 0xE6C88C;
 
 	private static final Map<String, Integer> COLOURS = build();
 
@@ -61,63 +58,14 @@ final class BossColours
 
 	private static Map<String, Integer> build()
 	{
+		// T-236: the table is data/boss-colours.json.
 		final Map<String, Integer> m = new HashMap<>();
-		// Eric's twenty (2026-10-28 mockup).
-		put(m, 0xFF66B2, "Vardorvis");
-		put(m, 0x9DA8FF, "Duke Sucellus");
-		put(m, 0x52D6B0, "The Leviathan");
-		put(m, 0xC08CFF, "The Whisperer");
-		put(m, 0x7CFC5A, "Zulrah");
-		put(m, 0xB8D0FF, "Vorkath");
-		put(m, 0xE07CE0, "Abyssal Sire");
-		put(m, 0x6FA8FF, "Kraken");
-		put(m, 0xC8C0E8, "Grotesque Guardians");
-		put(m, 0xB39DFF, "The Royal Titans");
-		put(m, 0x9FD0FF, "Corporeal Beast");
-		put(m, 0xB070FF, "Nex");
-		put(m, 0xD070D0, "The Nightmare", "Nightmare", "Phosani's Nightmare");
-		put(m, 0x50D890, "The Hueycoatl");
-		put(m, 0xFF6FA0, "Yama");
-		put(m, 0x9CE66A, "Araxxor");
-		put(m, 0xA8E85A, "Alchemical Hydra");
-		put(m, CHAMBERS, "Chambers of Xeric", "Chambers of Xeric: Challenge Mode");
-		put(m, THEATRE, "Theatre of Blood", "Theatre of Blood: Hard Mode");
-		put(m, TOMBS, "Tombs of Amascut", "Tombs of Amascut: Expert Mode");
-		// The rest of the hiscores' bosses, in the same spirit.
-		put(m, 0xA0C8FF, "Amoxliatl");
-		put(m, 0xD8B890, "Artio", "Callisto", "Brutus");
-		put(m, 0xC8C0A0, "Barrows Chests");
-		put(m, 0x8CD87A, "Bryophyta", "Hespori");
-		put(m, 0xB8A0E8, "Calvarion", "Vetion");
-		put(m, 0xE890C8, "Cerberus", "Doom of Mokhaiotl");
-		put(m, 0xD890FF, "Chaos Elemental", "Chaos Fanatic");
-		put(m, 0x8FB8FF, "Commander Zilyana");
-		put(m, 0xC8B4E0, "Crazy Archaeologist", "Deranged Archaeologist", "Scorpia");
-		put(m, 0x7AB8E8, "Dagannoth Prime", "Tempoross");
-		put(m, 0xA8D890, "Dagannoth Rex");
-		put(m, 0xD8C890, "Dagannoth Supreme", "Shellbane Gryphon");
-		put(m, 0xC8C0E8, "The Fractured Archive", "Zalcano");
-		put(m, 0x9BD86B, "General Graardor");
-		put(m, 0xC8B48C, "Giant Mole", "Obor", "Scurrius");
-		put(m, 0xA8E85A, "Kalphite Queen");
-		put(m, 0xC8C8D8, "King Black Dragon", "Thermonuclear Smoke Devil");
-		put(m, 0xE8E4C0, "Kreearra");
-		put(m, 0xE87AB8, "Kril Tsutsaroth", "Skotizo", "TzKal-Zuk", "TzTok-Jad");
-		put(m, 0xA8B8FF, "Lunar Chests");
-		put(m, 0xA890FF, "Phantom Muspah");
-		put(m, 0x9CE66A, "Sarachnis", "Spindel", "Venenatis");
-		put(m, TOMBS, "Sol Heredit");
-		put(m, 0xB8E0F0, "The Gauntlet");
-		put(m, THEATRE, "The Corrupted Gauntlet");
-		put(m, 0xB8D0FF, "Wintertodt");
+		for (JsonElement e : GameData.array("boss-colours.json", "colours"))
+		{
+			final int rgb = Integer.parseInt(GameData.str(e.getAsJsonObject(), "rgb"), 16);
+			GameData.array(e.getAsJsonObject(), "names").forEach(n -> m.put(key(n.getAsString()), rgb));
+		}
 		return Collections.unmodifiableMap(m);
 	}
 
-	private static void put(Map<String, Integer> m, int rgb, String... names)
-	{
-		for (String name : names)
-		{
-			m.put(key(name), rgb);
-		}
-	}
 }

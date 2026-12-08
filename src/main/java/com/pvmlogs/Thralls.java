@@ -1,12 +1,11 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonElement;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import net.runelite.api.gameval.NpcID;
-import net.runelite.api.gameval.SpotanimID;
 
 /**
  * What a thrall is: its NPC ids and how hard each can hit. Every thrall attacks
@@ -19,50 +18,32 @@ import net.runelite.api.gameval.SpotanimID;
  */
 final class Thralls
 {
+	// T-236: the tables are data/thralls.json.
+	private static final String FILE = "thralls.json";
 	private static final Map<Integer, Integer> MAX_HIT_BY_ID;
 	static
 	{
 		final Map<Integer, Integer> m = new HashMap<>();
-		put(m, 1, NpcID.ARCEUUS_THRALL_GHOST_LESSER, NpcID.ARCEUUS_THRALL_SKELETON_LESSER,
-			NpcID.ARCEUUS_THRALL_ZOMBIE_LESSER, NpcID.THRALL_IMP_MAGIC_LESSER, NpcID.THRALL_IMP_RANGED_LESSER,
-			NpcID.THRALL_IMP_MELEE_LESSER);
-		put(m, 2, NpcID.ARCEUUS_THRALL_GHOST_SUPERIOR, NpcID.ARCEUUS_THRALL_SKELETON_SUPERIOR,
-			NpcID.ARCEUUS_THRALL_ZOMBIE_SUPERIOR, NpcID.THRALL_IMP_MAGIC_SUPERIOR, NpcID.THRALL_IMP_RANGED_SUPERIOR,
-			NpcID.THRALL_IMP_MELEE_SUPERIOR);
-		put(m, 3, NpcID.ARCEUUS_THRALL_GHOST_GREATER, NpcID.ARCEUUS_THRALL_SKELETON_GREATER,
-			NpcID.ARCEUUS_THRALL_ZOMBIE_GREATER, NpcID.THRALL_IMP_MAGIC_GREATER, NpcID.THRALL_IMP_RANGED_GREATER,
-			NpcID.THRALL_IMP_MELEE_GREATER, NpcID.DEADMAN_THRALL_ZOMBIE_GREATER_ZUK,
-			NpcID.DEADMAN_THRALL_SKELETAL_GREATER_PRINCESS, NpcID.DEADMAN_THRALL_GHOSTLY_GREATER_WISP);
+		for (JsonElement e : GameData.array(FILE, "maxHits"))
+		{
+			for (int id : GameData.ids(e.getAsJsonObject(), "npcs"))
+			{
+				m.put(id, GameData.num(e.getAsJsonObject(), "maxHit", 0));
+			}
+		}
 		MAX_HIT_BY_ID = Collections.unmodifiableMap(m);
 	}
 
 	// The projectiles a thrall fires, for when one arrives without naming its source.
-	static final Set<Integer> PROJECTILES = Collections.unmodifiableSet(new HashSet<>(java.util.Arrays.asList(
-		SpotanimID.THRALL_RANGED_TRAVEL, SpotanimID.THRALL_MAGIC_TRAVEL,
-		SpotanimID.LEAGUES_6_THRALL_IMP_MAGIC_ATTACK_VFX_PROJANIM,
-		SpotanimID.LEAGUES_6_THRALL_IMP_RANGED_ATTACK_VFX_PROJANIM)));
+	static final Set<Integer> PROJECTILES = GameData.idSet(FILE, "projectiles");
 
 	private Thralls()
 	{
 	}
 
-	private static void put(Map<Integer, Integer> m, int maxHit, int... ids)
-	{
-		for (int id : ids)
-		{
-			m.put(id, maxHit);
-		}
-	}
-
 	// The thralls that attack with a projectile: ghosts (magic) and skeletons (ranged), in every skin. Zombies hit in
 	// melee and fire nothing.
-	private static final Set<Integer> FIRES_PROJECTILE = Collections.unmodifiableSet(new HashSet<>(java.util.Arrays.asList(
-		NpcID.ARCEUUS_THRALL_GHOST_LESSER, NpcID.ARCEUUS_THRALL_GHOST_SUPERIOR, NpcID.ARCEUUS_THRALL_GHOST_GREATER,
-		NpcID.ARCEUUS_THRALL_SKELETON_LESSER, NpcID.ARCEUUS_THRALL_SKELETON_SUPERIOR,
-		NpcID.ARCEUUS_THRALL_SKELETON_GREATER, NpcID.THRALL_IMP_MAGIC_LESSER, NpcID.THRALL_IMP_MAGIC_SUPERIOR,
-		NpcID.THRALL_IMP_MAGIC_GREATER, NpcID.THRALL_IMP_RANGED_LESSER, NpcID.THRALL_IMP_RANGED_SUPERIOR,
-		NpcID.THRALL_IMP_RANGED_GREATER, NpcID.DEADMAN_THRALL_SKELETAL_GREATER_PRINCESS,
-		NpcID.DEADMAN_THRALL_GHOSTLY_GREATER_WISP)));
+	private static final Set<Integer> FIRES_PROJECTILE = GameData.idSet(FILE, "firesProjectile");
 
 	/** Whether every attack this thrall makes is a projectile, so a splat with none is not its own. */
 	static boolean firesProjectile(int npcId)

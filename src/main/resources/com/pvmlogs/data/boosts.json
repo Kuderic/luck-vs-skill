@@ -1,0 +1,539 @@
+{
+ "about": "T-236: BoostTable's items, each row one boost: per stat [percent, flat] from the base level, floor(base * percent / 100) + flat. Ids are numbers; each name is its gameval name, for reading only. The sources and reasons are kept with the old Java table in the tests (BoostTableOld).",
+ "boosts": [
+  {
+   "boost": {
+    "STRENGTH": [10, 3]
+   },
+   "items": [
+    {"id": 113, "name": "STRENGTH4"},
+    {"id": 115, "name": "_3DOSE1STRENGTH"},
+    {"id": 117, "name": "_2DOSE1STRENGTH"},
+    {"id": 119, "name": "_1DOSE1STRENGTH"},
+    {"id": 11441, "name": "BRUTAL_1DOSE1STRENGTH"},
+    {"id": 11443, "name": "BRUTAL_2DOSE1STRENGTH"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [10, 3]
+   },
+   "items": [
+    {"id": 121, "name": "_3DOSE1ATTACK"},
+    {"id": 123, "name": "_2DOSE1ATTACK"},
+    {"id": 125, "name": "_1DOSE1ATTACK"},
+    {"id": 2428, "name": "_4DOSE1ATTACK"},
+    {"id": 11429, "name": "BRUTAL_2DOSE1ATTACK"},
+    {"id": 11431, "name": "BRUTAL_1DOSE1ATTACK"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5]
+   },
+   "items": [
+    {"id": 145, "name": "_3DOSE2ATTACK"},
+    {"id": 147, "name": "_2DOSE2ATTACK"},
+    {"id": 149, "name": "_1DOSE2ATTACK"},
+    {"id": 2436, "name": "_4DOSE2ATTACK"},
+    {"id": 11469, "name": "BRUTAL_2DOSE2ATTACK"},
+    {"id": 11471, "name": "BRUTAL_1DOSE2ATTACK"}
+   ]
+  },
+  {
+   "boost": {
+    "STRENGTH": [15, 5]
+   },
+   "items": [
+    {"id": 157, "name": "_3DOSE2STRENGTH"},
+    {"id": 159, "name": "_2DOSE2STRENGTH"},
+    {"id": 161, "name": "_1DOSE2STRENGTH"},
+    {"id": 2440, "name": "_4DOSE2STRENGTH"},
+    {"id": 11485, "name": "BRUTAL_2DOSE2STRENGTH"},
+    {"id": 11487, "name": "BRUTAL_1DOSE2STRENGTH"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [10, 4]
+   },
+   "items": [
+    {"id": 169, "name": "_3DOSERANGERSPOTION"},
+    {"id": 171, "name": "_2DOSERANGERSPOTION"},
+    {"id": 173, "name": "_1DOSERANGERSPOTION"},
+    {"id": 2444, "name": "_4DOSERANGERSPOTION"},
+    {"id": 11509, "name": "BRUTAL_2DOSERANGERSPOTION"},
+    {"id": 11511, "name": "BRUTAL_1DOSERANGERSPOTION"},
+    {"id": 22461, "name": "_4DOSEBASTION"},
+    {"id": 22464, "name": "_3DOSEBASTION"},
+    {"id": 22467, "name": "_2DOSEBASTION"},
+    {"id": 22470, "name": "_1DOSEBASTION"},
+    {"id": 23551, "name": "BR_4DOSERANGERSPOTION"},
+    {"id": 23553, "name": "BR_3DOSERANGERSPOTION"},
+    {"id": 23555, "name": "BR_2DOSERANGERSPOTION"},
+    {"id": 23557, "name": "BR_1DOSERANGERSPOTION"},
+    {"id": 31650, "name": "_4DOSEARMADYLBREW"},
+    {"id": 31653, "name": "_3DOSEARMADYLBREW"},
+    {"id": 31656, "name": "_2DOSEARMADYLBREW"},
+    {"id": 31659, "name": "_1DOSEARMADYLBREW"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [20, 2],
+    "STRENGTH": [12, 2]
+   },
+   "items": [
+    {"id": 189, "name": "_3DOSEPOTIONOFZAMORAK"},
+    {"id": 191, "name": "_2DOSEPOTIONOFZAMORAK"},
+    {"id": 193, "name": "_1DOSEPOTIONOFZAMORAK"},
+    {"id": 2450, "name": "_4DOSEPOTIONOFZAMORAK"},
+    {"id": 11521, "name": "BRUTAL_2DOSEPOTIONOFZAMORAK"},
+    {"id": 11523, "name": "BRUTAL_1DOSEPOTIONOFZAMORAK"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [0, 4]
+   },
+   "items": [
+    {"id": 3040, "name": "_4DOSE1MAGIC"},
+    {"id": 3042, "name": "_3DOSE1MAGIC"},
+    {"id": 3044, "name": "_2DOSE1MAGIC"},
+    {"id": 3046, "name": "_1DOSE1MAGIC"},
+    {"id": 11513, "name": "BRUTAL_2DOSE1MAGIC"},
+    {"id": 11515, "name": "BRUTAL_1DOSE1MAGIC"},
+    {"id": 22449, "name": "_4DOSEBATTLEMAGE"},
+    {"id": 22452, "name": "_3DOSEBATTLEMAGE"},
+    {"id": 22455, "name": "_2DOSEBATTLEMAGE"},
+    {"id": 22458, "name": "_1DOSEBATTLEMAGE"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [0, 3]
+   },
+   "items": [
+    {"id": 9021, "name": "_4DOSEMAGICESS"},
+    {"id": 9022, "name": "_3DOSEMAGICESS"},
+    {"id": 9023, "name": "_2DOSEMAGICESS"},
+    {"id": 9024, "name": "_1DOSEMAGICESS"},
+    {"id": 11489, "name": "BRUTAL_2DOSEMAGICESS"},
+    {"id": 11491, "name": "BRUTAL_1DOSEMAGICESS"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [10, 3],
+    "STRENGTH": [10, 3]
+   },
+   "items": [
+    {"id": 9739, "name": "_4DOSECOMBAT"},
+    {"id": 9741, "name": "_3DOSECOMBAT"},
+    {"id": 9743, "name": "_2DOSECOMBAT"},
+    {"id": 9745, "name": "_1DOSECOMBAT"},
+    {"id": 11445, "name": "BRUTAL_2DOSECOMBAT"},
+    {"id": 11447, "name": "BRUTAL_1DOSECOMBAT"},
+    {"id": 26150, "name": "_4DOSECOMBAT_DEADMAN_STARTER"},
+    {"id": 26151, "name": "_3DOSECOMBAT_DEADMAN_STARTER"},
+    {"id": 26152, "name": "_2DOSECOMBAT_DEADMAN_STARTER"},
+    {"id": 26153, "name": "_1DOSECOMBAT_DEADMAN_STARTER"}
+   ]
+  },
+  {
+   "boost": {
+    "STRENGTH": [15, 4]
+   },
+   "items": [
+    {"id": 10014, "name": "BUTTERFLY_JAR_WARLOCK"},
+    {"id": 29189, "name": "HUNTER_MIX_WARLOCK_2DOSE"},
+    {"id": 29207, "name": "HUNTER_MIX_WARLOCK_1DOSE"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 4]
+   },
+   "items": [
+    {"id": 10020, "name": "BUTTERFLY_JAR_RUBY"},
+    {"id": 29186, "name": "HUNTER_MIX_RUBY_2DOSE"},
+    {"id": 29204, "name": "HUNTER_MIX_RUBY_1DOSE"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [15, 5]
+   },
+   "items": [
+    {"id": 11722, "name": "NZONE4DOSE2RANGERSPOTION"},
+    {"id": 11723, "name": "NZONE3DOSE2RANGERSPOTION"},
+    {"id": 11724, "name": "NZONE2DOSE2RANGERSPOTION"},
+    {"id": 11725, "name": "NZONE1DOSE2RANGERSPOTION"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [15, 5]
+   },
+   "items": [
+    {"id": 11726, "name": "NZONE4DOSE2MAGICPOTION"},
+    {"id": 11727, "name": "NZONE3DOSE2MAGICPOTION"},
+    {"id": 11728, "name": "NZONE2DOSE2MAGICPOTION"},
+    {"id": 11729, "name": "NZONE1DOSE2MAGICPOTION"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5],
+    "RANGED": [15, 5],
+    "MAGIC": [15, 5]
+   },
+   "items": [
+    {"id": 11730, "name": "NZONE4DOSEOVERLOADPOTION"},
+    {"id": 11731, "name": "NZONE3DOSEOVERLOADPOTION"},
+    {"id": 11732, "name": "NZONE2DOSEOVERLOADPOTION"},
+    {"id": 11733, "name": "NZONE1DOSEOVERLOADPOTION"},
+    {"id": 25203, "name": "SOUL_WARS_BUFF_POTION_4"},
+    {"id": 25204, "name": "SOUL_WARS_BUFF_POTION_3"},
+    {"id": 25205, "name": "SOUL_WARS_BUFF_POTION_2"},
+    {"id": 25206, "name": "SOUL_WARS_BUFF_POTION_1"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5]
+   },
+   "items": [
+    {"id": 12695, "name": "_4DOSE2COMBAT"},
+    {"id": 12697, "name": "_3DOSE2COMBAT"},
+    {"id": 12699, "name": "_2DOSE2COMBAT"},
+    {"id": 12701, "name": "_1DOSE2COMBAT"},
+    {"id": 23543, "name": "BR_4DOSE2COMBAT"},
+    {"id": 23545, "name": "BR_3DOSE2COMBAT"},
+    {"id": 23547, "name": "BR_2DOSE2COMBAT"},
+    {"id": 23549, "name": "BR_1DOSE2COMBAT"},
+    {"id": 33815, "name": "VAMPYRIUM_FROTHY_POTION_4"},
+    {"id": 33816, "name": "VAMPYRIUM_FROTHY_POTION_3"},
+    {"id": 33817, "name": "VAMPYRIUM_FROTHY_POTION_2"},
+    {"id": 33818, "name": "VAMPYRIUM_FROTHY_POTION_1"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [10, 1]
+   },
+   "heart": true,
+   "items": [
+    {"id": 20724, "name": "IMBUED_HEART"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [10, 4],
+    "STRENGTH": [10, 4]
+   },
+   "items": [
+    {"id": 20913, "name": "RAIDS_VIAL_ELDER_WEAK_1"},
+    {"id": 20914, "name": "RAIDS_VIAL_ELDER_WEAK_2"},
+    {"id": 20915, "name": "RAIDS_VIAL_ELDER_WEAK_3"},
+    {"id": 20916, "name": "RAIDS_VIAL_ELDER_WEAK_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [13, 5],
+    "STRENGTH": [13, 5]
+   },
+   "items": [
+    {"id": 20917, "name": "RAIDS_VIAL_ELDER_1"},
+    {"id": 20918, "name": "RAIDS_VIAL_ELDER_2"},
+    {"id": 20919, "name": "RAIDS_VIAL_ELDER_3"},
+    {"id": 20920, "name": "RAIDS_VIAL_ELDER_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [16, 6],
+    "STRENGTH": [16, 6]
+   },
+   "items": [
+    {"id": 20921, "name": "RAIDS_VIAL_ELDER_STRONG_1"},
+    {"id": 20922, "name": "RAIDS_VIAL_ELDER_STRONG_2"},
+    {"id": 20923, "name": "RAIDS_VIAL_ELDER_STRONG_3"},
+    {"id": 20924, "name": "RAIDS_VIAL_ELDER_STRONG_4"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [10, 4]
+   },
+   "items": [
+    {"id": 20925, "name": "RAIDS_VIAL_TWISTED_WEAK_1"},
+    {"id": 20926, "name": "RAIDS_VIAL_TWISTED_WEAK_2"},
+    {"id": 20927, "name": "RAIDS_VIAL_TWISTED_WEAK_3"},
+    {"id": 20928, "name": "RAIDS_VIAL_TWISTED_WEAK_4"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [13, 5]
+   },
+   "items": [
+    {"id": 20929, "name": "RAIDS_VIAL_TWISTED_1"},
+    {"id": 20930, "name": "RAIDS_VIAL_TWISTED_2"},
+    {"id": 20931, "name": "RAIDS_VIAL_TWISTED_3"},
+    {"id": 20932, "name": "RAIDS_VIAL_TWISTED_4"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [16, 6]
+   },
+   "items": [
+    {"id": 20933, "name": "RAIDS_VIAL_TWISTED_STRONG_1"},
+    {"id": 20934, "name": "RAIDS_VIAL_TWISTED_STRONG_2"},
+    {"id": 20935, "name": "RAIDS_VIAL_TWISTED_STRONG_3"},
+    {"id": 20936, "name": "RAIDS_VIAL_TWISTED_STRONG_4"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [10, 4]
+   },
+   "items": [
+    {"id": 20937, "name": "RAIDS_VIAL_KODAI_WEAK_1"},
+    {"id": 20938, "name": "RAIDS_VIAL_KODAI_WEAK_2"},
+    {"id": 20939, "name": "RAIDS_VIAL_KODAI_WEAK_3"},
+    {"id": 20940, "name": "RAIDS_VIAL_KODAI_WEAK_4"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [13, 5]
+   },
+   "items": [
+    {"id": 20941, "name": "RAIDS_VIAL_KODAI_1"},
+    {"id": 20942, "name": "RAIDS_VIAL_KODAI_2"},
+    {"id": 20943, "name": "RAIDS_VIAL_KODAI_3"},
+    {"id": 20944, "name": "RAIDS_VIAL_KODAI_4"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [16, 6]
+   },
+   "items": [
+    {"id": 20945, "name": "RAIDS_VIAL_KODAI_STRONG_1"},
+    {"id": 20946, "name": "RAIDS_VIAL_KODAI_STRONG_2"},
+    {"id": 20947, "name": "RAIDS_VIAL_KODAI_STRONG_3"},
+    {"id": 20948, "name": "RAIDS_VIAL_KODAI_STRONG_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [10, 4],
+    "STRENGTH": [10, 4],
+    "RANGED": [10, 4],
+    "MAGIC": [10, 4]
+   },
+   "items": [
+    {"id": 20985, "name": "RAIDS_VIAL_OVERLOAD_WEAK_1"},
+    {"id": 20986, "name": "RAIDS_VIAL_OVERLOAD_WEAK_2"},
+    {"id": 20987, "name": "RAIDS_VIAL_OVERLOAD_WEAK_3"},
+    {"id": 20988, "name": "RAIDS_VIAL_OVERLOAD_WEAK_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [13, 5],
+    "STRENGTH": [13, 5],
+    "RANGED": [13, 5],
+    "MAGIC": [13, 5]
+   },
+   "items": [
+    {"id": 20989, "name": "RAIDS_VIAL_OVERLOAD_1"},
+    {"id": 20990, "name": "RAIDS_VIAL_OVERLOAD_2"},
+    {"id": 20991, "name": "RAIDS_VIAL_OVERLOAD_3"},
+    {"id": 20992, "name": "RAIDS_VIAL_OVERLOAD_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [16, 6],
+    "STRENGTH": [16, 6],
+    "RANGED": [16, 6],
+    "MAGIC": [16, 6]
+   },
+   "items": [
+    {"id": 20993, "name": "RAIDS_VIAL_OVERLOAD_STRONG_1"},
+    {"id": 20994, "name": "RAIDS_VIAL_OVERLOAD_STRONG_2"},
+    {"id": 20995, "name": "RAIDS_VIAL_OVERLOAD_STRONG_3"},
+    {"id": 20996, "name": "RAIDS_VIAL_OVERLOAD_STRONG_4"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5]
+   },
+   "divine": true,
+   "items": [
+    {"id": 23685, "name": "_4DOSEDIVINECOMBAT"},
+    {"id": 23688, "name": "_3DOSEDIVINECOMBAT"},
+    {"id": 23691, "name": "_2DOSEDIVINECOMBAT"},
+    {"id": 23694, "name": "_1DOSEDIVINECOMBAT"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5]
+   },
+   "divine": true,
+   "items": [
+    {"id": 23697, "name": "_4DOSEDIVINEATTACK"},
+    {"id": 23700, "name": "_3DOSEDIVINEATTACK"},
+    {"id": 23703, "name": "_2DOSEDIVINEATTACK"},
+    {"id": 23706, "name": "_1DOSEDIVINEATTACK"}
+   ]
+  },
+  {
+   "boost": {
+    "STRENGTH": [15, 5]
+   },
+   "divine": true,
+   "items": [
+    {"id": 23709, "name": "_4DOSEDIVINESTRENGTH"},
+    {"id": 23712, "name": "_3DOSEDIVINESTRENGTH"},
+    {"id": 23715, "name": "_2DOSEDIVINESTRENGTH"},
+    {"id": 23718, "name": "_1DOSEDIVINESTRENGTH"}
+   ]
+  },
+  {
+   "boost": {
+    "RANGED": [10, 4]
+   },
+   "divine": true,
+   "items": [
+    {"id": 23733, "name": "_4DOSEDIVINERANGE"},
+    {"id": 23736, "name": "_3DOSEDIVINERANGE"},
+    {"id": 23739, "name": "_2DOSEDIVINERANGE"},
+    {"id": 23742, "name": "_1DOSEDIVINERANGE"},
+    {"id": 24635, "name": "_4DOSEDIVINEBASTION"},
+    {"id": 24638, "name": "_3DOSEDIVINEBASTION"},
+    {"id": 24641, "name": "_2DOSEDIVINEBASTION"},
+    {"id": 24644, "name": "_1DOSEDIVINEBASTION"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [0, 4]
+   },
+   "divine": true,
+   "items": [
+    {"id": 23745, "name": "_4DOSEDIVINEMAGIC"},
+    {"id": 23748, "name": "_3DOSEDIVINEMAGIC"},
+    {"id": 23751, "name": "_2DOSEDIVINEMAGIC"},
+    {"id": 23754, "name": "_1DOSEDIVINEMAGIC"},
+    {"id": 24623, "name": "_4DOSEDIVINEBATTLEMAGE"},
+    {"id": 24626, "name": "_3DOSEDIVINEBATTLEMAGE"},
+    {"id": 24629, "name": "_2DOSEDIVINEBATTLEMAGE"},
+    {"id": 24632, "name": "_1DOSEDIVINEBATTLEMAGE"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5],
+    "RANGED": [10, 4],
+    "MAGIC": [10, 1]
+   },
+   "items": [
+    {"id": 25159, "name": "_4DOSE_CASTLEWARS_SKILL_POTION"},
+    {"id": 25160, "name": "_3DOSE_CASTLEWARS_SKILL_POTION"},
+    {"id": 25161, "name": "_2DOSE_CASTLEWARS_SKILL_POTION"},
+    {"id": 25162, "name": "_1DOSE_CASTLEWARS_SKILL_POTION"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 4],
+    "STRENGTH": [15, 4],
+    "RANGED": [10, 4],
+    "MAGIC": [0, 4]
+   },
+   "items": [
+    {"id": 25730, "name": "TOB_BANDAGES"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [5, 2]
+   },
+   "items": [
+    {"id": 26340, "name": "_4DOSEANCIENTBREW"},
+    {"id": 26342, "name": "_3DOSEANCIENTBREW"},
+    {"id": 26344, "name": "_2DOSEANCIENTBREW"},
+    {"id": 26346, "name": "_1DOSEANCIENTBREW"},
+    {"id": 26350, "name": "BRUTAL_2DOSEANCIENTBREW"},
+    {"id": 26353, "name": "BRUTAL_1DOSEANCIENTBREW"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [16, 11],
+    "STRENGTH": [16, 11],
+    "RANGED": [16, 11],
+    "MAGIC": [16, 11]
+   },
+   "items": [
+    {"id": 27343, "name": "TOA_SUPPLY_STATS_2"},
+    {"id": 27345, "name": "TOA_SUPPLY_STATS_1"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [8, 3]
+   },
+   "items": [
+    {"id": 27629, "name": "_4DOSEFORGOTTENBREW"},
+    {"id": 27632, "name": "_3DOSEFORGOTTENBREW"},
+    {"id": 27635, "name": "_2DOSEFORGOTTENBREW"},
+    {"id": 27638, "name": "_1DOSEFORGOTTENBREW"}
+   ]
+  },
+  {
+   "boost": {
+    "MAGIC": [10, 4]
+   },
+   "heart": true,
+   "items": [
+    {"id": 27641, "name": "SATURATED_HEART"}
+   ]
+  },
+  {
+   "moonlight": true,
+   "items": [
+    {"id": 29080, "name": "_4DOSEMOONLIGHTPOTION"},
+    {"id": 29081, "name": "_3DOSEMOONLIGHTPOTION"},
+    {"id": 29082, "name": "_2DOSEMOONLIGHTPOTION"},
+    {"id": 29083, "name": "_1DOSEMOONLIGHTPOTION"}
+   ]
+  },
+  {
+   "boost": {
+    "ATTACK": [15, 8],
+    "STRENGTH": [15, 8],
+    "RANGED": [10, 7],
+    "MAGIC": [10, 1]
+   },
+   "items": [
+    {"id": 29631, "name": "DEADMAN4DOSEOVERLOAD"},
+    {"id": 29634, "name": "DEADMAN3DOSEOVERLOAD"},
+    {"id": 29637, "name": "DEADMAN2DOSEOVERLOAD"},
+    {"id": 29640, "name": "DEADMAN1DOSEOVERLOAD"}
+   ]
+  }
+ ]
+}

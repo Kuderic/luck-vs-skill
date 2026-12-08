@@ -1,0 +1,52 @@
+{
+ "about": "T-236: BlowpipeDart's darts, by constant: the name, the dart's item, and the graphic it flies as. Ids are numbers; each name is its gameval name, for reading only.",
+ "NONE": {
+  "name": "None",
+  "item": -1
+ },
+ "BRONZE": {
+  "name": "Bronze",
+  "item": {"id": 806, "name": "BRONZE_DART"},
+  "projectile": {"id": 226, "name": "BRONZE_DART_TRAVEL"}
+ },
+ "IRON": {
+  "name": "Iron",
+  "item": {"id": 807, "name": "IRON_DART"},
+  "projectile": {"id": 227, "name": "IRON_DART_TRAVEL"}
+ },
+ "STEEL": {
+  "name": "Steel",
+  "item": {"id": 808, "name": "STEEL_DART"},
+  "projectile": {"id": 228, "name": "STEEL_DART_TRAVEL"}
+ },
+ "BLACK": {
+  "name": "Black",
+  "item": {"id": 3093, "name": "BLACK_DART"},
+  "projectile": {"id": 34, "name": "BLACK_DART_TRAVEL"}
+ },
+ "MITHRIL": {
+  "name": "Mithril",
+  "item": {"id": 809, "name": "MITHRIL_DART"},
+  "projectile": {"id": 229, "name": "MITHRIL_DART_TRAVEL"}
+ },
+ "ADAMANT": {
+  "name": "Adamant",
+  "item": {"id": 810, "name": "ADAMANT_DART"},
+  "projectile": {"id": 230, "name": "ADAMANT_DART_TRAVEL"}
+ },
+ "RUNE": {
+  "name": "Rune",
+  "item": {"id": 811, "name": "RUNE_DART"},
+  "projectile": {"id": 231, "name": "RUNE_DART_TRAVEL"}
+ },
+ "AMETHYST": {
+  "name": "Amethyst",
+  "item": {"id": 25849, "name": "AMETHYST_DART"},
+  "projectile": {"id": 1936, "name": "AMETHYST_DART_TRAVEL"}
+ },
+ "DRAGON": {
+  "name": "Dragon",
+  "item": {"id": 11230, "name": "DRAGON_DART"},
+  "projectile": {"id": 1122, "name": "II_DRAGON_DART_PROJANIM"}
+ }
+}
