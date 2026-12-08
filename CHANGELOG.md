@@ -25,7 +25,7 @@ Luck vs Skill is its own Plugin Hub entry. It began as a fork of Arodab's PvM Pe
 
 **During the fight**
 - The fight overlay: damage against expected, Luck and Skill, live, and the full breakdown after the kill.
-- The DPS overlay: your weapon's DPS, max hit and accuracy against the monster it names, and its special's. It can stay up outside fights.
+- The DPS overlay: your weapon's DPS, max hit and accuracy against the monster it names, and its special's. It stays up outside fights by default (Always show DPS overlay).
 - The kill card live, updated as your hits land: the clock, your luck so far on its track, your Skill so far with your last ten attacks (on time, or how late each went out), and your DPS against expected over the time your attacks took.
 - Only your own output: nothing about the boss's attacks, and no comparison with your average until the fight is over.
 
@@ -39,6 +39,9 @@ Luck vs Skill is its own Plugin Hub entry. It began as a fork of Arodab's PvM Pe
 - Downtime the boss forces (a stun, a dive, a burrow, the Hydra's form changes, lightning and fire) and stalls the guides teach (Cerberus above 400) aren't held against your uptime. An attack that went out late, as your XP shows, counts its late ticks.
 - Dying ends the kill. A boss you come back to after a death, an idle pause or a trip away carries on its kill; a world hop starts a new one.
 - The slayer helmet on task, with the game's task table and its alternatives.
+
+**Settings for a new install**
+- Always show DPS overlay, Larger text and Smooth font are on, with Bosses only, Celebrations and Share with my RuneLite party; the side panel draws in your system's font, a size larger. Each is one switch in the plugin's settings.
 
 **Under the hood**
 - Fight history and records are saved so a crash can't wipe them, with a last-good copy of each.

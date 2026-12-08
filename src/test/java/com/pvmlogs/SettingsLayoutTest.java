@@ -173,16 +173,17 @@ public class SettingsLayoutTest
 		assertTrue(d.overlayLuck());
 		// T-073: Costing only for new installs (Eric, 2026-10-28; the brief said Off).
 		assertEquals(ExecutionParts.COSTING, d.overlayParts());
-		assertFalse(d.overlayAlwaysDps());
+		// T-231 (Eric, 2026-12-07): on for new installs.
+		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
 		assertTrue(d.overlayDetails());
 		assertTrue(d.panelLive());
 		assertTrue(d.panelCharts());
 		// T-188: on (the brief's default, for Eric to confirm).
 		assertTrue(d.panelCelebrations());
-		// T-053: both off, so the panel looks as it always has.
-		assertFalse(d.panelLargerText());
-		assertFalse(d.panelSmoothFont());
+		// T-231 (Eric, 2026-12-07): both on for new installs (T-053 had them off).
+		assertTrue(d.panelLargerText());
+		assertTrue(d.panelSmoothFont());
 		assertFalse(d.debugLogging());
 		// T-124: on, as RuneLite's DPS Counter shares when it's on (flagged for Eric).
 		assertTrue(d.shareWithParty());

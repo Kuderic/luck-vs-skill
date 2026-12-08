@@ -89,7 +89,7 @@ After a kill at a boss with attack rules, Skill gains an **avoidable eating** li
 <img src="docs/images/overlay-ruled-kill.png" alt="The fight overlay after a Vardorvis kill, with avoidable eating and avoidable damage taken">
 
 ### The DPS overlay
-Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's. It can also stay up outside fights ("Always show DPS overlay"), against the last monster you fought; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's.
+Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
 
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor, with its special attack">
 
@@ -104,7 +104,9 @@ Nothing about the boss's attacks or when to do anything, and no comparison with 
 - Scales bosses for party size and raid level in the Chambers of Xeric and the Tombs of Amascut.
 - Exports fights to CSV.
 
-The videos and the History picture are recorded from a real Alchemical Hydra trip on the release candidate, the side panel only. The other pictures are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop: the overlays are see-through in game, and the boss icons, the game's own, don't show in the drawn ones.
+The side panel draws its text in your system's font, a size larger, so it stays sharp at Windows' 125% and 150% scaling: **Smooth font** and **Larger text**, under the plugin's Side panel settings. Turn both off for the game's own RuneScape font at its usual size.
+
+The videos and the History picture are recorded from a real Alchemical Hydra trip on the release candidate, the side panel only. The other pictures are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop, in the RuneScape font at its usual size (the look with Smooth font and Larger text off): the overlays are see-through in game, and the boss icons, the game's own, don't show in the drawn ones.
 
 ## What it sends
 One download, your own numbers to your RuneLite party if you're in one, and nothing uploaded anywhere else.
