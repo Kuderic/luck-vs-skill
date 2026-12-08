@@ -1,9 +1,9 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemVariationMapping;
 
 // Weapons whose special attack changes the max hit, and by how much.
@@ -15,55 +15,51 @@ import net.runelite.client.game.ItemVariationMapping;
 enum SpecialAttack
 {
 	// Melee
-	DRAGON_DAGGER(new int[]{ItemID.DRAGON_DAGGER, ItemID.DRAGON_DAGGER_P,
-		ItemID.DRAGON_DAGGER_P_, ItemID.DRAGON_DAGGER_P__}, "Puncture", 23, 20, 1.15, 1.15),
+	DRAGON_DAGGER,
 	// Each claw hit is half the one before, with the last two equal. The claws carry no attack roll modifier but roll
 	// accuracy up to four times, which specAverageHit models rather than this table
 	// - see cascadingAccuracy.
-	DRAGON_CLAWS(ItemID.DRAGON_CLAWS, "Slice and Dice", 1, 1, 1.0, 0.5, 0.25, 0.25),
+	DRAGON_CLAWS,
 	// Burning claws, whose gameval name is BONE_CLAWS - matched on the id (29577), which is why this was missing for so
 	// long. Burning barrage is three hits with a cascade of its own: the maxima below are the first outcome's 25-25-50
 	// split of a total reaching 175% of the max hit. Unlike the dragon claws each outcome has its own damage RANGE rather
 	// than just a ceiling, so CombatCalc models it separately again.
-	BURNING_CLAWS(ItemID.BONE_CLAWS, "Burning barrage", 1, 1, 0.4375, 0.4375, 0.875),
-	DRAGON_WARHAMMER(ItemID.DRAGON_WARHAMMER, "Smash", 1, 1, 1.5),
-	ARMADYL_GODSWORD(ItemID.AGS, "Judgement", 2, 1, 1.375),
-	BANDOS_GODSWORD(ItemID.BGS, "Warstrike", 2, 1, 1.21),
-	SARADOMIN_GODSWORD(ItemID.SGS, "Healing Blade", 2, 1, 1.1),
-	ZAMORAK_GODSWORD(ItemID.ZGS, "Ice Cleave", 2, 1, 1.1),
-	ABYSSAL_DAGGER(ItemID.ABYSSAL_DAGGER, "Abyssal Puncture", 5, 4, 0.85, 0.85),
-	BARRELCHEST_ANCHOR(ItemID.BRAIN_ANCHOR, "Sunder", 2, 1, 1.1),
+	BURNING_CLAWS,
+	DRAGON_WARHAMMER,
+	ARMADYL_GODSWORD,
+	BANDOS_GODSWORD,
+	SARADOMIN_GODSWORD,
+	ZAMORAK_GODSWORD,
+	ABYSSAL_DAGGER,
+	BARRELCHEST_ANCHOR,
 	// The second halberd hit only lands on targets big enough to be hit twice.
-	DRAGON_HALBERD(ItemID.DRAGON_HALBERD, "Sweep", 1, 1, 1.1, 1.1),
-	CRYSTAL_HALBERD(ItemID.CRYSTAL_HALBERD, "Sweep", 1, 1, 1.1, 1.1),
+	DRAGON_HALBERD,
+	CRYSTAL_HALBERD,
 	// Disrupt is a guaranteed hit rolling between 50% and 150% of the normal max, so it expects a FULL max hit rather than
 	// half of the 1.5 below.
-	VOIDWAKER(ItemID.VOIDWAKER, "Voidwaker", 1, 1, 1.5),
+	VOIDWAKER,
 	// Wrath of Amascut: doubles accuracy and adds 25% damage, raid only.
-	KERIS_CORRUPTION(ItemID.KERIS_PARTISAN_CORRUPTION, "Wrath of Amascut", 2, 1, 1.25),
-	BLESSED_SWORD(new int[]{ItemID.BLESSED_SARADOMIN_SWORD,
-		ItemID.BLESSED_SARADOMIN_SWORD_DEGRADED}, "Saradomin's Lightning", 1, 1, 1.25),
+	KERIS_CORRUPTION,
+	BLESSED_SWORD,
 	// Eviscerate carries no damage multiplier: it lifts the fang's own narrowed roll back to the true max rather than
 	// raising the max, so it is a multiple of the figure before the passive rather than after it, and CombatCalc has it.
 	// Its other half is the 50% attack roll modifier, which is here.
-	OSMUMTENS_FANG(new int[]{ItemID.OSMUMTENS_FANG, ItemID.OSMUMTENS_FANG_ORNAMENT}, "Eviscerate", 3, 2),
+	OSMUMTENS_FANG,
 
 	// Ranged Dark bow figures are for dragon arrows; other arrows spec for 1.3x.
-	DARK_BOW(new int[]{ItemID.DARKBOW, ItemID.DARKBOW_GREEN, ItemID.DARKBOW_BLUE,
-		ItemID.DARKBOW_YELLOW, ItemID.DARKBOW_WHITE}, "Descent of Darkness", 1, 1, 1.5, 1.5),
-	MAGIC_SHORTBOW(new int[]{ItemID.MAGIC_SHORTBOW, ItemID.MAGIC_SHORTBOW_I}, "Snapshot", 143, 100, 1.0, 1.0),
-	WEBWEAVER_BOW(ItemID.WILD_CAVE_WEBWEAVER_CHARGED, "Swarm", 2, 1, 0.6, 0.6, 0.6, 0.6),
+	DARK_BOW,
+	MAGIC_SHORTBOW,
+	WEBWEAVER_BOW,
 
 	// Magic These three carry no damage multipliers: their spec damage is not a multiple of the normal max hit, so
 	// CombatCalc computes it. The bludgeon scales with missing prayer points and the volatile staff off the magic level.
-	ABYSSAL_BLUDGEON(ItemID.ABYSSAL_BLUDGEON, "Penance", 1, 1),
-	VOLATILE_STAFF(new int[]{ItemID.NIGHTMARE_STAFF_VOLATILE,
-		ItemID.DEADMAN_BLIGHTED_VOLATILE_STAFF}, "Immolate", 3, 2),
+	ABYSSAL_BLUDGEON,
+	VOLATILE_STAFF,
 	// The Dawnbringer, whose gameval name is the room it belongs to rather than the staff - matched on the id, not the
 	// name. Pulsate is a flat 75-150 that cannot miss: wiki, "magic damage gear bonuses, prayer and base magic
 	// level/boosts do not affect the damage", and Mod Ash confirms there is no accuracy roll either. It is also the one
 	// hit Verzik's first phase does not cap, which is why ignoresDamageCap exists.
-	DAWNBRINGER(ItemID.VERZIK_SPECIAL_WEAPON, "Pulsate", 1, 1),
+	DAWNBRINGER,
 
 	// ---------------------------------------------------------------------
 	// Added 2026-08-26, after an audit against the wiki's Special attacks page found the table held 21 of the 73 specials
@@ -76,101 +72,99 @@ enum SpecialAttack
 
 	// Melee
 	// Blood Sacrifice's delayed 25 is added by CombatCalc.withExtraSplat, and AttackSplats.Delayed takes its splat (T-037).
-	ANCIENT_GODSWORD(ItemID.ANCIENT_GODSWORD, "Blood Sacrifice", 2, 1, 1.10),
-	ARKAN_BLADE(ItemID.ARKAN_BLADE, "Flames of Ralos", 3, 2, 1.50),
-	BRINE_SABRE(ItemID.OLAF2_BRINE_SABRE, "Liquify", 2, 1, 1.0),
-	DRAGON_MACE(ItemID.DRAGON_MACE, "Shatter", 5, 4, 1.50),
-	DRAGON_SWORD(ItemID.DRAGON_SHORTSWORD, "Wild Stab", 5, 4, 1.25),
-	DRAGON_LONGSWORD(ItemID.DRAGON_LONGSWORD, "Cleave", 1, 1, 1.25),
-	DRAGON_SCIMITAR(ItemID.DRAGON_SCIMITAR, "Sever", 5, 4, 1.0),
-	ELDER_MAUL(ItemID.ELDER_MAUL, "Pulverize", 5, 4, 1.0),
-	ABYSSAL_WHIP(ItemID.ABYSSAL_WHIP, "Energy Drain", 5, 4, 1.0),
-	ABYSSAL_TENTACLE(ItemID.ABYSSAL_TENTACLE, "Binding Tentacle", 5, 4, 1.0),
+	ANCIENT_GODSWORD,
+	ARKAN_BLADE,
+	BRINE_SABRE,
+	DRAGON_MACE,
+	DRAGON_SWORD,
+	DRAGON_LONGSWORD,
+	DRAGON_SCIMITAR,
+	ELDER_MAUL,
+	ABYSSAL_WHIP,
+	ABYSSAL_TENTACLE,
 	// Blood Infusion (wiki, read 2026-10-27; T-032): +25% to each splat's accuracy and the max raised 25% before it is
 	// split in two, the two rolling independently (the ordinary attack's second needs its first) - see splitsMaxInTwo.
-	DUAL_MACUAHUITL(ItemID.DUAL_MACUAHUITL, "Blood Infusion", 5, 4, 1.25),
+	DUAL_MACUAHUITL,
 	// Brand (wiki, read 2026-10-27; T-032): four hits in quick succession, +25% accuracy and max, the damage "split
 	// across the hits that pass accuracy" - see splitsAcrossSuccesses. Was missing, so a Brand was scored as a swing.
-	INFERNAL_TECPATL(ItemID.INFERNAL_TECPATL, "Brand", 5, 4, 1.25),
+	INFERNAL_TECPATL,
 	// The melee hit; Saradomin's Lightning's 1-16 Magic damage on a landed hit is not a multiple of this max, so
 	// CombatCalc.withExtraSplat adds it to the expected damage (T-037).
-	SARADOMIN_SWORD(ItemID.SARADOMIN_SWORD, "Saradomin's Lightning", 1, 1, 1.10),
-	THE_DOGSWORD(ItemID.ECHO_GODSWORD, "Echo slash", 2, 1, 1.375),
+	SARADOMIN_SWORD,
+	THE_DOGSWORD,
 	// T-203: Hammer Blow, +50% accuracy and 5 more damage on every activation, a miss included (OSRS Wiki, Granite hammer,
 	// read 2026-11-10: "guaranteeing 5 additional damage to that attack", "Even if the special attack misses, the target will
 	// still take a minimum of 5 damage from it"; the DPS calc at c446f2e adds 5 to every hitsplat, missed ones too, after
 	// the roll to the max). See flatAddition. It was "roll (up to max roll -5) + 5", an older reading of the page.
-	GRANITE_HAMMER(ItemID.GRANITE_HAMMER, "Hammer Blow", 3, 2, 1.0),
+	GRANITE_HAMMER,
 	// Quick Smash modifies neither roll; it is an instant attack. Here so that a spec still books as a spec rather than
 	// falling through to the ordinary hit.
-	GRANITE_MAUL(ItemID.GRANITE_MAUL, "Quick Smash", 1, 1, 1.0),
-	STATIUS_WARHAMMER(ItemID.STATIUS_WARHAMMER, "Smash", 1, 1, 1.50),
-	VESTAS_LONGSWORD(ItemID.VESTAS_LONGSWORD, "Feint", 1, 1, 1.20),
+	GRANITE_MAUL,
+	STATIUS_WARHAMMER,
+	VESTAS_LONGSWORD,
 	// Behead scales its attack roll 12-60% and its minimum hit 6-30% with the souls stacked on the axe. The stack is not
 	// readable, so both are modelled at the BOTTOM of their range - understating a stacked axe rather than overstating an
 	// empty one.
-	SOULREAPER_AXE(ItemID.SOULREAPER, "Behead", 28, 25, 1.0),
-	SUNLIGHT_SPEAR(ItemID.WEAPON_OF_SOL, "Sol Slam", 1, 1, 1.0),
+	SOULREAPER_AXE,
+	SUNLIGHT_SPEAR,
 	// Seeking Lunge also raises the attack roll 70%, but only while the target is below a health threshold, so only the
 	// damage half is counted here.
-	SUNSPEAR(ItemID.SUNSPEAR, "Seeking Lunge", 1, 1, 1.70),
+	SUNSPEAR,
 	// Virulence's floor is the damage the poison it cures would have dealt, which is not readable, so only the attack it
 	// makes is counted.
-	NOXIOUS_HALBERD(ItemID.NOXIOUS_HALBERD, "Virulence", 1, 1, 1.0),
-	DINHS_BULWARK(ItemID.DINHS_BULWARK, "Shield Bash", 6, 5, 1.0),
+	NOXIOUS_HALBERD,
+	DINHS_BULWARK,
 	// Four accuracy rolls, and unlike the claws the damage depends on how many SUCCEEDED rather than which was first - a
 	// binomial, not a cascade.
-	CRIMSON_KISTEN(ItemID.CRIMSON_KISTEN, "Brutal Swing", 1, 1, 1.70),
+	CRIMSON_KISTEN,
 	// Break Shackles scales with the target's remaining bind ticks, which is not readable, so it is scored as an ordinary
 	// attack that happens to be a spec.
-	BLUE_MOON_SPEAR(ItemID.FROSTMOON_SPEAR, "Break Shackles", 1, 1, 1.0),
+	BLUE_MOON_SPEAR,
 	// Bear Down's extra 20 damage arrives over six seconds as its own hitsplats, so it is left out for the same reason
 	// burning claws' burn is.
-	URSINE_CHAINMACE(ItemID.WILD_CAVE_URSINE_CHARGED, "Bear Down", 2, 1, 1.0),
-	KERIS_SUN(ItemID.KERIS_PARTISAN_SUN, "Tumeken's Light", 1, 1, 1.0),
+	URSINE_CHAINMACE,
+	KERIS_SUN,
 	// Weaken (wiki, Darklight, Arclight and Emberlight, read 2026-10-28; T-050): an ordinary hit, no accuracy or damage
 	// modifier, its accuracy rolled against the target's stab defence whatever the style (see rollsAgainst). The drain on
 	// a landed hit is DrainRule's. Missing from the table, a Weaken was booked with no max beside the ordinary average.
-	DARKLIGHT(ItemID.DARKLIGHT, "Weaken", 1, 1, 1.0),
-	ARCLIGHT(ItemID.ARCLIGHT, "Weaken", 1, 1, 1.0),
-	EMBERLIGHT(ItemID.EMBERLIGHT, "Weaken", 1, 1, 1.0),
+	DARKLIGHT,
+	ARCLIGHT,
+	EMBERLIGHT,
 
 	// Ranged
 	// Toxic Siphon (wiki, Toxic blowpipe, read 2026-11-02): 50% energy, accuracy +100% and damage +50%, heals half the
 	// damage dealt. T-150: the Blazing blowpipe is the same blowpipe with the Trailblazer reloaded ornament kit, which
 	// "gives no additional bonuses" (wiki, Blazing blowpipe), RuneLite's TOXIC_BLOWPIPE_ORNAMENT ids (28687 empty, 28688
 	// charged). Missing from the table, its special was scored as an ordinary attack.
-	TOXIC_BLOWPIPE(new int[]{ItemID.TOXIC_BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED, ItemID.TOXIC_BLOWPIPE_ORNAMENT,
-		ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT}, "Toxic Siphon", 2, 1, 1.50),
-	ZARYTE_CROSSBOW(ItemID.ZARYTE_XBOW, "Evoke", 2, 1, 1.0),
-	ARMADYL_CROSSBOW(ItemID.ACB, "Armadyl Eye", 2, 1, 1.0),
-	DRAGON_CROSSBOW(ItemID.XBOWS_CROSSBOW_DRAGON, "Annihilate", 1, 1, 1.20),
-	LIGHT_BALLISTA(new int[]{ItemID.LIGHT_BALLISTA, ItemID.HEAVY_BALLISTA}, "Concentrated Shot", 5, 4, 1.25),
-	DRAGON_THROWNAXE(ItemID.DRAGON_THROWNAXE, "Momentum Throw", 5, 4, 1.0),
-	RUNE_THROWNAXE(ItemID.RUNE_THROWNAXE, "Chainhit", 1, 1, 1.0),
-	ECLIPSE_ATLATL(ItemID.ECLIPSE_ATLATL, "Eclipse", 3, 2, 1.0),
+	TOXIC_BLOWPIPE,
+	ZARYTE_CROSSBOW,
+	ARMADYL_CROSSBOW,
+	DRAGON_CROSSBOW,
+	LIGHT_BALLISTA,
+	DRAGON_THROWNAXE,
+	RUNE_THROWNAXE,
+	ECLIPSE_ATLATL,
 	// Powershot and Soulshot cannot miss, but both roll damage IGNORING void and prayer, which this max hit already
 	// includes. Scored at the ordinary max, so they read a little high wherever those are up.
-	MAGIC_LONGBOW(new int[]{ItemID.MAGIC_LONGBOW, ItemID.TRAIL_COMPOSITE_BOW_MAGIC}, "Powershot", 1, 1, 1.0),
-	SEERCULL(ItemID.DAGANOTH_CAVE_MAGIC_SHORTBOW, "Soulshot", 1, 1, 1.0),
-	DRAGON_KNIFE(new int[]{ItemID.DRAGON_KNIFE, ItemID.DRAGON_KNIFE_P,
-		ItemID.DRAGON_KNIFE_P_, ItemID.DRAGON_KNIFE_P__}, "Duality", 1, 1, 1.0, 1.0),
-	SCORCHING_BOW(ItemID.SCORCHING_BOW, "Scorching shackles", 1, 1, 1.0),
-	MORRIGANS_THROWNAXE(ItemID.MORRIGANS_THROWNAXE, "Hamstring", 3, 2, 1.50),
-	MORRIGANS_JAVELIN(ItemID.MORRIGANS_JAVELIN, "Phantom Strike", 3, 2, 1.0),
-	TONALZTICS_OF_RALOS(ItemID.TONALZTICS_OF_RALOS_CHARGED, "Division", 3, 2, 0.75, 0.75),
+	MAGIC_LONGBOW,
+	SEERCULL,
+	DRAGON_KNIFE,
+	SCORCHING_BOW,
+	MORRIGANS_THROWNAXE,
+	MORRIGANS_JAVELIN,
+	TONALZTICS_OF_RALOS,
 	// Both roll their damage off the wielder's Defence rather than an attack style, and both are flat
 	// - see fixedMax.
-	DRAGONFIRE_SHIELD(new int[]{ItemID.DRAGONFIRE_SHIELD, ItemID.DRAGONFIRE_WARD}, "Dragonfire", 1, 1),
-	ANCIENT_WYVERN_SHIELD(ItemID.WYVERN_SHIELD, "Frozen breath", 1, 1),
+	DRAGONFIRE_SHIELD,
+	ANCIENT_WYVERN_SHIELD,
 
 	// Magic
-	EYE_OF_AYAK(ItemID.EYE_OF_AYAK, "Soul Rend", 2, 1, 1.30),
-	ACCURSED_SCEPTRE(ItemID.WILD_CAVE_ACCURSED_CHARGED, "Condemn", 3, 2, 1.0),
-	PURGING_STAFF(ItemID.PURGING_STAFF, "Scatter ashes", 1, 1, 1.0),
+	EYE_OF_AYAK,
+	ACCURSED_SCEPTRE,
+	PURGING_STAFF,
 	// Invocate scales off the magic level like the volatile staff, and its own max is worked out in CombatCalc for the
 	// same reason.
-	ELDRITCH_STAFF(ItemID.NIGHTMARE_STAFF_ELDRITCH, "Invocate", 1, 1);
+	ELDRITCH_STAFF;
 
 	private static final Map<Integer, SpecialAttack> BY_ITEM = new HashMap<>();
 
@@ -220,13 +214,6 @@ enum SpecialAttack
 	private final int attackRollDenominator;
 	private final double[] hitMultipliers;
 
-	SpecialAttack(int itemId, String displayName, int attackRollNumerator,
-		int attackRollDenominator, double... hitMultipliers)
-	{
-		this(new int[]{itemId}, displayName, attackRollNumerator, attackRollDenominator,
-			hitMultipliers);
-	}
-
 	/**
 	 * One special, every item that carries it. A weapon's poisoned, ornamented
 	 * and recoloured variants are the same special with different ids, and
@@ -234,14 +221,16 @@ enum SpecialAttack
 	 * variant is an edit to one line instead of an entry that can silently
 	 * disagree with its siblings. Same shape as RuneLite's own SpecialWeapon.
 	 */
-	SpecialAttack(int[] itemIds, String displayName, int attackRollNumerator,
-		int attackRollDenominator, double... hitMultipliers)
+	SpecialAttack()
 	{
-		this.itemIds = itemIds;
-		this.displayName = displayName;
-		this.attackRollNumerator = attackRollNumerator;
-		this.attackRollDenominator = attackRollDenominator;
-		this.hitMultipliers = hitMultipliers;
+		// T-236: the row is data/specials.json's, by this constant's name.
+		final JsonObject row = GameData.object(GameData.file("specials.json"), name());
+		this.itemIds = GameData.ids(row, "items");
+		this.displayName = GameData.str(row, "special");
+		final int[] roll = GameData.ids(row, "roll");
+		this.attackRollNumerator = roll.length == 2 ? roll[0] : 1;
+		this.attackRollDenominator = roll.length == 2 ? roll[1] : 1;
+		this.hitMultipliers = GameData.doubles(row, "hits");
 	}
 
 	/**

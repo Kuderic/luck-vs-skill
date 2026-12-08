@@ -1,0 +1,974 @@
+{
+ "about": "T-236: SpecialAttack's table, by constant: the items carrying the special, its name in game, the attack roll's multiplier as [numerator, denominator] (exact integer arithmetic), and each hit's multiplier of the max. Ids are numbers; each name is its gameval name, for reading only. The reasons stay as comments beside the constants in SpecialAttack.java.",
+ "DRAGON_DAGGER": {
+  "items": [
+   {"id": 1215, "name": "DRAGON_DAGGER"},
+   {"id": 1231, "name": "DRAGON_DAGGER_P"},
+   {"id": 5680, "name": "DRAGON_DAGGER_P_"},
+   {"id": 5698, "name": "DRAGON_DAGGER_P__"}
+  ],
+  "special": "Puncture",
+  "roll": [
+   23,
+   20
+  ],
+  "hits": [
+   1.15,
+   1.15
+  ]
+ },
+ "DRAGON_CLAWS": {
+  "items": [
+   {"id": 13652, "name": "DRAGON_CLAWS"}
+  ],
+  "special": "Slice and Dice",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0,
+   0.5,
+   0.25,
+   0.25
+  ]
+ },
+ "BURNING_CLAWS": {
+  "items": [
+   {"id": 29577, "name": "BONE_CLAWS"}
+  ],
+  "special": "Burning barrage",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   0.4375,
+   0.4375,
+   0.875
+  ]
+ },
+ "DRAGON_WARHAMMER": {
+  "items": [
+   {"id": 13576, "name": "DRAGON_WARHAMMER"}
+  ],
+  "special": "Smash",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "ARMADYL_GODSWORD": {
+  "items": [
+   {"id": 11802, "name": "AGS"}
+  ],
+  "special": "Judgement",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.375
+  ]
+ },
+ "BANDOS_GODSWORD": {
+  "items": [
+   {"id": 11804, "name": "BGS"}
+  ],
+  "special": "Warstrike",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.21
+  ]
+ },
+ "SARADOMIN_GODSWORD": {
+  "items": [
+   {"id": 11806, "name": "SGS"}
+  ],
+  "special": "Healing Blade",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.1
+  ]
+ },
+ "ZAMORAK_GODSWORD": {
+  "items": [
+   {"id": 11808, "name": "ZGS"}
+  ],
+  "special": "Ice Cleave",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.1
+  ]
+ },
+ "ABYSSAL_DAGGER": {
+  "items": [
+   {"id": 13265, "name": "ABYSSAL_DAGGER"}
+  ],
+  "special": "Abyssal Puncture",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   0.85,
+   0.85
+  ]
+ },
+ "BARRELCHEST_ANCHOR": {
+  "items": [
+   {"id": 10887, "name": "BRAIN_ANCHOR"}
+  ],
+  "special": "Sunder",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.1
+  ]
+ },
+ "DRAGON_HALBERD": {
+  "items": [
+   {"id": 3204, "name": "DRAGON_HALBERD"}
+  ],
+  "special": "Sweep",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.1,
+   1.1
+  ]
+ },
+ "CRYSTAL_HALBERD": {
+  "items": [
+   {"id": 23987, "name": "CRYSTAL_HALBERD"}
+  ],
+  "special": "Sweep",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.1,
+   1.1
+  ]
+ },
+ "VOIDWAKER": {
+  "items": [
+   {"id": 27690, "name": "VOIDWAKER"}
+  ],
+  "special": "Voidwaker",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "KERIS_CORRUPTION": {
+  "items": [
+   {"id": 27287, "name": "KERIS_PARTISAN_CORRUPTION"}
+  ],
+  "special": "Wrath of Amascut",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "BLESSED_SWORD": {
+  "items": [
+   {"id": 12808, "name": "BLESSED_SARADOMIN_SWORD"},
+   {"id": 12809, "name": "BLESSED_SARADOMIN_SWORD_DEGRADED"}
+  ],
+  "special": "Saradomin's Lightning",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "OSMUMTENS_FANG": {
+  "items": [
+   {"id": 26219, "name": "OSMUMTENS_FANG"},
+   {"id": 27246, "name": "OSMUMTENS_FANG_ORNAMENT"}
+  ],
+  "special": "Eviscerate",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": []
+ },
+ "DARK_BOW": {
+  "items": [
+   {"id": 11235, "name": "DARKBOW"},
+   {"id": 12765, "name": "DARKBOW_GREEN"},
+   {"id": 12766, "name": "DARKBOW_BLUE"},
+   {"id": 12767, "name": "DARKBOW_YELLOW"},
+   {"id": 12768, "name": "DARKBOW_WHITE"}
+  ],
+  "special": "Descent of Darkness",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.5,
+   1.5
+  ]
+ },
+ "MAGIC_SHORTBOW": {
+  "items": [
+   {"id": 861, "name": "MAGIC_SHORTBOW"},
+   {"id": 12788, "name": "MAGIC_SHORTBOW_I"}
+  ],
+  "special": "Snapshot",
+  "roll": [
+   143,
+   100
+  ],
+  "hits": [
+   1.0,
+   1.0
+  ]
+ },
+ "WEBWEAVER_BOW": {
+  "items": [
+   {"id": 27655, "name": "WILD_CAVE_WEBWEAVER_CHARGED"}
+  ],
+  "special": "Swarm",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   0.6,
+   0.6,
+   0.6,
+   0.6
+  ]
+ },
+ "ABYSSAL_BLUDGEON": {
+  "items": [
+   {"id": 13263, "name": "ABYSSAL_BLUDGEON"}
+  ],
+  "special": "Penance",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": []
+ },
+ "VOLATILE_STAFF": {
+  "items": [
+   {"id": 24424, "name": "NIGHTMARE_STAFF_VOLATILE"},
+   {"id": 29602, "name": "DEADMAN_BLIGHTED_VOLATILE_STAFF"}
+  ],
+  "special": "Immolate",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": []
+ },
+ "DAWNBRINGER": {
+  "items": [
+   {"id": 22516, "name": "VERZIK_SPECIAL_WEAPON"}
+  ],
+  "special": "Pulsate",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": []
+ },
+ "ANCIENT_GODSWORD": {
+  "items": [
+   {"id": 26233, "name": "ANCIENT_GODSWORD"}
+  ],
+  "special": "Blood Sacrifice",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.1
+  ]
+ },
+ "ARKAN_BLADE": {
+  "items": [
+   {"id": 30955, "name": "ARKAN_BLADE"}
+  ],
+  "special": "Flames of Ralos",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "BRINE_SABRE": {
+  "items": [
+   {"id": 11037, "name": "OLAF2_BRINE_SABRE"}
+  ],
+  "special": "Liquify",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DRAGON_MACE": {
+  "items": [
+   {"id": 1434, "name": "DRAGON_MACE"}
+  ],
+  "special": "Shatter",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "DRAGON_SWORD": {
+  "items": [
+   {"id": 21009, "name": "DRAGON_SHORTSWORD"}
+  ],
+  "special": "Wild Stab",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "DRAGON_LONGSWORD": {
+  "items": [
+   {"id": 1305, "name": "DRAGON_LONGSWORD"}
+  ],
+  "special": "Cleave",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "DRAGON_SCIMITAR": {
+  "items": [
+   {"id": 4587, "name": "DRAGON_SCIMITAR"}
+  ],
+  "special": "Sever",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ELDER_MAUL": {
+  "items": [
+   {"id": 21003, "name": "ELDER_MAUL"}
+  ],
+  "special": "Pulverize",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ABYSSAL_WHIP": {
+  "items": [
+   {"id": 4151, "name": "ABYSSAL_WHIP"}
+  ],
+  "special": "Energy Drain",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ABYSSAL_TENTACLE": {
+  "items": [
+   {"id": 12006, "name": "ABYSSAL_TENTACLE"}
+  ],
+  "special": "Binding Tentacle",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DUAL_MACUAHUITL": {
+  "items": [
+   {"id": 28997, "name": "DUAL_MACUAHUITL"}
+  ],
+  "special": "Blood Infusion",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "INFERNAL_TECPATL": {
+  "items": [
+   {"id": 33243, "name": "INFERNAL_TECPATL"}
+  ],
+  "special": "Brand",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "SARADOMIN_SWORD": {
+  "items": [
+   {"id": 11838, "name": "SARADOMIN_SWORD"}
+  ],
+  "special": "Saradomin's Lightning",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.1
+  ]
+ },
+ "THE_DOGSWORD": {
+  "items": [
+   {"id": 30367, "name": "ECHO_GODSWORD"}
+  ],
+  "special": "Echo slash",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.375
+  ]
+ },
+ "GRANITE_HAMMER": {
+  "items": [
+   {"id": 21742, "name": "GRANITE_HAMMER"}
+  ],
+  "special": "Hammer Blow",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "GRANITE_MAUL": {
+  "items": [
+   {"id": 4153, "name": "GRANITE_MAUL"}
+  ],
+  "special": "Quick Smash",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "STATIUS_WARHAMMER": {
+  "items": [
+   {"id": 22622, "name": "STATIUS_WARHAMMER"}
+  ],
+  "special": "Smash",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "VESTAS_LONGSWORD": {
+  "items": [
+   {"id": 22613, "name": "VESTAS_LONGSWORD"}
+  ],
+  "special": "Feint",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.2
+  ]
+ },
+ "SOULREAPER_AXE": {
+  "items": [
+   {"id": 28338, "name": "SOULREAPER"}
+  ],
+  "special": "Behead",
+  "roll": [
+   28,
+   25
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "SUNLIGHT_SPEAR": {
+  "items": [
+   {"id": 30369, "name": "WEAPON_OF_SOL"}
+  ],
+  "special": "Sol Slam",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "SUNSPEAR": {
+  "items": [
+   {"id": 33722, "name": "SUNSPEAR"}
+  ],
+  "special": "Seeking Lunge",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.7
+  ]
+ },
+ "NOXIOUS_HALBERD": {
+  "items": [
+   {"id": 29796, "name": "NOXIOUS_HALBERD"}
+  ],
+  "special": "Virulence",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DINHS_BULWARK": {
+  "items": [
+   {"id": 21015, "name": "DINHS_BULWARK"}
+  ],
+  "special": "Shield Bash",
+  "roll": [
+   6,
+   5
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "CRIMSON_KISTEN": {
+  "items": [
+   {"id": 33631, "name": "CRIMSON_KISTEN"}
+  ],
+  "special": "Brutal Swing",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.7
+  ]
+ },
+ "BLUE_MOON_SPEAR": {
+  "items": [
+   {"id": 28988, "name": "FROSTMOON_SPEAR"}
+  ],
+  "special": "Break Shackles",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "URSINE_CHAINMACE": {
+  "items": [
+   {"id": 27660, "name": "WILD_CAVE_URSINE_CHARGED"}
+  ],
+  "special": "Bear Down",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "KERIS_SUN": {
+  "items": [
+   {"id": 27291, "name": "KERIS_PARTISAN_SUN"}
+  ],
+  "special": "Tumeken's Light",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DARKLIGHT": {
+  "items": [
+   {"id": 6746, "name": "DARKLIGHT"}
+  ],
+  "special": "Weaken",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ARCLIGHT": {
+  "items": [
+   {"id": 19675, "name": "ARCLIGHT"}
+  ],
+  "special": "Weaken",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "EMBERLIGHT": {
+  "items": [
+   {"id": 29589, "name": "EMBERLIGHT"}
+  ],
+  "special": "Weaken",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "TOXIC_BLOWPIPE": {
+  "items": [
+   {"id": 12924, "name": "TOXIC_BLOWPIPE"},
+   {"id": 12926, "name": "TOXIC_BLOWPIPE_LOADED"},
+   {"id": 28687, "name": "TOXIC_BLOWPIPE_ORNAMENT"},
+   {"id": 28688, "name": "TOXIC_BLOWPIPE_LOADED_ORNAMENT"}
+  ],
+  "special": "Toxic Siphon",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "ZARYTE_CROSSBOW": {
+  "items": [
+   {"id": 26374, "name": "ZARYTE_XBOW"}
+  ],
+  "special": "Evoke",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ARMADYL_CROSSBOW": {
+  "items": [
+   {"id": 11785, "name": "ACB"}
+  ],
+  "special": "Armadyl Eye",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DRAGON_CROSSBOW": {
+  "items": [
+   {"id": 21902, "name": "XBOWS_CROSSBOW_DRAGON"}
+  ],
+  "special": "Annihilate",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.2
+  ]
+ },
+ "LIGHT_BALLISTA": {
+  "items": [
+   {"id": 19478, "name": "LIGHT_BALLISTA"},
+   {"id": 19481, "name": "HEAVY_BALLISTA"}
+  ],
+  "special": "Concentrated Shot",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.25
+  ]
+ },
+ "DRAGON_THROWNAXE": {
+  "items": [
+   {"id": 20849, "name": "DRAGON_THROWNAXE"}
+  ],
+  "special": "Momentum Throw",
+  "roll": [
+   5,
+   4
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "RUNE_THROWNAXE": {
+  "items": [
+   {"id": 805, "name": "RUNE_THROWNAXE"}
+  ],
+  "special": "Chainhit",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ECLIPSE_ATLATL": {
+  "items": [
+   {"id": 29000, "name": "ECLIPSE_ATLATL"}
+  ],
+  "special": "Eclipse",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "MAGIC_LONGBOW": {
+  "items": [
+   {"id": 859, "name": "MAGIC_LONGBOW"},
+   {"id": 10284, "name": "TRAIL_COMPOSITE_BOW_MAGIC"}
+  ],
+  "special": "Powershot",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "SEERCULL": {
+  "items": [
+   {"id": 6724, "name": "DAGANOTH_CAVE_MAGIC_SHORTBOW"}
+  ],
+  "special": "Soulshot",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "DRAGON_KNIFE": {
+  "items": [
+   {"id": 22804, "name": "DRAGON_KNIFE"},
+   {"id": 22806, "name": "DRAGON_KNIFE_P"},
+   {"id": 22808, "name": "DRAGON_KNIFE_P_"},
+   {"id": 22810, "name": "DRAGON_KNIFE_P__"}
+  ],
+  "special": "Duality",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0,
+   1.0
+  ]
+ },
+ "SCORCHING_BOW": {
+  "items": [
+   {"id": 29591, "name": "SCORCHING_BOW"}
+  ],
+  "special": "Scorching shackles",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "MORRIGANS_THROWNAXE": {
+  "items": [
+   {"id": 22634, "name": "MORRIGANS_THROWNAXE"}
+  ],
+  "special": "Hamstring",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.5
+  ]
+ },
+ "MORRIGANS_JAVELIN": {
+  "items": [
+   {"id": 22636, "name": "MORRIGANS_JAVELIN"}
+  ],
+  "special": "Phantom Strike",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "TONALZTICS_OF_RALOS": {
+  "items": [
+   {"id": 28922, "name": "TONALZTICS_OF_RALOS_CHARGED"}
+  ],
+  "special": "Division",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   0.75,
+   0.75
+  ]
+ },
+ "DRAGONFIRE_SHIELD": {
+  "items": [
+   {"id": 11283, "name": "DRAGONFIRE_SHIELD"},
+   {"id": 22002, "name": "DRAGONFIRE_WARD"}
+  ],
+  "special": "Dragonfire",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": []
+ },
+ "ANCIENT_WYVERN_SHIELD": {
+  "items": [
+   {"id": 21633, "name": "WYVERN_SHIELD"}
+  ],
+  "special": "Frozen breath",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": []
+ },
+ "EYE_OF_AYAK": {
+  "items": [
+   {"id": 31113, "name": "EYE_OF_AYAK"}
+  ],
+  "special": "Soul Rend",
+  "roll": [
+   2,
+   1
+  ],
+  "hits": [
+   1.3
+  ]
+ },
+ "ACCURSED_SCEPTRE": {
+  "items": [
+   {"id": 27665, "name": "WILD_CAVE_ACCURSED_CHARGED"}
+  ],
+  "special": "Condemn",
+  "roll": [
+   3,
+   2
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "PURGING_STAFF": {
+  "items": [
+   {"id": 29594, "name": "PURGING_STAFF"}
+  ],
+  "special": "Scatter ashes",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": [
+   1.0
+  ]
+ },
+ "ELDRITCH_STAFF": {
+  "items": [
+   {"id": 24425, "name": "NIGHTMARE_STAFF_ELDRITCH"}
+  ],
+  "special": "Invocate",
+  "roll": [
+   1,
+   1
+  ],
+  "hits": []
+ }
+}
