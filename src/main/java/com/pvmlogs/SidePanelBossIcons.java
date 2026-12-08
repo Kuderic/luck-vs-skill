@@ -1,5 +1,7 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
@@ -145,26 +147,25 @@ final class SidePanelBossIcons
 
 	private static Map<String, HiscoreSkill> otherNames()
 	{
+		// T-236: the table is data/boss-icons.json.
 		final Map<String, HiscoreSkill> m = new HashMap<>();
-		// The hiscores' name drops "The"; the plugin's rooms keep the NPC's.
-		put(m, HiscoreSkill.NIGHTMARE, "The Nightmare");
-		// The hard version of Brutus (the boss rules' COWBOSS_HARDMODE) shares Brutus's kill count entry's icon.
-		put(m, HiscoreSkill.BRUTUS, "Demonic Brutus");
-		// Bosses whose NPCs have names of their own.
-		put(m, HiscoreSkill.GROTESQUE_GUARDIANS, "Dusk", "Dawn");
-		put(m, HiscoreSkill.THE_GAUNTLET, "Crystalline Hunllef");
-		put(m, HiscoreSkill.THE_CORRUPTED_GAUNTLET, "Corrupted Hunllef");
-		put(m, HiscoreSkill.THE_ROYAL_TITANS, "Branda the Fire Queen", "Eldric the Ice King");
-		// The Fractured Archive's bosses, as Jagex's "The Fractured Archive - Out Today" names them (the boss rules'
-		// sources): the archive's icon. Ocellus's phases are matched by prefix.
-		put(m, FRACTURED_ARCHIVE, "Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth");
-		// A raid's rooms, for a room whose raid isn't known: its raid's icon.
-		put(m, HiscoreSkill.CHAMBERS_OF_XERIC, "Tekton", "Vasa Nistirio", "Vespula", "Vanguards", "Muttadiles",
-			"Guardians", "Lizardman shamans", "Skeletal mystics", "Tightrope", "Ice demon");
-		put(m, HiscoreSkill.THEATRE_OF_BLOOD, "The Maiden of Sugadinti", "Pestilent Bloat", "Sotetseg", "Xarpus",
-			"Verzik Vitur");
-		put(m, HiscoreSkill.TOMBS_OF_AMASCUT, "Akkha", "Ba-Ba", "Kephri", "Zebak", "Baboons", "Wardens",
-			"Obelisk (Tombs of Amascut)", "Tumeken's Warden", "Elidinis' Warden", "Akkha's Shadow");
+		for (JsonElement e : GameData.array("boss-icons.json", "otherNames"))
+		{
+			final JsonArray skill = GameData.array(e.getAsJsonObject(), "skill");
+			final String[] names = new String[skill.size()];
+			for (int i = 0; i < names.length; i++)
+			{
+				names[i] = skill.get(i).getAsString();
+			}
+			final HiscoreSkill s = byName(names);
+			GameData.array(e.getAsJsonObject(), "names").forEach(n ->
+			{
+				if (s != null)
+				{
+					m.put(key(n.getAsString()), s);
+				}
+			});
+		}
 		return Collections.unmodifiableMap(m);
 	}
 
@@ -182,18 +183,6 @@ final class SidePanelBossIcons
 			}
 		}
 		return null;
-	}
-
-	private static void put(Map<String, HiscoreSkill> m, HiscoreSkill skill, String... names)
-	{
-		if (skill == null)
-		{
-			return;
-		}
-		for (String n : names)
-		{
-			m.put(key(n), skill);
-		}
 	}
 
 	// ---- loading, once ----

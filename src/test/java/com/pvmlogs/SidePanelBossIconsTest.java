@@ -254,14 +254,12 @@ public class SidePanelBossIconsTest
 				assertTrue("boss rules: " + name, known.containsKey(name));
 			}
 		}
-		final String source = new String(java.nio.file.Files.readAllBytes(
-			java.nio.file.Paths.get("src/main/java/com/pvmlogs/EncounterGroup.java")), java.nio.charset.StandardCharsets.UTF_8);
-		final java.util.regex.Matcher m = java.util.regex.Pattern.compile("put\\(groups, \"([^\"]+)\"").matcher(source);
+		// T-236: the groups are data/encounter-groups.json's.
 		int groups = 0;
-		while (m.find())
+		for (String group : EncounterGroup.groupNames())
 		{
 			groups++;
-			assertTrue("group: " + m.group(1), known.containsKey(m.group(1)));
+			assertTrue("group: " + group, known.containsKey(group));
 		}
 		assertTrue(groups > 20);
 	}

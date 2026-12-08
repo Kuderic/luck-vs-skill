@@ -1,0 +1,50 @@
+{
+ "about": "T-236: SidePanelBossIcons' names that aren't the hiscores' own (T-054): the HiscoreSkill whose icon each takes, the first of the listed constant names RuneLite has.",
+ "otherNames": [
+  {
+   "note": "The hiscores' name drops \"The\"; the plugin's rooms keep the NPC's.",
+   "skill": ["NIGHTMARE"],
+   "names": ["The Nightmare"]
+  },
+  {
+   "note": "The hard version of Brutus (the boss rules' COWBOSS_HARDMODE) shares Brutus's kill count entry's icon.",
+   "skill": ["BRUTUS"],
+   "names": ["Demonic Brutus"]
+  },
+  {
+   "note": "Bosses whose NPCs have names of their own.",
+   "skill": ["GROTESQUE_GUARDIANS"],
+   "names": ["Dusk", "Dawn"]
+  },
+  {
+   "skill": ["THE_GAUNTLET"],
+   "names": ["Crystalline Hunllef"]
+  },
+  {
+   "skill": ["THE_CORRUPTED_GAUNTLET"],
+   "names": ["Corrupted Hunllef"]
+  },
+  {
+   "skill": ["THE_ROYAL_TITANS"],
+   "names": ["Branda the Fire Queen", "Eldric the Ice King"]
+  },
+  {
+   "note": "The Fractured Archive's bosses, as Jagex's \"The Fractured Archive - Out Today\" names them (the boss rules' sources): the archive's icon. Ocellus's phases are matched by prefix.",
+   "skill": ["THE_FRACTURED_ARCHIVE", "FRACTURED_ARCHIVE"],
+   "names": ["Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth"]
+  },
+  {
+   "note": "A raid's rooms, for a room whose raid isn't known: its raid's icon.",
+   "skill": ["CHAMBERS_OF_XERIC"],
+   "names": ["Tekton", "Vasa Nistirio", "Vespula", "Vanguards", "Muttadiles", "Guardians", "Lizardman shamans", "Skeletal mystics", "Tightrope", "Ice demon"]
+  },
+  {
+   "skill": ["THEATRE_OF_BLOOD"],
+   "names": ["The Maiden of Sugadinti", "Pestilent Bloat", "Sotetseg", "Xarpus", "Verzik Vitur"]
+  },
+  {
+   "skill": ["TOMBS_OF_AMASCUT"],
+   "names": ["Akkha", "Ba-Ba", "Kephri", "Zebak", "Baboons", "Wardens", "Obelisk (Tombs of Amascut)", "Tumeken's Warden", "Elidinis' Warden", "Akkha's Shadow"]
+  }
+ ]
+}
