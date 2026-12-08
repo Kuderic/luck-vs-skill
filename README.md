@@ -4,13 +4,9 @@ A RuneLite plugin for bossing. After every kill it tells you how much of your ti
 
 It works out what each of your attacks should have done, from your gear, levels, boosts and prayers against the boss's defence, and compares that with what you actually hit. The gap between your kill and a perfect one splits into two parts: **Luck** (the dice) and **Skill** (the time you weren't attacking, or were attacking without the right setup).
 
-<table>
-<tr>
-<td><img src="docs/images/recorded-live.webp" alt="Video: the side panel during an Alchemical Hydra kill, updating as the hits land" width="302"></td>
-<td><img src="docs/images/recorded-kill.webp" alt="Video: the kill moment at the Alchemical Hydra: the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="302"></td>
-</tr>
-<tr><td>During the fight, as your hits land (<a href="docs/images/recorded-live.gif">GIF</a>)</td><td>The kill: 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill.gif">GIF</a>)</td></tr>
-</table>
+<img src="docs/images/recorded-kill-257.webp" alt="Video: the side panel through the end of an Alchemical Hydra kill: the card and damage update as the hits land, then the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="242">
+
+An Alchemical Hydra kill on the side panel: the last hits land (at double speed), then the kill, 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill-257.gif">GIF</a>).
 
 ## Bossing with friends
 In a RuneLite party, the Fight tab opens on a **Party** section above your own card.
@@ -64,7 +60,7 @@ During the fight the card updates as your hits land: the clock, your luck so far
 
 <table>
 <tr>
-<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra, from a recording: personal bests, grades against the last 50, badges, and the kills with their luck and grades"></td>
+<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra, from a recording: personal bests, grades against the last 50, badges, and the kills with their luck and grades" width="242"></td>
 <td><img src="docs/images/panel-trip.png" alt="The side panel's Trip tab" width="242"></td>
 </tr>
 <tr><td>History</td><td>Trip</td></tr>
@@ -176,7 +172,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
-**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg (the panel's columns only, 12 fps): an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) and a GIF beside it, a palette per clip. Every frame is checked for names before it's committed, since the repo is public.
+**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg: converted to full-colour RGB before an even-pixel crop inside the panel's edge, then scaled to the panel's 242 px at 100% (Lanczos). The animation is an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) with a GIF beside it, each frame kept only while the panel shows it. Every frame is checked for names before it's committed, since the repo is public.
 ```
 ./gradlew shadowJar
 java -Djava.awt.headless=true -cp build/libs/pvm-logs-unspecified-all.jar com.pvmlogs.ReadmePictures
