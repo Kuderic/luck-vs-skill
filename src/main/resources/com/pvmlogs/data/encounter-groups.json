@@ -1,0 +1,1289 @@
+{
+ "about": "T-236: EncounterGroup's tables. Ids are numbers; each name is its gameval name, for reading only. The reasons behind each row are kept with the old Java table in EncounterGroupDataTest.",
+ "groups": [
+  {
+   "name": "Vanguards",
+   "note": "Chambers of Xeric. The vanguards are one fight, being brought down together. Vasa's crystals are his healing mechanic. Olm's hands are grouped with each other but not the head, and respawn each phase.",
+   "npcs": [
+    {"id": 7525, "name": "RAIDS_VANGUARD_DORMANT"},
+    {"id": 7526, "name": "RAIDS_VANGUARD_WALKING"},
+    {"id": 7527, "name": "RAIDS_VANGUARD_MELEE"},
+    {"id": 7528, "name": "RAIDS_VANGUARD_RANGED"},
+    {"id": 7529, "name": "RAIDS_VANGUARD_MAGIC"}
+   ]
+  },
+  {
+   "name": "Vasa Nistirio",
+   "npcs": [
+    {"id": 7565, "name": "RAIDS_VASANISTIRIO_DORMANT"},
+    {"id": 7566, "name": "RAIDS_VASANISTIRIO_WALKING"},
+    {"id": 7567, "name": "RAIDS_VASANISTIRIO_HEALING"},
+    {"id": 7568, "name": "RAIDS_VASANISTIRIO_CRYSTAL"}
+   ]
+  },
+  {
+   "name": "Tekton",
+   "npcs": [
+    {"id": 7540, "name": "RAIDS_TEKTON_WAITING"},
+    {"id": 7545, "name": "RAIDS_TEKTON_HAMMERING"},
+    {"id": 7541, "name": "RAIDS_TEKTON_WALKING_STANDARD"},
+    {"id": 7542, "name": "RAIDS_TEKTON_FIGHTING_STANDARD"},
+    {"id": 7543, "name": "RAIDS_TEKTON_WALKING_ENRAGED"},
+    {"id": 7544, "name": "RAIDS_TEKTON_FIGHTING_ENRAGED"}
+   ]
+  },
+  {
+   "name": "Vespula",
+   "note": "Vespula's portal is a separate NPC and is what most teams kill, so ungrouped the room's damage filed itself under the portal.",
+   "npcs": [
+    {"id": 7530, "name": "RAIDS_VESPULA_FLYING"},
+    {"id": 7532, "name": "RAIDS_VESPULA_WALKING"},
+    {"id": 7531, "name": "RAIDS_VESPULA_ENRAGED"},
+    {"id": 7533, "name": "RAIDS_VESPULA_PORTAL"},
+    {"id": 7538, "name": "RAIDS_VESPULA_VESPINE_FLYING"},
+    {"id": 7539, "name": "RAIDS_VESPULA_VESPINE_WALKING"}
+   ]
+  },
+  {
+   "name": "Guardians",
+   "npcs": [
+    {"id": 7569, "name": "RAIDS_STONEGUARDIANS_LEFT"},
+    {"id": 7570, "name": "RAIDS_STONEGUARDIANS_RIGHT"}
+   ]
+  },
+  {
+   "name": "Lizardman shamans",
+   "npcs": [
+    {"id": 7573, "name": "RAIDS_LIZARDSHAMAN_A"},
+    {"id": 7574, "name": "RAIDS_LIZARDSHAMAN_B"},
+    {"id": 7575, "name": "RAIDS_LIZARDSHAMAN_BLOCKER"}
+   ]
+  },
+  {
+   "name": "Skeletal mystics",
+   "npcs": [
+    {"id": 7604, "name": "RAIDS_SKELETONMYSTIC_A"},
+    {"id": 7605, "name": "RAIDS_SKELETONMYSTIC_B"},
+    {"id": 7606, "name": "RAIDS_SKELETONMYSTIC_C"}
+   ]
+  },
+  {
+   "name": "Tightrope",
+   "npcs": [
+    {"id": 7559, "name": "RAIDS_TIGHTROPE_RANGER"},
+    {"id": 7560, "name": "RAIDS_TIGHTROPE_MAGE"}
+   ]
+  },
+  {
+   "name": "Great Olm (hands)",
+   "npcs": [
+    {"id": 7552, "name": "OLM_HAND_LEFT_SPAWNING"},
+    {"id": 7555, "name": "OLM_HAND_LEFT"},
+    {"id": 7557, "name": "OLM_HAND_LEFT_DYING"},
+    {"id": 7550, "name": "OLM_HAND_RIGHT_SPAWNING"},
+    {"id": 7553, "name": "OLM_HAND_RIGHT"},
+    {"id": 7556, "name": "OLM_HAND_RIGHT_DYING"}
+   ]
+  },
+  {
+   "name": "Phosani's Nightmare",
+   "note": "Phosani's Nightmare takes her totems. The totem ids are shared with The Nightmare, so the boss in the room decides which it is - see labelNightmareTotem - and listing them here is the default.",
+   "npcs": [
+    {"id": 9423, "name": "NIGHTMARE_CHALLENGE_INITIAL"},
+    {"id": 9422, "name": "NIGHTMARE_CHALLENGE_BLAST"},
+    {"id": 9416, "name": "NIGHTMARE_CHALLENGE_PHASE_01"},
+    {"id": 9417, "name": "NIGHTMARE_CHALLENGE_PHASE_02"},
+    {"id": 9418, "name": "NIGHTMARE_CHALLENGE_PHASE_03"},
+    {"id": 11153, "name": "NIGHTMARE_CHALLENGE_PHASE_04"},
+    {"id": 11154, "name": "NIGHTMARE_CHALLENGE_PHASE_05"},
+    {"id": 9419, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_01"},
+    {"id": 9420, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_02"},
+    {"id": 9421, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_03"},
+    {"id": 11155, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_04"},
+    {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"},
+    {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"},
+    {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
+    {"id": 9439, "name": "NIGHTMARE_TOTEM_2_CHARGED"},
+    {"id": 9441, "name": "NIGHTMARE_TOTEM_3_READY"},
+    {"id": 9442, "name": "NIGHTMARE_TOTEM_3_CHARGED"},
+    {"id": 9444, "name": "NIGHTMARE_TOTEM_4_READY"},
+    {"id": 9445, "name": "NIGHTMARE_TOTEM_4_CHARGED"},
+    {"id": 9466, "name": "NIGHTMARE_CHALLENGE_HUSK_MAGIC"},
+    {"id": 9467, "name": "NIGHTMARE_CHALLENGE_HUSK_RANGED"},
+    {"id": 9468, "name": "NIGHTMARE_CHALLENGE_PARASITE"},
+    {"id": 9469, "name": "NIGHTMARE_CHALLENGE_PARASITE_WEAK"},
+    {"id": 9470, "name": "NIGHTMARE_CHALLENGE_SLEEPWALKER"}
+   ]
+  },
+  {
+   "name": "The Nightmare",
+   "note": "The Nightmare, whose totems these also are. Her own forms are grouped so her phases do not split the room.",
+   "npcs": [
+    {"id": 9432, "name": "NIGHTMARE_INITIAL"},
+    {"id": 9431, "name": "NIGHTMARE_BLAST"},
+    {"id": 9425, "name": "NIGHTMARE_PHASE_01"},
+    {"id": 9426, "name": "NIGHTMARE_PHASE_02"},
+    {"id": 9427, "name": "NIGHTMARE_PHASE_03"},
+    {"id": 9428, "name": "NIGHTMARE_WEAK_PHASE_01"},
+    {"id": 9429, "name": "NIGHTMARE_WEAK_PHASE_02"},
+    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"}
+   ]
+  },
+  {
+   "name": "Yama",
+   "note": "T-136: and his Void Flares, or attacking one ended his room (Eric's first Yama log, 2026-10-31: kill 1 split, a 16-tick kill saved).",
+   "npcs": [
+    {"id": 14176, "name": "YAMA"},
+    {"id": 14180, "name": "YAMA_JUDGE_OF_YAMA"},
+    {"id": 15663, "name": "LEAGUE6_JUDGE_OF_YAMA"},
+    {"id": 14179, "name": "YAMA_VOIDFLARE"}
+   ]
+  },
+  {
+   "name": "Zebak",
+   "note": "Tombs of Amascut. Zebak and Kephri change id mid-fight for the same fight; the monkey room's baboons are a room rather than a set of kills.",
+   "npcs": [
+    {"id": 11730, "name": "TOA_ZEBAK"},
+    {"id": 11732, "name": "TOA_ZEBAK_ENRAGED"}
+   ]
+  },
+  {
+   "name": "Akkha",
+   "note": "Akkha takes his shadows and his enrage with him: the shadows are the same fight interrupted, not four separate kills.",
+   "npcs": [
+    {"id": 11789, "name": "AKKHA_SPAWN"},
+    {"id": 11790, "name": "AKKHA_MELEE"},
+    {"id": 11791, "name": "AKKHA_RANGE"},
+    {"id": 11792, "name": "AKKHA_MAGE"},
+    {"id": 11793, "name": "AKKHA_ENRAGE_SPAWN"},
+    {"id": 11794, "name": "AKKHA_ENRAGE_INITIAL"},
+    {"id": 11795, "name": "AKKHA_ENRAGE"},
+    {"id": 11797, "name": "AKKHA_SHADOW"},
+    {"id": 11798, "name": "AKKHA_SHADOW_ENRAGE"},
+    {"id": 11796, "name": "AKKHA_ENRAGE_DUMMY"},
+    {"id": 11799, "name": "AKKHA_SHADOW_ENRAGE_DUMMY"}
+   ]
+  },
+  {
+   "name": "Kephri",
+   "note": "Kephri takes her whole room: her forms, the scarabs, and the eggs, which are grouped rather than ignored because killing them is a real job.",
+   "npcs": [
+    {"id": 11719, "name": "TOA_KEPHRI_BOSS_SHIELDED"},
+    {"id": 11720, "name": "TOA_KEPHRI_BOSS_WEAK"},
+    {"id": 11721, "name": "TOA_KEPHRI_BOSS_ENRAGE"},
+    {"id": 11723, "name": "TOA_KEPHRI_SHIELD_SCARAB"},
+    {"id": 11724, "name": "TOA_KEPHRI_GUARDIAN_MELEE"},
+    {"id": 11725, "name": "TOA_KEPHRI_GUARDIAN_RANGED"},
+    {"id": 11726, "name": "TOA_KEPHRI_GUARDIAN_MAGE"},
+    {"id": 11727, "name": "TOA_KEPHRI_SCARAB_RANGEKITE"},
+    {"id": 11728, "name": "KEPHRI_EGG_EXPLODE"},
+    {"id": 11729, "name": "KEPHRI_EGG_HATCH"}
+   ]
+  },
+  {
+   "name": "Baboons",
+   "npcs": [
+    {"id": 11709, "name": "TOA_PATH_APMEKEN_BABOON_MELEE_1"},
+    {"id": 11712, "name": "TOA_PATH_APMEKEN_BABOON_MELEE_2"},
+    {"id": 11710, "name": "TOA_PATH_APMEKEN_BABOON_RANGED_1"},
+    {"id": 11713, "name": "TOA_PATH_APMEKEN_BABOON_RANGED_2"},
+    {"id": 11711, "name": "TOA_PATH_APMEKEN_BABOON_MAGIC_1"},
+    {"id": 11714, "name": "TOA_PATH_APMEKEN_BABOON_MAGIC_2"},
+    {"id": 11715, "name": "TOA_PATH_APMEKEN_BABOON_SHAMAN"},
+    {"id": 11716, "name": "TOA_PATH_APMEKEN_BABOON_ZOMBIE"},
+    {"id": 11717, "name": "TOA_PATH_APMEKEN_BABOON_CURSED"},
+    {"id": 11718, "name": "TOA_PATH_APMEKEN_BABOON_THRALL"}
+   ]
+  },
+  {
+   "name": "Nylocas (melee)",
+   "note": "Theatre of Blood. The nylocas group by style, big with small: one colour is one job. Both the incoming form and the fighting form it becomes are listed - with only the incoming ones, every nylocas killed after it settled reported itself.",
+   "npcs": [
+    {"id": 8342, "name": "TOB_NYLOCAS_INCOMING_MELEE"},
+    {"id": 8345, "name": "TOB_NYLOCAS_BIG_INCOMING_MELEE"},
+    {"id": 8348, "name": "TOB_NYLOCAS_FIGHTING_MELEE"},
+    {"id": 8351, "name": "TOB_NYLOCAS_BIG_FIGHTING_MELEE"},
+    {"id": 10774, "name": "TOB_NYLOCAS_INCOMING_MELEE_STORY"},
+    {"id": 10777, "name": "TOB_NYLOCAS_BIG_INCOMING_MELEE_STORY"},
+    {"id": 10780, "name": "TOB_NYLOCAS_FIGHTING_MELEE_STORY"},
+    {"id": 10783, "name": "TOB_NYLOCAS_BIG_FIGHTING_MELEE_STORY"},
+    {"id": 10791, "name": "TOB_NYLOCAS_INCOMING_MELEE_HARD"},
+    {"id": 10794, "name": "TOB_NYLOCAS_BIG_INCOMING_MELEE_HARD"},
+    {"id": 10797, "name": "TOB_NYLOCAS_FIGHTING_MELEE_HARD"},
+    {"id": 10800, "name": "TOB_NYLOCAS_BIG_FIGHTING_MELEE_HARD"}
+   ]
+  },
+  {
+   "name": "Nylocas (ranged)",
+   "npcs": [
+    {"id": 8343, "name": "TOB_NYLOCAS_INCOMING_RANGED"},
+    {"id": 8346, "name": "TOB_NYLOCAS_BIG_INCOMING_RANGED"},
+    {"id": 8349, "name": "TOB_NYLOCAS_FIGHTING_RANGED"},
+    {"id": 8352, "name": "TOB_NYLOCAS_BIG_FIGHTING_RANGED"},
+    {"id": 10775, "name": "TOB_NYLOCAS_INCOMING_RANGED_STORY"},
+    {"id": 10778, "name": "TOB_NYLOCAS_BIG_INCOMING_RANGED_STORY"},
+    {"id": 10781, "name": "TOB_NYLOCAS_FIGHTING_RANGED_STORY"},
+    {"id": 10784, "name": "TOB_NYLOCAS_BIG_FIGHTING_RANGED_STORY"},
+    {"id": 10792, "name": "TOB_NYLOCAS_INCOMING_RANGED_HARD"},
+    {"id": 10795, "name": "TOB_NYLOCAS_BIG_INCOMING_RANGED_HARD"},
+    {"id": 10798, "name": "TOB_NYLOCAS_FIGHTING_RANGED_HARD"},
+    {"id": 10801, "name": "TOB_NYLOCAS_BIG_FIGHTING_RANGED_HARD"}
+   ]
+  },
+  {
+   "name": "Nylocas (magic)",
+   "npcs": [
+    {"id": 8344, "name": "TOB_NYLOCAS_INCOMING_MAGIC"},
+    {"id": 8347, "name": "TOB_NYLOCAS_BIG_INCOMING_MAGIC"},
+    {"id": 8350, "name": "TOB_NYLOCAS_FIGHTING_MAGIC"},
+    {"id": 8353, "name": "TOB_NYLOCAS_BIG_FIGHTING_MAGIC"},
+    {"id": 10776, "name": "TOB_NYLOCAS_INCOMING_MAGIC_STORY"},
+    {"id": 10779, "name": "TOB_NYLOCAS_BIG_INCOMING_MAGIC_STORY"},
+    {"id": 10782, "name": "TOB_NYLOCAS_FIGHTING_MAGIC_STORY"},
+    {"id": 10785, "name": "TOB_NYLOCAS_BIG_FIGHTING_MAGIC_STORY"},
+    {"id": 10793, "name": "TOB_NYLOCAS_INCOMING_MAGIC_HARD"},
+    {"id": 10796, "name": "TOB_NYLOCAS_BIG_INCOMING_MAGIC_HARD"},
+    {"id": 10799, "name": "TOB_NYLOCAS_FIGHTING_MAGIC_HARD"},
+    {"id": 10802, "name": "TOB_NYLOCAS_BIG_FIGHTING_MAGIC_HARD"}
+   ]
+  },
+  {
+   "name": "Nylocas Vasilias",
+   "note": "The boss rotates its style rather than being one of them, so it is its own room rather than three.",
+   "npcs": [
+    {"id": 8354, "name": "NYLOCAS_BOSS_SPAWNING"},
+    {"id": 8355, "name": "NYLOCAS_BOSS_MELEE"},
+    {"id": 8356, "name": "NYLOCAS_BOSS_MAGIC"},
+    {"id": 8357, "name": "NYLOCAS_BOSS_RANGED"},
+    {"id": 10786, "name": "NYLOCAS_BOSS_SPAWNING_STORY"},
+    {"id": 10787, "name": "NYLOCAS_BOSS_MELEE_STORY"},
+    {"id": 10788, "name": "NYLOCAS_BOSS_MAGIC_STORY"},
+    {"id": 10789, "name": "NYLOCAS_BOSS_RANGED_STORY"},
+    {"id": 10807, "name": "NYLOCAS_BOSS_SPAWNING_HARD"},
+    {"id": 10808, "name": "NYLOCAS_BOSS_MELEE_HARD"},
+    {"id": 10809, "name": "NYLOCAS_BOSS_MAGIC_HARD"},
+    {"id": 10810, "name": "NYLOCAS_BOSS_RANGED_HARD"}
+   ]
+  },
+  {
+   "name": "Nylocas Prinkipas",
+   "note": "Hard mode only.",
+   "npcs": [
+    {"id": 10803, "name": "NYLOCAS_MINIBOSS_SPAWNING_HARD"},
+    {"id": 10804, "name": "NYLOCAS_MINIBOSS_MELEE_HARD"},
+    {"id": 10805, "name": "NYLOCAS_MINIBOSS_MAGIC_HARD"},
+    {"id": 10806, "name": "NYLOCAS_MINIBOSS_RANGED_HARD"}
+   ]
+  },
+  {
+   "name": "Xarpus",
+   "note": "Healing off the exhumeds, standing, and staring are one fight.",
+   "npcs": [
+    {"id": 8338, "name": "TOB_XARPUS_STATIC"},
+    {"id": 8339, "name": "TOB_XARPUS_FEEDING"},
+    {"id": 8340, "name": "TOB_XARPUS_COMBAT"},
+    {"id": 10766, "name": "TOB_XARPUS_STATIC_STORY"},
+    {"id": 10767, "name": "TOB_XARPUS_FEEDING_STORY"},
+    {"id": 10768, "name": "TOB_XARPUS_COMBAT_STORY"},
+    {"id": 10770, "name": "TOB_XARPUS_STATIC_HARD"},
+    {"id": 10771, "name": "TOB_XARPUS_FEEDING_HARD"},
+    {"id": 10772, "name": "TOB_XARPUS_COMBAT_HARD"}
+   ]
+  },
+  {
+   "name": "Wardens",
+   "note": "Three phases across two wardens, their obelisks and cores. The four statues named for the path bosses are scenery, and nothing should rest on a name alone.",
+   "npcs": [
+    {"id": 11751, "name": "TOA_WARDENS_P1_OBELISK_NPC"},
+    {"id": 11752, "name": "TOA_WARDENS_P2_OBELISK_NPC"},
+    {"id": 11748, "name": "TOA_WARDEN_ELIDINIS_PHASE1"},
+    {"id": 11749, "name": "TOA_WARDEN_TUMEKEN_PHASE1"},
+    {"id": 11746, "name": "TOA_WARDEN_ELIDINIS_PHASE1_INACTIVE"},
+    {"id": 11747, "name": "TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE"},
+    {"id": 11753, "name": "TOA_WARDEN_ELIDINIS_PHASE2_MAGE"},
+    {"id": 11754, "name": "TOA_WARDEN_ELIDINIS_PHASE2_RANGE"},
+    {"id": 11755, "name": "TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED"},
+    {"id": 11756, "name": "TOA_WARDEN_TUMEKEN_PHASE2_MAGE"},
+    {"id": 11757, "name": "TOA_WARDEN_TUMEKEN_PHASE2_RANGE"},
+    {"id": 11758, "name": "TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED"},
+    {"id": 11761, "name": "TOA_WARDEN_ELIDINIS_PHASE3"},
+    {"id": 11762, "name": "TOA_WARDEN_TUMEKEN_PHASE3"},
+    {"id": 11759, "name": "TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE"},
+    {"id": 11760, "name": "TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE"},
+    {"id": 11763, "name": "TOA_WARDEN_ELIDINIS_PHASE3_CHARGING"},
+    {"id": 11764, "name": "TOA_WARDEN_TUMEKEN_PHASE3_CHARGING"},
+    {"id": 11771, "name": "TOA_WARDEN_ELIDINIS_CORE"},
+    {"id": 11770, "name": "TOA_WARDEN_TUMEKEN_CORE"},
+    {"id": 11769, "name": "TOA_WARDENS_ENERGY"},
+    {"id": 11772, "name": "WARDENS_P3_ORB_BLUE"},
+    {"id": 11773, "name": "WARDENS_P3_ORB_RED"}
+   ]
+  },
+  {
+   "name": "Ba-Ba",
+   "note": "T-175: and her last form, in her coffin below a third of her hitpoints (11779, from [1756] of Eric's raid of 2026-11-05 17:22, her bar 308 of 990 carried on): without it, the fight opened on her after a baboon had no group, started its count again and lost her path level (a kill of 266 against her 990).",
+   "npcs": [
+    {"id": 11778, "name": "TOA_BABA"},
+    {"id": 11780, "name": "TOA_BABA_DIGGING"},
+    {"id": 11779, "name": "TOA_BABA_COFFIN"},
+    {"id": 11781, "name": "TOA_BABA_BABOON"},
+    {"id": 11782, "name": "TOA_BABA_BOULDER"},
+    {"id": 11783, "name": "TOA_BABA_BOULDER_WEAK"}
+   ]
+  },
+  {
+   "name": "Hespori",
+   "note": "The Hueycoatl is one snake in many pieces - a head that changes id as it is broken, enraged and defeated, a tail that breaks, and the body segments between - all attacked as one fight. Without this the overlay reset on every part hit: eighteen fights in a trip and never a kill. Hespori and its flowers are one fight for the same reason.",
+   "npcs": [
+    {"id": 8583, "name": "HESPORI"},
+    {"id": 8584, "name": "HESPORI_HEALER_ACTIVE"},
+    {"id": 8585, "name": "HESPORI_HEALER_INACTIVE"}
+   ]
+  },
+  {
+   "name": "Hespori (A Night at the Theatre)",
+   "npcs": [
+    {"id": 11192, "name": "TOBQUEST_HESPORI"},
+    {"id": 11193, "name": "TOBQUEST_HESPORI_HEALER_ACTIVE"},
+    {"id": 11194, "name": "TOBQUEST_HESPORI_HEALER_INACTIVE"}
+   ]
+  },
+  {
+   "name": "Grotesque Guardians",
+   "note": "T-061. Named as the hiscores name them. Dawn and Dusk are one kill however many ids they wear on the way: apart, a kill was a room per form. Kept apart from the Chambers' \"Guardians\". The pets are not fought and stay out.",
+   "npcs": [
+    {"id": 7849, "name": "GARGBOSS_DUSK_SPAWN"},
+    {"id": 7850, "name": "GARGBOSS_DAWN_SPAWN"},
+    {"id": 7851, "name": "GARGBOSS_DUSK_PHASE1_DEFENSIVE"},
+    {"id": 7852, "name": "GARGBOSS_DAWN_PHASE1"},
+    {"id": 7853, "name": "GARGBOSS_DAWN_PHASE1_TRANSITION"},
+    {"id": 7854, "name": "GARGBOSS_DUSK_PHASE1_TRANSITION"},
+    {"id": 7855, "name": "GARGBOSS_DUSK_PHASE1_FLYTRANSITION"},
+    {"id": 7882, "name": "GARGBOSS_DUSK_PHASE2_ATTACKING"},
+    {"id": 7883, "name": "GARGBOSS_DUSK_PHASE3_DEFENSIVE"},
+    {"id": 7884, "name": "GARGBOSS_DAWN_PHASE3"},
+    {"id": 7885, "name": "GARGBOSS_DAWN_DEATH"},
+    {"id": 7886, "name": "GARGBOSS_DUSK_PHASE3_TRANSITION"},
+    {"id": 7887, "name": "GARGBOSS_DUSK_PHASE4_SPAWN"},
+    {"id": 7888, "name": "GARGBOSS_DUSK_PHASE4"},
+    {"id": 7889, "name": "GARGBOSS_DUSK_DEATH"}
+   ]
+  },
+  {
+   "name": "The Royal Titans",
+   "note": "Branda and Eldric, each in its fighting and its beaten form (the wiki's infoboxes: 12596 and 14147 fight, 14148 and 14149 lie defeated to be looted), and the elementals they summon.",
+   "npcs": [
+    {"id": 12596, "name": "RT_FIRE_QUEEN"},
+    {"id": 14147, "name": "RT_ICE_KING"},
+    {"id": 14148, "name": "RT_FIRE_QUEEN_INACTIVE"},
+    {"id": 14149, "name": "RT_ICE_KING_INACTIVE"},
+    {"id": 14150, "name": "RT_SUMMON_ELEMENTAL_FIRE"},
+    {"id": 14151, "name": "RT_SUMMON_ELEMENTAL_ICE"}
+   ]
+  },
+  {
+   "name": "Kraken",
+   "note": "The boss Kraken, as its whirlpool and surfaced, and its four tentacles, as whirlpools and surfaced. Not the cave kraken (SLAYER_KRAKEN and _SUB), an ordinary slayer monster.",
+   "npcs": [
+    {"id": 494, "name": "SLAYER_KRAKEN_BOSS"},
+    {"id": 496, "name": "SLAYER_KRAKEN_BOSS_WHIRLPOOL"},
+    {"id": 5535, "name": "SLAYER_KRAKEN_BOSS_TENTACLE"},
+    {"id": 5534, "name": "SLAYER_KRAKEN_BOSS_TENTACLE_WHIRLPOOL"}
+   ]
+  },
+  {
+   "name": "Zulrah",
+   "note": "Zulrah in its three forms (T-084), and its snakelings, alive and dying.",
+   "npcs": [
+    {"id": 2042, "name": "SNAKEBOSS_BOSS_RANGED"},
+    {"id": 2043, "name": "SNAKEBOSS_BOSS_MELEE"},
+    {"id": 2044, "name": "SNAKEBOSS_BOSS_MAGIC"},
+    {"id": 2045, "name": "SNAKEBOSS_MINION_MELEE"},
+    {"id": 2046, "name": "SNAKEBOSS_MINION_MAGIC"},
+    {"id": 2047, "name": "SNAKEBOSS_MINION_DYING"}
+   ]
+  },
+  {
+   "name": "Maggot King",
+   "note": "The Maggot King (T-086) and his ur-maggot larvae, launched with his screeches from about 83% (wiki, Maggot King/Strategies). Not his corpse, which only stands to be looted.",
+   "npcs": [
+    {"id": 15742, "name": "MAGGOT_KING"},
+    {"id": 15743, "name": "UR_MAGGOT_LARVAE"}
+   ]
+  },
+  {
+   "name": "Doom of Mokhaiotl",
+   "note": "T-227: Doom of Mokhaiotl in her three forms - herself, shielded and burrowed - and what she sends: the demonic larvae (DOM_DEMONIC_ENERGY and its ranged, magic and melee kinds, \"2 Hitpoints\"), and the volatile earth her shockwave runs along (OSRS Wiki, Doom of Mokhaiotl/Strategies, read 2026-12-04). Eric's log of 2026-12-03 (pvm-debug-20261203-214701, build e654d8a): one kill was up to ten fights, each larva or form change ending her fight (\"a different target was attacked\") and opening one of its own.",
+   "npcs": [
+    {"id": 14707, "name": "DOM_BOSS"},
+    {"id": 14708, "name": "DOM_BOSS_SHIELDED"},
+    {"id": 14709, "name": "DOM_BOSS_BURROWED"},
+    {"id": 14710, "name": "DOM_DEMONIC_ENERGY"},
+    {"id": 14711, "name": "DOM_DEMONIC_ENERGY_RANGE"},
+    {"id": 14712, "name": "DOM_DEMONIC_ENERGY_MAGE"},
+    {"id": 14713, "name": "DOM_DEMONIC_ENERGY_MELEE"},
+    {"id": 14714, "name": "DOM_SHOCKWAVE_PATH_NODE"}
+   ]
+  },
+  {
+   "name": "Araxxor",
+   "note": "Araxxor (T-091), the araxytes his eggs hatch - Mirrorback, Ruptura and Acidic, 58 hitpoints each (wiki, Araxxor/Strategies) - the eggs, and his corpse, which he becomes at his death and lies as until it is harvested or destroyed (wiki, Araxxor). Eric's kill of 2026-10-29 was 4 fights on him and 3 on araxytes, each in its own room; the araxytes take two or three attacks each, so their fights are scored adds of his room, as the Sire's are.",
+   "npcs": [
+    {"id": 13668, "name": "ARAXXOR"},
+    {"id": 13669, "name": "ARAXXOR_DEAD"},
+    {"id": 13671, "name": "ARAXXOR_MINION_MIRRORBACK"},
+    {"id": 13673, "name": "ARAXXOR_MINION_EXPLODE"},
+    {"id": 13675, "name": "ARAXXOR_MINION_VENOM"},
+    {"id": 13670, "name": "ARAXXOR_MINION_EGG_MIRRORBACK"},
+    {"id": 13672, "name": "ARAXXOR_MINION_EGG_EXPLODE"},
+    {"id": 13674, "name": "ARAXXOR_MINION_EGG_VENOM"}
+   ]
+  },
+  {
+   "name": "Venenatis",
+   "note": "T-163: bosses whose adds weren't grouped, so every hit on one ended the boss's fight (Venenatis, Eric's log of 2026-11-03 07:00 from [14678]: 31 fights on her and 46 on her spiderlings over 5 kills). From the OSRS Wiki, read 2026-11-03, each with what the add is; RuneLite's gameval ids. Venenatis \"begins by summoning two spiderlings\", which \"only have 5 health\" and on which players \"will deal their max hit ... regardless of gear\" (wiki, Venenatis): swatted in passing, unscored. Spindel, her singles version, summons its own.",
+   "npcs": [
+    {"id": 6610, "name": "VENENATIS"},
+    {"id": 12000, "name": "VENENATIS_SPIDERLING"}
+   ]
+  },
+  {
+   "name": "Spindel",
+   "npcs": [
+    {"id": 11998, "name": "VENENATIS_SINGLES"},
+    {"id": 12001, "name": "SPINDEL_SPIDERLING"}
+   ]
+  },
+  {
+   "name": "Vet'ion",
+   "note": "Vet'ion's skeleton hellhounds \"must be killed as they grant him complete damage immunity while alive\", and his greater ones in his enraged form \"must also be killed\" (wiki, Vet'ion): a phase he waits through, so scored adds of his room with fights of their own, as Araxxor's araxytes are. Calvar'ion, the singles version, likewise (the wiki gives its hellhounds their own pages; that they shield it the same way is taken from Vet'ion's).",
+   "npcs": [
+    {"id": 6611, "name": "VETION"},
+    {"id": 6612, "name": "VETION_2"},
+    {"id": 12002, "name": "VETION_TRANS"},
+    {"id": 12106, "name": "VETION_TRANS_2"},
+    {"id": 6613, "name": "VETION_HELLHOUND_JNR"},
+    {"id": 6614, "name": "VETION_HELLHOUND_SNR"}
+   ]
+  },
+  {
+   "name": "Calvar'ion",
+   "npcs": [
+    {"id": 11993, "name": "VETION_SINGLE"},
+    {"id": 11994, "name": "VETION_2_SINGLE"},
+    {"id": 11995, "name": "VETION_TRANS_SINGLE"},
+    {"id": 11996, "name": "VETION_TRANS_2_SINGLE"},
+    {"id": 12107, "name": "VETION_HELLHOUND_JNR_SINGLES"},
+    {"id": 12108, "name": "VETION_HELLHOUND_SNR_SINGLES"}
+   ]
+  },
+  {
+   "name": "Scorpia",
+   "note": "Scorpia's guardians \"will rapidly heal her when within 3 tiles of her\", and the wiki suggests killing them once they spawn: scored adds of her room. Her offspring fill the pit with \"weak but accurate ranged attacks\": swatted in passing, unscored.",
+   "npcs": [
+    {"id": 6615, "name": "SCORPIA"},
+    {"id": 6616, "name": "SCORPIA_MINION"},
+    {"id": 6617, "name": "SCORPIA_GUARDIAN"}
+   ]
+  },
+  {
+   "name": "Sarachnis",
+   "note": "Sarachnis \"summon[s] two Spawns of Sarachnis\" at 66% and 33%; the wiki recommends killing the magic one, and \"Upon Sarachnis' death, all her spawns will die as well\": scored adds of her room.",
+   "npcs": [
+    {"id": 8713, "name": "SARACHNIS"},
+    {"id": 8714, "name": "SARACHNIS_MELEE_SPAWN"},
+    {"id": 8715, "name": "SARACHNIS_MAGE_SPAWN"}
+   ]
+  },
+  {
+   "name": "Scurrius",
+   "note": "Scurrius \"may also summon six giant rats to aid him during the fight\" (wiki, Scurrius): swatted in passing, unscored. The lair's patrolling rats (RAT_BOSS_GIANT_RAT_PATROL) aren't his summons and are left out.",
+   "npcs": [
+    {"id": 7221, "name": "RAT_BOSS_NORMAL"},
+    {"id": 7222, "name": "RAT_BOSS_INSTANCE"},
+    {"id": 7223, "name": "RAT_BOSS_GIANT_RAT"}
+   ]
+  },
+  {
+   "name": "Vorkath",
+   "note": "Vorkath's Zombified Spawn: \"Until the spawn is killed/explodes, Vorkath is immune to damage\" (wiki, Vorkath); one cast or blow and it's gone: swatted in passing, unscored, its tick Vorkath's.",
+   "npcs": [
+    {"id": 8059, "name": "VORKATH_SLEEPING"},
+    {"id": 8061, "name": "VORKATH"},
+    {"id": 8063, "name": "VORKATH_SPAWN"}
+   ]
+  },
+  {
+   "name": "Bryophyta",
+   "note": "Bryophyta \"is immune to all damage (except poison and venom)\" while her growthlings live, and they \"must be killed with either an axe, secateurs or magic secateurs\" (wiki, Bryophyta): the phase she waits through, so fights of their own in her room, unscored (an axe's blows on them aren't the player's damage on her).",
+   "npcs": [
+    {"id": 8195, "name": "GB_MOSSGIANT"},
+    {"id": 8194, "name": "GB_GROWTHLING"}
+   ]
+  },
+  {
+   "name": "Nex",
+   "note": "Nex's four mages each become attackable as she loses a fifth, and the one empowering her \"must be killed in order to progress to the next phase\" (wiki, Nex): scored adds of her room, as the Sire's and Araxxor's are.",
+   "npcs": [
+    {"id": 11278, "name": "NEX"},
+    {"id": 11279, "name": "NEX_SPAWNING"},
+    {"id": 11280, "name": "NEX_SOULSPLIT"},
+    {"id": 11281, "name": "NEX_DEFLECT"},
+    {"id": 11282, "name": "NEX_DYING"},
+    {"id": 11283, "name": "NEX_SMOKEMAGE"},
+    {"id": 11284, "name": "NEX_SHADOWMAGE"},
+    {"id": 11285, "name": "NEX_BLOODMAGE"},
+    {"id": 11286, "name": "NEX_ICEMAGE"}
+   ]
+  },
+  {
+   "name": "The Hueycoatl",
+   "npcs": [
+    {"id": 14009, "name": "HUEY_HEAD"},
+    {"id": 14011, "name": "HUEY_HEAD_INVULNERABLE"},
+    {"id": 14012, "name": "HUEY_HEAD_DEFEATED"},
+    {"id": 14013, "name": "HUEY_HEAD_ENRAGED"},
+    {"id": 14014, "name": "HUEY_TAIL"},
+    {"id": 14015, "name": "HUEY_TAIL_BROKEN"},
+    {"id": 14017, "name": "HUEY_BODY_PART"},
+    {"id": 14018, "name": "HUEY_BODY_PART_BROKEN"}
+   ]
+  },
+  {
+   "name": "Muttadiles",
+   "note": "The meat tree is the healing mechanic, as Vasa's crystals are.",
+   "npcs": [
+    {"id": 7563, "name": "RAIDS_DOGODILE"},
+    {"id": 7561, "name": "RAIDS_DOGODILE_SUBMERGED"},
+    {"id": 7562, "name": "RAIDS_DOGODILE_JUNIOR"},
+    {"id": 7564, "name": "RAIDS_DOGODILE_MEAT_TREE"}
+   ]
+  },
+  {
+   "name": "The Maiden of Sugadinti",
+   "note": "Maiden takes her own adds: the matomenos and the blood spawns. Verzik's blood nylocas share the matomenos name but not its id, and stay out.",
+   "npcs": [
+    {"id": 8360, "name": "TOB_MAIDEN_100"},
+    {"id": 8361, "name": "TOB_MAIDEN_70"},
+    {"id": 8362, "name": "TOB_MAIDEN_50"},
+    {"id": 8363, "name": "TOB_MAIDEN_30"},
+    {"id": 10814, "name": "TOB_MAIDEN_100_STORY"},
+    {"id": 10815, "name": "TOB_MAIDEN_70_STORY"},
+    {"id": 10816, "name": "TOB_MAIDEN_50_STORY"},
+    {"id": 10817, "name": "TOB_MAIDEN_30_STORY"},
+    {"id": 10822, "name": "TOB_MAIDEN_100_HARD"},
+    {"id": 10823, "name": "TOB_MAIDEN_70_HARD"},
+    {"id": 10824, "name": "TOB_MAIDEN_50_HARD"},
+    {"id": 10825, "name": "TOB_MAIDEN_30_HARD"},
+    {"id": 8366, "name": "MAIDEN_ELEMENTAL"},
+    {"id": 10820, "name": "MAIDEN_ELEMENTAL_STORY"},
+    {"id": 10828, "name": "MAIDEN_ELEMENTAL_HARD"},
+    {"id": 8367, "name": "MAIDEN_BLOOD_SLUG"},
+    {"id": 10821, "name": "MAIDEN_BLOOD_SLUG_STORY"},
+    {"id": 10829, "name": "MAIDEN_BLOOD_SLUG_HARD"}
+   ]
+  },
+  {
+   "name": "Abyssal Sire",
+   "note": "The Abyssal Sire: its seven forms (asleep, awake and stunned in phase one; stepping out and walking, and fighting, in phase two; the two stages of phase three), its four respiratory systems, which are what phase one is, and the spawns and scions it summons. Ungrouped, one kill was eleven fights in eleven rooms - phase one a separate \"not a kill\", nine respiratory systems on their own, and the kill timed from the second Sire fight (T-020). The minions only join when attacked: a fight opens on what the player hits.",
+   "npcs": [
+    {"id": 5886, "name": "ABYSSALSIRE_SIRE_STASIS_SLEEPING"},
+    {"id": 5887, "name": "ABYSSALSIRE_SIRE_STASIS_AWAKE"},
+    {"id": 5888, "name": "ABYSSALSIRE_SIRE_STASIS_STUNNED"},
+    {"id": 5889, "name": "ABYSSALSIRE_SIRE_PUPPET"},
+    {"id": 5890, "name": "ABYSSALSIRE_SIRE_WANDERING"},
+    {"id": 5891, "name": "ABYSSALSIRE_SIRE_PANICKING"},
+    {"id": 5908, "name": "ABYSSALSIRE_SIRE_APOCALYPSE"},
+    {"id": 5914, "name": "ABYSSALSIRE_LUNG"},
+    {"id": 5915, "name": "ABYSSALSIRE_LUNG_DYING"},
+    {"id": 5916, "name": "ABYSSALSIRE_SPAWN"},
+    {"id": 5917, "name": "ABYSSALSIRE_SPAWN_DYING"},
+    {"id": 5918, "name": "ABYSSALSIRE_SCION"},
+    {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"}
+   ]
+  }
+ ],
+ "ignored": [
+  {"id": 11735, "name": "TOA_ZEBAK_JUG"},
+  {"id": 11736, "name": "TOA_ZEBAK_JUG_ROLLING"},
+  {"id": 14010, "name": "HUEY_HEAD_RESPAWN_PLACEHOLDER"},
+  {"id": 14016, "name": "HUEY_TAIL_PROJECTILE"},
+  {"id": 14019, "name": "HUEY_P2_PILLAR_HEADBAR_INVIS"},
+  {"id": 11769, "name": "TOA_WARDENS_ENERGY"},
+  {"id": 11752, "name": "TOA_WARDENS_P2_OBELISK_NPC"},
+  {"id": 14008, "name": "HUEY_SEER"},
+  {"id": 13669, "name": "ARAXXOR_DEAD"},
+  {"id": 7576, "name": "RAIDS_LASERCRABS_CRAB_GREY"},
+  {"id": 7577, "name": "RAIDS_LASERCRABS_CRAB_RED"},
+  {"id": 7578, "name": "RAIDS_LASERCRABS_CRAB_GREEN"},
+  {"id": 7579, "name": "RAIDS_LASERCRABS_CRAB_BLUE"}
+ ],
+ "adds": [
+  {"id": 14710, "name": "DOM_DEMONIC_ENERGY"},
+  {"id": 14711, "name": "DOM_DEMONIC_ENERGY_RANGE"},
+  {"id": 14712, "name": "DOM_DEMONIC_ENERGY_MAGE"},
+  {"id": 14713, "name": "DOM_DEMONIC_ENERGY_MELEE"},
+  {"id": 14714, "name": "DOM_SHOCKWAVE_PATH_NODE"},
+  {"id": 5914, "name": "ABYSSALSIRE_LUNG"},
+  {"id": 5915, "name": "ABYSSALSIRE_LUNG_DYING"},
+  {"id": 5916, "name": "ABYSSALSIRE_SPAWN"},
+  {"id": 5917, "name": "ABYSSALSIRE_SPAWN_DYING"},
+  {"id": 5918, "name": "ABYSSALSIRE_SCION"},
+  {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"},
+  {"id": 14180, "name": "YAMA_JUDGE_OF_YAMA"},
+  {"id": 15663, "name": "LEAGUE6_JUDGE_OF_YAMA"},
+  {"id": 14179, "name": "YAMA_VOIDFLARE"},
+  {"id": 5535, "name": "SLAYER_KRAKEN_BOSS_TENTACLE"},
+  {"id": 5534, "name": "SLAYER_KRAKEN_BOSS_TENTACLE_WHIRLPOOL"},
+  {"id": 14150, "name": "RT_SUMMON_ELEMENTAL_FIRE"},
+  {"id": 14151, "name": "RT_SUMMON_ELEMENTAL_ICE"},
+  {"id": 2045, "name": "SNAKEBOSS_MINION_MELEE"},
+  {"id": 2046, "name": "SNAKEBOSS_MINION_MAGIC"},
+  {"id": 2047, "name": "SNAKEBOSS_MINION_DYING"},
+  {"id": 15743, "name": "UR_MAGGOT_LARVAE"},
+  {"id": 13671, "name": "ARAXXOR_MINION_MIRRORBACK"},
+  {"id": 13673, "name": "ARAXXOR_MINION_EXPLODE"},
+  {"id": 13675, "name": "ARAXXOR_MINION_VENOM"},
+  {"id": 13670, "name": "ARAXXOR_MINION_EGG_MIRRORBACK"},
+  {"id": 13672, "name": "ARAXXOR_MINION_EGG_EXPLODE"},
+  {"id": 13674, "name": "ARAXXOR_MINION_EGG_VENOM"},
+  {"id": 12000, "name": "VENENATIS_SPIDERLING"},
+  {"id": 12001, "name": "SPINDEL_SPIDERLING"},
+  {"id": 6613, "name": "VETION_HELLHOUND_JNR"},
+  {"id": 6614, "name": "VETION_HELLHOUND_SNR"},
+  {"id": 12107, "name": "VETION_HELLHOUND_JNR_SINGLES"},
+  {"id": 12108, "name": "VETION_HELLHOUND_SNR_SINGLES"},
+  {"id": 6616, "name": "SCORPIA_MINION"},
+  {"id": 6617, "name": "SCORPIA_GUARDIAN"},
+  {"id": 8714, "name": "SARACHNIS_MELEE_SPAWN"},
+  {"id": 8715, "name": "SARACHNIS_MAGE_SPAWN"},
+  {"id": 7223, "name": "RAT_BOSS_GIANT_RAT"},
+  {"id": 8063, "name": "VORKATH_SPAWN"},
+  {"id": 8194, "name": "GB_GROWTHLING"},
+  {"id": 11283, "name": "NEX_SMOKEMAGE"},
+  {"id": 11284, "name": "NEX_SHADOWMAGE"},
+  {"id": 11285, "name": "NEX_BLOODMAGE"},
+  {"id": 11286, "name": "NEX_ICEMAGE"},
+  {"id": 8584, "name": "HESPORI_HEALER_ACTIVE"},
+  {"id": 8585, "name": "HESPORI_HEALER_INACTIVE"},
+  {"id": 11193, "name": "TOBQUEST_HESPORI_HEALER_ACTIVE"},
+  {"id": 11194, "name": "TOBQUEST_HESPORI_HEALER_INACTIVE"},
+  {"id": 9466, "name": "NIGHTMARE_CHALLENGE_HUSK_MAGIC"},
+  {"id": 9467, "name": "NIGHTMARE_CHALLENGE_HUSK_RANGED"},
+  {"id": 9468, "name": "NIGHTMARE_CHALLENGE_PARASITE"},
+  {"id": 9469, "name": "NIGHTMARE_CHALLENGE_PARASITE_WEAK"},
+  {"id": 9470, "name": "NIGHTMARE_CHALLENGE_SLEEPWALKER"},
+  {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"},
+  {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"},
+  {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
+  {"id": 9439, "name": "NIGHTMARE_TOTEM_2_CHARGED"},
+  {"id": 9441, "name": "NIGHTMARE_TOTEM_3_READY"},
+  {"id": 9442, "name": "NIGHTMARE_TOTEM_3_CHARGED"},
+  {"id": 9444, "name": "NIGHTMARE_TOTEM_4_READY"},
+  {"id": 9445, "name": "NIGHTMARE_TOTEM_4_CHARGED"},
+  {"id": 11797, "name": "AKKHA_SHADOW"},
+  {"id": 11798, "name": "AKKHA_SHADOW_ENRAGE"},
+  {"id": 11799, "name": "AKKHA_SHADOW_ENRAGE_DUMMY"},
+  {"id": 11723, "name": "TOA_KEPHRI_SHIELD_SCARAB"},
+  {"id": 11724, "name": "TOA_KEPHRI_GUARDIAN_MELEE"},
+  {"id": 11725, "name": "TOA_KEPHRI_GUARDIAN_RANGED"},
+  {"id": 11726, "name": "TOA_KEPHRI_GUARDIAN_MAGE"},
+  {"id": 11727, "name": "TOA_KEPHRI_SCARAB_RANGEKITE"},
+  {"id": 11728, "name": "KEPHRI_EGG_EXPLODE"},
+  {"id": 11729, "name": "KEPHRI_EGG_HATCH"},
+  {"id": 11781, "name": "TOA_BABA_BABOON"},
+  {"id": 11782, "name": "TOA_BABA_BOULDER"},
+  {"id": 11783, "name": "TOA_BABA_BOULDER_WEAK"},
+  {"id": 11772, "name": "WARDENS_P3_ORB_BLUE"},
+  {"id": 11773, "name": "WARDENS_P3_ORB_RED"}
+ ],
+ "unscored": [
+  {"id": 14710, "name": "DOM_DEMONIC_ENERGY"},
+  {"id": 14711, "name": "DOM_DEMONIC_ENERGY_RANGE"},
+  {"id": 14712, "name": "DOM_DEMONIC_ENERGY_MAGE"},
+  {"id": 14713, "name": "DOM_DEMONIC_ENERGY_MELEE"},
+  {"id": 14714, "name": "DOM_SHOCKWAVE_PATH_NODE"},
+  {"id": 8584, "name": "HESPORI_HEALER_ACTIVE"},
+  {"id": 8585, "name": "HESPORI_HEALER_INACTIVE"},
+  {"id": 11193, "name": "TOBQUEST_HESPORI_HEALER_ACTIVE"},
+  {"id": 11194, "name": "TOBQUEST_HESPORI_HEALER_INACTIVE"},
+  {"id": 11723, "name": "TOA_KEPHRI_SHIELD_SCARAB"},
+  {"id": 11729, "name": "KEPHRI_EGG_HATCH"},
+  {"id": 11728, "name": "KEPHRI_EGG_EXPLODE"},
+  {"id": 11782, "name": "TOA_BABA_BOULDER"},
+  {"id": 11783, "name": "TOA_BABA_BOULDER_WEAK"},
+  {"id": 11772, "name": "WARDENS_P3_ORB_BLUE"},
+  {"id": 11773, "name": "WARDENS_P3_ORB_RED"},
+  {"id": 11781, "name": "TOA_BABA_BABOON"},
+  {"id": 14150, "name": "RT_SUMMON_ELEMENTAL_FIRE"},
+  {"id": 14151, "name": "RT_SUMMON_ELEMENTAL_ICE"},
+  {"id": 2045, "name": "SNAKEBOSS_MINION_MELEE"},
+  {"id": 2046, "name": "SNAKEBOSS_MINION_MAGIC"},
+  {"id": 2047, "name": "SNAKEBOSS_MINION_DYING"},
+  {"id": 15743, "name": "UR_MAGGOT_LARVAE"},
+  {"id": 12000, "name": "VENENATIS_SPIDERLING"},
+  {"id": 12001, "name": "SPINDEL_SPIDERLING"},
+  {"id": 6616, "name": "SCORPIA_MINION"},
+  {"id": 7223, "name": "RAT_BOSS_GIANT_RAT"},
+  {"id": 8063, "name": "VORKATH_SPAWN"},
+  {"id": 8194, "name": "GB_GROWTHLING"},
+  {"id": 9466, "name": "NIGHTMARE_CHALLENGE_HUSK_MAGIC"},
+  {"id": 9467, "name": "NIGHTMARE_CHALLENGE_HUSK_RANGED"},
+  {"id": 9468, "name": "NIGHTMARE_CHALLENGE_PARASITE"},
+  {"id": 9469, "name": "NIGHTMARE_CHALLENGE_PARASITE_WEAK"},
+  {"id": 9470, "name": "NIGHTMARE_CHALLENGE_SLEEPWALKER"},
+  {"id": 5914, "name": "ABYSSALSIRE_LUNG"},
+  {"id": 5915, "name": "ABYSSALSIRE_LUNG_DYING"},
+  {"id": 5916, "name": "ABYSSALSIRE_SPAWN"},
+  {"id": 5917, "name": "ABYSSALSIRE_SPAWN_DYING"},
+  {"id": 5918, "name": "ABYSSALSIRE_SCION"},
+  {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"}
+ ],
+ "unattackable": [
+  {"id": 8371, "name": "VERZIK_PHASE1_TO2_TRANSITION"},
+  {"id": 8373, "name": "VERZIK_PHASE2_TO3_TRANSITION"},
+  {"id": 10832, "name": "VERZIK_PHASE1_TO2_TRANSITION_STORY"},
+  {"id": 10834, "name": "VERZIK_PHASE2_TO3_TRANSITION_STORY"},
+  {"id": 10849, "name": "VERZIK_PHASE1_TO2_TRANSITION_HARD"},
+  {"id": 10851, "name": "VERZIK_PHASE2_TO3_TRANSITION_HARD"},
+  {"id": 11746, "name": "TOA_WARDEN_ELIDINIS_PHASE1_INACTIVE"},
+  {"id": 11747, "name": "TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE"},
+  {"id": 11759, "name": "TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE"},
+  {"id": 11760, "name": "TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE"},
+  {"id": 11763, "name": "TOA_WARDEN_ELIDINIS_PHASE3_CHARGING"},
+  {"id": 11764, "name": "TOA_WARDEN_TUMEKEN_PHASE3_CHARGING"},
+  {"id": 11750, "name": "TOA_WARDENS_P1_OBELISK_NPC_INACTIVE"},
+  {"id": 11752, "name": "TOA_WARDENS_P2_OBELISK_NPC"},
+  {"id": 14011, "name": "HUEY_HEAD_INVULNERABLE"},
+  {"id": 14012, "name": "HUEY_HEAD_DEFEATED"},
+  {"id": 11722, "name": "TOA_KEPHRI_BOSS_DEAD"},
+  {"id": 11733, "name": "TOA_ZEBAK_DEAD"},
+  {"id": 7557, "name": "OLM_HAND_LEFT_DYING"},
+  {"id": 7556, "name": "OLM_HAND_RIGHT_DYING"},
+  {"id": 7571, "name": "RAIDS_STONEGUARDIANS_LEFT_DEAD"},
+  {"id": 7572, "name": "RAIDS_STONEGUARDIANS_RIGHT_DEAD"},
+  {"id": 7584, "name": "RAIDS_ICEDEMON_NONCOMBAT"},
+  {"id": 7545, "name": "RAIDS_TEKTON_HAMMERING"},
+  {"id": 8387, "name": "TOB_SOTETSEG_NONCOMBAT"},
+  {"id": 10864, "name": "TOB_SOTETSEG_NONCOMBAT_STORY"},
+  {"id": 10867, "name": "TOB_SOTETSEG_NONCOMBAT_HARD"},
+  {"id": 9434, "name": "NIGHTMARE_TOTEM_1_DORMANT"},
+  {"id": 9437, "name": "NIGHTMARE_TOTEM_2_DORMANT"},
+  {"id": 9440, "name": "NIGHTMARE_TOTEM_3_DORMANT"},
+  {"id": 9443, "name": "NIGHTMARE_TOTEM_4_DORMANT"},
+  {"id": 11796, "name": "AKKHA_ENRAGE_DUMMY"},
+  {"id": 11799, "name": "AKKHA_SHADOW_ENRAGE_DUMMY"},
+  {"id": 8364, "name": "TOB_MAIDEN_DYING_A"},
+  {"id": 8365, "name": "TOB_MAIDEN_DYING_B"},
+  {"id": 10818, "name": "TOB_MAIDEN_DYING_A_STORY"},
+  {"id": 10819, "name": "TOB_MAIDEN_DYING_B_STORY"},
+  {"id": 10826, "name": "TOB_MAIDEN_DYING_A_HARD"},
+  {"id": 10827, "name": "TOB_MAIDEN_DYING_B_HARD"},
+  {"id": 8341, "name": "XARPUS_DEATH"},
+  {"id": 10769, "name": "XARPUS_DEATH_STORY"},
+  {"id": 10773, "name": "XARPUS_DEATH_HARD"},
+  {"id": 11766, "name": "TOA_WARDEN_P3_DEATH_ELIDINIS"},
+  {"id": 11765, "name": "TOA_WARDEN_P3_DEATH_TUMEKEN"},
+  {"id": 14148, "name": "RT_FIRE_QUEEN_INACTIVE"},
+  {"id": 14149, "name": "RT_ICE_KING_INACTIVE"},
+  {"id": 13669, "name": "ARAXXOR_DEAD"},
+  {"id": 5915, "name": "ABYSSALSIRE_LUNG_DYING"},
+  {"id": 5917, "name": "ABYSSALSIRE_SPAWN_DYING"},
+  {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"}
+ ],
+ "defeated": [
+  {"id": 14012, "name": "HUEY_HEAD_DEFEATED"},
+  {"id": 14148, "name": "RT_FIRE_QUEEN_INACTIVE"},
+  {"id": 14149, "name": "RT_ICE_KING_INACTIVE"},
+  {"id": 13669, "name": "ARAXXOR_DEAD"}
+ ],
+ "closesOnDeath": [
+  {
+   "group": "Hespori",
+   "deaths": 1,
+   "live": [
+    {"id": 8583, "name": "HESPORI"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Hespori (A Night at the Theatre)",
+   "deaths": 1,
+   "live": [
+    {"id": 11192, "name": "TOBQUEST_HESPORI"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Maggot King",
+   "deaths": 1,
+   "live": [
+    {"id": 15742, "name": "MAGGOT_KING"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Doom of Mokhaiotl",
+   "deaths": 1,
+   "live": [
+    {"id": 14707, "name": "DOM_BOSS"},
+    {"id": 14708, "name": "DOM_BOSS_SHIELDED"},
+    {"id": 14709, "name": "DOM_BOSS_BURROWED"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Yama",
+   "deaths": 1,
+   "live": [
+    {"id": 14176, "name": "YAMA"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Araxxor",
+   "deaths": 1,
+   "live": [
+    {"id": 13668, "name": "ARAXXOR"}
+   ],
+   "fallen": [
+    {"id": 13669, "name": "ARAXXOR_DEAD"}
+   ]
+  },
+  {
+   "group": "The Royal Titans",
+   "deaths": 2,
+   "live": [
+    {"id": 12596, "name": "RT_FIRE_QUEEN"},
+    {"id": 14147, "name": "RT_ICE_KING"}
+   ],
+   "fallen": [
+    {"id": 14148, "name": "RT_FIRE_QUEEN_INACTIVE"},
+    {"id": 14149, "name": "RT_ICE_KING_INACTIVE"}
+   ]
+  }
+ ],
+ "falls": [
+  {
+   "group": "Vanguards",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Vasa Nistirio",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 7565, "name": "RAIDS_VASANISTIRIO_DORMANT"},
+    {"id": 7566, "name": "RAIDS_VASANISTIRIO_WALKING"},
+    {"id": 7567, "name": "RAIDS_VASANISTIRIO_HEALING"}
+   ]
+  },
+  {
+   "group": "Tekton",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 7540, "name": "RAIDS_TEKTON_WAITING"},
+    {"id": 7545, "name": "RAIDS_TEKTON_HAMMERING"},
+    {"id": 7541, "name": "RAIDS_TEKTON_WALKING_STANDARD"},
+    {"id": 7542, "name": "RAIDS_TEKTON_FIGHTING_STANDARD"},
+    {"id": 7543, "name": "RAIDS_TEKTON_WALKING_ENRAGED"},
+    {"id": 7544, "name": "RAIDS_TEKTON_FIGHTING_ENRAGED"}
+   ]
+  },
+  {
+   "group": "Vespula",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 7530, "name": "RAIDS_VESPULA_FLYING"},
+    {"id": 7532, "name": "RAIDS_VESPULA_WALKING"},
+    {"id": 7531, "name": "RAIDS_VESPULA_ENRAGED"},
+    {"id": 7533, "name": "RAIDS_VESPULA_PORTAL"}
+   ]
+  },
+  {
+   "group": "Guardians",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Lizardman shamans",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Skeletal mystics",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Tightrope",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Great Olm (hands)",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Muttadiles",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Phosani's Nightmare",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 9423, "name": "NIGHTMARE_CHALLENGE_INITIAL"},
+    {"id": 9422, "name": "NIGHTMARE_CHALLENGE_BLAST"},
+    {"id": 9416, "name": "NIGHTMARE_CHALLENGE_PHASE_01"},
+    {"id": 9417, "name": "NIGHTMARE_CHALLENGE_PHASE_02"},
+    {"id": 9418, "name": "NIGHTMARE_CHALLENGE_PHASE_03"},
+    {"id": 11153, "name": "NIGHTMARE_CHALLENGE_PHASE_04"},
+    {"id": 11154, "name": "NIGHTMARE_CHALLENGE_PHASE_05"},
+    {"id": 9419, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_01"},
+    {"id": 9420, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_02"},
+    {"id": 9421, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_03"},
+    {"id": 11155, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_04"}
+   ]
+  },
+  {
+   "group": "The Nightmare",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 9432, "name": "NIGHTMARE_INITIAL"},
+    {"id": 9431, "name": "NIGHTMARE_BLAST"},
+    {"id": 9425, "name": "NIGHTMARE_PHASE_01"},
+    {"id": 9426, "name": "NIGHTMARE_PHASE_02"},
+    {"id": 9427, "name": "NIGHTMARE_PHASE_03"},
+    {"id": 9428, "name": "NIGHTMARE_WEAK_PHASE_01"},
+    {"id": 9429, "name": "NIGHTMARE_WEAK_PHASE_02"},
+    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"}
+   ]
+  },
+  {
+   "group": "Yama",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 14176, "name": "YAMA"}
+   ]
+  },
+  {
+   "group": "Zebak",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11730, "name": "TOA_ZEBAK"},
+    {"id": 11732, "name": "TOA_ZEBAK_ENRAGED"}
+   ]
+  },
+  {
+   "group": "Akkha",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11789, "name": "AKKHA_SPAWN"},
+    {"id": 11790, "name": "AKKHA_MELEE"},
+    {"id": 11791, "name": "AKKHA_RANGE"},
+    {"id": 11792, "name": "AKKHA_MAGE"},
+    {"id": 11793, "name": "AKKHA_ENRAGE_SPAWN"},
+    {"id": 11794, "name": "AKKHA_ENRAGE_INITIAL"},
+    {"id": 11795, "name": "AKKHA_ENRAGE"},
+    {"id": 11796, "name": "AKKHA_ENRAGE_DUMMY"}
+   ]
+  },
+  {
+   "group": "Kephri",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11719, "name": "TOA_KEPHRI_BOSS_SHIELDED"},
+    {"id": 11720, "name": "TOA_KEPHRI_BOSS_WEAK"},
+    {"id": 11721, "name": "TOA_KEPHRI_BOSS_ENRAGE"}
+   ]
+  },
+  {
+   "group": "Baboons",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Ba-Ba",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11778, "name": "TOA_BABA"},
+    {"id": 11780, "name": "TOA_BABA_DIGGING"},
+    {"id": 11779, "name": "TOA_BABA_COFFIN"}
+   ]
+  },
+  {
+   "group": "Wardens",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Nylocas (melee)",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Nylocas (ranged)",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Nylocas (magic)",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Nylocas Vasilias",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Nylocas Prinkipas",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Xarpus",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "The Maiden of Sugadinti",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 8360, "name": "TOB_MAIDEN_100"},
+    {"id": 8361, "name": "TOB_MAIDEN_70"},
+    {"id": 8362, "name": "TOB_MAIDEN_50"},
+    {"id": 8363, "name": "TOB_MAIDEN_30"},
+    {"id": 10814, "name": "TOB_MAIDEN_100_STORY"},
+    {"id": 10815, "name": "TOB_MAIDEN_70_STORY"},
+    {"id": 10816, "name": "TOB_MAIDEN_50_STORY"},
+    {"id": 10817, "name": "TOB_MAIDEN_30_STORY"},
+    {"id": 10822, "name": "TOB_MAIDEN_100_HARD"},
+    {"id": 10823, "name": "TOB_MAIDEN_70_HARD"},
+    {"id": 10824, "name": "TOB_MAIDEN_50_HARD"},
+    {"id": 10825, "name": "TOB_MAIDEN_30_HARD"}
+   ]
+  },
+  {
+   "group": "Hespori",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 8583, "name": "HESPORI"}
+   ]
+  },
+  {
+   "group": "Hespori (A Night at the Theatre)",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11192, "name": "TOBQUEST_HESPORI"}
+   ]
+  },
+  {
+   "group": "Grotesque Guardians",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "The Royal Titans",
+   "kind": "SEPARATE"
+  },
+  {
+   "group": "Kraken",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 494, "name": "SLAYER_KRAKEN_BOSS"},
+    {"id": 496, "name": "SLAYER_KRAKEN_BOSS_WHIRLPOOL"}
+   ]
+  },
+  {
+   "group": "Zulrah",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 2042, "name": "SNAKEBOSS_BOSS_RANGED"},
+    {"id": 2043, "name": "SNAKEBOSS_BOSS_MELEE"},
+    {"id": 2044, "name": "SNAKEBOSS_BOSS_MAGIC"}
+   ]
+  },
+  {
+   "group": "Maggot King",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 15742, "name": "MAGGOT_KING"}
+   ]
+  },
+  {
+   "group": "Doom of Mokhaiotl",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 14707, "name": "DOM_BOSS"},
+    {"id": 14708, "name": "DOM_BOSS_SHIELDED"},
+    {"id": 14709, "name": "DOM_BOSS_BURROWED"}
+   ]
+  },
+  {
+   "group": "Araxxor",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 13668, "name": "ARAXXOR"}
+   ]
+  },
+  {
+   "group": "Venenatis",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 6610, "name": "VENENATIS"}
+   ]
+  },
+  {
+   "group": "Spindel",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11998, "name": "VENENATIS_SINGLES"}
+   ]
+  },
+  {
+   "group": "Vet'ion",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 6611, "name": "VETION"},
+    {"id": 6612, "name": "VETION_2"},
+    {"id": 12002, "name": "VETION_TRANS"},
+    {"id": 12106, "name": "VETION_TRANS_2"}
+   ]
+  },
+  {
+   "group": "Calvar'ion",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11993, "name": "VETION_SINGLE"},
+    {"id": 11994, "name": "VETION_2_SINGLE"},
+    {"id": 11995, "name": "VETION_TRANS_SINGLE"},
+    {"id": 11996, "name": "VETION_TRANS_2_SINGLE"}
+   ]
+  },
+  {
+   "group": "Scorpia",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 6615, "name": "SCORPIA"}
+   ]
+  },
+  {
+   "group": "Sarachnis",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 8713, "name": "SARACHNIS"}
+   ]
+  },
+  {
+   "group": "Scurrius",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 7221, "name": "RAT_BOSS_NORMAL"},
+    {"id": 7222, "name": "RAT_BOSS_INSTANCE"}
+   ]
+  },
+  {
+   "group": "Vorkath",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 8059, "name": "VORKATH_SLEEPING"},
+    {"id": 8061, "name": "VORKATH"}
+   ]
+  },
+  {
+   "group": "Bryophyta",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 8195, "name": "GB_MOSSGIANT"}
+   ]
+  },
+  {
+   "group": "Nex",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 11278, "name": "NEX"},
+    {"id": 11279, "name": "NEX_SPAWNING"},
+    {"id": 11280, "name": "NEX_SOULSPLIT"},
+    {"id": 11281, "name": "NEX_DEFLECT"},
+    {"id": 11282, "name": "NEX_DYING"}
+   ]
+  },
+  {
+   "group": "The Hueycoatl",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Abyssal Sire",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 5886, "name": "ABYSSALSIRE_SIRE_STASIS_SLEEPING"},
+    {"id": 5887, "name": "ABYSSALSIRE_SIRE_STASIS_AWAKE"},
+    {"id": 5888, "name": "ABYSSALSIRE_SIRE_STASIS_STUNNED"},
+    {"id": 5889, "name": "ABYSSALSIRE_SIRE_PUPPET"},
+    {"id": 5890, "name": "ABYSSALSIRE_SIRE_WANDERING"},
+    {"id": 5891, "name": "ABYSSALSIRE_SIRE_PANICKING"},
+    {"id": 5908, "name": "ABYSSALSIRE_SIRE_APOCALYPSE"}
+   ]
+  }
+ ],
+ "addsKeepBossFight": [
+  "Zulrah",
+  "Maggot King",
+  "Ba-Ba",
+  "Wardens",
+  "Venenatis",
+  "Spindel",
+  "Scorpia",
+  "Scurrius",
+  "Vorkath",
+  "Doom of Mokhaiotl"
+ ],
+ "alsoBosses": [
+  "ahrim the blighted",
+  "dharok the wretched",
+  "guthan the infested",
+  "karil the tainted",
+  "torag the corrupted",
+  "verac the defiled",
+  "crystalline hunllef",
+  "corrupted hunllef",
+  "the mimic"
+ ],
+ "notScored": [
+  {
+   "why": "Not scored: Zalcano's damage comes from mining and imbued tephra, not the attacks the plugin scores",
+   "npcs": [
+    {"id": 9049, "name": "ZALCANO"},
+    {"id": 9050, "name": "ZALCANO_WEAK"}
+   ]
+  }
+ ],
+ "olmParts": {
+  "head": [
+   {"id": 7551, "name": "OLM_HEAD_SPAWNING"},
+   {"id": 7554, "name": "OLM_HEAD"}
+  ],
+  "leftClaw": [
+   {"id": 7552, "name": "OLM_HAND_LEFT_SPAWNING"},
+   {"id": 7555, "name": "OLM_HAND_LEFT"},
+   {"id": 7557, "name": "OLM_HAND_LEFT_DYING"}
+  ],
+  "rightClaw": [
+   {"id": 7550, "name": "OLM_HAND_RIGHT_SPAWNING"},
+   {"id": 7553, "name": "OLM_HAND_RIGHT"},
+   {"id": 7556, "name": "OLM_HAND_RIGHT_DYING"}
+  ]
+ },
+ "nightmareTotems": [
+  {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"},
+  {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
+  {"id": 9441, "name": "NIGHTMARE_TOTEM_3_READY"},
+  {"id": 9444, "name": "NIGHTMARE_TOTEM_4_READY"},
+  {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"},
+  {"id": 9439, "name": "NIGHTMARE_TOTEM_2_CHARGED"},
+  {"id": 9442, "name": "NIGHTMARE_TOTEM_3_CHARGED"},
+  {"id": 9445, "name": "NIGHTMARE_TOTEM_4_CHARGED"}
+ ],
+ "scavengers": [
+  {"id": 7548, "name": "RAIDS_SCAVENGER_BEAST_A"},
+  {"id": 7549, "name": "RAIDS_SCAVENGER_BEAST_B"}
+ ],
+ "guardians": [
+  {"id": 7569, "name": "RAIDS_STONEGUARDIANS_LEFT"},
+  {"id": 7570, "name": "RAIDS_STONEGUARDIANS_RIGHT"},
+  {"id": 7571, "name": "RAIDS_STONEGUARDIANS_LEFT_DEAD"},
+  {"id": 7572, "name": "RAIDS_STONEGUARDIANS_RIGHT_DEAD"}
+ ]
+}
