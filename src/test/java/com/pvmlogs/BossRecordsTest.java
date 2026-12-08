@@ -624,28 +624,29 @@ public class BossRecordsTest
 	{
 		final BossRules.Boss cerberus = new BossRules.Boss();
 		cerberus.name = "Cerberus";
-		final String none = BossRecords.scoringStamp(null);
-		assertEquals(none, BossRecords.scoringStamp(cerberus));
+		final Gson stampGson = BossRecords.stampGson(GSON);
+		final String none = BossRecords.scoringStamp(stampGson, null);
+		assertEquals(none, BossRecords.scoringStamp(stampGson, cerberus));
 		assertTrue(none, none.startsWith("e" + BossRecords.EXECUTION_FORMULA + "-"));
 		// Notes, xp and hitpoints margins don't score execution.
 		cerberus.notes = "a note";
 		cerberus.xpBonus = 0.1;
 		cerberus.countedHpMargin = 3;
-		assertEquals(none, BossRecords.scoringStamp(cerberus));
+		assertEquals(none, BossRecords.scoringStamp(stampGson, cerberus));
 		// A stall does (T-191), and a change to it.
 		cerberus.stall = new BossRules.StallRule();
 		cerberus.stall.holdAboveHp = 400;
-		final String stalled = BossRecords.scoringStamp(cerberus);
+		final String stalled = BossRecords.scoringStamp(stampGson, cerberus);
 		assertFalse(stalled.equals(none));
 		cerberus.stall.holdAboveHp = 380;
-		assertFalse(stalled.equals(BossRecords.scoringStamp(cerberus)));
+		assertFalse(stalled.equals(BossRecords.scoringStamp(stampGson, cerberus)));
 		// So do an allowance and attack rules.
 		final BossRules.Boss leviathan = new BossRules.Boss();
 		leviathan.uptimeAllowances = new ArrayList<>(Collections.singletonList(new BossRules.UptimeAllowance()));
-		assertFalse(none.equals(BossRecords.scoringStamp(leviathan)));
+		assertFalse(none.equals(BossRecords.scoringStamp(stampGson, leviathan)));
 		// The bundled rules: Cerberus's stamp isn't the formula's alone, and is the same twice.
 		final BossRules rules = BossRules.load(GSON, null);
-		final java.util.function.IntFunction<String> stamps = BossRecords.stamps(rules);
+		final java.util.function.IntFunction<String> stamps = BossRecords.stamps(GSON, rules);
 		final int cerberusId = CERBERUS_ID;
 		assertEquals(stamps.apply(cerberusId), stamps.apply(cerberusId));
 		assertFalse(none.equals(stamps.apply(cerberusId)));
@@ -707,7 +708,7 @@ public class BossRecordsTest
 		}
 		Files.write(tmp.resolve(BossRecords.FILE), file.toString().getBytes(StandardCharsets.UTF_8));
 
-		final BossRecords loaded = new BossRecords(dir, GSON, BossRecords.stamps(BossRules.load(GSON, null)));
+		final BossRecords loaded = new BossRecords(dir, GSON, BossRecords.stamps(GSON, BossRules.load(GSON, null)));
 		final String line = loaded.load(newestFirst(all), NOW);
 		assertTrue(line, line.contains("scoring stamped for 2 bosses; Cerberus (600 hp, solo) regraded: its 13 kills "
 			+ "since its scoring changed grade S "));
@@ -734,6 +735,6 @@ public class BossRecordsTest
 		// Saved as version 3: the next load stamps nothing again.
 		loaded.save();
 		assertEquals("RECORDS loaded 2 bosses from records.json",
-			new BossRecords(dir, GSON, BossRecords.stamps(BossRules.load(GSON, null))).load(newestFirst(all), NOW));
+			new BossRecords(dir, GSON, BossRecords.stamps(GSON, BossRules.load(GSON, null))).load(newestFirst(all), NOW));
 	}
 }

@@ -28,7 +28,9 @@ import org.junit.Test;
  * page changes, change {@link #RULES}.
  *
  * <p>The packager's own list of rejected APIs ({@code runelite/plugin-hub-tooling}, {@code disallowed-apis.txt}) is
- * here too, read 2026-10-28 (T-067): with it the hub build fails, not just the review.
+ * here too, read 2026-10-28 (T-067): with it the hub build fails, not just the review. Since T-233 {@link
+ * HubDisallowedApiTest} checks that list on the compiled classes as the packager does, which a source pattern can miss
+ * (a fully qualified {@code new com.google.gson.GsonBuilder()} got past this one).
  *
  * <p>One rule is ours, not the wiki's: file access goes only through {@code net.runelite.client.util.Filepath}, so
  * {@code java.nio.file.Files} and {@code Paths} are out too. Filepath is what keeps a plugin inside its own folder, and
@@ -63,8 +65,8 @@ public class ForbiddenApiTest
 			"\\bHttpURLConnection\\b|\\bURLConnection\\b|\\bjava\\.net\\.http\\b|\\bHttpClient\\b"
 				+ "|\\.openConnection\\s*\\(|\\.openStream\\s*\\(");
 		rule("an own Gson instance (inject the client's; customise with newBuilder())",
-			"\\bnew\\s+Gson(?:Builder)?\\s*\\(");
-		rule("an own OkHttpClient (inject the client's)", "\\bnew\\s+OkHttpClient\\b");
+			"\\bnew\\s+(?:\\w+\\.)*Gson(?:Builder)?\\s*\\(");
+		rule("an own OkHttpClient (inject the client's)", "\\bnew\\s+(?:\\w+\\.)*OkHttpClient\\b");
 		rule("Java reflection",
 			"\\bjava\\.lang\\.reflect\\b|\\.setAccessible\\s*\\(|\\bClass\\.forName\\s*\\("
 				+ "|\\.getDeclared(?:Field|Method|Constructor)s?\\s*\\(");
@@ -130,6 +132,9 @@ public class ForbiddenApiTest
 			"java.net.http.HttpClient.newHttpClient()",
 			"new Gson()",
 			"new GsonBuilder().create()",
+			// T-233: written fully qualified, as BossRecords' grade stamp was until the hub's build rejected it.
+			"new com.google.gson.GsonBuilder().serializeSpecialFloatingPointValues().create()",
+			"new okhttp3.OkHttpClient()",
 			"new OkHttpClient.Builder().build()",
 			"Class.forName(\"x\")",
 			"field.setAccessible(true);",

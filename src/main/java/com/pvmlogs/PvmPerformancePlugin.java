@@ -9804,7 +9804,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			// T-195: each kill's execution stamped with how its boss's rules score it (the rules as monsterStats loads them).
 			final BossRules rules = BossRules.load(gson, MonsterStatsProvider.rulesOverrideFile(dir));
-			final BossRecords records = new BossRecords(dir, gson, BossRecords.stamps(rules));
+			final BossRecords records = new BossRecords(dir, gson, BossRecords.stamps(gson, rules));
 			debug.log("%s", records.load(new ArrayList<>(history), System.currentTimeMillis()));
 			records.save();
 			bossRecords = records;

@@ -114,7 +114,7 @@ public class LateThrowTest
 	public void theFormulaVersionIsBumpedSoTheGradeWindowStartsAgain()
 	{
 		assertEquals(2, BossRecords.EXECUTION_FORMULA);
-		assertTrue(BossRecords.scoringStamp(null).startsWith("e2-"));
+		assertTrue(BossRecords.NO_RULES_STAMP.startsWith("e2-"));
 		// A record scored the old way: the first kill scored the new way grades by the fixed bands, "since the rules
 		// changed"; the bests and the rank keep every kill.
 		final BossRecords records = new BossRecords(null, new com.google.gson.Gson());
@@ -125,7 +125,7 @@ public class LateThrowTest
 				"e1-213fb010"));
 		}
 		records.record(new BossRecords.KillFigures(hydra, 20_000L, 150, 0.86, 150, 0.5, null, 0, false,
-			BossRecords.scoringStamp(null)));
+			BossRecords.NO_RULES_STAMP));
 		final BossRecords.View v = records.view(hydra);
 		assertEquals("fixed bands (0 kills since the rules changed)", v.last.basis);
 		assertEquals(13, v.kills);
