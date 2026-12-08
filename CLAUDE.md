@@ -12,16 +12,24 @@
 - Java 11 target; CI runs the tests on Temurin 11 on every push and PR (`.github/workflows/ci.yml`). Newer JDKs build it too.
 - The dev client needs a display and a Jagex login, so only Eric can run it. See README "Developing".
 - DPS-calc watcher: `python3 scripts/dps-calc-watch/test_watch.py`, and `python3 scripts/dps-calc-watch/watch.py --dry-run`.
+- Token count (needs `pip install tiktoken==0.14.0`): `python3 scripts/hub-token-count.py . --by-file`; its tests: `python3 scripts/test_token_count.py`.
 
 ## How work is organised
 The plan, task briefs and status docs live in the claude.ai Project ("OSRS PvE Performance Tracker IMPROVED"), not in this repo. Read `claude/PROJECT_PLAN.md` there first: roles, the file-ownership table, open tasks.
 - Work only on the task brief you were given (`claude/tasks/T-NNN-*.md`), inside the files it and the ownership table give you.
-- Use your own branch and open a PR into `master`. Never push to `master`.
-- Run `git fetch && git rebase origin/master` before every push.
+- Use your own branch and open a PR into `master` (or into `slim` for an edition-D brief: see "Two lines"). Never push to `master` or `slim`.
+- Run `git fetch && git rebase origin/<your base>` before every push.
 - **Attribution:** the harness's `Generated with Claude Code` footer and session link are allowed in PR descriptions and commits. The only rule: nothing public about the account (no RSN, no Windows usernames in paths, no tokens). The repo is public.
 - End every session by replacing your status doc in `claude/status/`.
 - The Orchestrator chat reviews PRs; Eric merges.
 - Guardrails: the live overlay shows only the player's own output, never boss behaviour (Jagex rules). No new third-party Java dependencies. No GPL code (loa-logs).
+
+## Two lines
+The Plugin Hub reviews automatically only under 200k tokens, and the full plugin counts about 531k. So there are two lines (T-235, `claude/specs/slim-edition.md` §5.6 in the project):
+- **`master` is the full plugin:** Eric's daily client and the oracle the slim edition is checked against. Briefs that don't say otherwise branch from `master` and open PRs into it.
+- **`slim` is edition D,** the one for the hub: the accurate DPS box, party DPS by expected as well as actual, per-kill luck, the XP check, bosses only. Eric cuts it from `master`. **Edition-D briefs branch from `slim` and open PRs into `slim`.** At release the hub file names a `slim` commit.
+- **The gate:** CI writes the hub-style count and the top files to every run's job summary (`scripts/token_gate.py report`). On `slim` and PRs into it, it fails if a PR raises the count above its base's, or if the count passes `scripts/token-budget.txt`. The Orchestrator lowers the budget as the cuts land, to 180,000 by release. On `master` it only reports.
+- **The names below hold on both lines:** the display name, the `luckvsskill` settings group and the `luck-vs-skill` data folder.
 
 ## Claude can't play the game
 Any claim about how the game behaves ("thrall splats land on the projectile's first tick", "burn isn't `isMine()`") needs a debug log from Eric's client or a test. Say which. A guess is labelled as one. Read `docs/HANDOFF.md` before working on thralls or any damage that isn't the player's attack: it lists what has already been measured and failed.
