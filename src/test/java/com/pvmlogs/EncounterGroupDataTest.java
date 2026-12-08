@@ -3,8 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -18,27 +16,6 @@ import org.junit.Test;
  */
 public class EncounterGroupDataTest
 {
-	/** Every NpcID gameval value. */
-	static List<Integer> allNpcIds()
-	{
-		final List<Integer> ids = new ArrayList<>();
-		for (Field f : NpcID.class.getFields())
-		{
-			if (Modifier.isStatic(f.getModifiers()) && f.getType() == int.class)
-			{
-				try
-				{
-					ids.add(f.getInt(null));
-				}
-				catch (IllegalAccessException e)
-				{
-					throw new AssertionError(e);
-				}
-			}
-		}
-		return ids;
-	}
-
 	private static String falls(EncounterGroup.Falls f)
 	{
 		return f == null ? null : f.kind + " " + new TreeSet<>(f.boss);
@@ -62,7 +39,7 @@ public class EncounterGroupDataTest
 	@Test
 	public void everyIdAnswersAsTheOldTable()
 	{
-		final List<Integer> all = allNpcIds();
+		final List<Integer> all = GameIds.all(NpcID.class);
 		assertTrue(all.size() > 10000);
 		final Set<Integer> listed = new TreeSet<>();
 		for (int id : all)
