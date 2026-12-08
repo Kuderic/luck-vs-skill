@@ -1,0 +1,20 @@
+{
+ "about": "T-236: animation and npc sets the plugin's event handlers read: the ancient spellbook's cast animations (T-066), a thrall's animations that aren't attacks, and the Royal Titans' elementals whose deaths haste the next attack (T-121). Ids are numbers; each name is its gameval name, for reading only.",
+ "ancientCastAnimations": [
+  {"id": 1978, "name": "ZAROS_CASTING"},
+  {"id": 1979, "name": "ZAROS_VERTICAL_CASTING"},
+  {"id": 10091, "name": "ZAROS_CASTING_WALKMERGE"},
+  {"id": 10092, "name": "ZAROS_VERTICAL_CASTING_WALKMERGE"}
+ ],
+ "thrallNonAttackAnimations": [
+  {"id": 9047, "name": "GHOST_UPDATE_THRALL_SPAWN"},
+  {"id": 9048, "name": "SKELETON_UPDATE_THRALL_SPAWN"},
+  {"id": 13683, "name": "GHOST_UPDATE_THRALL_SPAWN_RAISED"},
+  {"id": 11595, "name": "GHOST_UPDATE_TENDRILL_DEATH_THRALL"},
+  {"id": 13674, "name": "SKELETON_UPDATE_CHAMPION_DEATH_THRALL"}
+ ],
+ "hastensOnKill": [
+  {"id": 14150, "name": "RT_SUMMON_ELEMENTAL_FIRE"},
+  {"id": 14151, "name": "RT_SUMMON_ELEMENTAL_ICE"}
+ ]
+}

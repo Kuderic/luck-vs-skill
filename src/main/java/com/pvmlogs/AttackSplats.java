@@ -1,6 +1,5 @@
 package com.pvmlogs;
 
-import java.util.HashSet;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
 
@@ -140,15 +139,12 @@ final class AttackSplats
 	/** An attack that puts one splat on its target, which is nearly all of them. */
 	static final AttackSplats ONE = new AttackSplats(1, 1, false);
 
-	private static final Set<Integer> SCYTHES = ids(ItemID.SCYTHE_OF_VITUR, ItemID.SCYTHE_OF_VITUR_UNCHARGED,
-		ItemID.SCYTHE_OF_VITUR_OR, ItemID.SCYTHE_OF_VITUR_UNCHARGED_OR, ItemID.SCYTHE_OF_VITUR_BL,
-		ItemID.SCYTHE_OF_VITUR_UNCHARGED_BL, ItemID.DEADMAN_BLIGHTED_SCYTHE_OF_VITUR,
-		ItemID.DEADMAN_BLIGHTED_SCYTHE_OF_VITUR_UNCHARGED);
-	private static final Set<Integer> MACUAHUITLS = ids(ItemID.DUAL_MACUAHUITL, ItemID.BR_DUAL_MACUAHUITL);
+	// T-236: these sets are data/weapons.json.
+	private static final String DATA = "weapons.json";
+	private static final Set<Integer> SCYTHES = GameData.idSet(DATA, "scythes");
+	private static final Set<Integer> MACUAHUITLS = GameData.idSet(DATA, "macuahuitls");
 	// Two independently rolled hits on the same tick, every attack.
-	private static final Set<Integer> TWO_ON_ONE_TICK = ids(ItemID.SULPHUR_BLADES, ItemID.GLACIAL_TEMOTLI,
-		ItemID.EARTHBOUND_TECPATL, ItemID.BARROWS_TORAG_WEAPON, ItemID.BARROWS_TORAG_WEAPON_100,
-		ItemID.BARROWS_TORAG_WEAPON_75, ItemID.BARROWS_TORAG_WEAPON_50, ItemID.BARROWS_TORAG_WEAPON_25);
+	private static final Set<Integer> TWO_ON_ONE_TICK = GameData.idSet(DATA, "twoHitsOnOneTick");
 
 	/** All the splats the attack can put on this target. */
 	final int count;
@@ -295,16 +291,6 @@ final class AttackSplats
 		}
 		final int count = Math.max(a.count, b.count);
 		return count == 1 ? ONE : new AttackSplats(count, Math.max(a.firstTick, b.firstTick), a.late || b.late);
-	}
-
-	private static Set<Integer> ids(int... ids)
-	{
-		final Set<Integer> out = new HashSet<>();
-		for (int id : ids)
-		{
-			out.add(id);
-		}
-		return out;
 	}
 
 	/**
