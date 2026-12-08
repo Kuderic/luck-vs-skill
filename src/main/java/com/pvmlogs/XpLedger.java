@@ -1,7 +1,9 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonArray;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -216,16 +218,20 @@ class XpLedger
 	 * Charge, Enfeeble 83 like Ward of Arceuus, Vulnerability 76 like Vile Vigour.
 	 * Casting those on a boss is rare enough to take the cast.
 	 */
-	static final String[] CAST_NAMES = {
-		"Resurrect Greater thrall", "Death Charge", "Vengeance", "Spellbook Swap",
-		"Resurrect Superior thrall", "Resurrect Lesser thrall", "Mark of Darkness", "Ward of Arceuus",
-		"Shadow Veil", "Vile Vigour", "Lesser Corruption", "Greater Corruption", "Vengeance Other",
-		"Demonic Offering", "Sinister Offering"};
-	static final int[] CAST_XP = {
-		88, 90, 112, 130,
-		70, 55, 70, 83,
-		58, 76, 75, 95, 108,
-		175, 180};
+	// T-236: the casts are data/casts.json, in this order.
+	static final String[] CAST_NAMES = casts(0);
+	static final int[] CAST_XP = Arrays.stream(casts(1)).mapToInt(Integer::parseInt).toArray();
+
+	private static String[] casts(int column)
+	{
+		final JsonArray rows = GameData.array("casts.json", "casts");
+		final String[] out = new String[rows.size()];
+		for (int k = 0; k < out.length; k++)
+		{
+			out[k] = rows.get(k).getAsJsonArray().get(column).getAsString();
+		}
+		return out;
+	}
 
 	// What the last close() took for casts rather than attacks, for the plugin's log; null when nothing.
 	private String castNote;

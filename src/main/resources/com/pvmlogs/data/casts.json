@@ -1,0 +1,20 @@
+{
+ "about": "T-236: XpLedger's casts that pay Magic without being an attack (T-024), each with its Magic experience. Their order matters: XpLedger.MARK is the Mark of Darkness's place.",
+ "casts": [
+  ["Resurrect Greater thrall", 88],
+  ["Death Charge", 90],
+  ["Vengeance", 112],
+  ["Spellbook Swap", 130],
+  ["Resurrect Superior thrall", 70],
+  ["Resurrect Lesser thrall", 55],
+  ["Mark of Darkness", 70],
+  ["Ward of Arceuus", 83],
+  ["Shadow Veil", 58],
+  ["Vile Vigour", 76],
+  ["Lesser Corruption", 75],
+  ["Greater Corruption", 95],
+  ["Vengeance Other", 108],
+  ["Demonic Offering", 175],
+  ["Sinister Offering", 180]
+ ]
+}
