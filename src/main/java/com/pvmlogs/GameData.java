@@ -87,6 +87,13 @@ final class GameData
 		return ids;
 	}
 
+	/** One id, a {@code {"id": N, "name": …}} entry or a bare number; -1 if missing. */
+	static int id(JsonObject o, String key)
+	{
+		final JsonElement e = o.get(key);
+		return e == null || e.isJsonNull() ? -1 : e.isJsonObject() ? e.getAsJsonObject().get("id").getAsInt() : e.getAsInt();
+	}
+
 	static int[] ids(JsonObject o, String key)
 	{
 		return ids(array(o, key));
