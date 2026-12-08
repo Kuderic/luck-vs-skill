@@ -462,10 +462,10 @@ final class BossRecords
 
 	BossRecords(Filepath dir, Gson gson)
 	{
-		this(dir, gson, id -> scoringStamp(null));
+		this(dir, gson, id -> NO_RULES_STAMP);
 	}
 
-	/** {@code stamps}: npc id to the scoring stamp of its boss's rules ({@link #stamps(BossRules)}). */
+	/** {@code stamps}: npc id to the scoring stamp of its boss's rules ({@link #stamps(Gson, BossRules)}). */
 	BossRecords(Filepath dir, Gson gson, java.util.function.IntFunction<String> stamps)
 	{
 		this.dir = dir;
@@ -636,7 +636,7 @@ final class BossRecords
 		KillFigures(LedgerHistory.Like like, long startMillis, double clock, double execution, double luckRemoved,
 			double percentile, Boolean flawless, int kc, boolean cleanRun)
 		{
-			this(like, startMillis, clock, execution, luckRemoved, percentile, flawless, kc, cleanRun, scoringStamp(null));
+			this(like, startMillis, clock, execution, luckRemoved, percentile, flawless, kc, cleanRun, NO_RULES_STAMP);
 		}
 
 		KillFigures(LedgerHistory.Like like, long startMillis, double clock, double execution, double luckRemoved,
@@ -657,7 +657,7 @@ final class BossRecords
 		/** The after-kill execution (with avoidable eating, at bosses with attack rules), as the card shows it. */
 		static KillFigures of(Encounter room)
 		{
-			return of(room, scoringStamp(null));
+			return of(room, NO_RULES_STAMP);
 		}
 
 		/** The same, its execution stamped as scored by {@code stamp} (T-195). */
@@ -913,15 +913,31 @@ final class BossRecords
 		TreeMap<String, BossRules.AttacksOnPlayer> attacksOnPlayer;
 	}
 
-	private static final Gson STAMP_GSON = new com.google.gson.GsonBuilder().serializeSpecialFloatingPointValues().create();
+	/**
+	 * T-233: the stamp of a boss with none of the parts above: the hash of {@code {"formula":2}}, what {@link
+	 * #scoringStamp} writes for it (Gson leaves null fields out). Here so the code with no Gson to hand (the default
+	 * stamps, a kill's figures) needs none; {@code ScoringStampGsonTest} pins it to {@code scoringStamp(gson, null)}.
+	 */
+	static final String NO_RULES_STAMP = "e" + EXECUTION_FORMULA + "-"
+		+ FightContext.shortHash("{\"formula\":" + EXECUTION_FORMULA + "}");
+
+	/**
+	 * T-233: the Gson the stamp is written with: the client's, given to the plugin, as {@code BossRecords} keeps its own
+	 * ({@code newBuilder()}: the Plugin Hub rejects a fresh Gson). Special floating-point values on, as T-195's had.
+	 */
+	static Gson stampGson(Gson clientGson)
+	{
+		return clientGson.newBuilder().serializeSpecialFloatingPointValues().create();
+	}
 
 	/**
 	 * T-195: how a boss's execution is scored, as a stamp: {@code e<formula>-<hash>}, the hash (FNV-1a, as a fight's
 	 * rules hash is) of what in its {@code boss-rules.json} entry changes execution: its uptime allowances and the
 	 * states they ride on, its stall, its chase rule, its punish, and its versions' attack rules (avoidable eating); with
-	 * {@link #EXECUTION_FORMULA}. A boss with none of these has the formula's stamp alone.
+	 * {@link #EXECUTION_FORMULA}. A boss with none of these has the formula's stamp alone ({@link #NO_RULES_STAMP}).
+	 * {@code gson}: {@link #stampGson}.
 	 */
-	static String scoringStamp(BossRules.Boss boss)
+	static String scoringStamp(Gson gson, BossRules.Boss boss)
 	{
 		final ScoringParts p = new ScoringParts();
 		p.formula = EXECUTION_FORMULA;
@@ -965,18 +981,21 @@ final class BossRecords
 				}
 			}
 		}
-		return "e" + EXECUTION_FORMULA + "-" + FightContext.shortHash(STAMP_GSON.toJson(p));
+		return "e" + EXECUTION_FORMULA + "-" + FightContext.shortHash(gson.toJson(p));
 	}
 
-	/** Npc id to its boss's scoring stamp under {@code rules} (worked out once a boss). */
-	static java.util.function.IntFunction<String> stamps(BossRules rules)
+	/**
+	 * Npc id to its boss's scoring stamp under {@code rules} (worked out once a boss), written with the client's Gson
+	 * ({@link #stampGson}).
+	 */
+	static java.util.function.IntFunction<String> stamps(Gson clientGson, BossRules rules)
 	{
+		final Gson gson = stampGson(clientGson);
 		final Map<BossRules.Boss, String> byBoss = new java.util.concurrent.ConcurrentHashMap<>();
-		final String none = scoringStamp(null);
 		return id ->
 		{
 			final BossRules.Boss boss = rules == null ? null : rules.forNpc(id);
-			return boss == null ? none : byBoss.computeIfAbsent(boss, BossRecords::scoringStamp);
+			return boss == null ? NO_RULES_STAMP : byBoss.computeIfAbsent(boss, b -> scoringStamp(gson, b));
 		};
 	}
 
