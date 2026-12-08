@@ -1,0 +1,250 @@
+{
+ "about": "T-236: WeaponCategory's table, by constant: the COMBAT_WEAPON_CATEGORY varbit value, what the combat tab calls it, and its options as [COM_MODE varp value, name, attack type, combat style].",
+ "UNARMED": {
+  "varbit": 0,
+  "name": "Unarmed",
+  "styles": [
+   [0, "Punch", "CRUSH", "ACCURATE"],
+   [1, "Kick", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "CRUSH", "DEFENSIVE"]
+  ]
+ },
+ "AXE": {
+  "varbit": 1,
+  "name": "Axe",
+  "styles": [
+   [0, "Chop", "SLASH", "ACCURATE"],
+   [1, "Hack", "SLASH", "AGGRESSIVE"],
+   [2, "Smash", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "BLUNT": {
+  "varbit": 2,
+  "name": "Blunt",
+  "styles": [
+   [0, "Pound", "CRUSH", "ACCURATE"],
+   [1, "Pummel", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "CRUSH", "DEFENSIVE"]
+  ]
+ },
+ "BOW": {
+  "varbit": 3,
+  "name": "Bow",
+  "styles": [
+   [0, "Accurate", "RANGED", "ACCURATE"],
+   [1, "Rapid", "RANGED", "RAPID"],
+   [3, "Longrange", "RANGED", "LONGRANGE"]
+  ]
+ },
+ "CLAW": {
+  "varbit": 4,
+  "name": "Claw",
+  "styles": [
+   [0, "Chop", "SLASH", "ACCURATE"],
+   [1, "Slash", "SLASH", "AGGRESSIVE"],
+   [2, "Lunge", "STAB", "CONTROLLED"],
+   [3, "Block", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "CROSSBOW": {
+  "varbit": 5,
+  "name": "Crossbow",
+  "styles": [
+   [0, "Accurate", "RANGED", "ACCURATE"],
+   [1, "Rapid", "RANGED", "RAPID"],
+   [3, "Longrange", "RANGED", "LONGRANGE"]
+  ]
+ },
+ "SALAMANDER": {
+  "varbit": 6,
+  "name": "Salamander",
+  "styles": [
+   [0, "Scorch", "SLASH", "AGGRESSIVE"],
+   [1, "Flare", "RANGED", "ACCURATE"],
+   [2, "Blaze", "MAGIC", "DEFENSIVE"]
+  ]
+ },
+ "CHINCHOMPAS": {
+  "varbit": 7,
+  "name": "Chinchompas",
+  "styles": [
+   [0, "Short fuse", "RANGED", "ACCURATE"],
+   [1, "Medium fuse", "RANGED", "RAPID"],
+   [3, "Long fuse", "RANGED", "LONGRANGE"]
+  ]
+ },
+ "SLASH_SWORD": {
+  "varbit": 9,
+  "name": "Slash Sword",
+  "styles": [
+   [0, "Chop", "SLASH", "ACCURATE"],
+   [1, "Slash", "SLASH", "AGGRESSIVE"],
+   [2, "Lunge", "STAB", "CONTROLLED"],
+   [3, "Block", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "TWO_HANDED_SWORD": {
+  "varbit": 10,
+  "name": "2h Sword",
+  "styles": [
+   [0, "Chop", "SLASH", "ACCURATE"],
+   [1, "Slash", "SLASH", "AGGRESSIVE"],
+   [2, "Smash", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "PICKAXE": {
+  "varbit": 11,
+  "name": "Pickaxe",
+  "styles": [
+   [0, "Spike", "STAB", "ACCURATE"],
+   [1, "Impale", "STAB", "AGGRESSIVE"],
+   [2, "Smash", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "STAB", "DEFENSIVE"]
+  ]
+ },
+ "POLEARM": {
+  "varbit": 12,
+  "name": "Polearm",
+  "styles": [
+   [0, "Jab", "STAB", "CONTROLLED"],
+   [1, "Swipe", "SLASH", "AGGRESSIVE"],
+   [3, "Fend", "STAB", "DEFENSIVE"]
+  ]
+ },
+ "POLESTAFF": {
+  "varbit": 13,
+  "name": "Polestaff",
+  "styles": [
+   [0, "Bash", "CRUSH", "ACCURATE"],
+   [1, "Pound", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "CRUSH", "DEFENSIVE"]
+  ]
+ },
+ "SCYTHE": {
+  "varbit": 14,
+  "name": "Scythe",
+  "styles": [
+   [0, "Reap", "SLASH", "ACCURATE"],
+   [1, "Chop", "SLASH", "AGGRESSIVE"],
+   [2, "Jab", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "SPEAR": {
+  "varbit": 15,
+  "name": "Spear",
+  "styles": [
+   [0, "Lunge", "STAB", "CONTROLLED"],
+   [1, "Swipe", "SLASH", "CONTROLLED"],
+   [2, "Pound", "CRUSH", "CONTROLLED"],
+   [3, "Block", "STAB", "DEFENSIVE"]
+  ]
+ },
+ "SPIKED": {
+  "varbit": 16,
+  "name": "Spiked",
+  "styles": [
+   [0, "Pound", "CRUSH", "ACCURATE"],
+   [1, "Pummel", "CRUSH", "AGGRESSIVE"],
+   [2, "Spike", "STAB", "CONTROLLED"],
+   [3, "Block", "CRUSH", "DEFENSIVE"]
+  ]
+ },
+ "STAB_SWORD": {
+  "varbit": 17,
+  "name": "Stab Sword",
+  "styles": [
+   [0, "Stab", "STAB", "ACCURATE"],
+   [1, "Lunge", "STAB", "AGGRESSIVE"],
+   [2, "Slash", "SLASH", "AGGRESSIVE"],
+   [3, "Block", "STAB", "DEFENSIVE"]
+  ]
+ },
+ "STAFF": {
+  "varbit": 18,
+  "name": "Staff",
+  "styles": [
+   [0, "Bash", "CRUSH", "ACCURATE"],
+   [1, "Pound", "CRUSH", "AGGRESSIVE"],
+   [3, "Focus", "CRUSH", "DEFENSIVE"],
+   [4, "Spell", "MAGIC", "AUTOCAST"],
+   [5, "Spell (defensive)", "MAGIC", "AUTOCAST"]
+  ]
+ },
+ "THROWN": {
+  "varbit": 19,
+  "name": "Thrown",
+  "styles": [
+   [0, "Accurate", "RANGED", "ACCURATE"],
+   [1, "Rapid", "RANGED", "RAPID"],
+   [3, "Longrange", "RANGED", "LONGRANGE"]
+  ]
+ },
+ "WHIP": {
+  "varbit": 20,
+  "name": "Whip",
+  "styles": [
+   [0, "Flick", "SLASH", "ACCURATE"],
+   [1, "Lash", "SLASH", "CONTROLLED"],
+   [3, "Deflect", "SLASH", "DEFENSIVE"]
+  ]
+ },
+ "BLADED_STAFF": {
+  "varbit": 21,
+  "name": "Bladed Staff",
+  "styles": [
+   [0, "Jab", "STAB", "ACCURATE"],
+   [1, "Swipe", "SLASH", "AGGRESSIVE"],
+   [3, "Fend", "CRUSH", "DEFENSIVE"],
+   [4, "Spell", "MAGIC", "AUTOCAST"],
+   [5, "Spell (defensive)", "MAGIC", "AUTOCAST"]
+  ]
+ },
+ "POWERED_STAFF": {
+  "varbit": 24,
+  "name": "Powered Staff",
+  "styles": [
+   [0, "Accurate", "MAGIC", "ACCURATE"],
+   [1, "Accurate", "MAGIC", "ACCURATE"],
+   [3, "Longrange", "MAGIC", "LONGRANGE"]
+  ]
+ },
+ "BANNER": {
+  "varbit": 25,
+  "name": "Banner",
+  "styles": [
+   [0, "Lunge", "STAB", "ACCURATE"],
+   [1, "Swipe", "SLASH", "AGGRESSIVE"],
+   [2, "Pound", "CRUSH", "CONTROLLED"],
+   [3, "Block", "STAB", "DEFENSIVE"]
+  ]
+ },
+ "BLUDGEON": {
+  "varbit": 27,
+  "name": "Bludgeon",
+  "styles": [
+   [0, "Pound", "CRUSH", "AGGRESSIVE"],
+   [1, "Pummel", "CRUSH", "AGGRESSIVE"],
+   [2, "Smash", "CRUSH", "AGGRESSIVE"]
+  ]
+ },
+ "BULWARK": {
+  "varbit": 28,
+  "name": "Bulwark",
+  "styles": [
+   [0, "Pummel", "CRUSH", "ACCURATE"]
+  ]
+ },
+ "PARTISAN": {
+  "varbit": 30,
+  "name": "Partisan",
+  "styles": [
+   [0, "Stab", "STAB", "ACCURATE"],
+   [1, "Lunge", "STAB", "AGGRESSIVE"],
+   [2, "Pound", "CRUSH", "AGGRESSIVE"],
+   [3, "Block", "STAB", "DEFENSIVE"]
+  ]
+ }
+}

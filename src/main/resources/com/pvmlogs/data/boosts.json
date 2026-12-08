@@ -3,10 +3,7 @@
  "boosts": [
   {
    "boost": {
-    "STRENGTH": [
-     10,
-     3
-    ]
+    "STRENGTH": [10, 3]
    },
    "items": [
     {"id": 113, "name": "STRENGTH4"},
@@ -19,10 +16,7 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     10,
-     3
-    ]
+    "ATTACK": [10, 3]
    },
    "items": [
     {"id": 121, "name": "_3DOSE1ATTACK"},
@@ -35,10 +29,7 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ]
+    "ATTACK": [15, 5]
    },
    "items": [
     {"id": 145, "name": "_3DOSE2ATTACK"},
@@ -51,10 +42,7 @@
   },
   {
    "boost": {
-    "STRENGTH": [
-     15,
-     5
-    ]
+    "STRENGTH": [15, 5]
    },
    "items": [
     {"id": 157, "name": "_3DOSE2STRENGTH"},
@@ -67,10 +55,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     10,
-     4
-    ]
+    "RANGED": [10, 4]
    },
    "items": [
     {"id": 169, "name": "_3DOSERANGERSPOTION"},
@@ -95,14 +80,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     20,
-     2
-    ],
-    "STRENGTH": [
-     12,
-     2
-    ]
+    "ATTACK": [20, 2],
+    "STRENGTH": [12, 2]
    },
    "items": [
     {"id": 189, "name": "_3DOSEPOTIONOFZAMORAK"},
@@ -115,10 +94,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     0,
-     4
-    ]
+    "MAGIC": [0, 4]
    },
    "items": [
     {"id": 3040, "name": "_4DOSE1MAGIC"},
@@ -135,10 +111,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     0,
-     3
-    ]
+    "MAGIC": [0, 3]
    },
    "items": [
     {"id": 9021, "name": "_4DOSEMAGICESS"},
@@ -151,14 +124,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     10,
-     3
-    ],
-    "STRENGTH": [
-     10,
-     3
-    ]
+    "ATTACK": [10, 3],
+    "STRENGTH": [10, 3]
    },
    "items": [
     {"id": 9739, "name": "_4DOSECOMBAT"},
@@ -175,10 +142,7 @@
   },
   {
    "boost": {
-    "STRENGTH": [
-     15,
-     4
-    ]
+    "STRENGTH": [15, 4]
    },
    "items": [
     {"id": 10014, "name": "BUTTERFLY_JAR_WARLOCK"},
@@ -188,10 +152,7 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     4
-    ]
+    "ATTACK": [15, 4]
    },
    "items": [
     {"id": 10020, "name": "BUTTERFLY_JAR_RUBY"},
@@ -201,10 +162,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     15,
-     5
-    ]
+    "RANGED": [15, 5]
    },
    "items": [
     {"id": 11722, "name": "NZONE4DOSE2RANGERSPOTION"},
@@ -215,10 +173,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     15,
-     5
-    ]
+    "MAGIC": [15, 5]
    },
    "items": [
     {"id": 11726, "name": "NZONE4DOSE2MAGICPOTION"},
@@ -229,22 +184,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ],
-    "STRENGTH": [
-     15,
-     5
-    ],
-    "RANGED": [
-     15,
-     5
-    ],
-    "MAGIC": [
-     15,
-     5
-    ]
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5],
+    "RANGED": [15, 5],
+    "MAGIC": [15, 5]
    },
    "items": [
     {"id": 11730, "name": "NZONE4DOSEOVERLOADPOTION"},
@@ -259,14 +202,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ],
-    "STRENGTH": [
-     15,
-     5
-    ]
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5]
    },
    "items": [
     {"id": 12695, "name": "_4DOSE2COMBAT"},
@@ -285,10 +222,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     10,
-     1
-    ]
+    "MAGIC": [10, 1]
    },
    "heart": true,
    "items": [
@@ -297,14 +231,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     10,
-     4
-    ],
-    "STRENGTH": [
-     10,
-     4
-    ]
+    "ATTACK": [10, 4],
+    "STRENGTH": [10, 4]
    },
    "items": [
     {"id": 20913, "name": "RAIDS_VIAL_ELDER_WEAK_1"},
@@ -315,14 +243,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     13,
-     5
-    ],
-    "STRENGTH": [
-     13,
-     5
-    ]
+    "ATTACK": [13, 5],
+    "STRENGTH": [13, 5]
    },
    "items": [
     {"id": 20917, "name": "RAIDS_VIAL_ELDER_1"},
@@ -333,14 +255,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     16,
-     6
-    ],
-    "STRENGTH": [
-     16,
-     6
-    ]
+    "ATTACK": [16, 6],
+    "STRENGTH": [16, 6]
    },
    "items": [
     {"id": 20921, "name": "RAIDS_VIAL_ELDER_STRONG_1"},
@@ -351,10 +267,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     10,
-     4
-    ]
+    "RANGED": [10, 4]
    },
    "items": [
     {"id": 20925, "name": "RAIDS_VIAL_TWISTED_WEAK_1"},
@@ -365,10 +278,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     13,
-     5
-    ]
+    "RANGED": [13, 5]
    },
    "items": [
     {"id": 20929, "name": "RAIDS_VIAL_TWISTED_1"},
@@ -379,10 +289,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     16,
-     6
-    ]
+    "RANGED": [16, 6]
    },
    "items": [
     {"id": 20933, "name": "RAIDS_VIAL_TWISTED_STRONG_1"},
@@ -393,10 +300,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     10,
-     4
-    ]
+    "MAGIC": [10, 4]
    },
    "items": [
     {"id": 20937, "name": "RAIDS_VIAL_KODAI_WEAK_1"},
@@ -407,10 +311,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     13,
-     5
-    ]
+    "MAGIC": [13, 5]
    },
    "items": [
     {"id": 20941, "name": "RAIDS_VIAL_KODAI_1"},
@@ -421,10 +322,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     16,
-     6
-    ]
+    "MAGIC": [16, 6]
    },
    "items": [
     {"id": 20945, "name": "RAIDS_VIAL_KODAI_STRONG_1"},
@@ -435,22 +333,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     10,
-     4
-    ],
-    "STRENGTH": [
-     10,
-     4
-    ],
-    "RANGED": [
-     10,
-     4
-    ],
-    "MAGIC": [
-     10,
-     4
-    ]
+    "ATTACK": [10, 4],
+    "STRENGTH": [10, 4],
+    "RANGED": [10, 4],
+    "MAGIC": [10, 4]
    },
    "items": [
     {"id": 20985, "name": "RAIDS_VIAL_OVERLOAD_WEAK_1"},
@@ -461,22 +347,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     13,
-     5
-    ],
-    "STRENGTH": [
-     13,
-     5
-    ],
-    "RANGED": [
-     13,
-     5
-    ],
-    "MAGIC": [
-     13,
-     5
-    ]
+    "ATTACK": [13, 5],
+    "STRENGTH": [13, 5],
+    "RANGED": [13, 5],
+    "MAGIC": [13, 5]
    },
    "items": [
     {"id": 20989, "name": "RAIDS_VIAL_OVERLOAD_1"},
@@ -487,22 +361,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     16,
-     6
-    ],
-    "STRENGTH": [
-     16,
-     6
-    ],
-    "RANGED": [
-     16,
-     6
-    ],
-    "MAGIC": [
-     16,
-     6
-    ]
+    "ATTACK": [16, 6],
+    "STRENGTH": [16, 6],
+    "RANGED": [16, 6],
+    "MAGIC": [16, 6]
    },
    "items": [
     {"id": 20993, "name": "RAIDS_VIAL_OVERLOAD_STRONG_1"},
@@ -513,14 +375,8 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ],
-    "STRENGTH": [
-     15,
-     5
-    ]
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5]
    },
    "divine": true,
    "items": [
@@ -532,10 +388,7 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ]
+    "ATTACK": [15, 5]
    },
    "divine": true,
    "items": [
@@ -547,10 +400,7 @@
   },
   {
    "boost": {
-    "STRENGTH": [
-     15,
-     5
-    ]
+    "STRENGTH": [15, 5]
    },
    "divine": true,
    "items": [
@@ -562,10 +412,7 @@
   },
   {
    "boost": {
-    "RANGED": [
-     10,
-     4
-    ]
+    "RANGED": [10, 4]
    },
    "divine": true,
    "items": [
@@ -581,10 +428,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     0,
-     4
-    ]
+    "MAGIC": [0, 4]
    },
    "divine": true,
    "items": [
@@ -600,22 +444,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     5
-    ],
-    "STRENGTH": [
-     15,
-     5
-    ],
-    "RANGED": [
-     10,
-     4
-    ],
-    "MAGIC": [
-     10,
-     1
-    ]
+    "ATTACK": [15, 5],
+    "STRENGTH": [15, 5],
+    "RANGED": [10, 4],
+    "MAGIC": [10, 1]
    },
    "items": [
     {"id": 25159, "name": "_4DOSE_CASTLEWARS_SKILL_POTION"},
@@ -626,22 +458,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     4
-    ],
-    "STRENGTH": [
-     15,
-     4
-    ],
-    "RANGED": [
-     10,
-     4
-    ],
-    "MAGIC": [
-     0,
-     4
-    ]
+    "ATTACK": [15, 4],
+    "STRENGTH": [15, 4],
+    "RANGED": [10, 4],
+    "MAGIC": [0, 4]
    },
    "items": [
     {"id": 25730, "name": "TOB_BANDAGES"}
@@ -649,10 +469,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     5,
-     2
-    ]
+    "MAGIC": [5, 2]
    },
    "items": [
     {"id": 26340, "name": "_4DOSEANCIENTBREW"},
@@ -665,22 +482,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     16,
-     11
-    ],
-    "STRENGTH": [
-     16,
-     11
-    ],
-    "RANGED": [
-     16,
-     11
-    ],
-    "MAGIC": [
-     16,
-     11
-    ]
+    "ATTACK": [16, 11],
+    "STRENGTH": [16, 11],
+    "RANGED": [16, 11],
+    "MAGIC": [16, 11]
    },
    "items": [
     {"id": 27343, "name": "TOA_SUPPLY_STATS_2"},
@@ -689,10 +494,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     8,
-     3
-    ]
+    "MAGIC": [8, 3]
    },
    "items": [
     {"id": 27629, "name": "_4DOSEFORGOTTENBREW"},
@@ -703,10 +505,7 @@
   },
   {
    "boost": {
-    "MAGIC": [
-     10,
-     4
-    ]
+    "MAGIC": [10, 4]
    },
    "heart": true,
    "items": [
@@ -724,22 +523,10 @@
   },
   {
    "boost": {
-    "ATTACK": [
-     15,
-     8
-    ],
-    "STRENGTH": [
-     15,
-     8
-    ],
-    "RANGED": [
-     10,
-     7
-    ],
-    "MAGIC": [
-     10,
-     1
-    ]
+    "ATTACK": [15, 8],
+    "STRENGTH": [15, 8],
+    "RANGED": [10, 7],
+    "MAGIC": [10, 1]
    },
    "items": [
     {"id": 29631, "name": "DEADMAN4DOSEOVERLOAD"},

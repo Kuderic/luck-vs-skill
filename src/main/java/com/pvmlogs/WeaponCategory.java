@@ -1,161 +1,46 @@
 package com.pvmlogs;
 
-import java.util.Arrays;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 // The combat options each weapon category offers, keyed by VarbitID.COMBAT_WEAPON_CATEGORY. With the COM_MODE varplayer
 // this identifies exactly which option is selected rather than guessing from the bonuses. Ported from the LlemonDuck
 // dps-calculator (BSD-2), (c) Paul Norton, with entries corrected against RuneLite's own attack styles plugin (BSD-2).
 enum WeaponCategory
 {
-	UNARMED(0, "Unarmed", Arrays.asList(
-		new AttackStyle(0, "Punch", AttackType.CRUSH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Kick", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.CRUSH, CombatStyle.DEFENSIVE)
-	)),
-	AXE(1, "Axe", Arrays.asList(
-		new AttackStyle(0, "Chop", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Hack", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Smash", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	BLUNT(2, "Blunt", Arrays.asList(
-		new AttackStyle(0, "Pound", AttackType.CRUSH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Pummel", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.CRUSH, CombatStyle.DEFENSIVE)
-	)),
-	BOW(3, "Bow", Arrays.asList(
-		new AttackStyle(0, "Accurate", AttackType.RANGED, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Rapid", AttackType.RANGED, CombatStyle.RAPID),
-		new AttackStyle(3, "Longrange", AttackType.RANGED, CombatStyle.LONGRANGE)
-	)),
-	CLAW(4, "Claw", Arrays.asList(
-		new AttackStyle(0, "Chop", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Slash", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Lunge", AttackType.STAB, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Block", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	CROSSBOW(5, "Crossbow", Arrays.asList(
-		new AttackStyle(0, "Accurate", AttackType.RANGED, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Rapid", AttackType.RANGED, CombatStyle.RAPID),
-		new AttackStyle(3, "Longrange", AttackType.RANGED, CombatStyle.LONGRANGE)
-	)),
-	SALAMANDER(6, "Salamander", Arrays.asList(
-		new AttackStyle(0, "Scorch", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(1, "Flare", AttackType.RANGED, CombatStyle.ACCURATE),
-		new AttackStyle(2, "Blaze", AttackType.MAGIC, CombatStyle.DEFENSIVE)
-	)),
-	CHINCHOMPAS(7, "Chinchompas", Arrays.asList(
-		new AttackStyle(0, "Short fuse", AttackType.RANGED, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Medium fuse", AttackType.RANGED, CombatStyle.RAPID),
-		new AttackStyle(3, "Long fuse", AttackType.RANGED, CombatStyle.LONGRANGE)
-	)),
-	SLASH_SWORD(9, "Slash Sword", Arrays.asList(
-		new AttackStyle(0, "Chop", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Slash", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Lunge", AttackType.STAB, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Block", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	TWO_HANDED_SWORD(10, "2h Sword", Arrays.asList(
-		new AttackStyle(0, "Chop", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Slash", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Smash", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	PICKAXE(11, "Pickaxe", Arrays.asList(
-		new AttackStyle(0, "Spike", AttackType.STAB, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Impale", AttackType.STAB, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Smash", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.STAB, CombatStyle.DEFENSIVE)
-	)),
-	POLEARM(12, "Polearm", Arrays.asList(
-		new AttackStyle(0, "Jab", AttackType.STAB, CombatStyle.CONTROLLED),
-		new AttackStyle(1, "Swipe", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Fend", AttackType.STAB, CombatStyle.DEFENSIVE)
-	)),
-	POLESTAFF(13, "Polestaff", Arrays.asList(
-		new AttackStyle(0, "Bash", AttackType.CRUSH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Pound", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.CRUSH, CombatStyle.DEFENSIVE)
-	)),
-	SCYTHE(14, "Scythe", Arrays.asList(
-		new AttackStyle(0, "Reap", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Chop", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Jab", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	SPEAR(15, "Spear", Arrays.asList(
-		new AttackStyle(0, "Lunge", AttackType.STAB, CombatStyle.CONTROLLED),
-		new AttackStyle(1, "Swipe", AttackType.SLASH, CombatStyle.CONTROLLED),
-		new AttackStyle(2, "Pound", AttackType.CRUSH, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Block", AttackType.STAB, CombatStyle.DEFENSIVE)
-	)),
-	SPIKED(16, "Spiked", Arrays.asList(
-		new AttackStyle(0, "Pound", AttackType.CRUSH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Pummel", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Spike", AttackType.STAB, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Block", AttackType.CRUSH, CombatStyle.DEFENSIVE)
-	)),
-	STAB_SWORD(17, "Stab Sword", Arrays.asList(
-		new AttackStyle(0, "Stab", AttackType.STAB, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Lunge", AttackType.STAB, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Slash", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.STAB, CombatStyle.DEFENSIVE)
-	)),
-	STAFF(18, "Staff", Arrays.asList(
-		new AttackStyle(0, "Bash", AttackType.CRUSH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Pound", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Focus", AttackType.CRUSH, CombatStyle.DEFENSIVE),
-		new AttackStyle(4, "Spell", AttackType.MAGIC, CombatStyle.AUTOCAST),
-		new AttackStyle(5, "Spell (defensive)", AttackType.MAGIC, CombatStyle.AUTOCAST)
-	)),
-	THROWN(19, "Thrown", Arrays.asList(
-		new AttackStyle(0, "Accurate", AttackType.RANGED, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Rapid", AttackType.RANGED, CombatStyle.RAPID),
-		new AttackStyle(3, "Longrange", AttackType.RANGED, CombatStyle.LONGRANGE)
-	)),
-	WHIP(20, "Whip", Arrays.asList(
-		new AttackStyle(0, "Flick", AttackType.SLASH, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Lash", AttackType.SLASH, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Deflect", AttackType.SLASH, CombatStyle.DEFENSIVE)
-	)),
-	BLADED_STAFF(21, "Bladed Staff", Arrays.asList(
-		new AttackStyle(0, "Jab", AttackType.STAB, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Swipe", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Fend", AttackType.CRUSH, CombatStyle.DEFENSIVE),
-		new AttackStyle(4, "Spell", AttackType.MAGIC, CombatStyle.AUTOCAST),
-		new AttackStyle(5, "Spell (defensive)", AttackType.MAGIC, CombatStyle.AUTOCAST)
-	)),
-	POWERED_STAFF(24, "Powered Staff", Arrays.asList(
-		new AttackStyle(0, "Accurate", AttackType.MAGIC, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Accurate", AttackType.MAGIC, CombatStyle.ACCURATE),
-		new AttackStyle(3, "Longrange", AttackType.MAGIC, CombatStyle.LONGRANGE)
-	)),
-	BANNER(25, "Banner", Arrays.asList(
-		new AttackStyle(0, "Lunge", AttackType.STAB, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Swipe", AttackType.SLASH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Pound", AttackType.CRUSH, CombatStyle.CONTROLLED),
-		new AttackStyle(3, "Block", AttackType.STAB, CombatStyle.DEFENSIVE)
-	)),
-	BLUDGEON(27, "Bludgeon", Arrays.asList(
-		new AttackStyle(0, "Pound", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(1, "Pummel", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Smash", AttackType.CRUSH, CombatStyle.AGGRESSIVE)
-	)),
-	BULWARK(28, "Bulwark", Collections.singletonList(
-		new AttackStyle(0, "Pummel", AttackType.CRUSH, CombatStyle.ACCURATE)
-	)),
-	PARTISAN(30, "Partisan", Arrays.asList(
-		new AttackStyle(0, "Stab", AttackType.STAB, CombatStyle.ACCURATE),
-		new AttackStyle(1, "Lunge", AttackType.STAB, CombatStyle.AGGRESSIVE),
-		new AttackStyle(2, "Pound", AttackType.CRUSH, CombatStyle.AGGRESSIVE),
-		new AttackStyle(3, "Block", AttackType.STAB, CombatStyle.DEFENSIVE)
-	));
+	UNARMED,
+	AXE,
+	BLUNT,
+	BOW,
+	CLAW,
+	CROSSBOW,
+	SALAMANDER,
+	CHINCHOMPAS,
+	SLASH_SWORD,
+	TWO_HANDED_SWORD,
+	PICKAXE,
+	POLEARM,
+	POLESTAFF,
+	SCYTHE,
+	SPEAR,
+	SPIKED,
+	STAB_SWORD,
+	STAFF,
+	THROWN,
+	WHIP,
+	BLADED_STAFF,
+	POWERED_STAFF,
+	BANNER,
+	BLUDGEON,
+	BULWARK,
+	PARTISAN;
 
 	private static final Map<Integer, WeaponCategory> BY_VARBIT = new HashMap<>();
 	private static final Map<String, WeaponCategory> BY_NAME = new HashMap<>();
@@ -181,15 +66,22 @@ enum WeaponCategory
 
 	private final AttackStyle[] styleByVarp = new AttackStyle[6];
 
-	WeaponCategory(int varbitValue, String gameName, List<AttackStyle> attackStyles)
+	WeaponCategory()
 	{
-		this.varbitValue = varbitValue;
-		this.gameName = gameName;
-		this.attackStyles = attackStyles;
-		for (AttackStyle style : attackStyles)
+		// T-236: the row is data/weapon-categories.json's, by this constant's name.
+		final JsonObject row = GameData.object(GameData.file("weapon-categories.json"), name());
+		this.varbitValue = GameData.num(row, "varbit", -1);
+		this.gameName = GameData.str(row, "name");
+		final List<AttackStyle> styles = new ArrayList<>();
+		for (JsonElement e : GameData.array(row, "styles"))
 		{
+			final JsonArray a = e.getAsJsonArray();
+			final AttackStyle style = new AttackStyle(a.get(0).getAsInt(), a.get(1).getAsString(),
+				AttackType.valueOf(a.get(2).getAsString()), CombatStyle.valueOf(a.get(3).getAsString()));
+			styles.add(style);
 			styleByVarp[style.getVarpValue()] = style;
 		}
+		this.attackStyles = Collections.unmodifiableList(styles);
 	}
 
 	/** The category for a COMBAT_WEAPON_CATEGORY varbit value, or null if unmapped. */
