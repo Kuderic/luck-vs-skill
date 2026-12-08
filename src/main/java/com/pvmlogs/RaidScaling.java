@@ -1,6 +1,5 @@
 package com.pvmlogs;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -14,8 +13,17 @@ import net.runelite.api.gameval.VarbitID;
 final class RaidScaling
 {
 	// The few whose magic level is worth rolling against, and so is scaled with the rest of them.
-	private static final Set<String> MAGIC_SCALED = Collections.unmodifiableSet(new HashSet<>(
-		Arrays.asList("deathly ranger", "abyssal portal", "vespula", "vespine soldier")));
+	// T-236: the tables are data/raid-scaling.json.
+	private static final String FILE = "raid-scaling.json";
+
+	private static final Set<String> MAGIC_SCALED = names("chambersMagicScaled");
+
+	private static Set<String> names(String key)
+	{
+		final Set<String> names = new HashSet<>();
+		GameData.array(FILE, key).forEach(e -> names.add(e.getAsString()));
+		return Collections.unmodifiableSet(names);
+	}
 
 	// Olm's hands mitigate two thirds of an off-style hit, leaving a third.
 	private static final double MITIGATED = 1.0 / 3.0;
@@ -184,29 +192,11 @@ final class RaidScaling
 	// read matches (Zebak 1480, Kephri 400 and 210, Akkha 1070, Ba-Ba 1060, the Obelisk 610, Elidinis' Warden 330 and
 	// 6030, Tumeken's 2080), Akkha's shadows died on 185 four times, and the eggs (35), the swarms (10), the agile
 	// scarabs (30), the path's baboons (20 to 40) and the puzzle's scarab (12) died on their table figures.
-	private static final Set<Integer> TOMBS_PATH_SCALED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		// Akkha, his shadows.
-		NpcID.AKKHA_SPAWN, NpcID.AKKHA_MELEE, NpcID.AKKHA_RANGE, NpcID.AKKHA_MAGE, NpcID.AKKHA_ENRAGE_SPAWN,
-		NpcID.AKKHA_ENRAGE_INITIAL, NpcID.AKKHA_ENRAGE, NpcID.AKKHA_ENRAGE_DUMMY,
-		NpcID.AKKHA_SHADOW, NpcID.AKKHA_SHADOW_ENRAGE, NpcID.AKKHA_SHADOW_ENRAGE_DUMMY,
-		// Ba-Ba.
-		NpcID.TOA_BABA, NpcID.TOA_BABA_COFFIN, NpcID.TOA_BABA_DIGGING,
-		// Kephri, and her overlords. TOA_KEPHRI_BOSS_WEAK isn't on the calculator's list; taken as her other forms are (a
-		// guess: the log saw only her shielded 11719 and her 11721).
-		NpcID.TOA_KEPHRI_BOSS_SHIELDED, NpcID.TOA_KEPHRI_BOSS_WEAK, NpcID.TOA_KEPHRI_BOSS_ENRAGE,
-		NpcID.TOA_KEPHRI_GUARDIAN_MELEE, NpcID.TOA_KEPHRI_GUARDIAN_RANGED, NpcID.TOA_KEPHRI_GUARDIAN_MAGE,
-		// Zebak.
-		NpcID.TOA_ZEBAK, NpcID.TOA_ZEBAK_ENRAGED, NpcID.TOA_ZEBAK_DEAD)));
+	private static final Set<Integer> TOMBS_PATH_SCALED = GameData.idSet(FILE, "tombsPathScaled");
 	// The Wardens: the raid level, no path level.
-	private static final Set<Integer> TOMBS_RAID_SCALED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		NpcID.TOA_WARDENS_P1_OBELISK_NPC_INACTIVE, NpcID.TOA_WARDENS_P1_OBELISK_NPC, NpcID.TOA_WARDENS_P2_OBELISK_NPC,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE,
-		NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_RANGE,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE3, NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING,
-		NpcID.TOA_WARDEN_TUMEKEN_PHASE3, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_CHARGING)));
+	private static final Set<Integer> TOMBS_RAID_SCALED = GameData.idSet(FILE, "tombsRaidScaled");
 	// The Wardens with the core out: their own figure, and a tenth of the raid level's scaling.
-	private static final Set<Integer> TOMBS_CORE_EJECTED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED)));
+	private static final Set<Integer> TOMBS_CORE_EJECTED = GameData.idSet(FILE, "tombsCoreEjected");
 	static final int CORE_EJECTED_HP = 4500;
 	// Measured, not sourced: the Baboon Thrall's table figure is 2 (the monster data's), but every one of Eric's died on a
 	// 4 - seven kills over his two raids of 2026-11-02, at raid levels 340 and 320 ([32422], [32449], [35826]). Here
@@ -215,9 +205,7 @@ final class RaidScaling
 	static final int BABOON_THRALL_HP = 4;
 	// The Tombs' party slots (TOA_CLIENT_P0 to P7), logged beside RAID HP so a party's raid can say what they hold. Not
 	// read as the party's size: nothing has shown what they carry.
-	private static final int[] PARTY_SLOTS = {VarbitID.TOA_CLIENT_P0, VarbitID.TOA_CLIENT_P1, VarbitID.TOA_CLIENT_P2,
-		VarbitID.TOA_CLIENT_P3, VarbitID.TOA_CLIENT_P4, VarbitID.TOA_CLIENT_P5, VarbitID.TOA_CLIENT_P6,
-		VarbitID.TOA_CLIENT_P7};
+	private static final int[] PARTY_SLOTS = GameData.ids(GameData.array(FILE, "tombsPartySlotVarbits"));
 
 	/** T-153: whether a Tombs monster's hitpoints scale at all: the bosses, Akkha's shadows and Kephri's overlords. */
 	static boolean tombsScales(int npcId)
@@ -314,23 +302,7 @@ final class RaidScaling
 	 * (weirdgloop/osrs-dps-calc, read 2026-11-02: "toa multiplies rolled values, not stats, except for hp"; its ToA ids,
 	 * less its KEPHRI_OVERLORD_IDS for the defence roll), by RuneLite's gameval names.
 	 */
-	private static final Set<Integer> TOMBS_DEFENCE_ROLL = new HashSet<>(Arrays.asList(
-		NpcID.AKKHA_SPAWN, NpcID.AKKHA_MELEE, NpcID.AKKHA_RANGE, NpcID.AKKHA_MAGE, NpcID.AKKHA_ENRAGE_SPAWN,
-		NpcID.AKKHA_ENRAGE_INITIAL, NpcID.AKKHA_ENRAGE, NpcID.AKKHA_ENRAGE_DUMMY,
-		NpcID.AKKHA_SHADOW, NpcID.AKKHA_SHADOW_ENRAGE, NpcID.AKKHA_SHADOW_ENRAGE_DUMMY,
-		NpcID.TOA_BABA, NpcID.TOA_BABA_COFFIN, NpcID.TOA_BABA_DIGGING,
-		// T-221: and her middle form, as RAID HP takes it: TOA_KEPHRI_BOSS_WEAK isn't on the calculator's list (its data has
-		// the Shielded and Aggressive entries, 11719 and 11721, and 11720 resolves by name to Aggressive). Left out, her
-		// defence roll there was the table's at any raid level: Eric's 11-11 raid (level 350) read accuracy 0.822 on 11720
-		// against 0.570 on 11719 with the same keris, gear and stab, the (250 + 350) / 250 = 2.4 between them.
-		NpcID.TOA_KEPHRI_BOSS_SHIELDED, NpcID.TOA_KEPHRI_BOSS_WEAK, NpcID.TOA_KEPHRI_BOSS_ENRAGE,
-		NpcID.TOA_ZEBAK, NpcID.TOA_ZEBAK_ENRAGED, NpcID.TOA_ZEBAK_DEAD,
-		NpcID.TOA_WARDENS_P1_OBELISK_NPC_INACTIVE, NpcID.TOA_WARDENS_P1_OBELISK_NPC, NpcID.TOA_WARDENS_P2_OBELISK_NPC,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE,
-		NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_RANGE,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE3, NpcID.TOA_WARDEN_TUMEKEN_PHASE3,
-		NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_CHARGING));
+	private static final Set<Integer> TOMBS_DEFENCE_ROLL = GameData.idSet(FILE, "tombsDefenceRoll");
 
 	/** T-152: whether the raid level scales this monster's defence roll ({@link #TOMBS_DEFENCE_ROLL}). */
 	static boolean tombsScalesDefence(int npcId)
