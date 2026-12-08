@@ -39,3 +39,71 @@ jobs:
             build/reports/tests/test/
             build/test-results/test/
           retention-days: 14
+
+  # T-235: the Plugin Hub's size, as scripts/hub-token-count.py counts it (the hub's bot reviews automatically only
+  # under 200k tokens). Every run writes the count and the top files to the job summary; on the `slim` line (edition D)
+  # it's also a ratchet: a PR may not raise the count, and the count may not pass scripts/token-budget.txt.
+  tokens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The line the gate is enforced on: PRs into it and pushes to it. Everywhere else it only reports.
+      GATED_LINE: slim
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Pinned: a tokenizer upgrade would move every count. scripts/test_token_count.py pins a fixture's count to
+      # catch one.
+      - name: Install tiktoken
+        run: python3 -m pip install --disable-pip-version-check tiktoken==0.14.0
+
+      - name: Test the token count
+        run: python3 scripts/test_token_count.py
+
+      - name: Check out the base to compare with
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          gated=false
+          if { [ "$EVENT" = "pull_request" ] && [ "$BASE_REF" = "$GATED_LINE" ]; } || { [ "$EVENT" = "push" ] && [ "$REF_NAME" = "$GATED_LINE" ]; }; then gated=true; fi
+          echo "gated=$gated" >> "$GITHUB_OUTPUT"
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; fi
+          if [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then base="$PUSH_BEFORE"; fi
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$base"
+            echo "dir=$RUNNER_TEMP/base" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Report the count
+        env:
+          BASE_DIR: ${{ steps.base.outputs.dir }}
+          GATED: ${{ steps.base.outputs.gated }}
+        run: |
+          args=(report)
+          if [ -n "$BASE_DIR" ]; then args+=(--base "$BASE_DIR"); fi
+          # The budget is shown only where it's enforced: on master the count is the full plugin's, and that's expected.
+          if [ "$GATED" = "true" ]; then args+=(--budget scripts/token-budget.txt); fi
+          python3 scripts/token_gate.py "${args[@]}"
+
+      - name: The ratchet (slim only)
+        if: steps.base.outputs.gated == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_DIR: ${{ steps.base.outputs.dir }}
+        run: |
+          args=(check --budget scripts/token-budget.txt)
+          # A PR is held to its base's count; a push (a merge) to the budget alone.
+          if [ "$EVENT" = "pull_request" ] && [ -n "$BASE_DIR" ]; then args+=(--base "$BASE_DIR"); fi
+          python3 scripts/token_gate.py "${args[@]}"
