@@ -86,7 +86,7 @@ public interface PvmPerformanceConfig extends Config
 	)
 	default boolean overlayAlwaysDps()
 	{
-		return false;
+		return true;
 	}
 
 	// T-073 (Eric, 2026-10-28 22:58): with "Always show" on, the figures that need a monster go once you stop attacking.
@@ -262,7 +262,7 @@ public interface PvmPerformanceConfig extends Config
 	)
 	default boolean panelLargerText()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
@@ -274,7 +274,7 @@ public interface PvmPerformanceConfig extends Config
 	)
 	default boolean panelSmoothFont()
 	{
-		return false;
+		return true;
 	}
 
 	/**
