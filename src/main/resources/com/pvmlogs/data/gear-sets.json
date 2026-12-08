@@ -1,0 +1,193 @@
+{
+ "about": "T-236: GearBonusCalc's item and npc sets. Ids are numbers; each name is its gameval name, for reading only. The sources stay in GearBonusCalc's comments beside the code that reads each set.",
+ "demonbaneEffectiveness": [
+  {
+   "percent": 25,
+   "name": "Dreadnoth the Jellied",
+   "npcs": [
+    {"id": 16665, "name": "TFA_JELLY_BOSS"},
+    {"id": 16666, "name": "TFA_JELLY_MINION"}
+   ]
+  },
+  {
+   "percent": 70,
+   "name": "Duke Sucellus",
+   "npcs": [
+    {"id": 12191, "name": "DUKE_SUCELLUS_AWAKE"},
+    {"id": 12195, "name": "DUKE_SUCELLUS_AWAKE_QUEST"},
+    {"id": 12167, "name": "DUKE_SUCELLUS_ASLEEP"},
+    {"id": 12194, "name": "DUKE_SUCELLUS_ASLEEP_QUEST"},
+    {"id": 12166, "name": "DUKE_SUCELLUS_INACTIVE"},
+    {"id": 12193, "name": "DUKE_SUCELLUS_INACTIVE_QUEST"}
+   ]
+  },
+  {
+   "percent": 115,
+   "name": "Ice demon",
+   "npcs": [
+    {"id": 7584, "name": "RAIDS_ICEDEMON_NONCOMBAT"},
+    {"id": 7585, "name": "RAIDS_ICEDEMON_COMBAT"}
+   ]
+  },
+  {
+   "percent": 80,
+   "name": "Ocellus",
+   "npcs": [
+    {"id": 16673, "name": "TFA_OCELLUS_INTRO_MET"},
+    {"id": 16674, "name": "TFA_OCELLUS_P1"},
+    {"id": 16675, "name": "TFA_OCELLUS_P2"},
+    {"id": 16677, "name": "TFA_OCELLUS_P3"}
+   ]
+  },
+  {
+   "percent": 80,
+   "name": "Xarth",
+   "npcs": [
+    {"id": 16684, "name": "TFA_XARTH"}
+   ]
+  },
+  {
+   "percent": 120,
+   "name": "Yama",
+   "npcs": [
+    {"id": 14176, "name": "YAMA"}
+   ]
+  },
+  {
+   "percent": 200,
+   "name": "Void Flare",
+   "npcs": [
+    {"id": 14179, "name": "YAMA_VOIDFLARE"}
+   ]
+  }
+ ],
+ "crystalBows": [
+  {"id": 23983, "name": "CRYSTAL_BOW"},
+  {"id": 24123, "name": "CRYSTAL_BOW_2500"},
+  {"id": 25865, "name": "BOW_OF_FAERDHINEN"},
+  {"id": 25867, "name": "BOW_OF_FAERDHINEN_INFINITE"},
+  {"id": 25884, "name": "BOW_OF_FAERDHINEN_INFINITE_ITHELL"},
+  {"id": 25886, "name": "BOW_OF_FAERDHINEN_INFINITE_IORWERTH"},
+  {"id": 25888, "name": "BOW_OF_FAERDHINEN_INFINITE_TRAHAEARN"},
+  {"id": 25890, "name": "BOW_OF_FAERDHINEN_INFINITE_CADARN"},
+  {"id": 25892, "name": "BOW_OF_FAERDHINEN_INFINITE_CRWYS"},
+  {"id": 25894, "name": "BOW_OF_FAERDHINEN_INFINITE_MEILYR"},
+  {"id": 25896, "name": "BOW_OF_FAERDHINEN_INFINITE_AMLODD"},
+  {"id": 33021, "name": "BOW_OF_FAERDHINEN_INFINITE_DEADMAN"},
+  {"id": 27187, "name": "BR_BOW_OF_FAERDHINEN"}
+ ],
+ "crystalHelms": [
+  {"id": 23971, "name": "CRYSTAL_HELMET"},
+  {"id": 27705, "name": "CRYSTAL_HELMET_HEFIN"},
+  {"id": 27717, "name": "CRYSTAL_HELMET_ITHELL"},
+  {"id": 27729, "name": "CRYSTAL_HELMET_IORWERTH"},
+  {"id": 27741, "name": "CRYSTAL_HELMET_TRAHAEARN"},
+  {"id": 27753, "name": "CRYSTAL_HELMET_CADARN"},
+  {"id": 27765, "name": "CRYSTAL_HELMET_CRWYS"},
+  {"id": 27777, "name": "CRYSTAL_HELMET_AMLODD"},
+  {"id": 33031, "name": "CRYSTAL_HELMET_DEADMAN"},
+  {"id": 33170, "name": "BR_CRYSTAL_HELMET"}
+ ],
+ "crystalBodies": [
+  {"id": 23975, "name": "CRYSTAL_CHESTPLATE"},
+  {"id": 27697, "name": "CRYSTAL_CHESTPLATE_HEFIN"},
+  {"id": 27709, "name": "CRYSTAL_CHESTPLATE_ITHELL"},
+  {"id": 27721, "name": "CRYSTAL_CHESTPLATE_IORWERTH"},
+  {"id": 27733, "name": "CRYSTAL_CHESTPLATE_TRAHAEARN"},
+  {"id": 27745, "name": "CRYSTAL_CHESTPLATE_CADARN"},
+  {"id": 27757, "name": "CRYSTAL_CHESTPLATE_CRWYS"},
+  {"id": 27769, "name": "CRYSTAL_CHESTPLATE_AMLODD"},
+  {"id": 33023, "name": "CRYSTAL_CHESTPLATE_DEADMAN"},
+  {"id": 33166, "name": "BR_CRYSTAL_CHESTPLATE"}
+ ],
+ "crystalLegs": [
+  {"id": 23979, "name": "CRYSTAL_PLATELEGS"},
+  {"id": 27701, "name": "CRYSTAL_PLATELEGS_HEFIN"},
+  {"id": 27713, "name": "CRYSTAL_PLATELEGS_ITHELL"},
+  {"id": 27725, "name": "CRYSTAL_PLATELEGS_IORWERTH"},
+  {"id": 27737, "name": "CRYSTAL_PLATELEGS_TRAHAEARN"},
+  {"id": 27749, "name": "CRYSTAL_PLATELEGS_CADARN"},
+  {"id": 27761, "name": "CRYSTAL_PLATELEGS_CRWYS"},
+  {"id": 27773, "name": "CRYSTAL_PLATELEGS_AMLODD"},
+  {"id": 33027, "name": "CRYSTAL_PLATELEGS_DEADMAN"},
+  {"id": 33168, "name": "BR_CRYSTAL_PLATELEGS"}
+ ],
+ "saradominCapes": [
+  {"id": 2412, "name": "SARADOMIN_CAPE"},
+  {"id": 21791, "name": "MA2_SARADOMIN_CAPE"},
+  {"id": 23607, "name": "BR_MA2_SARADOMIN_CAPE"},
+  {"id": 13331, "name": "SKILLCAPE_MAX_SARADOMIN"},
+  {"id": 21776, "name": "SKILLCAPE_MAX_SARADOMIN2"},
+  {"id": 24232, "name": "SKILLCAPE_MAX_SARADOMIN2_TROUVER"}
+ ],
+ "guthixCapes": [
+  {"id": 2413, "name": "GUTHIX_CAPE"},
+  {"id": 21793, "name": "MA2_GUTHIX_CAPE"},
+  {"id": 23603, "name": "BR_MA2_GUTHIX_CAPE"},
+  {"id": 13335, "name": "SKILLCAPE_MAX_GUTHIX"},
+  {"id": 21784, "name": "SKILLCAPE_MAX_GUTHIX2"},
+  {"id": 24234, "name": "SKILLCAPE_MAX_GUTHIX2_TROUVER"}
+ ],
+ "zamorakCapes": [
+  {"id": 2414, "name": "ZAMORAK_CAPE"},
+  {"id": 21795, "name": "MA2_ZAMORAK_CAPE"},
+  {"id": 23605, "name": "BR_MA2_ZAMORAK_CAPE"},
+  {"id": 13333, "name": "SKILLCAPE_MAX_ZAMORAK"},
+  {"id": 21780, "name": "SKILLCAPE_MAX_ZAMORAK2"},
+  {"id": 24233, "name": "SKILLCAPE_MAX_ZAMORAK2_TROUVER"}
+ ],
+ "smokeStaves": [
+  {"id": 11998, "name": "SMOKE_BATTLESTAFF"},
+  {"id": 12000, "name": "MYSTIC_SMOKE_BATTLESTAFF"}
+ ],
+ "keris": [
+  {"id": 10581, "name": "CONTACT_KERIS"},
+  {"id": 10582, "name": "CONTACT_KERIS_P"},
+  {"id": 10583, "name": "CONTACT_KERIS_P_"},
+  {"id": 10584, "name": "CONTACT_KERIS_P__"},
+  {"id": 25979, "name": "KERIS_PARTISAN"},
+  {"id": 25981, "name": "KERIS_PARTISAN_BREACH"},
+  {"id": 27287, "name": "KERIS_PARTISAN_CORRUPTION"},
+  {"id": 27291, "name": "KERIS_PARTISAN_SUN"},
+  {"id": 30891, "name": "KERIS_PARTISAN_AMASCUT"}
+ ],
+ "dragonHunterCrossbows": [
+  {"id": 21012, "name": "DRAGONHUNTER_XBOW"},
+  {"id": 25918, "name": "DRAGONHUNTER_XBOW_KBD"},
+  {"id": 25916, "name": "DRAGONHUNTER_XBOW_VORKATH"}
+ ],
+ "obsidianWeapons": [
+  {"id": 6523, "name": "TZHAAR_SPLITSWORD"},
+  {"id": 6527, "name": "TZHAAR_MACE"},
+  {"id": 6528, "name": "TZHAAR_MAUL"},
+  {"id": 23235, "name": "TZHAAR_MAUL_T"}
+ ],
+ "demonbaneMelee": [
+  {
+   "accuracy": 1.7,
+   "damage": 1.7,
+   "items": [
+    {"id": 19675, "name": "ARCLIGHT"},
+    {"id": 29589, "name": "EMBERLIGHT"}
+   ]
+  },
+  {
+   "accuracy": 1.0,
+   "damage": 1.6,
+   "items": [
+    {"id": 30305, "name": "ARCLIGHT_INACTIVE"},
+    {"id": 6746, "name": "DARKLIGHT"},
+    {"id": 2402, "name": "SILVERLIGHT"},
+    {"id": 6745, "name": "AGRITH_SILVERLIGHT_DYED"}
+   ]
+  },
+  {
+   "accuracy": 1.05,
+   "damage": 1.05,
+   "items": [
+    {"id": 29577, "name": "BONE_CLAWS"},
+    {"id": 33200, "name": "BR_BONE_CLAWS"}
+   ]
+  }
+ ]
+}

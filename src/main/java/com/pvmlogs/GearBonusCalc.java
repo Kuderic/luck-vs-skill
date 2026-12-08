@@ -1,5 +1,7 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -47,21 +49,22 @@ class GearBonusCalc
 	 * <p>Dreadnoth's jellies are not on the wiki's list; the DPS calculator gives
 	 * them Dreadnoth's 25% (weirdgloop/osrs-dps-calc, BaseCalc, as data).
 	 */
+	// T-236: the sets are data/gear-sets.json.
+	private static final String SETS = "gear-sets.json";
+	private static final Set<Integer> KERIS = GameData.idSet(SETS, "keris");
+	private static final Set<Integer> DRAGON_HUNTER_CROSSBOWS = GameData.idSet(SETS, "dragonHunterCrossbows");
+	private static final Set<Integer> OBSIDIAN_WEAPONS = GameData.idSet(SETS, "obsidianWeapons");
+	private static final Map<Integer, GearBonus> DEMONBANE_MELEE = demonbaneMelee();
 	private static final Map<Integer, Integer> EFFECTIVENESS_BY_ID = new HashMap<>();
 	private static final Map<String, Integer> EFFECTIVENESS_BY_NAME = new HashMap<>();
 
 	static
 	{
-		effectiveness(25, "Dreadnoth the Jellied", NpcID.TFA_JELLY_BOSS, NpcID.TFA_JELLY_MINION);
-		effectiveness(70, "Duke Sucellus", NpcID.DUKE_SUCELLUS_AWAKE, NpcID.DUKE_SUCELLUS_AWAKE_QUEST,
-			NpcID.DUKE_SUCELLUS_ASLEEP, NpcID.DUKE_SUCELLUS_ASLEEP_QUEST, NpcID.DUKE_SUCELLUS_INACTIVE,
-			NpcID.DUKE_SUCELLUS_INACTIVE_QUEST);
-		effectiveness(115, "Ice demon", NpcID.RAIDS_ICEDEMON_NONCOMBAT, NpcID.RAIDS_ICEDEMON_COMBAT);
-		effectiveness(80, "Ocellus", NpcID.TFA_OCELLUS_INTRO_MET, NpcID.TFA_OCELLUS_P1, NpcID.TFA_OCELLUS_P2,
-			NpcID.TFA_OCELLUS_P3);
-		effectiveness(80, "Xarth", NpcID.TFA_XARTH);
-		effectiveness(120, "Yama", NpcID.YAMA);
-		effectiveness(200, "Void Flare", NpcID.YAMA_VOIDFLARE);
+		for (JsonElement e : GameData.array(SETS, "demonbaneEffectiveness"))
+		{
+			final JsonObject row = e.getAsJsonObject();
+			effectiveness(GameData.num(row, "percent", 100), GameData.str(row, "name"), GameData.ids(row, "npcs"));
+		}
 	}
 
 	private static void effectiveness(int percent, String name, int... npcIds)
@@ -295,35 +298,16 @@ class GearBonusCalc
 	 * out. The Deadman and BR copies are in: they are the same bow, and Eric's
 	 * Deadman-coloured armour is worn outside Deadman.
 	 */
-	static final Set<Integer> CRYSTAL_BOWS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		ItemID.CRYSTAL_BOW, ItemID.CRYSTAL_BOW_2500,
-		ItemID.BOW_OF_FAERDHINEN, ItemID.BOW_OF_FAERDHINEN_INFINITE,
-		ItemID.BOW_OF_FAERDHINEN_INFINITE_ITHELL, ItemID.BOW_OF_FAERDHINEN_INFINITE_IORWERTH,
-		ItemID.BOW_OF_FAERDHINEN_INFINITE_TRAHAEARN, ItemID.BOW_OF_FAERDHINEN_INFINITE_CADARN,
-		ItemID.BOW_OF_FAERDHINEN_INFINITE_CRWYS, ItemID.BOW_OF_FAERDHINEN_INFINITE_MEILYR,
-		ItemID.BOW_OF_FAERDHINEN_INFINITE_AMLODD, ItemID.BOW_OF_FAERDHINEN_INFINITE_DEADMAN,
-		ItemID.BR_BOW_OF_FAERDHINEN)));
+	static final Set<Integer> CRYSTAL_BOWS = GameData.idSet(SETS, "crystalBows");
 
 	/** Every active crystal helm: the plain one, the seven elf-clan colours, Deadman and BR. Never the inactive. */
-	static final Set<Integer> CRYSTAL_HELMS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		ItemID.CRYSTAL_HELMET, ItemID.CRYSTAL_HELMET_HEFIN, ItemID.CRYSTAL_HELMET_ITHELL,
-		ItemID.CRYSTAL_HELMET_IORWERTH, ItemID.CRYSTAL_HELMET_TRAHAEARN, ItemID.CRYSTAL_HELMET_CADARN,
-		ItemID.CRYSTAL_HELMET_CRWYS, ItemID.CRYSTAL_HELMET_AMLODD, ItemID.CRYSTAL_HELMET_DEADMAN,
-		ItemID.BR_CRYSTAL_HELMET)));
+	static final Set<Integer> CRYSTAL_HELMS = GameData.idSet(SETS, "crystalHelms");
 
 	/** Every active crystal body. */
-	static final Set<Integer> CRYSTAL_BODIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		ItemID.CRYSTAL_CHESTPLATE, ItemID.CRYSTAL_CHESTPLATE_HEFIN, ItemID.CRYSTAL_CHESTPLATE_ITHELL,
-		ItemID.CRYSTAL_CHESTPLATE_IORWERTH, ItemID.CRYSTAL_CHESTPLATE_TRAHAEARN, ItemID.CRYSTAL_CHESTPLATE_CADARN,
-		ItemID.CRYSTAL_CHESTPLATE_CRWYS, ItemID.CRYSTAL_CHESTPLATE_AMLODD, ItemID.CRYSTAL_CHESTPLATE_DEADMAN,
-		ItemID.BR_CRYSTAL_CHESTPLATE)));
+	static final Set<Integer> CRYSTAL_BODIES = GameData.idSet(SETS, "crystalBodies");
 
 	/** Every active pair of crystal legs. */
-	static final Set<Integer> CRYSTAL_LEGS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		ItemID.CRYSTAL_PLATELEGS, ItemID.CRYSTAL_PLATELEGS_HEFIN, ItemID.CRYSTAL_PLATELEGS_ITHELL,
-		ItemID.CRYSTAL_PLATELEGS_IORWERTH, ItemID.CRYSTAL_PLATELEGS_TRAHAEARN, ItemID.CRYSTAL_PLATELEGS_CADARN,
-		ItemID.CRYSTAL_PLATELEGS_CRWYS, ItemID.CRYSTAL_PLATELEGS_AMLODD, ItemID.CRYSTAL_PLATELEGS_DEADMAN,
-		ItemID.BR_CRYSTAL_PLATELEGS)));
+	static final Set<Integer> CRYSTAL_LEGS = GameData.idSet(SETS, "crystalLegs");
 
 	/**
 	 * Crystal armour only does anything alongside a crystal bow or bow of
@@ -406,10 +390,7 @@ class GearBonusCalc
 
 	private static boolean isObsidianWeapon(int weapon)
 	{
-		return weapon == ItemID.TZHAAR_SPLITSWORD
-			|| weapon == ItemID.TZHAAR_MACE
-			|| weapon == ItemID.TZHAAR_MAUL
-			|| weapon == ItemID.TZHAAR_MAUL_T;
+		return OBSIDIAN_WEAPONS.contains(weapon);
 	}
 
 	/**
@@ -502,9 +483,7 @@ class GearBonusCalc
 
 	private static boolean isDragonHunterCrossbow(int weapon)
 	{
-		return weapon == ItemID.DRAGONHUNTER_XBOW
-			|| weapon == ItemID.DRAGONHUNTER_XBOW_KBD
-			|| weapon == ItemID.DRAGONHUNTER_XBOW_VORKATH;
+		return DRAGON_HUNTER_CROSSBOWS.contains(weapon);
 	}
 
 	/** Whether the equipped weapon is one that adds to the black mask instead of multiplying. */
@@ -593,25 +572,24 @@ class GearBonusCalc
 	{
 		if (type.isMelee())
 		{
-			switch (weapon)
-			{
-				case ItemID.ARCLIGHT:
-				case ItemID.EMBERLIGHT:
-					return GearBonus.symmetric(1.7);
-				case ItemID.ARCLIGHT_INACTIVE:
-				case ItemID.DARKLIGHT:
-				case ItemID.SILVERLIGHT:
-				// The black-dyed Silverlight from Shadow of the Storm: the same sword (T-056).
-				case ItemID.AGRITH_SILVERLIGHT_DYED:
-					return GearBonus.of(1.0, 1.6);
-				case ItemID.BONE_CLAWS:
-				case ItemID.BR_BONE_CLAWS:
-					return GearBonus.symmetric(1.05);
-				default:
-					return GearBonus.NONE;
-			}
+			final GearBonus bane = DEMONBANE_MELEE.get(weapon);
+			return bane == null ? GearBonus.NONE : bane;
 		}
 		return type == AttackType.RANGED && weapon == ItemID.SCORCHING_BOW ? GearBonus.symmetric(1.3) : GearBonus.NONE;
+	}
+
+	private static Map<Integer, GearBonus> demonbaneMelee()
+	{
+		final Map<Integer, GearBonus> m = new HashMap<>();
+		for (JsonElement e : GameData.array(SETS, "demonbaneMelee"))
+		{
+			final JsonObject row = e.getAsJsonObject();
+			for (int id : GameData.ids(row, "items"))
+			{
+				m.put(id, GearBonus.of(GameData.dbl(row, "accuracy", 1), GameData.dbl(row, "damage", 1)));
+			}
+		}
+		return m;
 	}
 
 	/**
@@ -672,15 +650,7 @@ class GearBonusCalc
 
 	static boolean isKeris(int weapon)
 	{
-		return weapon == ItemID.CONTACT_KERIS
-			|| weapon == ItemID.CONTACT_KERIS_P
-			|| weapon == ItemID.CONTACT_KERIS_P_
-			|| weapon == ItemID.CONTACT_KERIS_P__
-			|| weapon == ItemID.KERIS_PARTISAN
-			|| weapon == ItemID.KERIS_PARTISAN_BREACH
-			|| weapon == ItemID.KERIS_PARTISAN_CORRUPTION
-			|| weapon == ItemID.KERIS_PARTISAN_SUN
-			|| weapon == ItemID.KERIS_PARTISAN_AMASCUT;
+		return KERIS.contains(weapon);
 	}
 
 	// Osmumten's fang has no entry here on purpose: both of its effects need arithmetic a multiplier cannot express, and
@@ -755,8 +725,7 @@ class GearBonusCalc
 		}
 	}
 
-	private static final Set<Integer> SMOKE_STAVES = new HashSet<>(Arrays.asList(
-		ItemID.SMOKE_BATTLESTAFF, ItemID.MYSTIC_SMOKE_BATTLESTAFF));
+	private static final Set<Integer> SMOKE_STAVES = GameData.idSet(SETS, "smokeStaves");
 
 	/**
 	 * The smoke battlestaff and mystic smoke staff: "a 10% increase in accuracy
@@ -1015,15 +984,9 @@ class GearBonusCalc
 
 	// ---- magic (T-026) ---------------------------------------------------------------------------------------------
 
-	private static final Set<Integer> SARADOMIN_CAPES = new HashSet<>(Arrays.asList(ItemID.SARADOMIN_CAPE,
-		ItemID.MA2_SARADOMIN_CAPE, ItemID.BR_MA2_SARADOMIN_CAPE, ItemID.SKILLCAPE_MAX_SARADOMIN,
-		ItemID.SKILLCAPE_MAX_SARADOMIN2, ItemID.SKILLCAPE_MAX_SARADOMIN2_TROUVER));
-	private static final Set<Integer> GUTHIX_CAPES = new HashSet<>(Arrays.asList(ItemID.GUTHIX_CAPE,
-		ItemID.MA2_GUTHIX_CAPE, ItemID.BR_MA2_GUTHIX_CAPE, ItemID.SKILLCAPE_MAX_GUTHIX, ItemID.SKILLCAPE_MAX_GUTHIX2,
-		ItemID.SKILLCAPE_MAX_GUTHIX2_TROUVER));
-	private static final Set<Integer> ZAMORAK_CAPES = new HashSet<>(Arrays.asList(ItemID.ZAMORAK_CAPE,
-		ItemID.MA2_ZAMORAK_CAPE, ItemID.BR_MA2_ZAMORAK_CAPE, ItemID.SKILLCAPE_MAX_ZAMORAK,
-		ItemID.SKILLCAPE_MAX_ZAMORAK2, ItemID.SKILLCAPE_MAX_ZAMORAK2_TROUVER));
+	private static final Set<Integer> SARADOMIN_CAPES = GameData.idSet(SETS, "saradominCapes");
+	private static final Set<Integer> GUTHIX_CAPES = GameData.idSet(SETS, "guthixCapes");
+	private static final Set<Integer> ZAMORAK_CAPES = GameData.idSet(SETS, "zamorakCapes");
 
 	/**
 	 * Whether this cape lets Charge empower this god spell: "The respective god
