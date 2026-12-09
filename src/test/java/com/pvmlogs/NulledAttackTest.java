@@ -20,8 +20,8 @@ public class NulledAttackTest
 	public void anOrdinaryFightIsUnaffected()
 	{
 		final Fight f = fight();
-		f.recordAttackMade(false);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
+		f.recordAttackMade();
 		f.recordDamageDealt(10, 0L, true);
 		assertEquals(2, f.resolvedAttempts());
 		assertEquals(0.5, f.accuracy(), 1e-9);
@@ -35,8 +35,8 @@ public class NulledAttackTest
 		// damage of nothing must not halve the average hit, because it never
 		// had a target left to deal any.
 		final Fight f = fight();
-		f.recordAttackMade(false);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
+		f.recordAttackMade();
 		f.recordDamageDealt(10, 0L, true);
 		f.recordAttackNulled();
 		assertEquals(1, f.resolvedAttempts());
@@ -53,8 +53,8 @@ public class NulledAttackTest
 		// was the one nobody could reproduce by counting. An attack that was
 		// thrown is now always in the denominator.
 		final Fight f = fight();
-		f.recordAttackMade(false);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
+		f.recordAttackMade();
 		f.recordDamageDealt(10, 0L, true);
 		f.recordAttackNulled();
 		assertEquals(2, f.resolvedTargets());
@@ -67,7 +67,7 @@ public class NulledAttackTest
 		// It cost a tick and was thrown with whatever prayer and gear were up,
 		// so the efficiency side must still see it.
 		final Fight f = fight();
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		f.recordAttackNulled();
 		assertEquals(1, f.getAttacksMade());
 		assertEquals(0, f.resolvedAttempts());
@@ -82,13 +82,13 @@ public class NulledAttackTest
 		// is an accuracy of 101.3% and cannot happen.
 		final Encounter room = new Encounter("Tightrope", null, 0L);
 		final Fight landed = fight();
-		landed.recordAttackMade(false);
+		landed.recordAttackMade();
 		landed.recordDamageDealt(10, 0L, true);
 		room.add(landed);
 		for (int miss = 0; miss < 3; miss++)
 		{
 			final Fight f = fight();
-			f.recordAttackMade(false);
+			f.recordAttackMade();
 			f.recordAttackNulled();
 			room.add(f);
 		}
@@ -98,13 +98,13 @@ public class NulledAttackTest
 		// What it must be once a miss keeps its attempt: one hit in four.
 		final Encounter fixed = new Encounter("Tightrope", null, 0L);
 		final Fight hit = fight();
-		hit.recordAttackMade(false);
+		hit.recordAttackMade();
 		hit.recordDamageDealt(10, 0L, true);
 		fixed.add(hit);
 		for (int miss = 0; miss < 3; miss++)
 		{
 			final Fight f = fight();
-			f.recordAttackMade(false);
+			f.recordAttackMade();
 			fixed.add(f);
 		}
 		assertEquals(4, fixed.getAttempts());

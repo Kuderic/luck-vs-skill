@@ -22,7 +22,7 @@ public class RoomOverTest
 	private static Fight fight(String name, int npcId, int index, RaidType raid)
 	{
 		final Fight f = new Fight(name, npcId, index, 300, 0L, raid, raid == null ? 0 : 1);
-		f.recordAttackMade(true, 1.0);
+		f.recordAttackMade();
 		f.recordDamageDealt(20, 0L, true);
 		f.recordExpected(30, 0.8, 18, 100);
 		for (int tick = 0; tick < 5; tick++)

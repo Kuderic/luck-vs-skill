@@ -21,7 +21,7 @@ public class AoeAttributionTest
 	private static Fight throwAt(int caught, int landed)
 	{
 		final Fight f = fight();
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		// The one it was aimed at, which recordAttackMade already counted as a target.
 		f.recordDamageDealt(landed > 0 ? 10 : 0, 0L, landed > 0);
 		for (int extra = 1; extra < caught; extra++)
@@ -59,9 +59,9 @@ public class AoeAttributionTest
 		// The whole point: with one target an attack, targets and attempts are the same number and every figure reads as
 		// it always did.
 		final Fight f = fight();
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		f.recordDamageDealt(10, 0L, true);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		f.recordDamageDealt(0, 0L, false);
 		assertEquals(2, f.getAttempts());
 		assertEquals(2, f.resolvedTargets());
@@ -76,7 +76,7 @@ public class AoeAttributionTest
 		// A scythe lands three splats on the same enemy and they are one blow, so the second and third bring damage and
 		// nothing else - the same rule that already makes them one landed attack.
 		final Fight f = fight();
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		f.recordDamageDealt(10, 0L, true);
 		f.recordExtraTarget(6, 0L, true, true);
 		f.recordExtraTarget(3, 0L, false, false);
@@ -92,8 +92,8 @@ public class AoeAttributionTest
 		// Gson fills the fields it finds and leaves the rest at zero, so a kill saved before targets existed comes back
 		// with none. Divided by that it would report 0% accuracy for every fight already on disk.
 		final Fight old = fight();
-		old.recordAttackMade(false);
-		old.recordAttackMade(false);
+		old.recordAttackMade();
+		old.recordAttackMade();
 		old.recordDamageDealt(10, 0L, true);
 		final Gson gson = new Gson();
 		final Fight loaded = gson.fromJson(

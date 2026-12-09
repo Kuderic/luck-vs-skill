@@ -88,7 +88,7 @@ final class MonsterRunReplay
 	MonsterRunReplay attack()
 	{
 		tick();
-		open.recordAttackMade(false);
+		open.recordAttackMade();
 		room.noteAttack(now);
 		return this;
 	}

@@ -69,7 +69,7 @@ public class RoomDamageTest
 		final Fight f = new Fight(NAME, ARAXXOR, INDEX, 1020, 0L, null, 0);
 		for (int i = 0; i < 6; i++)
 		{
-			f.recordAttackMade(false, 1.0);
+			f.recordAttackMade();
 			f.recordExpected(62, 0.8, 31, 300);
 			f.recordDamageDealt(50, 1_000L * i, true);
 		}

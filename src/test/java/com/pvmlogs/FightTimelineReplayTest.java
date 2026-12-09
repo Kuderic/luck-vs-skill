@@ -71,7 +71,7 @@ public class FightTimelineReplayTest
 				}
 				else if ((m = ATTACK.matcher(body)).find())
 				{
-					current.recordAttackMade(false, 1.0, false);
+					current.recordAttackMade();
 					r.store.of(current).describeLatest("replayed", -1, null, FightTimeline.Style.UNKNOWN,
 						Integer.parseInt(m.group(1)));
 				}

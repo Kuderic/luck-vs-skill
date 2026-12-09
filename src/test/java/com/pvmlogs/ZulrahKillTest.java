@@ -98,7 +98,7 @@ public class ZulrahKillTest
 		{
 			for (int hit : form)
 			{
-				zulrah.recordAttackMade(true, 1, false);
+				zulrah.recordAttackMade();
 				zulrah.recordDamageDealt(hit, 0L, hit > 0);
 				dealt += hit;
 			}
@@ -114,7 +114,7 @@ public class ZulrahKillTest
 		{
 			for (int hit : form)
 			{
-				zulrah.recordAttackMade(true, 1, false);
+				zulrah.recordAttackMade();
 				zulrah.recordDamageDealt(hit, 0L, hit > 0);
 				dealt += hit;
 			}

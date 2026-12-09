@@ -97,7 +97,7 @@ public class LoadoutOverlayRulesTest
 	{
 		final Encounter last = new Encounter("Duke Sucellus", null, 0L);
 		final Fight old = fight();
-		old.recordAttackMade(false);
+		old.recordAttackMade();
 		last.add(old);
 		// The new fight's room has nothing in it yet, so getDisplayEncounter still returns the last room.
 		final Fight now = fight();
@@ -121,7 +121,7 @@ public class LoadoutOverlayRulesTest
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		final Fight now = fight();
 		room.add(now);
-		now.recordAttackMade(false);
+		now.recordAttackMade();
 		assertFalse(LoadoutOverlay.isBeforeFirstAttack(now, room));
 	}
 
@@ -131,7 +131,7 @@ public class LoadoutOverlayRulesTest
 		// Otherwise the panel would blink back to the loadout on every add in a grouped room.
 		final Encounter room = new Encounter("Nylocas", null, 0L);
 		final Fight first = fight();
-		first.recordAttackMade(false);
+		first.recordAttackMade();
 		room.add(first);
 		final Fight next = fight();
 		room.add(next);
@@ -142,7 +142,7 @@ public class LoadoutOverlayRulesTest
 	public void anEndedFightIsNeverBeforeTheFirstAttack()
 	{
 		final Fight done = fight();
-		done.recordAttackMade(false);
+		done.recordAttackMade();
 		done.end(true, 1L);
 		assertFalse(LoadoutOverlay.isBeforeFirstAttack(done, null));
 		assertFalse(LoadoutOverlay.isBeforeFirstAttack(null, null));

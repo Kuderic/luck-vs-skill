@@ -36,7 +36,7 @@ public class EncounterHasAttemptsTest
 	{
 		final Encounter room = new Encounter("Goblin", null, 0L);
 		final Fight f = fight();
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		room.add(f);
 		assertTrue(room.hasAttempts());
 	}
@@ -47,7 +47,7 @@ public class EncounterHasAttemptsTest
 		final Encounter room = new Encounter("Goblin", null, 0L);
 		room.add(fight());
 		final Fight second = fight();
-		second.recordAttackMade(false);
+		second.recordAttackMade();
 		room.add(second);
 		assertTrue(room.hasAttempts());
 	}

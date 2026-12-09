@@ -39,7 +39,7 @@ final class SidePanelHistoryExamples
 		final int attacks = Math.max(1, (ticks - lost) / 4);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordAttackMade(false, 0.92);
+			f.recordAttackMade();
 			if (spread)
 			{
 				f.recordExpected(40, 0.55, 12, 140);
@@ -70,7 +70,7 @@ final class SidePanelHistoryExamples
 		for (int i = 0; left > 0; i++)
 		{
 			final int hit = Math.min(left, 8 + (i * 7) % 24);
-			f.recordHitTaken(hit, false, end);
+			f.keepOpen(end);
 			left -= hit;
 		}
 		f.end(true, end);
@@ -106,7 +106,7 @@ final class SidePanelHistoryExamples
 		final Fight f = new Fight(name, id, 1, hp, start, null, 0);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordAttackMade(false, 0.9);
+			f.recordAttackMade();
 			f.recordExpected(45, 0.6, 14, 180);
 			for (int k = 0; k < 3; k++)
 			{

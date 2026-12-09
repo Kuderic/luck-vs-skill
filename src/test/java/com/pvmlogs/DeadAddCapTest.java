@@ -40,13 +40,13 @@ public class DeadAddCapTest
 		assertEquals(0.0, at[1], 1e-9);
 		// So the fight reads E 52.1 against A 53 (the thrall's 5 apart): 24 (avg 23.13) and 29 (certain) landed, then 0.
 		final Fight fight = new Fight("Acidic Araxyte", ACIDIC, INDEX, 58, 0, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(51, 0.91, 23.13, 259.2);
 		fight.recordDamageDealt(24, 1, true);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(29, 1.0, 29.0, 0);
 		fight.recordDamageDealt(29, 2, true);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(51, 0.91, at[0], at[1]);
 		fight.recordDamageDealt(0, 3, false);
 		assertEquals(52.13, fight.getSumExpectedAverageHit(), 1e-9);

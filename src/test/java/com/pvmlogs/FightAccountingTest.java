@@ -19,7 +19,7 @@ public class FightAccountingTest
 	private static Fight fought(int npcId, int damage)
 	{
 		final Fight f = fight(npcId);
-		f.recordAttackMade(true);
+		f.recordAttackMade();
 		f.recordDamageDealt(damage, 0L, damage > 0);
 		return f;
 	}

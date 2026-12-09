@@ -36,7 +36,7 @@ final class SidePanelBossesExamples
 		final Fight f = new Fight(name, id, index, 500, start, null, 0);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordAttackMade(false, 0.9);
+			f.recordAttackMade();
 			f.recordExpected(45, 0.6, 14, 180);
 			for (int k = 0; k < 3; k++)
 			{

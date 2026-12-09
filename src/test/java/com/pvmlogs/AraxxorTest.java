@@ -194,7 +194,7 @@ public class AraxxorTest
 	{
 		final Encounter room = new Encounter(NAME, null, 0);
 		final Fight onBoss = new Fight(NAME, ARAXXOR, INDEX, 1020, 0, null, 0);
-		onBoss.recordAttackMade(false);
+		onBoss.recordAttackMade();
 		room.add(onBoss);
 		final Fight onAdd = new Fight("Acidic Araxyte", NpcID.ARAXXOR_MINION_VENOM, 2, 58, 0, null, 0);
 		room.add(onAdd);

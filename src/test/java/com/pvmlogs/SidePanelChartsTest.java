@@ -84,7 +84,7 @@ public class SidePanelChartsTest
 				}
 				else if ((m = ATTACK.matcher(body)).find())
 				{
-					current.recordAttackMade(false, 1.0, false);
+					current.recordAttackMade();
 					// Two weapons, by turns, so there's more than one row to add up.
 					attacks++;
 					r.store.of(current).describeLatest(attacks % 3 == 0 ? "Second weapon" : "First weapon", -1, null,

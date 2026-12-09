@@ -47,7 +47,7 @@ public class PlayerDeathTest
 			now += 600;
 			endOpen(false);
 			open = new Fight("target", npcId, index, 1020, now, raid, raid == null ? 0 : 1);
-			open.recordAttackMade(false);
+			open.recordAttackMade();
 			if (room != null && room.freshPartAfterLeaving(open))
 			{
 				room.closeWithoutKill(now, "left");
@@ -258,7 +258,7 @@ public class PlayerDeathTest
 		// A kill and its room boundary saved before T-100: no roomEnd, no playerDied.
 		final Gson gson = new Gson();
 		final Fight kill = new Fight("Araxxor", ARAXXOR, 1, 1020, 1000, null, 0);
-		kill.recordAttackMade(false);
+		kill.recordAttackMade();
 		kill.end(true, 2000);
 		kill.closeRoom();
 		final JsonObject json = gson.toJsonTree(kill).getAsJsonObject();
@@ -275,7 +275,7 @@ public class PlayerDeathTest
 		assertTrue(LedgerHistory.isKill(room));
 		// And the new fields round-trip.
 		final Fight died = new Fight("Araxxor", ARAXXOR, 2, 1020, 3000, null, 0);
-		died.recordAttackMade(false);
+		died.recordAttackMade();
 		died.end(false, 4000);
 		died.closeRoomWithoutKill("died");
 		final Fight back = gson.fromJson(gson.toJson(died), Fight.class);

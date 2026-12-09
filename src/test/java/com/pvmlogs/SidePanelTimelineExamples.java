@@ -112,7 +112,7 @@ final class SidePanelTimelineExamples
 			}
 			n++;
 			final boolean special = contains(specials, n);
-			f.recordAttackMade(false, 1.0, false);
+			f.recordAttackMade();
 			line.describeLatest(special ? specName : "Abyssal tentacle", special ? specItem
 				: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, t);
 			if (special)
@@ -203,7 +203,7 @@ final class SidePanelTimelineExamples
 			for (int amount : st.damage)
 			{
 				clock[0] = t;
-				f.recordAttackMade(false, 1.0, false);
+				f.recordAttackMade();
 				line.describeLatest(st.name, st.itemId, null, st.style, t);
 				if (st.special)
 				{

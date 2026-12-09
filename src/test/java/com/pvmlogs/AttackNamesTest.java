@@ -30,7 +30,7 @@ public class AttackNamesTest
 		final FightTimeline line = store.of(fight);
 		// Thrown with the Eye of ayak, booked off the Purging staff's row (casting Dark Demonbane, before the switch): the
 		// booking named it by the row's spell.
-		fight.recordAttackMade(false, 1.0, false);
+		fight.recordAttackMade();
 		line.describeLatest("Dark Demonbane", 31113, Spell.DARK_DEMONBANE, FightTimeline.Style.MAGIC, 1031);
 		line.markLatestSpecial("Eye of Ayak");
 		assertEquals("Eye of Ayak (special)", line.latest().rowKey());
@@ -41,7 +41,7 @@ public class AttackNamesTest
 		assertEquals("Eye of Ayak", rows.get("Eye of Ayak (special)").name);
 		// With no weapon to go by, the booked name stays.
 		now++;
-		fight.recordAttackMade(false, 1.0, false);
+		fight.recordAttackMade();
 		line.describeLatest("Dragon claws", 13652, null, FightTimeline.Style.MELEE, 1035);
 		line.markLatestSpecial(null);
 		assertEquals("Dragon claws (special)", line.latest().rowKey());

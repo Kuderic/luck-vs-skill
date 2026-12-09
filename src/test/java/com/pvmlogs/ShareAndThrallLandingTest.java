@@ -30,7 +30,7 @@ public class ShareAndThrallLandingTest
 		// [235]: the axe's 32 on Araxxor and the Mirrorback's 7 on the same tick. The axe hits one target.
 		assertFalse(PvmPerformancePlugin.shareHasOwnRoll(false, ItemID.ZOMBIE_AXE, null));
 		final Fight fight = new Fight("Araxxor", NpcID.ARAXXOR, ARAXXOR, 1020, 0, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(61, 0.84, 25.69, 393.4);
 		fight.recordDamageDealt(32, 1, true);
 		// The share, as recordExtraTarget books it with no roll of its own: no target, no hit, no expectation.
@@ -52,7 +52,7 @@ public class ShareAndThrallLandingTest
 		assertTrue(PvmPerformancePlugin.shareHasOwnRoll(false, PvmPerformancePlugin.HALLOWFELL, null));
 		assertTrue(PvmPerformancePlugin.shareHasOwnRoll(false, ItemID.SCYTHE_OF_VITUR, null));
 		final Fight fight = new Fight("Dust devil", 423, 1, 105, 0, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(30, 0.9, 13.5, 80);
 		fight.recordDamageDealt(20, 1, true);
 		for (int i = 0; i < 2; i++)

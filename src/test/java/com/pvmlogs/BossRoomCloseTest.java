@@ -43,7 +43,7 @@ public class BossRoomCloseTest
 				open.end(false, now);
 			}
 			open = new Fight("target", npcId, index, 100, now, null, 0);
-			open.recordAttackMade(false);
+			open.recordAttackMade();
 			if (PvmPerformancePlugin.opensRoom(room, open))
 			{
 				if (room != null && !room.isEnded())

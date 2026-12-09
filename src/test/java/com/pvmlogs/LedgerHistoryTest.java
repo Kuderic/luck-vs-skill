@@ -31,7 +31,7 @@ public class LedgerHistoryTest
 		final int attacks = Math.max(1, ticks / 4);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordAttackMade(false, newBuild ? 1.0 : -1);
+			f.recordAttackMade();
 			f.recordExpected(40, 0.5, 10);
 		}
 		for (int i = attacks; i < ticks; i++)
@@ -64,7 +64,7 @@ public class LedgerHistoryTest
 				final Fight f = new Fight("The Nightmare", NpcIds.NIGHTMARE, 1, 2400, 0L, null, 0);
 				for (int a = 0; a < 25; a++)
 				{
-					f.recordAttackMade(false, 1.0);
+					f.recordAttackMade();
 					f.recordExpected(40, 0.5, 10);
 				}
 				for (int t = 25; t < 100; t++)

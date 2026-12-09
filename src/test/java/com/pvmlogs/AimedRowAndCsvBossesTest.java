@@ -97,7 +97,7 @@ public class AimedRowAndCsvBossesTest
 	private static Fight fight(String name, int id, int index)
 	{
 		final Fight f = new Fight(name, id, index, 100, index, null, 0);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		return f;
 	}
 }

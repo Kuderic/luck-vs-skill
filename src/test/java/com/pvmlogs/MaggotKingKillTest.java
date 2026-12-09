@@ -87,7 +87,7 @@ public class MaggotKingKillTest
 		{
 			for (int hit : segment)
 			{
-				king.recordAttackMade(true, 1, false);
+				king.recordAttackMade();
 				king.recordDamageDealt(hit, 0L, hit > 0);
 				dealt += hit;
 			}

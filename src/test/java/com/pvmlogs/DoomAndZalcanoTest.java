@@ -82,7 +82,7 @@ public class DoomAndZalcanoTest
 		room.add(fight);
 		for (int i = 0; i < 4; i++)
 		{
-			fight.recordAttackMade(false, 1.0);
+			fight.recordAttackMade();
 			fight.recordExpected(52, 0.6, 18, 300);
 		}
 		fight.recordDamageDealt(600, 100L, true);
@@ -121,7 +121,7 @@ public class DoomAndZalcanoTest
 		final Fight f = new Fight("Zalcano", NpcID.ZALCANO, 1, 1000, clock += 300_000L, null, 0);
 		for (int i = 0; i < 15; i++)
 		{
-			f.recordAttackMade(false, 1.0);
+			f.recordAttackMade();
 			f.recordExpected(30, 0.5, 9, 60);
 		}
 		f.recordDamageDealt(damage, clock + 1, true);

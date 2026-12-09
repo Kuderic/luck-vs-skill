@@ -135,10 +135,6 @@ final class LedgerHistory
 			}
 			if (fight.isScored())
 			{
-				if (fight.getBoostSamples() <= 0)
-				{
-					return false;
-				}
 				scored = true;
 			}
 		}

@@ -32,7 +32,7 @@ public class FightTimelineTest
 
 	private static void attack(Fight fight, FightTimeline line, int thrownTick, String key)
 	{
-		fight.recordAttackMade(false, 1.0, false);
+		fight.recordAttackMade();
 		line.describeLatest(key, 1, null, FightTimeline.Style.MELEE, thrownTick);
 	}
 
@@ -219,7 +219,7 @@ public class FightTimelineTest
 	public void theTimelineIsNeverSaved()
 	{
 		final Fight fight = fight("Vardorvis", NpcIds.GOBLIN);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		final String json = new Gson().toJson(fight);
 		assertFalse(json, json.contains("timeline"));
 		assertNull(new Gson().fromJson(json, Fight.class).getTimeline());

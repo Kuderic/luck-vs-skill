@@ -27,10 +27,10 @@ public class LandingCapTest
 		assertEquals(0.0, second[1], 1e-9);
 		// So the fight reads A = E.
 		final Fight fight = new Fight("Mirrorback Araxyte", NpcID.ARAXXOR_MINION_MIRRORBACK, 63711, 58, 0, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(29, 1.0, 29.0, 0);
 		fight.recordDamageDealt(29, 1, true);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(29, 1.0, second[0], second[1]);
 		fight.recordDamageDealt(26, 2, true);
 		assertEquals(fight.getDamageDealt(), fight.getSumExpectedAverageHit(), 1e-9);
@@ -82,10 +82,10 @@ public class LandingCapTest
 		assertFalse(Double.isNaN(DamageMoments.z(55, 58, 0.25)));
 		// The LUCK line of [519], before the re-cap.
 		final Fight fight = new Fight("Mirrorback Araxyte", NpcID.ARAXXOR_MINION_MIRRORBACK, 63711, 58, 0, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(29, 1.0, 29.0, 0);
 		fight.recordDamageDealt(29, 1, true);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordExpected(29, 1.0, 29.0, 0);
 		fight.recordDamageDealt(26, 2, true);
 		final String line = PvmPerformancePlugin.luckLine(fight);

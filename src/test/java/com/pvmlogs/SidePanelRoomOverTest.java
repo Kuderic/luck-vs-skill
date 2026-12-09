@@ -17,10 +17,10 @@ public class SidePanelRoomOverTest
 	private static Fight fight(String name, int npcId, int index)
 	{
 		final Fight f = new Fight(name, npcId, index, 300, 0L, null, 0);
-		f.recordAttackMade(true, 1.0);
+		f.recordAttackMade();
 		f.recordDamageDealt(20, 0L, true);
 		f.recordExpected(30, 0.8, 18, 100);
-		f.recordHitTaken(12, false, 0L);
+		f.keepOpen(0L);
 		for (int tick = 0; tick < 5; tick++)
 		{
 			f.recordTickSpent(true);

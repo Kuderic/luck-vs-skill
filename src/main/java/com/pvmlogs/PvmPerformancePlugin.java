@@ -29,7 +29,6 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
-import net.runelite.api.Prayer;
 import net.runelite.api.Skill;
 import net.runelite.api.Projectile;
 import net.runelite.api.WorldView;
@@ -389,11 +388,10 @@ public class PvmPerformancePlugin extends Plugin
 	// T-219: the tick each animation of the fought boss last started, for a room-damage rule that follows one (the P3
 	// Warden's skull mechanic, the tick after 9680). Cleared at a fight's start.
 	private final Map<Integer, Integer> bossAnimTicks = new HashMap<>();
-	// T-177: the core's damage passed on to a Warden on this tick (its total, the fight and the warden's id), and the tick
-	// of the player's last splat on the core: a passed-on with no core splat beside it is a core hit the client never showed.
+	// T-177: the core's damage passed on to a Warden on this tick (its total and the fight), and the tick of the player's
+	// last splat on the core: a passed-on with no core splat beside it is a core hit the client never showed.
 	private int passedOnTick = Integer.MIN_VALUE;
 	private int passedOnAmount;
-	private int passedOnNpcId = -1;
 	private Fight passedOnFight;
 	private int coreSplatTick = Integer.MIN_VALUE;
 	// The last tick a melee blow at an add of the open boss was booked from its splat (T-086), so its next splat is not
@@ -1137,12 +1135,9 @@ public class PvmPerformancePlugin extends Plugin
 			// The core's damage passed on lands its attack, but deals none of its own: the core's splat carries that.
 			final int weaponDamage = passedOn ? 0 : hitsplat.getAmount();
 			current.recordDamageDealt(weaponDamage, now, countsLanding(landedAttack, current.isScored()));
-			// T-172: the poise, on the warden with her core in (the passed-on deals no weapon damage of its own).
-			current.recordWardensDamage(npc.getId(), weaponDamage);
 			if (passedOn)
 			{
-				current.recordPassedOn(hitsplat.getAmount());
-				notePassedOn(npc.getId(), hitsplat.getAmount());
+				notePassedOn(hitsplat.getAmount());
 			}
 			if (!passedOn)
 			{
@@ -1322,7 +1317,7 @@ public class PvmPerformancePlugin extends Plugin
 		return sampleIndex == closingIndex && WardensPhase2.kindOf(scoredNpcId) == WardensPhase2.Kind.CORE;
 	}
 
-	private void notePassedOn(int npcId, int amount)
+	private void notePassedOn(int amount)
 	{
 		final int tick = client.getTickCount();
 		if (passedOnTick != tick)
@@ -1332,7 +1327,6 @@ public class PvmPerformancePlugin extends Plugin
 			passedOnAmount = 0;
 		}
 		passedOnAmount += amount;
-		passedOnNpcId = npcId;
 		passedOnFight = current;
 	}
 
@@ -1367,7 +1361,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		final long millis = System.currentTimeMillis();
 		fight.recordExtraTarget(core, millis, false, false);
-		fight.recordWardensDamage(passedOnNpcId, core);
 	}
 
 	/** T-177: the core hit a passed-on total was, five times over (wiki, Core). */
@@ -1419,13 +1412,9 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		if (kind == HitsplatKind.HIT_TAKEN)
+		if (kind == HitsplatKind.HIT_TAKEN || kind == HitsplatKind.DAMAGE_OVER_TIME)
 		{
-			current.recordDamageTaken(amount, now);
-		}
-		else if (kind == HitsplatKind.DAMAGE_OVER_TIME)
-		{
-			current.recordDotTaken(amount, hitsplat.getHitsplatType(), now);
+			current.keepOpen(now);
 		}
 	}
 
@@ -1579,7 +1568,7 @@ public class PvmPerformancePlugin extends Plugin
 				fight.recordOthersDamage(amount);
 				break;
 			case ROOM:
-				// T-131: under the rule that names it, for Details' rows.
+				// T-131: under the rule that names it.
 				fight.recordRoomDamage(amount, mechanic != null ? mechanic.name : roomSourceName(npc, amount, leftBefore));
 				break;
 			default:
@@ -1642,6 +1631,16 @@ public class PvmPerformancePlugin extends Plugin
 		return null;
 	}
 
+	/** T-131: the name of the roomDamage rule a room splat on this npc fits, as RoomDamage.ruleFor picks it; null for none. */
+	private String roomSourceName(NPC npc, int amount, int leftBefore)
+	{
+		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
+		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
+		final BossRules.RoomDamageRule rule = boss == null ? null
+			: RoomDamage.ruleFor(boss.roomDamage, amount, leftBefore, state -> damageModifiers.isOpen(npc, state));
+		return rule == null ? null : rule.name;
+	}
+
 	/** T-219: the boss rule that makes another's splat on this npc the room's even with others there, or null. */
 	private BossRules.RoomDamageRule mechanicRuleFor(NPC npc, int amount, int leftBefore, int tick)
 	{
@@ -1653,16 +1652,6 @@ public class PvmPerformancePlugin extends Plugin
 				final Integer at = bossAnimTicks.get(anim);
 				return at == null ? -1 : tick - at;
 			});
-	}
-
-	/** T-131: the name of the roomDamage rule a room splat on this npc fits, as RoomDamage.ruleFor picks it; null for none. */
-	private String roomSourceName(NPC npc, int amount, int leftBefore)
-	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
-		final BossRules.RoomDamageRule rule = boss == null ? null
-			: RoomDamage.ruleFor(boss.roomDamage, amount, leftBefore, state -> damageModifiers.isOpen(npc, state));
-		return rule == null ? null : rule.name;
 	}
 
 	/** The players in the scene besides the local player (T-106): whether another's splat can be another player's. */
@@ -3397,8 +3386,6 @@ public class PvmPerformancePlugin extends Plugin
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
 			fight.recordExpected(maxHit, expectedChances, at[0], at[1], shown);
-			// T-172: and to its part of the Wardens' phase 2, by the npc it was scored against.
-			fight.recordWardensExpected(targetId, at[0], at[1]);
 			drainLuck.booked(fight, figuresTick, client.getTickCount(), special, specWeapon, at[0], at[1], certain);
 		}
 		else
@@ -3869,7 +3856,6 @@ public class PvmPerformancePlugin extends Plugin
 					line.expectNextFor(sample.attack);
 				}
 				sample.fight.recordExpected(sample.maxHit, sample.accuracy, averageHit, variance, sample.shown);
-				sample.fight.recordWardensExpected(sample.scoredNpcId, averageHit, variance);
 				drainLuck.booked(sample.fight, sample.madeTick, client.getTickCount(), sample.special, sample.specWeapon,
 					averageHit, variance, sample.certain);
 			}
@@ -3957,16 +3943,6 @@ public class PvmPerformancePlugin extends Plugin
 	FightTimeline.Store getTimelines()
 	{
 		return timelines;
-	}
-
-	/**
-	 * A target's tracked Defence and Magic (T-049), for the overlay's live
-	 * readout (T-051), or null where nothing is tracked. Read on the client
-	 * thread, where the tracker is written.
-	 */
-	DrainTracker.Tracked getTrackedDrain(int npcIndex)
-	{
-		return drain == null ? null : drain.tracked(npcIndex);
 	}
 
 	private void describeForTimeline(Fight fight, int thrownTick, int heldTick)
@@ -5507,7 +5483,7 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				combatCalc.noteMagicResolved(attacker.getTargetIndex(), !dealtDamageOn(attackTick));
 			}
-			attacker.recordAttackMade(false);
+			attacker.recordAttackMade();
 			describeForTimeline(attacker, attackTick, heldTick(attackSwitchTick, attackTick));
 			// The room remembers it too. From here every fight under it counts its ticks from the first one, rather than each
 			// waiting to be attacked in its own right.
@@ -6928,8 +6904,6 @@ public class PvmPerformancePlugin extends Plugin
 		health.damage(npc.getIndex(), npc.getId(), damage, tick);
 		noteElementalKill(npc, tick);
 		current.recordExtraTarget(damage, now, newTarget, landed);
-		// T-172: the core, at its own value, as the Wardens' phase 2's core part.
-		current.recordWardensDamage(npc.getId(), damage);
 		if (WardensPhase2.isCore(npc.getId()))
 		{
 			coreSplatTick = tick;

@@ -49,7 +49,7 @@ public class ThrowKnownTest
 		// The first throw known counts; the booking changes nothing.
 		fight.noteThrowKnown(2031);
 		assertEquals(2026, fight.getFirstThrowTick());
-		fight.recordAttackMade(false, 1.0, false);
+		fight.recordAttackMade();
 		assertFalse(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 	}
 
@@ -75,7 +75,7 @@ public class ThrowKnownTest
 		assertTrue(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 		// Shown against the last room, the kill, as the plugin shows it until this one begins: still the pre-attack screen.
 		final Fight killed = hydra();
-		killed.recordAttackMade(false, 1.0, false);
+		killed.recordAttackMade();
 		assertTrue(LoadoutOverlay.isBeforeFirstAttack(fight, room(killed)));
 		// The throw: live, before its booking.
 		fight.noteThrowKnown(2026);
@@ -87,7 +87,7 @@ public class ThrowKnownTest
 	{
 		// As before (T-022): the Wardens' next phase opens in a room the Obelisk began, so it doesn't blink to the title.
 		final Fight obelisk = hydra();
-		obelisk.recordAttackMade(false, 1.0, false);
+		obelisk.recordAttackMade();
 		final Encounter room = room(obelisk);
 		final Fight warden = new Fight("Tumeken's Warden", 11757, 2, 320, 2_000L, null, 0);
 		room.add(warden);

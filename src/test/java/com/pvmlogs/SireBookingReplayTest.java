@@ -224,7 +224,7 @@ public class SireBookingReplayTest
 		{
 			return;
 		}
-		fight.recordAttackMade(true);
+		fight.recordAttackMade();
 		final Double average = expected.get(npcId);
 		if (average != null && fight.getTargetId() == npcId)
 		{
