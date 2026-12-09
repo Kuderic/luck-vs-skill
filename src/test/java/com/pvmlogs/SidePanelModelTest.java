@@ -44,26 +44,10 @@ public class SidePanelModelTest
 		throw new AssertionError("no overlay row " + left + " in " + rows);
 	}
 
-	private static PanelSnapshot.Part part(PanelSnapshot.FightTab t, String label)
-	{
-		for (PanelSnapshot.Part p : t.execution.parts)
-		{
-			if (p.label.text.equals(label))
-			{
-				return p;
-			}
-		}
-		throw new AssertionError("no part " + label);
-	}
-
 	private static LedgerRows.Numbers n0(SidePanelModel.Input in)
 	{
 		return new LedgerRows.Numbers(in.scope);
 	}
-
-	/** T-199's words for the overlay's parts, on Skill's bars. */
-	private static final String[][] PART_WORDS = {{"uptime", "Uptime"}, {"prayer", "Offensive prayers"},
-		{"gear", "Gear"}, {"stat boost", "Boosts"}};
 
 	/**
 	 * The figures say what the overlay says. T-202: no tiles in any view; a room's are on its card, and every view's
@@ -81,12 +65,6 @@ public class SidePanelModelTest
 		if (!Double.isNaN(n.percentile))
 		{
 			assertTrue(luck.right, luck.right.startsWith(LedgerRows.band(n.percentile) + " ("));
-			if (t.curve != null)
-			{
-				assertEquals(SidePanelModel.luckText(n.percentile), t.summaries.get("curve").text);
-				// T-194: in luck's violet by the roll's strength; the overlay keeps its band colours.
-				assertEquals(SidePanelModel.luckInk(n.percentile), t.summaries.get("curve").colour);
-			}
 		}
 
 		// Damage's line holds the overlay's total.
@@ -99,15 +77,6 @@ public class SidePanelModelTest
 		{
 			final SidePanelModel.Rate r = SidePanelModel.rate(n, in);
 			assertEquals(Double.isNaN(r.dps) ? null : LedgerRows.oneDecimal(r.dps), t.card.dps);
-		}
-		assertEquals(row(rows, "Skill").right, t.execution.hint.text);
-
-		for (String[] words : PART_WORDS)
-		{
-			final LedgerRows.Row r = row(rows, " " + words[0]);
-			final PanelSnapshot.Part p = part(t, words[1]);
-			// T-117: the overlay prices the setup parts in damage (`97% (-45 dmg)`); the share before it is the same.
-			assertEquals(words[0], r.right.split(" \\(")[0], p.value.text);
 		}
 	}
 
@@ -146,7 +115,6 @@ public class SidePanelModelTest
 		assertEquals("2:16", t.header.clock.text);
 		// T-202: no tiles; their figures are the card's and the sections' lines.
 		assertNull(t.tiles);
-		assertEquals("bottom 20%", t.summaries.get("curve").text);
 		assertEquals("-14 s", t.card.luckTime);
 		assertEquals("Thrall", t.damage.rows.get(2).name);
 		assertEquals("80", t.damage.rows.get(2).damage);
@@ -156,164 +124,11 @@ public class SidePanelModelTest
 		// (T-038).
 		assertEquals("87%", t.card.skill);
 		assertEquals("-17 s", t.card.lost);
-		// Luck's line takes its colour: bottom 20%, luck's dim violet (T-194).
-		assertEquals(SidePanelStyle.LUCK_DIM, t.summaries.get("curve").colour);
-		assertNotNull(t.curve);
-		assertEquals("unlucky", t.curve.headerValue.text);
-		assertNull(t.loadout);
-	}
-
-	@Test
-	public void theOverlaysPartOrder()
-	{
-		final PanelSnapshot.FightTab t = tab(SidePanelExamples.live());
-		final List<String> labels = new ArrayList<>();
-		for (PanelSnapshot.Part p : t.execution.parts)
-		{
-			labels.add(p.label.text);
-		}
-		// T-199's words.
-		assertEquals(Arrays.asList("Uptime", "Offensive prayers", "Gear", "Boosts"), labels);
 	}
 
 	// ---- the time budget (spec section 4) ----
 
-	@Test
-	public void ericsKillsBestPlayIs141()
-	{
-		// B = 136.8 - 14.35 - 19.2 - 2.35 = 100.9 s: 1:41 (spec section 4's check).
-		final PanelSnapshot.TimeBudget b = tab(SidePanelExamples.dead()).budget;
-		assertNotNull(b);
-		assertEquals("perfect", b.rows.get(0).label.text);
-		assertEquals("1:41", b.rows.get(0).value.text);
-	}
-
-	@Test
-	public void theBudgetSumsToTheClockWhenLuckCostTime()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertTrue(n.luck < 0);
-		assertEquals(n.clock, b.sum(), 1e-9);
-		assertEquals(n.clock, b.total, 1e-9);
-		assertEquals(0, b.luckSaved, 0);
-		// Best play, then uptime's 15 idle seconds, stat boost 2.35 s (and prayer and gear), eating's 4.2 (T-038), then
-		// luck's 14.35 s: 157 + 23.4 + 3.7 + 6.5 + 22 px of 213. Best play doesn't move. T-214: skill's stretches side by
-		// side, then the neutral time, luck last.
-		final double[] px = new double[b.segments.size()];
-		for (int i = 0; i < px.length; i++)
-		{
-			px[i] = b.segments.get(i).seconds / b.total * 213;
-		}
-		assertEquals(157, px[0], 0.6);
-		assertEquals(23.4, px[1], 0.1);
-		assertEquals(3.7, px[2], 0.1);
-		assertEquals(PanelSnapshot.Fill.EATING, b.segments.get(5).fill);
-		assertEquals(6.5, px[5], 0.1);
-		assertTrue(b.segments.get(6).fill.luck());
-		assertEquals(22, px[6], 0.6);
-	}
-
-	@Test
-	public void theBudgetRunsPastTheClockWhenLuckSavedTime()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.raid();
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertTrue(n.luck > 0);
-		assertEquals(n.clock + n.luck, b.sum(), 1e-9);
-		assertEquals(n.clock + n.luck, b.total, 1e-9);
-		assertEquals(n.luck, b.luckSaved, 1e-9);
-		// The raid example: 552 + 13 - 75 = 490 s, 8:10 (spec section 4).
-		assertEquals("8:10", b.rows.get(0).value.text);
-		assertEquals(SidePanelModel.RAID_NO_AVERAGE, b.note);
-		assertTrue(b.average.isEmpty());
-	}
-
-	@Test
-	public void theBudgetCountsUnscoredAdds()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.unscoredAdds();
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertEquals(n.clock, b.sum(), 1e-9);
-		// T-214: the adds, then luck last.
-		final PanelSnapshot.Segment adds = b.segments.get(b.segments.size() - 2);
-		assertEquals(PanelSnapshot.Fill.UNSCORED, adds.fill);
-		assertEquals(n.clock - n.scoredClock, adds.seconds, 1e-9);
-		final PanelSnapshot.BudgetRow addsRow = b.rows.get(b.rows.size() - 2);
-		assertEquals("adds", addsRow.label.text);
-		assertEquals("-31 s", addsRow.value.text);
-		assertEquals("luck", b.rows.get(b.rows.size() - 1).label.text);
-		assertEquals("perfect", b.rows.get(0).label.text);
-	}
-
-	@Test
-	public void averageAfterAKillOnly()
-	{
-		final PanelSnapshot.TimeBudget dead = tab(SidePanelExamples.dead()).budget;
-		assertEquals(2, dead.average.size());
-		// T-196's plain rows: your usual, and this kill's clock with average luck.
-		assertEquals("usual", dead.average.get(0).left.text);
-		assertEquals("1:54", dead.average.get(0).right.text);
-		assertEquals("with average luck", dead.average.get(1).left.text);
-		assertEquals("2:02", dead.average.get(1).right.text);
-		assertEquals(114, dead.marker, 0);
-
-		final PanelSnapshot.TimeBudget ended = tab(SidePanelExamples.ended()).budget;
-		assertTrue(ended.average.isEmpty());
-		assertEquals(SidePanelModel.NOT_A_KILL, ended.note);
-		assertTrue(Double.isNaN(ended.marker));
-	}
-
-	@Test
-	public void luckInTheBudgetUsesTheTilesWords()
-	{
-		// T-199's sign rule: + is time gained, - time lost.
-		final PanelSnapshot.TimeBudget dead = tab(SidePanelExamples.dead()).budget;
-		final PanelSnapshot.BudgetRow slower = luckRow(dead);
-		assertEquals("luck", slower.label.text);
-		assertEquals("-14 s", slower.value.text);
-		// T-194: in the Luck tile's colour, the roll's strength (rolled 20, dim).
-		assertEquals(SidePanelStyle.LUCK_DIM, slower.value.colour);
-
-		// The raid's luck saved 13 s, in the top 15%.
-		final PanelSnapshot.BudgetRow faster = luckRow(tab(SidePanelExamples.raid()).budget);
-		assertEquals("luck", faster.label.text);
-		assertEquals("+13 s", faster.value.text);
-		assertEquals(PanelSnapshot.Fill.LUCK_FASTER, faster.swatch);
-
-		// In the middle half: still "luck", its swatch the average one.
-		final SidePanelModel.Input mid = SidePanelExamples.dead();
-		((LedgerExamples.FakeScope) mid.scope).damage = 770;
-		final PanelSnapshot.BudgetRow average = luckRow(tab(mid).budget);
-		assertEquals("luck", average.label.text);
-		assertEquals(PanelSnapshot.Fill.LUCK_AVERAGE, average.swatch);
-	}
-
-	private static PanelSnapshot.BudgetRow luckRow(PanelSnapshot.TimeBudget b)
-	{
-		for (PanelSnapshot.BudgetRow r : b.rows)
-		{
-			if (r.label.text.startsWith("luck"))
-			{
-				return r;
-			}
-		}
-		throw new AssertionError("no luck row");
-	}
-
 	// ---- the guardrails (spec section 8) ----
-
-	@Test
-	public void nothingAgainstYourAverageWhileFighting()
-	{
-		final PanelSnapshot.FightTab live = tab(SidePanelExamples.live());
-		assertEquals(PanelSnapshot.State.LIVE, live.state);
-		assertNull(live.budget);
-		assertNull(live.curve);
-	}
 
 	@Test
 	public void bossHealedAfterTheFightOnly()
@@ -336,8 +151,6 @@ public class SidePanelModelTest
 		assertEquals("unsure", t.card.luckWord.text);
 		assertNull(t.card.expDps);
 		assertEquals("418", t.summaries.get("damage").text);
-		assertNull(t.curve);
-		assertNull(t.noCurve);
 	}
 
 	@Test
@@ -349,34 +162,6 @@ public class SidePanelModelTest
 		assertEquals(2, t.targets.rows.size());
 		assertEquals("not scored", t.targets.rows.get(1).chip.text);
 		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("burn 0.1"));
-	}
-
-	@Test
-	public void preAttackShowsTheLoadoutAndTheLastFight()
-	{
-		final PanelSnapshot.FightTab t = tab(SidePanelExamples.preAttack());
-		assertEquals(PanelSnapshot.State.PRE_ATTACK, t.state);
-		assertEquals("0:00", t.header.clock.text);
-		assertEquals(SidePanelStyle.UNSCORED, t.header.clock.colour);
-		assertNull(t.tiles);
-		assertEquals("Abyssal tentacle", t.loadout.name.text);
-		assertEquals("Burning claws", t.loadout.specName.text);
-		// T-030's two rows, as the loadout overlay has them.
-		assertEquals("48 max · 71%", t.loadout.specRows.get(0).right.text);
-		assertEquals("26.0 (8.2 burn)", t.loadout.specRows.get(1).right.text);
-		assertEquals("bottom 20%", t.lastFight.chip.text);
-	}
-
-	@Test
-	public void beforeTheVarianceTheSecondsStandIn()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		((LedgerExamples.FakeScope) in.scope).damageVariance = -1;
-		final PanelSnapshot.FightTab t = tab(in);
-		assertEquals("no spread", t.card.luckWord.text);
-		assertEquals("-14 s", t.card.luckTime);
-		assertNull(t.curve);
-		assertEquals(SidePanelModel.NO_CURVE_TEXT, t.noCurve);
 	}
 
 	@Test
@@ -467,75 +252,4 @@ public class SidePanelModelTest
 	}
 
 	// ---- T-038: eating as its own stretch of the time budget ----
-
-	@Test
-	public void eatingIsItsOwnNeutralStretchAfterSkills()
-	{
-		final PanelSnapshot.TimeBudget b = tab(SidePanelExamples.dead()).budget;
-		// Best play stays 1:41: 136.8 - 14.3 - (15.0 + 4.2 + 2.4) = 100.9 s.
-		assertEquals("1:41", b.rows.get(0).value.text);
-		assertEquals("idle", b.rows.get(1).label.text);
-		assertEquals("-15 s", b.rows.get(1).value.text);
-		final PanelSnapshot.BudgetRow eating = row(b, "eating");
-		assertEquals(PanelSnapshot.Fill.EATING, eating.swatch);
-		assertEquals("-4.2 s", eating.value.text);
-		assertEquals(SidePanelStyle.BODY, eating.value.colour);
-		assertEquals(4.2, segment(b, PanelSnapshot.Fill.EATING).seconds, 1e-9);
-		// T-214: after skill's rows (idle, the setup parts), as on the bar.
-		for (int i = 1; i < b.rows.indexOf(eating); i++)
-		{
-			assertTrue(b.rows.get(i).label.text, b.rows.get(i).swatch.skill());
-		}
-	}
-
-	@Test
-	public void theBudgetStillAddsUpWithEatingWhenLuckSavedTime()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.raid();
-		((LedgerExamples.FakeScope) in.scope).ticksLostEating = 30;
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertTrue(n.luck > 0);
-		assertEquals(18, n.eatingCost, 1e-9);
-		assertEquals(n.clock + n.luck, b.sum(), 1e-9);
-		// Best play doesn't move: the 18 s came out of uptime's.
-		assertEquals("8:10", b.rows.get(0).value.text);
-	}
-
-	@Test
-	public void noEatingNoStretch()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.raid();
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertFalse(b.rows.stream().anyMatch(r -> r.swatch == PanelSnapshot.Fill.EATING));
-		assertEquals(0, segment(b, PanelSnapshot.Fill.EATING).seconds, 0);
-	}
-
-	@Test
-	public void eatingShowsWhenUptimeHasNoRow()
-	{
-		// Orchestrator's review of #39: 0 idle and 7 eating ticks. Uptime's 0 s has no row; eating's 4 s still does.
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
-		s.ticksLost = 7;
-		s.ticksLostEating = 7;
-		final PanelSnapshot.TimeBudget b = tab(in).budget;
-		assertFalse(b.rows.stream().anyMatch(r -> r.label.text.equals("idle")));
-		final PanelSnapshot.BudgetRow eating = row(b, "eating");
-		assertEquals(PanelSnapshot.Fill.EATING, eating.swatch);
-		assertEquals("-4.2 s", eating.value.text);
-		assertEquals(0, b.segments.get(1).seconds, 0);
-		assertEquals(4.2, segment(b, PanelSnapshot.Fill.EATING).seconds, 1e-9);
-		assertEquals(new LedgerRows.Numbers(s).clock, b.sum(), 1e-9);
-	}
-
-	private static PanelSnapshot.Segment segment(PanelSnapshot.TimeBudget b, PanelSnapshot.Fill fill)
-	{
-		return b.segments.stream().filter(x -> x.fill == fill).findFirst().get();
-	}
-
-	private static PanelSnapshot.BudgetRow row(PanelSnapshot.TimeBudget b, String label)
-	{
-		return b.rows.stream().filter(r -> r.label.text.equals(label)).findFirst().get();
-	}
 }

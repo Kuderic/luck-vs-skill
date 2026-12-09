@@ -2,10 +2,8 @@ package com.pvmlogs;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -37,27 +35,13 @@ final class SidePanelExamples
 		return in;
 	}
 
-	/** Before the first attack: the tentacle and the burning claws' spec (T-030), and the 2:17 kill as the last fight. */
+	/** Before the first attack (T-238: no Loadout or Last fight on the panel). */
 	static SidePanelModel.Input preAttack()
 	{
 		final SidePanelModel.Input in = base();
 		in.kind = SidePanelModel.Kind.PRE_ATTACK;
 		in.name = "Vardorvis";
 		in.maxHp = 700;
-		final LedgerRows.Loadout l = LedgerExamples.loadout();
-		l.specMaxHit = 48;
-		l.specAverage = 17.8;
-		l.specExtra = 8.2;
-		l.specExtraKind = "burn";
-		in.loadout = l;
-		in.specName = "Burning claws";
-		final SidePanelModel.LastFight last = new SidePanelModel.LastFight();
-		last.name = "Vardorvis";
-		last.killed = true;
-		last.endMillis = at(15, 31);
-		last.numbers = new LedgerRows.Numbers(killScope());
-		in.lastFight = last;
-		in.historyFights = 12;
 		return in;
 	}
 
@@ -81,8 +65,6 @@ final class SidePanelExamples
 		in.endMillis = at(15, 31);
 		in.scoredThrall = 80;
 		in.hitsTaken = 14;
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(114, 108, 121), 10);
-		in.luckRemoved = new LedgerHistory.Spread(117, 114, 120);
 		in.view = SidePanelTimelineExamples.kill().view();
 		return in;
 	}
@@ -144,7 +126,6 @@ final class SidePanelExamples
 		in.scoredDot = 8;
 		in.scoredDotByKind = kinds("burn", 8);
 		in.hitsTaken = 41;
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(109, 104, 116), 8);
 		final SidePanelModel.Target sire = new SidePanelModel.Target();
 		sire.name = "Abyssal Sire";
 		sire.npcs = 1;
@@ -204,52 +185,6 @@ final class SidePanelExamples
 		r.combatTicks = ticks;
 		r.numbers = new LedgerRows.Numbers(s);
 		return r;
-	}
-
-	/** State 9: the overlay spec's trip row (12:40, six kills) with one ended fight among them. */
-	static SidePanelModel.Input trip()
-	{
-		final LedgerExamples.FakeScope s = LedgerExamples.trip();
-		s.damageVariance = 60_000;
-		s.biggestHitTaken = 33;
-		s.damageTakenUnprotected = 64;
-		final SidePanelModel.Input in = base();
-		in.kind = SidePanelModel.Kind.TRIP;
-		in.scope = s;
-		in.tripSince = at(14, 52);
-		in.hitsTaken = 88;
-		in.scoredThrall = in.thrall = 290;
-		in.scoredDot = in.dot = 60;
-		// As LedgerExamples.trip's: 20 burn and 40 venom (T-062).
-		in.scoredDotByKind = in.dotByKind = kinds("burn", 20, "venom", 40);
-		final List<PanelSnapshot.TripRow> rows = new ArrayList<>();
-		rows.add(tripRow("Vardorvis", false, "2:16", "bottom 20%", LedgerRows.Colour.COST));
-		rows.add(tripRow("Vardorvis", false, "1:52", "average", LedgerRows.Colour.NEUTRAL));
-		rows.add(tripRow("Vardorvis", false, "1:44", "top 18%", LedgerRows.Colour.BETTER));
-		rows.add(tripRow("Vardorvis", false, "2:03", "average", LedgerRows.Colour.NEUTRAL));
-		rows.add(tripRow("Vardorvis", true, "0:54", "average", LedgerRows.Colour.NEUTRAL));
-		rows.add(tripRow("Vardorvis", false, "1:41", "top 9%", LedgerRows.Colour.BETTER));
-		rows.add(tripRow("Vardorvis", false, "2:09", "bottom 15%", LedgerRows.Colour.COST));
-		in.tripRows = rows;
-		// Every room saved, none running: the trip's after-fight rows show (T-068), as the panel reads it.
-		in.ended = true;
-		return in;
-	}
-
-	/** T-068: the trip while a fight runs: its Damage taken card is the total only. */
-	static SidePanelModel.Input tripWhileFighting()
-	{
-		final SidePanelModel.Input in = trip();
-		in.ended = false;
-		return in;
-	}
-
-	static PanelSnapshot.TripRow tripRow(String name, boolean ended, String clock, String chip,
-		LedgerRows.Colour colour)
-	{
-		return new PanelSnapshot.TripRow(name, ended, clock, PanelSnapshot.Text.small(chip, colour == LedgerRows.Colour.NEUTRAL
-			? SidePanelStyle.BODY : SidePanelStyle.of(colour)), SidePanelStyle.chip(colour),
-			SidePanelBossIcons.sprite(name, null));
 	}
 
 	/** Every state in the spec's order, keyed by the render's file name. */
@@ -318,8 +253,6 @@ final class SidePanelExamples
 		in.scoredThrall = 49;
 		in.scoredDot = 47;
 		in.scoredDotByKind = kinds("burn", 47);
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(105, 98, 112), 10);
-		in.luckRemoved = new LedgerHistory.Spread(106, 100, 112);
 		return in;
 	}
 
@@ -327,8 +260,6 @@ final class SidePanelExamples
 	static SidePanelModel.Input luckSavedAverageOnTheBar()
 	{
 		final SidePanelModel.Input in = luckSaved(15);
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(84, 80, 90), 10);
-		in.luckRemoved = new LedgerHistory.Spread(88, 84, 92);
 		return in;
 	}
 
@@ -409,8 +340,6 @@ final class SidePanelExamples
 		final SidePanelModel.Input in = dead();
 		in.name = boss;
 		in.scoredName = boss;
-		in.average = null;
-		in.luckRemoved = null;
 		in.drain = d;
 		return in;
 	}
@@ -458,14 +387,6 @@ final class SidePanelExamples
 		l.magic = 80;
 		l.magicBase = 80;
 		in.liveDefence = l;
-		return in;
-	}
-
-	/** The trip with its drains: T-050's sums over its ended fights. */
-	static SidePanelModel.Input tripWithDrains()
-	{
-		final SidePanelModel.Input in = trip();
-		in.drain = drain(-1, -1, -1, -1, 0, 338, 26.9, 13, 1.1);
 		return in;
 	}
 
@@ -568,7 +489,6 @@ final class SidePanelExamples
 	static SidePanelModel.Input sireShortAverage()
 	{
 		final SidePanelModel.Input in = sireEmberlight();
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(35, 33, 37), 4);
 		return in;
 	}
 
@@ -694,18 +614,6 @@ final class SidePanelExamples
 	static SidePanelModel.Input oldKill()
 	{
 		return dotKill("Vardorvis", 40, kinds(), 12, kinds());
-	}
-
-	/** A trip mixing old and new kills: 20 burn and 40 venom from new ones, 40 with no kind from old. */
-	static SidePanelModel.Input tripMixedOldAndNew()
-	{
-		final SidePanelModel.Input in = trip();
-		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
-		s.dotDamage = 100;
-		s.dotDamageByKind = kinds("burn", 20, "venom", 40);
-		in.scoredDot = in.dot = 100;
-		in.scoredDotByKind = in.dotByKind = kinds("burn", 20, "venom", 40);
-		return in;
 	}
 
 	/** T-063: damage over time by kind, {@code kinds("burn", 8, "venom", 30)}. */

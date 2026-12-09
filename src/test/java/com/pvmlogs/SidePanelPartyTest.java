@@ -9,12 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -203,63 +201,6 @@ public class SidePanelPartyTest
 	}
 
 	@Test
-	public void thePanelHasThreeTabs()
-	{
-		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toa());
-		// T-176: Fight, History, Trip: the party's on the Fight tab.
-		assertEquals(3, p.tabs().getComponentCount());
-		final List<String> names = new ArrayList<>();
-		for (Component c : p.tabs().getComponents())
-		{
-			names.add(((javax.swing.JLabel) c).getText());
-		}
-		assertEquals(Arrays.asList("Fight", "History", "Trip"), names);
-		// In the client the tabs are in RuneLite's look and feel's font, the RuneScape one (as the renders set it up); a
-		// test's default is Java's Dialog, wider on some machines. Installing the look and feel here would change it for
-		// every test after, so the tabs get its font.
-		for (Component c : p.tabs().getComponents())
-		{
-			c.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
-		}
-		SidePanelPictures.draw(p.tabs(), p.fightTab(), 1);
-		// Every tab on one row at the sidebar's width.
-		final int y = p.tabs().getComponent(0).getY();
-		for (Component c : p.tabs().getComponents())
-		{
-			assertEquals(y, c.getY());
-			assertTrue(c.getX() + c.getWidth() <= p.tabs().getWidth());
-		}
-	}
-
-	/** T-130: one page; clicking a member selects them, again or your own row back to you. */
-	@Test
-	public void clickingAMemberSelectsThemAndAgainGoesBackToYou()
-	{
-		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toa());
-		final SidePanelPartySection tab = p.partySection();
-		assertEquals(SidePanelParty.YOU_ID, tab.selected());
-		tab.select(22);
-		assertEquals(22, tab.selected());
-		// One page: the meter and the chart stay, the member's part under them.
-		assertNotNull(tab.meter());
-		assertNotNull(tab.chart());
-		assertEquals(22, tab.meter().selected());
-		tab.select(22);
-		assertEquals(SidePanelParty.YOU_ID, tab.selected());
-		tab.select(21);
-		tab.select(SidePanelParty.YOU_ID);
-		assertEquals(SidePanelParty.YOU_ID, tab.selected());
-		// Others can't be selected; a member gone from the board puts it back on you.
-		tab.select(PanelSnapshot.PartyRow.OTHERS_ID);
-		assertEquals(SidePanelParty.YOU_ID, tab.selected());
-		tab.select(22);
-		final SidePanelParty.Input without = SidePanelPartyExamples.toa();
-		without.members.remove(2);
-		p.apply(new PanelSnapshot(null, null, SidePanelParty.party(without)));
-		assertEquals(SidePanelParty.YOU_ID, tab.selected());
-	}
-
-	@Test
 	public void theSwitchKeepsItsPickIntoTheNextLiveFight()
 	{
 		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toa());
@@ -270,7 +211,6 @@ public class SidePanelPartyTest
 		p.apply(new PanelSnapshot(null, null, SidePanelParty.party(SidePanelPartyExamples.tobLive())));
 		assertEquals(SidePanelParty.Metric.LUCK, tab.metric());
 		assertEquals(SidePanelParty.Metric.LUCK, tab.meter().metric());
-		assertEquals(SidePanelParty.Metric.LUCK, tab.chart().metric());
 	}
 
 	@Test
@@ -291,9 +231,6 @@ public class SidePanelPartyTest
 		p.apply(new PanelSnapshot(null, null, SidePanelParty.party(later)));
 		assertEquals(built, tab.rebuilds());
 		assertSame(meter, tab.meter());
-		assertTrue(tab.chart().setHover(40));
-		assertFalse(tab.chart().setHover(40));
-		assertEquals(built, tab.rebuilds());
 		// Another tab's snapshot leaves it as it is.
 		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
 		assertEquals(built, tab.rebuilds());
@@ -322,11 +259,7 @@ public class SidePanelPartyTest
 							{
 								p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), null,
 									SidePanelParty.party(in)));
-								if (open != null)
-								{
-									p.partySection().select(open);
-								}
-								SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+								SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 								final String at = (larger ? "larger " : "") + (smooth ? "smooth " : "normal ") + scale
 									+ "× " + in.scope + (open == null ? "" : " opened") + ": ";
 								for (Component c : all(p.fightTab()))
@@ -378,7 +311,7 @@ public class SidePanelPartyTest
 			p.setText(true, true);
 			try
 			{
-				SidePanelPictures.draw(p.tabs(), p.fightTab(), 1);
+				SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), 1);
 				for (Component c : all(p.fightTab()))
 				{
 					if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null)
@@ -400,8 +333,7 @@ public class SidePanelPartyTest
 	public void namesAreNeverSaved() throws IOException
 	{
 		final Path src = Paths.get("src/main/java/com/pvmlogs");
-		for (String file : new String[]{"SidePanelParty.java", "SidePanelPartySection.java", "SidePanelPartyMeter.java",
-			"SidePanelPartyChart.java"})
+		for (String file : new String[]{"SidePanelParty.java", "SidePanelPartySection.java", "SidePanelPartyMeter.java"})
 		{
 			final String s = new String(Files.readAllBytes(src.resolve(file)), StandardCharsets.UTF_8);
 			for (String writes : new String[]{"Filepath", "java.io.", "java.nio.file", "toJson", "saveHistory", "csv",

@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -75,13 +74,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	/** What the tab's buttons do; the panel passes them on to the plugin. */
 	interface Actions
 	{
-		void exportAll();
-
-		void newTrip();
-
 		void saveDebugLog();
-
-		void clearHistory();
 
 		/** The room/raid switch, true for Whole raid. */
 		void wholeRaid(boolean whole);
@@ -93,19 +86,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	/** Every action a no-op, for tests and renders. */
 	static final Actions NO_ACTIONS = new Actions()
 	{
-		public void exportAll()
-		{
-		}
-
-		public void newTrip()
-		{
-		}
-
 		public void saveDebugLog()
-		{
-		}
-
-		public void clearHistory()
 		{
 		}
 
@@ -121,13 +102,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private final Actions actions;
 	/** Where the Damage rows' icons come from (T-036). */
 	private final SidePanelIcons icons;
-	/** Swing's copy of the chart's series, extended a tick at a time (spec 5.1); kept across rebuilds. */
-	private final SidePanelChartData chartData = new SidePanelChartData();
-	/** T-112: the chart and strip on show, for the shared hover line; null when the tab has none. */
-	private SidePanelDamageChart chartView;
-	/** T-230: Damage's Timeline subhead, which folds the chart; null without a chart. For tests. */
-	private SidePanelTimelineFold timelineFold;
-	private SidePanelTickStrip stripView;
 	/**
 	 * T-099: the Damage card's switch, Boss, Adds or All ({@link FightTab#byTarget}), for the session: in memory, as
 	 * the room/raid switch is, and the same in the live tab and a kill opened from History.
@@ -138,24 +112,11 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private final SidePanelSection.Folds folds;
 	// T-218: not final: a slot's build collects its updaters in a list of its own while this field points at it.
 	private List<Consumer<FightTab>> updaters = new ArrayList<>();
-	/** T-189: the last card on show was a live one: its kill, next, earns the kill-end moment. */
-	private boolean cardLive;
 	private String structure;
 	private int builds;
 	/** Whether this build's values have reserved their widest digits (T-046). */
 	private boolean reserved;
 
-	/**
-	 * T-132: what of the tab this one shows: all of it, or {@link #BODY}, a party member's panels under their heading
-	 * (T-176): no title or card of their own. T-202: both show the same sections; TITLE (the title block alone) had no
-	 * user and went.
-	 */
-	enum Parts
-	{
-		ALL, BODY
-	}
-
-	private Parts parts = Parts.ALL;
 	/**
 	 * T-176: the party, on the live Fight tab only: its block after the title, and a selected member's panels in place of
 	 * yours. Null on every other Fight tab (History's saved kill, a member's panels).
@@ -167,20 +128,10 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	{
 		party = p;
 		structure = null;
-		if (p != null)
-		{
-			p.setOnPlacement(this::placed);
-		}
 	}
 
-	/** T-176: the party's blocks may have come, gone or changed places: the last snapshot again. */
+	/** T-176: the party's block may have come or gone: the last snapshot again, which rebuilds only if it did. */
 	void partyChanged()
-	{
-		placed();
-	}
-
-	/** T-176: a click on the meter changed what's placed: the last snapshot again, which rebuilds only if it did. */
-	private void placed()
 	{
 		if (last != null)
 		{
@@ -188,15 +139,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		}
 	}
 
-	/** T-132: shows only these parts from the next snapshot on. */
-	void setParts(Parts p)
-	{
-		if (p != parts)
-		{
-			parts = p;
-			structure = null;
-		}
-	}
 	/** The status line under the empty state's tools ("Exported 12 fights"), kept across rebuilds. */
 	private String status = "";
 	private SidePanelText statusLine;
@@ -233,9 +175,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		last = snapshot;
 		// T-099: the Damage card and chart of the view the switch is on; the switch's choice is in the structure.
 		final FightTab tab = snapshot.showing(target);
-		// The chart's tail goes into the copy every snapshot, whatever else changes, so no tick is skipped.
-		chartData.apply(tab.chart);
-		// T-176: where the party's blocks go is part of the structure: they come or go, or a member's panels take yours'.
+		// T-176: where the party's block goes is part of the structure: it comes or goes.
 		// T-218: the frame only; a section's own rows rebuild that section in place (its slot), never the tab.
 		final String s = tab.frame() + (party == null ? "" : party.placement());
 		if (!s.equals(structure))
@@ -300,12 +240,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		return builds;
 	}
 
-	/** For tests: Swing's copy of the chart's series. */
-	SidePanelChartData chartData()
-	{
-		return chartData;
-	}
-
 	void setStatus(String text)
 	{
 		status = text == null ? "" : text;
@@ -318,14 +252,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private void rebuild(FightTab tab)
 	{
 		builds++;
-		if (tab.card == null)
-		{
-			// T-189: no card on show, so no live one for a kill to follow.
-			cardLive = false;
-		}
 		removeAll();
-		chartView = null;
-		stripView = null;
 		updaters.clear();
 		statusLine = null;
 		final boolean partyOn = party != null && !party.placement().isEmpty();
@@ -347,42 +274,23 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 					add(party.top());
 				}
 				banner(tab);
-				loadout(tab);
-				lastFight(tab);
-				if (tab.lastFight != null)
-				{
-					add(new SidePanelParts.Paragraph("The fight's numbers replace this once you attack.",
-						SidePanelStyle.MUTED, SidePanelStyle.Type.SMALL, SidePanelStyle.CONTENT_WIDTH));
-				}
 				break;
 			default:
-				// One order for both: the live order, with the after-fight sections slotted in (spec 3.1).
-				// T-112 (Eric, 2026-10-30): the tiles, then Damage and Luck, then where the time went and Execution, then
-				// the rest. One order live and after: a section that only exists after the fight just isn't there live.
-				// T-132: a member's panels start at their sections: the title is the tab's, above.
-				if (parts == Parts.ALL)
+				// One order live and after (spec 3.1): a section that only exists after the fight just isn't there live.
+				raidSwitch(tab);
+				// T-188: a room's kill card in the title's place (T-202: whatever Celebrations is).
+				if (tab.card != null)
 				{
-					raidSwitch(tab);
-					// T-188: a room's kill card in the title's place (T-202: whatever Celebrations is).
-					if (tab.card != null)
-					{
-						killCard(tab);
-					}
-					else
-					{
-						header(tab);
-					}
+					killCard(tab);
 				}
-				// T-176: in a party, the party between the title and the tiles; with a member selected, their heading and
-				// panels in place of yours.
+				else
+				{
+					header(tab);
+				}
+				// T-176: in a party, the party between the title and the tiles.
 				if (partyOn)
 				{
 					add(party.top());
-					if (party.memberShown())
-					{
-						add(party.member());
-						break;
-					}
 				}
 				banner(tab);
 				unscored(tab);
@@ -393,16 +301,8 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 				// first hit taken and a missed switch): the sections whose rows can change in a fight are each a slot,
 				// rebuilt on their own when their rows do.
 				slot(FightTab::damageKey, this::damage, tab);
-				curve(tab);
-				budget(tab);
-				slot(FightTab::executionKey, this::execution, tab);
 				slot(FightTab::targetsKey, t -> listSection(t, "targets", "Targets", t.targets, x -> x.targets, false), tab);
 				slot(FightTab::roomsKey, t -> listSection(t, "rooms", "Rooms", t.rooms, x -> x.rooms, true), tab);
-				slot(FightTab::defenceKey, this::defence, tab);
-				later(tab);
-				// T-202 (Eric: "Why does the celebrations setting move damage over time out from damage?"): one set of
-				// sections in every view; Damage over time, Ticks and Details are in Damage, Skill and Luck (T-196).
-				slot(FightTab::takenKey, t -> rowsSection(t, "taken", "Damage taken", t.taken, x -> x.taken), tab);
 				summaries(tab);
 				break;
 		}
@@ -417,19 +317,11 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	{
 		final SidePanelKillCard view = new SidePanelKillCard(tab.card, icons);
 		add(view);
-		// T-189: the kill-end moment plays once, when this tab saw the fight live and now shows it killed: never for a
-		// kill already over when the panel opened, nor for one opened again.
-		if (cardLive && !tab.card.live && tab.card.moment)
-		{
-			view.celebrate();
-		}
-		cardLive = tab.card.live;
 		updaters.add(t ->
 		{
 			if (t.card != null)
 			{
 				view.set(t.card);
-				cardLive = t.card.live;
 			}
 		});
 	}
@@ -454,14 +346,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 				update.accept(last.showing(target));
 			}
 		});
-	}
-
-	/** T-196: Where the time went's header value: the kill card's clock (a member's too), else the title's. */
-	private Text budgetClock(FightTab t)
-	{
-		final String clock = t.card != null ? t.card.clock : parts == Parts.ALL && t.header != null ? t.header.clock.text
-			: null;
-		return clock == null || clock.isEmpty() ? Text.NONE : Text.title(clock, SidePanelStyle.VALUE);
 	}
 
 	/** T-188: each section's one line while folded (T-202: in every view, whatever Celebrations is). */
@@ -495,11 +379,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private int insertAt = -1;
 	/** For tests: the slots rebuilt on their own so far. */
 	private int slotBuilds;
-
-	SidePanelTimelineFold timelineFold()
-	{
-		return timelineFold;
-	}
 
 	int slotBuilds()
 	{
@@ -640,28 +519,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	private static PanelSnapshot.Mark mark(FightTab t, String id)
 	{
 		return t.clear == null ? null : t.clear.marks.get(id);
-	}
-
-	/** T-196: a piece of a section built on its own, so a merged section can hold it: its view and how it updates. */
-	private static final class Piece
-	{
-		final JComponent view;
-		final Consumer<FightTab> update;
-
-		Piece(JComponent view, Consumer<FightTab> update)
-		{
-			this.view = view;
-			this.update = update;
-		}
-	}
-
-	/**
-	 * T-196: a small heading inside a section's card, with its note on the right: {@code Timeline} (T-205: Party's too).
-	 */
-	static JComponent subhead(String title, String note)
-	{
-		return new SidePanelParts.Line(Text.small(title, SidePanelStyle.BODY), note == null ? Text.NONE
-			: Text.small(note, SidePanelStyle.SECONDARY));
 	}
 
 	// ---- sections ----
@@ -849,87 +706,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		});
 	}
 
-	private void budget(FightTab tab)
-	{
-		if (tab.budget == null)
-		{
-			return;
-		}
-		final JPanel card = SidePanelParts.card(6);
-		// T-118, T-123: the parts are in ticks, luck in seconds and the setup costs in damage: once, here, the units.
-		card.setToolTipText(SidePanelStyle.tip(SidePanelModel.TICK_NOTE));
-		final SidePanelTimeBudgetBar bar = new SidePanelTimeBudgetBar(tab.budget);
-		card.add(bar);
-		final List<SidePanelParts.Swatch> swatches = new ArrayList<>();
-		final List<SidePanelParts.Line> lines = new ArrayList<>();
-		for (PanelSnapshot.BudgetRow r : tab.budget.rows)
-		{
-			final JPanel row = new JPanel(new BorderLayout(1, 0));
-			row.setOpaque(false);
-			// T-214: the legend, a swatch for each of the bar's segments in its order and fill, luck's in its violet.
-			final SidePanelParts.Swatch sw = new SidePanelParts.Swatch(r.swatch);
-			sw.set(r.swatch, r.swatch.luck() ? tab.budget.luckStripe : null);
-			final SidePanelParts.Line line = new SidePanelParts.Line(r.label, r.value);
-			line.left.cutSuffixFirst();
-			// T-123: a setup part's damage gives up width before its label does, "-16"; its ticks on hover. The others
-			// fall back to the card's note on the units.
-			line.setRightShort(r.valueShort);
-			line.setTip(r.tooltip);
-			row.add(sw, BorderLayout.WEST);
-			row.add(line, BorderLayout.CENTER);
-			swatches.add(sw);
-			lines.add(line);
-			card.add(row);
-		}
-		final List<SidePanelParts.Line> average = new ArrayList<>();
-		for (int i = 0; i < tab.budget.average.size(); i++)
-		{
-			final SidePanelParts.Line line = new SidePanelParts.Line(tab.budget.average.get(i));
-			if (i == 0)
-			{
-				line.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-					javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, SidePanelStyle.DIVIDER), new EmptyBorder(5, 0, 0, 0)));
-			}
-			average.add(line);
-			card.add(line);
-		}
-		final SidePanelParts.Paragraph note = tab.budget.note == null ? null
-			: new SidePanelParts.Paragraph(tab.budget.note, SidePanelStyle.MUTED, SidePanelStyle.Type.SMALL,
-			SidePanelStyle.CONTENT_WIDTH - 14);
-		if (note != null)
-		{
-			card.add(note);
-		}
-		// T-196: the clock beside its name, the length the bar adds up to (T-202: a raid's from its title).
-		final SidePanelSection section = new SidePanelSection("budget", "Where the time went", budgetClock(tab), card,
-			folds);
-		add(section);
-		// T-199: what the folded line's two numbers are, and the one sign rule.
-		section.setTooltip(BUDGET_TIP);
-		updaters.add(t -> section.setHint(budgetClock(t)));
-		body(section, t ->
-		{
-			bar.set(t.budget);
-			for (int i = 0; i < lines.size(); i++)
-			{
-				final PanelSnapshot.BudgetRow r = t.budget.rows.get(i);
-				swatches.get(i).set(r.swatch, r.swatch.luck() ? t.budget.luckStripe : null);
-				lines.get(i).set(r.label, r.hint.isEmpty() ? null : new Text(" " + r.hint.text, r.hint.colour,
-					r.hint.type), r.value);
-				lines.get(i).setRightShort(r.valueShort);
-				lines.get(i).setTip(r.tooltip);
-			}
-			for (int i = 0; i < average.size(); i++)
-			{
-				average.get(i).set(t.budget.average.get(i));
-			}
-			if (note != null)
-			{
-				note.set(t.budget.note, SidePanelStyle.MUTED);
-			}
-		});
-	}
-
 	private void tiles(FightTab tab)
 	{
 		if (tab.tiles == null)
@@ -948,10 +724,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 				// T-194: with the roll's words first.
 				v.setToolTipText(SidePanelStyle.tip(t.tooltip != null ? t.tooltip : SidePanelModel.TICK_NOTE));
 			}
-			else if (SidePanelModel.SKILL.equals(t.label.text))
-			{
-				v.setToolTipText(SidePanelStyle.tip(tab.execution.tooltip));
-			}
 			else if (t.tooltip != null)
 			{
 				// T-134: the DPS tile's parts.
@@ -966,392 +738,14 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 			for (int i = 0; i < views.size(); i++)
 			{
 				views.get(i).set(t.tiles.get(i));
-				// T-126: the Execution tile's sum moves with its figures; text only, set when it changes.
-				final String tip = t.tiles.get(i).label.text.equals(SidePanelModel.SKILL) ? t.execution.tooltip
-					: t.tiles.get(i).tooltip;
+				// T-126: a tile's tooltip moves with its figures; text only, set when it changes.
+				final String tip = t.tiles.get(i).tooltip;
 				if (tip != null && !SidePanelStyle.tip(tip).equals(views.get(i).getToolTipText()))
 				{
 					views.get(i).setToolTipText(SidePanelStyle.tip(tip));
 				}
 			}
 		});
-	}
-
-	private void curve(FightTab tab)
-	{
-		if (tab.noCurve != null)
-		{
-			final JPanel card = SidePanelParts.card(0);
-			final SidePanelParts.Paragraph text = new SidePanelParts.Paragraph(tab.noCurve, SidePanelStyle.MUTED,
-				SidePanelStyle.Type.SMALL, SidePanelStyle.CONTENT_WIDTH - 14);
-			card.add(text);
-			final SidePanelSection section = new SidePanelSection("curve", "Luck", tab.noCurveHint, card, folds);
-			add(section);
-			updaters.add(t -> section.setHint(t.noCurveHint));
-			return;
-		}
-		if (tab.curve == null)
-		{
-			return;
-		}
-		final JPanel card = SidePanelParts.card(5);
-		// T-196: the curve in luck's three strengths, its words on hover (T-198: no sentence on the panel), then
-		// T-201's line, the band and luck's seconds.
-		final SidePanelLuckCurve curve = new SidePanelLuckCurve(tab.curve.z, true);
-		curve.setToolTipText(SidePanelStyle.tip(tab.curve.tooltip));
-		card.add(curve);
-		final JPanel legend = new JPanel(new LegendCells());
-		legend.setOpaque(false);
-		legend.add(new SidePanelText(Text.small("unlucky", SidePanelStyle.LUCK_DIM), false));
-		legend.add(centred(new SidePanelText(Text.small("average", SidePanelStyle.LUCK), false)));
-		legend.add(new SidePanelText(Text.small("lucky", SidePanelStyle.LUCK_BRIGHT), true));
-		card.add(legend);
-		final SidePanelParts.RowsCard hits = tab.clear != null && !tab.clear.luckHits.isEmpty()
-			? flat(tab.clear.luckHits) : null;
-		if (hits != null)
-		{
-			card.add(hits);
-		}
-		final SidePanelSection section = new SidePanelSection("curve", "Luck", tab.curve.headerValue, card, folds);
-		add(section);
-		updaters.add(t -> section.setHint(t.curve.headerValue));
-		body(section, t ->
-		{
-			curve.set(t.curve.z);
-			curve.setToolTipText(SidePanelStyle.tip(t.curve.tooltip));
-			if (hits != null && t.clear != null && t.clear.luckHits.size() == tab.clear.luckHits.size())
-			{
-				hits.set(t.clear.luckHits);
-			}
-		});
-	}
-
-	/**
-	 * The curve legend's three words (T-053): three equal cells, as a {@code GridLayout(1, 3)} lays them, except that a
-	 * side word wider than its cell (larger text, the system font) keeps its whole width, and the middle one moves clear
-	 * of it. With the RuneScape fonts every word fits, so it lays out exactly as the grid did.
-	 */
-	static final class LegendCells implements java.awt.LayoutManager
-	{
-		public void addLayoutComponent(String name, java.awt.Component c)
-		{
-		}
-
-		public void removeLayoutComponent(java.awt.Component c)
-		{
-		}
-
-		public java.awt.Dimension preferredLayoutSize(java.awt.Container parent)
-		{
-			int w = 0;
-			int h = 0;
-			for (java.awt.Component c : parent.getComponents())
-			{
-				final java.awt.Dimension d = c.getPreferredSize();
-				w = Math.max(w, d.width);
-				h = Math.max(h, d.height);
-			}
-			final java.awt.Insets in = parent.getInsets();
-			return new java.awt.Dimension(w * 3 + in.left + in.right, h + in.top + in.bottom);
-		}
-
-		public java.awt.Dimension minimumLayoutSize(java.awt.Container parent)
-		{
-			return preferredLayoutSize(parent);
-		}
-
-		public void layoutContainer(java.awt.Container parent)
-		{
-			if (parent.getComponentCount() != 3)
-			{
-				return;
-			}
-			final java.awt.Insets in = parent.getInsets();
-			final int w = parent.getWidth() - in.left - in.right;
-			final int h = parent.getHeight() - in.top - in.bottom;
-			// As GridLayout: equal cells, the odd pixels split either side.
-			final int cell = w / 3;
-			final int x0 = in.left + (w - cell * 3) / 2;
-			final int end = x0 + cell * 3;
-			final java.awt.Component left = parent.getComponent(0);
-			final java.awt.Component middle = parent.getComponent(1);
-			final java.awt.Component right = parent.getComponent(2);
-			final int lw = Math.max(cell, left.getPreferredSize().width);
-			final int rw = Math.max(cell, right.getPreferredSize().width);
-			left.setBounds(x0, in.top, lw, h);
-			right.setBounds(end - rw, in.top, rw, h);
-			// The middle word's own width, centred in the middle cell, moved right of the left word or left of the right one.
-			final int mw = middle.getPreferredSize().width;
-			int mx = x0 + cell;
-			final int textX = mx + (cell - mw) / 2;
-			final int leftEnd = x0 + left.getPreferredSize().width + 4;
-			final int rightStart = end - right.getPreferredSize().width - 4;
-			if (textX < leftEnd)
-			{
-				mx += leftEnd - textX;
-			}
-			else if (textX + mw > rightStart)
-			{
-				mx -= textX + mw - rightStart;
-			}
-			middle.setBounds(mx, in.top, cell, h);
-		}
-	}
-
-	/** A text centred in its cell: the curve legend's middle word. */
-	private static JComponent centred(SidePanelText text)
-	{
-		final JPanel p = new JPanel(new java.awt.GridBagLayout());
-		p.setOpaque(false);
-		p.add(text);
-		return p;
-	}
-
-	private void execution(FightTab tab)
-	{
-		if (tab.execution == null)
-		{
-			return;
-		}
-		final JPanel card = SidePanelParts.card(7);
-		final List<SidePanelPartBar> bars = new ArrayList<>();
-		for (PanelSnapshot.Part p : tab.execution.parts)
-		{
-			final SidePanelPartBar bar = new SidePanelPartBar(p);
-			bars.add(bar);
-			card.add(bar);
-		}
-		// T-196: under the card it's Your play, the card's block's name, with the attack rhythm (was Ticks) in it.
-		final Piece rhythm;
-		if (tab.chart != null)
-		{
-			final JPanel box = SidePanelParts.stack(5);
-			box.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(1, 0, 0,
-				0, SidePanelStyle.DIVIDER), new EmptyBorder(6, 0, 0, 0)));
-			box.add(subhead(ATTACK_RHYTHM, "36 s a row"));
-			rhythm = stripPiece(tab, box);
-			card.add(box);
-		}
-		else
-		{
-			rhythm = null;
-		}
-		final SidePanelSection section = new SidePanelSection("execution", SidePanelModel.SKILL,
-			tab.execution.hint, card, folds);
-		section.setTooltip(tab.execution.tooltip);
-		add(section);
-		updaters.add(t ->
-		{
-			section.setHint(t.execution.hint);
-			// T-126: the sum moves with the figures; text only, no layout.
-			section.setTooltip(t.execution.tooltip);
-		});
-		body(section, t ->
-		{
-			// T-218: a part more (the first missed switch) is a bar added in place, before the rhythm.
-			if (t.execution.parts.size() != bars.size())
-			{
-				while (bars.size() > t.execution.parts.size())
-				{
-					card.remove(bars.remove(bars.size() - 1));
-				}
-				while (bars.size() < t.execution.parts.size())
-				{
-					final SidePanelPartBar bar = new SidePanelPartBar(t.execution.parts.get(bars.size()));
-					card.add(bar, bars.size());
-					bars.add(bar);
-				}
-				SidePanelParts.relayout(card);
-			}
-			for (int i = 0; i < bars.size(); i++)
-			{
-				bars.get(i).set(t.execution.parts.get(i));
-			}
-			if (rhythm != null)
-			{
-				rhythm.update.accept(t);
-			}
-		});
-	}
-
-	/** T-225: the legend with the expected line off (the stats warning). */
-	static final String EXPECTED_HIDDEN = "expected hidden";
-
-	/** T-199 (Eric: "Too many different terms: Skill, execution, Your play"): one word, {@link SidePanelModel#SKILL}. */
-	static final String ATTACK_RHYTHM = "Rhythm";
-	/** T-199: Where the time went's hover: what skill's and luck's numbers are, and the sign rule. */
-	static final String BUDGET_TIP = SidePanelStyle.wrapTip("Skill: the time lost against a perfect fight (idle, gear, prayers, boosts). Luck:"
-		+ " the time your damage gained or lost against expected. " + SidePanelModel.SIGN_RULE);
-
-	/**
-	 * The chart, its ends and its legend in {@code card}. T-225: the legend reads {@code actual 152 · expected 140} (a
-	 * member's name for theirs); where the line's expected differs from the figure above, the chart and the legend say
-	 * why on hover. The range is left unnamed.
-	 */
-	private Piece chartPiece(FightTab tab, JPanel card, SidePanelTimelineFold fold)
-	{
-		// T-218: Damage rebuilt in its slot (a row more) keeps its chart and the image it has drawn.
-		final SidePanelDamageChart chart = chartView != null ? chartView : new SidePanelDamageChart(chartData);
-		if (chart != chartView)
-		{
-			chartView = chart;
-			// T-112: hovering the chart draws a line there, and outlines that tick in the strip.
-			final java.awt.event.MouseAdapter onChart = new java.awt.event.MouseAdapter()
-			{
-				@Override
-				public void mouseMoved(MouseEvent e)
-				{
-					hover(chart.tickAt(e.getX()));
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					hover(-1);
-				}
-			};
-			chart.addMouseListener(onChart);
-			chart.addMouseMotionListener(onChart);
-		}
-		card.add(chart);
-		final SidePanelParts.Line ends = new SidePanelParts.Line(Text.small("0:00", SidePanelStyle.MUTED),
-			Text.small(tab.chart.end, SidePanelStyle.MUTED));
-		card.add(ends);
-		final SidePanelParts.Legend legend = new SidePanelParts.Legend(SidePanelStyle.CONTENT_WIDTH - 14);
-		card.add(legend);
-		fold.body(chart, ends, legend);
-		final java.util.function.Consumer<FightTab> update = t ->
-		{
-			ends.set(new PanelSnapshot.Row(Text.small("0:00", SidePanelStyle.MUTED), Text.small(t.chart.end,
-				SidePanelStyle.MUTED)));
-			final List<SidePanelParts.Legend.Item> items = new ArrayList<>(3);
-			items.add(new SidePanelParts.Legend.Item(t.chart.actual, false, t.chart.youLegend, SidePanelStyle.SECONDARY));
-			if (t.chart.expectedShown)
-			{
-				items.add(new SidePanelParts.Legend.Item(SidePanelStyle.SECONDARY, false, t.chart.expectedLegend,
-					SidePanelStyle.SECONDARY));
-			}
-			else
-			{
-				items.add(new SidePanelParts.Legend.Item(null, false, EXPECTED_HIDDEN, SidePanelStyle.MUTED));
-			}
-			legend.set(items);
-			// T-225: why the line's expected isn't the figure above, where it isn't; set only when it changes.
-			final String note = t.chart.expectedShown && t.chart.expectedNote != null
-				? SidePanelStyle.tip(t.chart.expectedNote) : null;
-			if (!java.util.Objects.equals(note, chart.getToolTipText()))
-			{
-				chart.setToolTipText(note);
-				legend.setToolTipText(note);
-			}
-			chart.update();
-		};
-		// T-230: folded, nothing of it is set, drawn or painted (its data keeps coming in for the strip, which shares
-		// it); opened, it catches up with the last snapshot at once.
-		fold.onOpen(() ->
-		{
-			if (last != null && last.chart != null)
-			{
-				update.accept(last);
-			}
-		});
-		return new Piece(card, t ->
-		{
-			if (!fold.folded())
-			{
-				update.accept(t);
-			}
-		});
-	}
-
-	/**
-	 * The strip and its legend in {@code card}. T-196: under the card it's Your play's attack rhythm, its legend in
-	 * plain words without tick counts ({@code attacking · idle · eating}).
-	 */
-	private Piece stripPiece(FightTab tab, JPanel card)
-	{
-		// T-218: Skill rebuilt in its slot (a part more) keeps its strip and the image it has drawn.
-		final SidePanelTickStrip strip = stripView != null ? stripView : new SidePanelTickStrip(chartData);
-		if (strip != stripView)
-		{
-			stripView = strip;
-			// T-112: hovering a tick cell draws the chart's line at its time.
-			final java.awt.event.MouseAdapter onStrip = new java.awt.event.MouseAdapter()
-			{
-				@Override
-				public void mouseMoved(MouseEvent e)
-				{
-					hover(strip.tickAt(e.getX(), e.getY()));
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					hover(-1);
-				}
-			};
-			strip.addMouseListener(onStrip);
-			strip.addMouseMotionListener(onStrip);
-		}
-		card.add(strip);
-		final SidePanelParts.Legend legend = new SidePanelParts.Legend(SidePanelStyle.CONTENT_WIDTH - 14);
-		card.add(legend);
-		// T-198: the unit's words on hover, not on the panel.
-		strip.setToolTipText(SidePanelStyle.wrapTip("One mark per game tick (0.6 s), 60 to a row (36 s): attack,"
-			+ " spec, idle (off cooldown with no attack) and eating."));
-		final int[] rows = {SidePanelTickStrip.rows(chartData.length())};
-		return new Piece(card, t ->
-		{
-			final List<SidePanelParts.Legend.Item> items = new ArrayList<>(4);
-			items.add(new SidePanelParts.Legend.Item(t.chart.attackColour, false, "attack",
-				SidePanelStyle.SECONDARY));
-			items.add(new SidePanelParts.Legend.Item(SidePanelStyle.towardWhite(t.chart.attackColour, 0.7), false,
-				"spec", SidePanelStyle.SECONDARY));
-			if (t.chart.lost >= 0)
-			{
-				items.add(new SidePanelParts.Legend.Item(SidePanelStyle.COST, false, "idle", SidePanelStyle.SECONDARY));
-			}
-			if (t.chart.eating >= 0)
-			{
-				items.add(new SidePanelParts.Legend.Item(SidePanelStyle.EATING, false, "eating", SidePanelStyle.SECONDARY));
-			}
-			// T-081: only where a boss's mechanic forced some, so nothing changes for the rest.
-			if (t.chart.mechanics > 0)
-			{
-				items.add(new SidePanelParts.Legend.Item(SidePanelStyle.MECHANICS, false, SidePanelModel.MECHANICS,
-					SidePanelStyle.SECONDARY));
-			}
-			legend.set(items);
-			// A new row of ticks every 36 s: the card grows.
-			final int now = SidePanelTickStrip.rows(chartData.length());
-			if (now != rows[0])
-			{
-				rows[0] = now;
-				SidePanelParts.relayout(strip);
-			}
-			strip.update();
-		});
-	}
-
-	/** A saved kill's dashed card in the damage rows' place (spec 3.2), with the canvas's title. */
-	private void later(FightTab tab)
-	{
-		if (tab.later == null)
-		{
-			return;
-		}
-		final JPanel card = SidePanelParts.card(0);
-		card.setBackground(new Color(0x232323));
-		card.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-			javax.swing.BorderFactory.createDashedBorder(SidePanelStyle.SELECTED, 1f, 3f, 2f, false),
-			new EmptyBorder(SidePanelStyle.CARD_PAD_V - 1, SidePanelStyle.CARD_PAD_H - 1, SidePanelStyle.CARD_PAD_V - 1,
-				SidePanelStyle.CARD_PAD_H - 1)));
-		final SidePanelParts.Paragraph text = new SidePanelParts.Paragraph(tab.later, SidePanelStyle.SECONDARY,
-			SidePanelStyle.Type.SMALL, SidePanelStyle.CONTENT_WIDTH - 14);
-		card.add(text);
-		final SidePanelSection section = new SidePanelSection("later", "Damage, charts, ticks", Text.NONE, card, folds);
-		add(section);
-		body(section, t -> text.set(t.later, SidePanelStyle.SECONDARY));
 	}
 
 	private void damage(FightTab tab)
@@ -1388,7 +782,7 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 				SidePanelStyle.CONTENT_WIDTH - 14));
 			list.add(card);
 		}
-		// T-196: the boss's healing, only when it isn't 0 (was in Details); then its Timeline (was Damage over time).
+		// T-196: the boss's healing, only when it isn't 0 (was in Details).
 		final SidePanelParts.Line healed = tab.clear != null && tab.clear.healed != null
 			? new SidePanelParts.Line(tab.clear.healed) : null;
 		if (healed != null)
@@ -1396,21 +790,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 			final JPanel box = SidePanelParts.card(0);
 			box.add(healed);
 			list.add(box);
-		}
-		final Piece seconds;
-		if (tab.chart != null)
-		{
-			final JPanel box = SidePanelParts.card(5);
-			// T-230: the subhead folds the chart on its own, remembered under "timeline".
-			final SidePanelTimelineFold fold = new SidePanelTimelineFold(SidePanelTimelineFold.DAMAGE, folds);
-			timelineFold = fold;
-			box.add(fold);
-			seconds = chartPiece(tab, box, fold);
-			list.add(box);
-		}
-		else
-		{
-			seconds = null;
 		}
 		// With the switch the text hint is empty from the start, so it reserves no width beside it.
 		final SidePanelSection section = new SidePanelSection("damage", "Damage", tab.damage == null
@@ -1475,15 +854,8 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 			{
 				healed.set(t.clear.healed);
 			}
-			if (seconds != null)
-			{
-				seconds.update.accept(t);
-			}
 		});
 	}
-
-	/** T-196: Damage's chart, merged in from Damage over time; T-198 (Eric: "should be renamed to Timeline"). */
-	static final String TIMELINE = "Timeline";
 
 	/**
 	 * T-207 (Eric: "It's not clear that you can click dmg luck skill to change the graphs. Same with boss and adds in
@@ -1711,25 +1083,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		}
 	}
 
-	/**
-	 * T-112: the tick under the mouse on the chart or the strip, -1 when it leaves: both paint it over their cached
-	 * images. A repaint of those two only, which Swing folds into one pass a frame; no layout, no rebuild (T-046).
-	 */
-	void hover(int tick)
-	{
-		if (chartData.setHover(tick))
-		{
-			if (chartView != null)
-			{
-				chartView.repaint();
-			}
-			if (stripView != null)
-			{
-				stripView.repaint();
-			}
-		}
-	}
-
 	/** T-099: the switch clicked: every tab shows that view from now on, this one at once. */
 	void pick(int view)
 	{
@@ -1758,314 +1111,33 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		target = view;
 	}
 
-	/**
-	 * T-052: the Defence card after a fight with tracked drains: its rows (the path, the floor, the specials thrown and
-	 * landed, the party's drains), then what the drains added and the specials' share of luck in words.
-	 */
-	/**
-	 * The Defence card (T-052; T-076, Eric's pick of three layouts): {@code Drained 76 (30%)} over a bar from the boss's
-	 * base Defence to its level now, the floor ticked, then the labelled rows.
-	 */
-	private void defence(FightTab tab)
-	{
-		if (tab.defence == null)
-		{
-			return;
-		}
-		if (tab.defence.blocks != null)
-		{
-			drains(tab);
-			return;
-		}
-		final JPanel card = SidePanelParts.card(6);
-		final SidePanelDrainBar bar = tab.defence.drop == null ? null : new SidePanelDrainBar(tab.defence.drop);
-		if (bar != null)
-		{
-			card.add(bar);
-		}
-		final SidePanelParts.RowsCard rows = flat(defenceRows(tab.defence));
-		card.add(rows);
-		final SidePanelSection section = new SidePanelSection("defence", "Defence", tab.defence.hint, card, folds);
-		add(section);
-		updaters.add(t -> section.setHint(t.defence.hint));
-		body(section, t ->
-		{
-			if (bar != null)
-			{
-				bar.set(t.defence.drop);
-			}
-			rows.set(defenceRows(t.defence));
-		});
-	}
-
-	/**
-	 * T-142 (Eric's pick, A): the Drains card, a block per drained stat (its name and change, a small bar with the
-	 * floor, its lines: each special under it, drains it already had, its regen, which of your attacks it helped), then
-	 * {@code Drains added}. Built once per structure; a snapshot sets texts in place.
-	 */
-	private void drains(FightTab tab)
-	{
-		final JPanel card = SidePanelParts.card(3);
-		final List<SidePanelParts.Line> heads = new ArrayList<>();
-		final List<SidePanelDrainBar.Bar> bars = new ArrayList<>();
-		final List<List<SidePanelParts.Line>> lines = new ArrayList<>();
-		for (int i = 0; i < tab.defence.blocks.size(); i++)
-		{
-			final PanelSnapshot.DrainBlock b = tab.defence.blocks.get(i);
-			final SidePanelParts.Line head = new SidePanelParts.Line(headRow(b));
-			// Room for its widest digits: "225 → 191" drawn at 2× measures wider than at 1×, and the arrow is the font's
-			// fallback's, whose width differs by machine. Where it still doesn't fit, the change closes up, then the
-			// name's hint ("at its floor") goes, before the name is cut.
-			head.right.reserveDigits();
-			head.left.cutSuffixFirst();
-			if (i > 0)
-			{
-				head.setBorder(new javax.swing.border.EmptyBorder(6, 0, 0, 0));
-			}
-			card.add(head);
-			heads.add(head);
-			SidePanelDrainBar.Bar bar = null;
-			if (b.bar != null)
-			{
-				bar = new SidePanelDrainBar.Bar();
-				bar.set(b.bar.start, b.bar.end, b.bar.base, b.bar.floor);
-				card.add(bar);
-			}
-			bars.add(bar);
-			final List<SidePanelParts.Line> ls = new ArrayList<>(b.lines.size());
-			for (PanelSnapshot.BlockLine l : b.lines)
-			{
-				final SidePanelParts.Line line = new SidePanelParts.Line(l.row);
-				line.setBorder(new javax.swing.border.EmptyBorder(0, indent(l.level), 0, 0));
-				line.left.setShort(l.leftShort);
-				card.add(line);
-				ls.add(line);
-			}
-			lines.add(ls);
-		}
-		final SidePanelParts.Line worth = tab.defence.worth == null ? null : new SidePanelParts.Line(tab.defence.worth.row());
-		if (worth != null)
-		{
-			worth.setBorder(new javax.swing.border.EmptyBorder(6, 0, 0, 0));
-			card.add(worth);
-		}
-		final SidePanelSection section = new SidePanelSection("defence", SidePanelModel.DRAINS, tab.defence.hint, card,
-			folds);
-		add(section);
-		updaters.add(t -> section.setHint(t.defence.hint));
-		body(section, t ->
-		{
-			for (int i = 0; i < heads.size(); i++)
-			{
-				final PanelSnapshot.DrainBlock b = t.defence.blocks.get(i);
-				heads.get(i).set(headRow(b), 0, i > 0 ? 6 : 0);
-				if (bars.get(i) != null && b.bar != null)
-				{
-					bars.get(i).set(b.bar.start, b.bar.end, b.bar.base, b.bar.floor);
-				}
-				for (int k = 0; k < lines.get(i).size(); k++)
-				{
-					final PanelSnapshot.BlockLine l = b.lines.get(k);
-					lines.get(i).get(k).set(l.row, indent(l.level), 0);
-					lines.get(i).get(k).left.setShort(l.leftShort);
-				}
-			}
-			if (worth != null)
-			{
-				worth.set(t.defence.worth.row(), 0, 6);
-			}
-		});
-	}
-
-	/**
-	 * T-142: a block's head: its name and hint, and its change. T-201: the change reads "225 to 191" (no arrow, which the
-	 * RuneScape fonts don't have), and its short form is the two numbers alone ("225 191" would mislead), so none.
-	 */
-	private static PanelSnapshot.Row headRow(PanelSnapshot.DrainBlock b)
-	{
-		return new PanelSnapshot.Row(b.name, b.hint, b.change, null, false, false, null);
-	}
-
-	/** T-142: a block line's inset: under the stat, and further under a special. */
-	private static int indent(int level)
-	{
-		return level <= 0 ? 0 : level == 1 ? SidePanelParts.INDENT : SidePanelParts.INDENT + 8;
-	}
-
-	/** The card's rows: the facts, then its two figures. */
-	static List<PanelSnapshot.Row> defenceRows(PanelSnapshot.Defence d)
-	{
-		final List<PanelSnapshot.Row> rows = new ArrayList<>(d.rows);
-		if (d.worth != null)
-		{
-			rows.add(d.worth.row());
-		}
-		if (d.specLuck != null)
-		{
-			rows.add(d.specLuck.row());
-		}
-		return rows;
-	}
-
-	private void rowsSection(FightTab tab, String id, String title, PanelSnapshot.Rows rows,
-		java.util.function.Function<FightTab, PanelSnapshot.Rows> get)
-	{
-		if (rows == null)
-		{
-			return;
-		}
-		final SidePanelParts.RowsCard card = new SidePanelParts.RowsCard(rows.rows, 5);
-		final SidePanelSection section = new SidePanelSection(id, title, rows.hint, card, folds);
-		add(section);
-		updaters.add(t -> section.setHint(get.apply(t).hint));
-		body(section, t -> card.set(get.apply(t).rows));
-	}
-
-	private void loadout(FightTab tab)
-	{
-		if (tab.loadout == null)
-		{
-			return;
-		}
-		final JPanel card = SidePanelParts.card(6);
-		final SidePanelText name = new SidePanelText(tab.loadout.name, false);
-		card.add(name);
-		final SidePanelParts.RowsCard rows = flat(tab.loadout.rows);
-		card.add(rows);
-		final SidePanelText spec;
-		final SidePanelParts.RowsCard specRows;
-		if (tab.loadout.specName != null)
-		{
-			spec = new SidePanelText(tab.loadout.specName, false);
-			final JPanel specHead = SidePanelParts.stack(0);
-			specHead.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-				javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, SidePanelStyle.DIVIDER), new EmptyBorder(6, 0, 0, 0)));
-			specHead.add(spec);
-			card.add(specHead);
-			specRows = flat(tab.loadout.specRows);
-			card.add(specRows);
-		}
-		else
-		{
-			spec = null;
-			specRows = null;
-		}
-		add(new SidePanelSection("loadout", "Loadout", Text.NONE, card, folds));
-		updaters.add(t ->
-		{
-			name.set(t.loadout.name);
-			rows.set(t.loadout.rows);
-			if (spec != null)
-			{
-				spec.set(t.loadout.specName);
-				specRows.set(t.loadout.specRows);
-			}
-		});
-	}
-
-	/** Rows with no card of their own, inside another card. */
-	private static SidePanelParts.RowsCard flat(List<PanelSnapshot.Row> rows)
-	{
-		final SidePanelParts.RowsCard c = new SidePanelParts.RowsCard(rows, 5);
-		c.setOpaque(false);
-		c.setBorder(new EmptyBorder(0, 0, 0, 0));
-		return c;
-	}
-
-	private void lastFight(FightTab tab)
-	{
-		if (tab.lastFight == null)
-		{
-			return;
-		}
-		final SidePanelParts.ListRowView row = new SidePanelParts.ListRowView(tab.lastFight);
-		add(new SidePanelSection("lastFight", "Last fight", Text.NONE, row, folds));
-		updaters.add(t -> row.set(t.lastFight));
-	}
-
+	/** T-238: one plain line, then Tools with the Save debug log button and its status line. */
 	private void empty(FightTab tab)
 	{
 		final JPanel first = SidePanelParts.card(6);
-		first.add(new SidePanelText(Text.title("No fight yet", SidePanelStyle.VALUE), false));
-		first.add(new SidePanelParts.Paragraph(SidePanelModel.NO_FIGHT_TEXT, SidePanelStyle.SECONDARY,
-			SidePanelStyle.Type.SMALL, SidePanelStyle.CONTENT_WIDTH - 14));
+		first.add(new SidePanelParts.Paragraph(tab.empty.text, SidePanelStyle.SECONDARY, SidePanelStyle.Type.SMALL,
+			SidePanelStyle.CONTENT_WIDTH - 14));
 		add(first);
 
-		final JPanel history = SidePanelParts.card(0);
-		final SidePanelParts.Paragraph historyText = new SidePanelParts.Paragraph(tab.empty.history,
-			SidePanelStyle.SECONDARY, SidePanelStyle.Type.SMALL, SidePanelStyle.CONTENT_WIDTH - 14);
-		history.add(historyText);
-		add(new SidePanelSection("emptyHistory", "History", Text.NONE, history, folds));
-
 		final JPanel tools = SidePanelParts.stack(4);
-		final ToolButtons buttons = new ToolButtons(actions, this);
-		tools.add(buttons);
+		tools.add(new ToolButtons(actions));
 		statusLine = new SidePanelText(Text.small(status, SidePanelStyle.SECONDARY), false);
 		tools.add(statusLine);
 		add(new SidePanelSection("tools", "Tools", Text.NONE, tools, folds));
-		updaters.add(t ->
-		{
-			historyText.set(t.empty.history, SidePanelStyle.SECONDARY);
-			buttons.setHistory(t.empty.hasHistory);
-		});
 	}
 
-	/** The Tools grid (spec 3.2): Export CSV, New trip, Save log, Clear…, the last asking first. */
+	/** The Tools row (spec 3.2). T-238: Save debug log alone. */
 	static final class ToolButtons extends JPanel
 	{
-		private final JButton export;
-		private final JButton clear;
-
-		/** The question Clear… asks before it clears; RuneLite's yes/no dialog in the client. */
-		static final String CLEAR_QUESTION = "Clear all saved kills? This can't be undone.";
-
-		ToolButtons(Actions actions, Component parent)
+		ToolButtons(Actions actions)
 		{
-			this(actions, () -> JOptionPane.showConfirmDialog(parent, CLEAR_QUESTION, PvmPerformanceConfig.DISPLAY_NAME,
-				JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION);
-		}
-
-		/** {@code confirm} asks the question and says whether the answer was yes (spec 3.2: Clear asks first). */
-		ToolButtons(Actions actions, java.util.function.BooleanSupplier confirm)
-		{
-			super(new GridLayout(2, 2, SidePanelStyle.TILE_GAP, SidePanelStyle.TILE_GAP));
+			super(new GridLayout(1, 1, SidePanelStyle.TILE_GAP, SidePanelStyle.TILE_GAP));
 			setOpaque(false);
-			export = button("Export CSV", SidePanelStyle.VALUE);
-			export.setToolTipText(SidePanelStyle.tip("Export every saved fight to a CSV file"));
-			export.addActionListener(e -> actions.exportAll());
-			final JButton trip = button("New trip", SidePanelStyle.VALUE);
-			trip.setToolTipText(SidePanelStyle.tip("Start the trip totals over. Saved fights are untouched"));
-			trip.addActionListener(e -> actions.newTrip());
 			final JButton log = button("Save log", SidePanelStyle.VALUE);
 			log.setToolTipText(SidePanelStyle.tip("Write the last few thousand lines of what the tracker saw to a file, with the loadout and "
 				+ "settings that produced them. Press it when a figure looks wrong"));
 			log.addActionListener(e -> actions.saveDebugLog());
-			clear = button("Clear…", SidePanelStyle.DEAD);
-			clear.setToolTipText(SidePanelStyle.tip("Discard every saved fight"));
-			clear.addActionListener(e ->
-			{
-				if (confirm.getAsBoolean())
-				{
-					actions.clearHistory();
-				}
-			});
-			add(export);
-			add(trip);
 			add(log);
-			add(clear);
-		}
-
-		/** Presses Clear…, as a click would: for tests. */
-		void pressClear()
-		{
-			clear.doClick();
-		}
-
-		/** Export and Clear need something saved (spec 3.2). */
-		void setHistory(boolean any)
-		{
-			export.setEnabled(any);
-			clear.setEnabled(any);
 		}
 	}
 

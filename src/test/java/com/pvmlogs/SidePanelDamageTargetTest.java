@@ -76,29 +76,6 @@ public class SidePanelDamageTargetTest
 	}
 
 	@Test
-	public void theChartFollowsTheSwitch()
-	{
-		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
-		final PanelSnapshot.Chart boss = t.byTarget.get(BOSS).chart;
-		final PanelSnapshot.Chart adds = t.byTarget.get(ADDS).chart;
-		final PanelSnapshot.Chart all = t.byTarget.get(ALL).chart;
-		assertNotNull(boss);
-		assertNotNull(adds);
-		// Each view's whole series, from its start, so a click shows it from 0:00.
-		assertEquals(0, boss.from);
-		assertEquals(0, all.from);
-		final float bossEnd = boss.damage[boss.damage.length - 1];
-		final float addsEnd = adds.damage[adds.damage.length - 1];
-		final float allEnd = all.damage[all.damage.length - 1];
-		assertEquals(allEnd, bossEnd + addsEnd, 0.5f);
-		assertEquals(8 * 48, addsEnd, 0.5f);
-		// The adds' axis spans their first fight to their last, Araxxor's time between included.
-		assertEquals(LedgerRows.clock(adds.length), adds.end);
-		assertNotEquals(LedgerRows.clock(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor()).addsOnly
-			.scope.combatTicks()), adds.end);
-	}
-
-	@Test
 	public void theRoomsLuckAndExecutionStayTheWholeKills()
 	{
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
@@ -108,9 +85,6 @@ public class SidePanelDamageTargetTest
 			assertEquals(t.card.dps, shown.card.dps);
 			assertEquals(t.card.skill, shown.card.skill);
 			assertEquals(t.card.luckTime, shown.card.luckTime);
-			assertEquals(t.summaries.get("curve"), shown.summaries.get("curve"));
-			assertEquals(t.execution, shown.execution);
-			assertEquals(t.budget, shown.budget);
 			assertTrue(shown.byTarget.get(i).note, shown.byTarget.get(i).note.endsWith(SidePanelModel.WHOLE_KILL));
 			assertEquals(t.byTarget.get(i).damage, shown.damage);
 		}
@@ -128,7 +102,6 @@ public class SidePanelDamageTargetTest
 		assertNotNull(t.byTarget);
 		final PanelSnapshot.TargetView adds = t.byTarget.get(ADDS);
 		assertNull(adds.damage);
-		assertNull(adds.chart);
 		assertTrue(adds.note, adds.note.contains(" on the adds, not scored."));
 		assertNotNull(row(t.byTarget.get(BOSS), "Emberlight"));
 		// The Sire's phases on the Targets list are unchanged (#117).
@@ -151,9 +124,6 @@ public class SidePanelDamageTargetTest
 	{
 		assertNull(SidePanelModel.fight(SidePanelTargetExamples.ungrouped()).byTarget);
 		assertNull(SidePanelModel.fight(SidePanelRunExamples.saved()).byTarget);
-		final SidePanelModel.Input old = SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor());
-		old.later = SidePanelModel.LATER_TEXT;
-		assertNull(SidePanelModel.fight(old).byTarget);
 	}
 
 	@Test

@@ -12,7 +12,6 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -498,45 +497,12 @@ public class SidePanelBossIconsTest
 	@Test
 	public void aBossWithNoIconHasNoneAndAsksForNothing()
 	{
-		// History: Abyssal demons (a Slayer monster) keep the row's box, empty, so the names line up.
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null, SidePanelPictures.source());
-		panel.historyTab().refresh();
-		paint(panel.historyTab(), 1);
-		final Map<Integer, Integer> bySprite = new HashMap<>();
-		for (SidePanelBossIcons.View v : views(panel.historyTab()))
-		{
-			bySprite.merge(v.sprite(), 1, Integer::sum);
-			assertEquals(new Dimension(SidePanelBossIcons.ROW_BOX, SidePanelBossIcons.ROW_BOX), v.getPreferredSize());
-			assertEquals(0, v.paints());
-		}
-		// The card's header and its list row; the Sire's row; the demons' row, empty.
-		assertEquals(Integer.valueOf(2), bySprite.get(HiscoreSkill.VARDORVIS.getSpriteId()));
-		assertEquals(Integer.valueOf(1), bySprite.get(HiscoreSkill.ABYSSAL_SIRE.getSpriteId()));
-		assertEquals(Integer.valueOf(1), bySprite.get(SidePanelBossIcons.NONE));
-		assertNull(sprites.asked.get(SidePanelBossIcons.NONE));
-
 		// The Fight tab: no icon, no box before the name.
 		final SidePanelModel.Input demon = SidePanelExamples.live();
 		demon.name = "Abyssal demon";
 		final PvmPerformancePanel fight = new PvmPerformancePanel(null, null, null, null);
 		fight.apply(new PanelSnapshot(SidePanelModel.fight(demon)));
 		assertTrue(views(fight.fightTab()).isEmpty());
-	}
-
-	@Test
-	public void theTripsRowsShowTheirBossesIcons()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()),
-			SidePanelModel.trip(SidePanelExamples.trip())));
-		final List<SidePanelBossIcons.View> icons = views(panel.tripTab());
-		assertEquals(SidePanelExamples.trip().tripRows.size(), icons.size());
-		for (SidePanelBossIcons.View v : icons)
-		{
-			assertEquals(HiscoreSkill.VARDORVIS.getSpriteId(), v.sprite());
-		}
-		// One sprite for seven rows: asked for once.
-		assertEquals(1, sprites.asked.get(HiscoreSkill.VARDORVIS.getSpriteId()).size());
 	}
 
 	@Test

@@ -29,18 +29,10 @@ public class SidePanelOneCardTest
 		fight.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
 			SidePanelParty.party(new SidePanelParty.Input())));
 		out.put("Fight", fight.fightTab());
-		final PvmPerformancePanel history = new PvmPerformancePanel(null, null, null, null, SidePanelPictures.source());
-		history.historyTab().refresh();
-		out.put("History", history.historyTab());
-		final PvmPerformancePanel trip = new PvmPerformancePanel(null, null, null, null);
-		trip.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), SidePanelModel.trip(
-			SidePanelExamples.trip())));
-		out.put("Trip", trip.tripTab());
 		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
 		final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
 		party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		party.partySection().select(22L);
-		out.put("Party and a member's panels", party.fightTab());
+		out.put("Party", party.fightTab());
 		for (Container c : out.values())
 		{
 			if (open)
@@ -85,7 +77,8 @@ public class SidePanelOneCardTest
 				}
 			}
 		}
-		assertTrue(String.valueOf(checked), checked >= 15);
+		// T-238: Damage and Party are the sections left.
+		assertTrue(String.valueOf(checked), checked >= 3);
 	}
 
 	@Test
@@ -117,8 +110,9 @@ public class SidePanelOneCardTest
 				}
 			}
 		}
-		assertTrue("folded without a line: " + bare, bare >= 5);
-		assertTrue("folded with a line: " + lined, lined >= 4);
+		// T-238: Damage and Party are the sections left.
+		assertTrue("folded without a line: " + bare, bare >= 1);
+		assertTrue("folded with a line: " + lined, lined >= 1);
 	}
 
 	@Test
@@ -127,8 +121,13 @@ public class SidePanelOneCardTest
 		for (boolean open : new boolean[]{false, true})
 		{
 			final Container fight = tabs(open).get("Fight");
-			final SidePanelSection luck = SidePanelPictures.sectionOf(fight, "curve");
+			// T-238: on Damage's header (the Luck section it used is gone), folded or open as asked.
+			final SidePanelSection luck = SidePanelPictures.sectionOf(fight, "damage");
 			assertNotNull(luck);
+			if (luck.isFolded() == open)
+			{
+				luck.toggle();
+			}
 			assertEquals(!open, luck.isFolded());
 			final Component head = luck.getComponent(0);
 			final int layouts = SidePanelParts.relayouts;
@@ -148,28 +147,6 @@ public class SidePanelOneCardTest
 			// A repaint, never a layout (T-198).
 			assertEquals(layouts, SidePanelParts.relayouts);
 		}
-	}
-
-	@Test
-	public void aBodyOfCardsBecomesRowsWithADividerBetween()
-	{
-		final Container fight = tabs(true).get("Fight");
-		// Damage: its rows, then the Timeline on what was its own card, a line above it.
-		final SidePanelSection damage = SidePanelPictures.sectionOf(fight, "damage");
-		assertFalse(damage.dividers().isEmpty());
-		final List<Integer> lines = damage.dividers();
-		for (int y : lines)
-		{
-			assertTrue(y > damage.body().getY() && y < damage.getHeight());
-		}
-		// Party: the meter's card, then its Timeline's (T-205).
-		final Container party = tabs(true).get("Party and a member's panels");
-		assertFalse(SidePanelPictures.sectionOf(party, SidePanelPartySection.PARTY).dividers().isEmpty());
-		// A body that was one card has no line in it.
-		assertTrue(SidePanelPictures.sectionOf(fight, "budget").dividers().isEmpty());
-		// Folded: none drawn.
-		damage.toggle();
-		assertTrue(damage.dividers().isEmpty());
 	}
 
 	@Test

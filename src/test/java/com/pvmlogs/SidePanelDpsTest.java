@@ -73,20 +73,6 @@ public class SidePanelDpsTest
 		assertFalse(card(t).dpsTip, card(t).dpsTip.contains("weapon "));
 	}
 
-	/** A party member's live panels: their update's o, its kinds unknown. */
-	@Test
-	public void aMembersLivePanelsCountTheirOtherDamage()
-	{
-		final SidePanelTimelineExamples.Built b = SidePanelPartyExamples.longRoom();
-		final LuckVsSkillUpdate u = PartyShare.build(LuckVsSkillUpdate.LIVE, b.room, b.view().attacks, 0);
-		assertEquals(80, u.o);
-		final SidePanelModel.Input in = SidePanelMemberFight.live(u, SidePanelPartyExamples::itemName);
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		final SidePanelModel.Rate r = SidePanelModel.rate(new LedgerRows.Numbers(in.scope), in);
-		assertEquals(LedgerRows.oneDecimal(r.dps), card(t).dps);
-		assertTrue(card(t).dpsTip, card(t).dpsTip.contains("thrall, recoil and DoT"));
-	}
-
 	// ---- Compared with expected: the same other damage on both sides ----
 
 	@Test
@@ -121,42 +107,6 @@ public class SidePanelDpsTest
 			}
 		}
 		assertTrue(found);
-	}
-
-	@Test
-	public void historysRunsCardCountsTheOtherDamageOnBothSides()
-	{
-		final List<Fight> fights = SidePanelRunExamples.runFights(SidePanelExamples.at(13, 0), 12, 12, 7);
-		final List<Fight> without = SidePanelRunExamples.runFights(SidePanelExamples.at(13, 0), 12, 12, 7);
-		for (Fight f : fights)
-		{
-			f.recordThrallDamage(10);
-		}
-		final SidePanelHistory.Card with = SidePanelHistory.runCard(SidePanelRunExamples.DEMON, rooms(fights));
-		final SidePanelHistory.Card plain = SidePanelHistory.runCard(SidePanelRunExamples.DEMON, rooms(without));
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(LedgerRows.of(rooms(fights).get(0)));
-		assertEquals(LedgerRows.oneDecimal((n.damage + 120) / n.scoredClock), dpsTile(with).value.text);
-		assertEquals("expected " + LedgerRows.oneDecimal((n.expected + 120) / n.scoredClock), dpsTile(with).sub.text);
-		assertEquals(LedgerRows.oneDecimal(n.damage / n.scoredClock), dpsTile(plain).value.text);
-	}
-
-	private static List<Encounter> rooms(List<Fight> oldestFirst)
-	{
-		final List<Fight> newest = new ArrayList<>(oldestFirst);
-		Collections.reverse(newest);
-		return SidePanelHistory.allRooms(newest);
-	}
-
-	private static PanelSnapshot.Tile dpsTile(SidePanelHistory.Card c)
-	{
-		for (PanelSnapshot.Tile t : c.tiles)
-		{
-			if (t.label.text.equals("DPS"))
-			{
-				return t;
-			}
-		}
-		throw new AssertionError("no DPS tile");
 	}
 
 	// ---- The Party meter ----
@@ -218,7 +168,7 @@ public class SidePanelDpsTest
 						in.scoredThrall = 1_480;
 						s.damage = 12_880;
 						p.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-						SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+						SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 						for (Component c : all(p.fightTab()))
 						{
 							if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null

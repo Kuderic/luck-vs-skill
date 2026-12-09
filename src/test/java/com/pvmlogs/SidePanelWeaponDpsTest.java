@@ -180,21 +180,6 @@ public class SidePanelWeaponDpsTest
 		assertNull(s.dps);
 	}
 
-	@Test
-	public void anOldKillHasNoDamageRows()
-	{
-		// A kill from before this RuneLite session has no timeline, so its Damage card is the "kept only for fights since
-		// RuneLite started" note: no rows, no DPS.
-		final SidePanelHistoryTab.Source source = SidePanelPictures.source();
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null, source);
-		final SidePanelHistoryTab tab = panel.historyTab();
-		tab.refresh();
-		final List<Fight> h = source.history();
-		tab.open(h.get(h.size() - 1));
-		assertTrue(tab.isShowingKill());
-		assertTrue(all(tab, SidePanelParts.SourceRowView.class).isEmpty());
-	}
-
 	// ---- the tooltip ----
 
 	@Test
@@ -255,9 +240,9 @@ public class SidePanelWeaponDpsTest
 		p.setText(larger, smooth);
 		try
 		{
-			SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+			SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 			// Twice: a row that found a shorter form than the others asked them to draw again.
-			SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+			SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 			final List<String> out = new ArrayList<>();
 			for (SidePanelParts.SourceRowView row : all(p.fightTab(), SidePanelParts.SourceRowView.class))
 			{
@@ -463,7 +448,7 @@ public class SidePanelWeaponDpsTest
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
 		final SidePanelFightTab tab = panel.fightTab();
-		SidePanelPictures.draw(panel.tabs(), tab, 1);
+		SidePanelPictures.draw(SidePanelPictures.noTabs(), tab, 1);
 		final int builds = tab.builds();
 		final int layouts = SidePanelParts.relayouts;
 		for (int i = 0; i < 10; i++)

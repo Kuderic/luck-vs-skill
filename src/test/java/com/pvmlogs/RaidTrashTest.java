@@ -4,8 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
-import java.util.List;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
@@ -82,41 +80,4 @@ public class RaidTrashTest
 		assertTrue(MonsterRooms.isMonster("Great Olm", NpcID.OLM_HEAD, false, RULES));
 	}
 
-	private static Fight fight(String name, int id, int hp, long start, RaidType raid, int damage)
-	{
-		final Fight f = new Fight(name, id, 1, hp, start, raid, 1);
-		f.recordAttackMade(false, 0.9);
-		f.recordExpected(Math.min(hp, 45), 0.6, Math.min(hp, 14), 180);
-		f.recordAttackResolved(true, true, 0.97, 1.0, 0.01, 0);
-		f.recordTickSpent();
-		f.recordDamageDealt(damage, start + 2400L, true);
-		f.end(true, start + 2400L);
-		return f;
-	}
-
-	@Test
-	public void anOldScarabFightDoesntShowAsABossInHistory()
-	{
-		final List<Fight> history = new ArrayList<>();
-		// Newest first: a Kephri kill, the puzzle's scarab before it, Zebak before that.
-		history.add(fight("Kephri", NpcID.TOA_KEPHRI_BOSS_WEAK, 1520, 600_000L, RaidType.TOMBS_OF_AMASCUT, 1520));
-		history.add(fight("Scarab", NpcID.TOA_SCABARAS_SCARAB, 12, 300_000L, RaidType.TOMBS_OF_AMASCUT, 12));
-		history.add(fight("Zebak", NpcID.TOA_ZEBAK, 1100, 100_000L, RaidType.TOMBS_OF_AMASCUT, 1100));
-		final List<String> names = new ArrayList<>();
-		for (SidePanelHistory.BossEntry e : SidePanelHistory.bosses(history, false, ""))
-		{
-			names.add(e.name);
-		}
-		assertTrue(names.toString(), names.contains("Kephri"));
-		assertFalse(names.toString(), names.contains("Scarab"));
-		assertTrue(names.toString(), names.contains("Zebak"));
-		// Kept in the history itself, and out of the records (raid fights never go in: BossRecords.figures).
-		assertEquals(3, history.size());
-		final BossRecords records = new BossRecords(null, new Gson());
-		records.noteHistory(history, 0);
-		assertEquals(null, records.view(new LedgerHistory.Like("Scarab", 12, true)));
-		// A scarab outside a raid would be a room as before: only a raid's.
-		assertFalse(SidePanelHistory.isRaidTrash(SidePanelHistory.allRooms(java.util.Collections.singletonList(
-			fight("Scarab", NpcID.TOA_SCABARAS_SCARAB, 12, 0L, null, 12))).get(0)));
-	}
 }

@@ -49,11 +49,6 @@ public class SidePanelMonsterRunTest
 	public void aRunHasNoLuckNorExecutionNorAnythingMadeOfThem()
 	{
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelRunExamples.saved());
-		assertNull(t.budget);
-		assertNull(t.curve);
-		assertNull(t.noCurve);
-		assertNull(t.execution);
-		assertNull(t.defence);
 		for (PanelSnapshot.Tile tile : t.tiles)
 		{
 			assertFalse(tile.label.text, tile.label.text.contains("Luck") || tile.label.text.contains("Skill"));
@@ -66,15 +61,6 @@ public class SidePanelMonsterRunTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelRunExamples.saved());
 		assertNotNull(t.damage);
 		assertEquals("Abyssal tentacle", t.damage.rows.get(0).name);
-		assertNotNull(t.chart);
-		assertNotNull(t.taken);
-		// The strip has no lost or eating colours: no legend entry, every idle tick drawn as track.
-		assertEquals(-1, t.chart.lost);
-		assertEquals(-1, t.chart.eating);
-		for (byte s : t.chart.states)
-		{
-			assertTrue(s != FightTimeline.LOST && s != FightTimeline.EATING);
-		}
 	}
 
 	@Test
@@ -115,8 +101,6 @@ public class SidePanelMonsterRunTest
 		final SidePanelModel.Input in = SidePanelRunExamples.saved();
 		assertTrue(in.run);
 		assertTrue(in.killed);
-		assertNull(in.average);
-		assertNull(in.luckRemoved);
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		assertEquals("Abyssal demon ×12", t.header.name.text);
 		// No " (ended)": "saved run" says so, and the name with its kills fills the line beside the clock.
@@ -135,18 +119,6 @@ public class SidePanelMonsterRunTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		assertEquals("", t.header.suffix.text);
 		assertTrue(t.header.sub.text, t.header.sub.text.endsWith("ended 3:20 pm"));
-	}
-
-	@Test
-	public void theLastFightRowOfARunHasItsKillsPerHour()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.preAttack();
-		in.lastFight = SidePanelModel.lastFight(savedRoom(), true);
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertEquals("Abyssal demon ×12", t.lastFight.name.text);
-		assertEquals(" (ended)", t.lastFight.suffix.text);
-		assertTrue(t.lastFight.chip.text, t.lastFight.chip.text.endsWith("/hr"));
-		assertEquals(SidePanelStyle.CHIP_NEUTRAL, t.lastFight.chipFill);
 	}
 
 	// ---- History ----
@@ -173,139 +145,7 @@ public class SidePanelMonsterRunTest
 		}
 	}
 
-	@Test
-	public void theKillsListShowsARunAsItsKillsTimeAndKillsPerHour()
-	{
-		final List<SidePanelHistory.KillRow> rows = SidePanelHistory.kills(SidePanelRunExamples.history(), DEMON,
-			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE);
-		// Three runs, newest first, then the three demons saved one fight each before T-089.
-		assertEquals(6, rows.size());
-		final SidePanelHistory.KillRow newest = rows.get(0);
-		assertEquals("Abyssal demon ×15", newest.name);
-		assertEquals(15, newest.kills);
-		assertEquals("", newest.execution);
-		final double seconds = newest.room.durationMillis() / 1000.0;
-		assertEquals(Math.round(15 * 3600 / seconds) + "/hr", newest.chip.text);
-		assertEquals(SidePanelStyle.CHIP_NEUTRAL, newest.chipFill);
-		// The run's own clock, its first fight's start to its last attack.
-		assertEquals(LedgerRows.duration(seconds), newest.clock);
-		assertFalse(newest.ended);
-		for (int i = 3; i < 6; i++)
-		{
-			// Old history, unchanged: a row per demon, no kills.
-			assertEquals(-1, rows.get(i).kills);
-			assertEquals(DEMON, rows.get(i).name);
-		}
-	}
-
-	@Test
-	public void theBossListCountsRunsAndKillsWithTheBestKillsPerHour()
-	{
-		SidePanelHistory.BossEntry demons = null;
-		for (SidePanelHistory.BossEntry e : SidePanelHistory.bosses(SidePanelRunExamples.history(), false, ""))
-		{
-			if (DEMON.equals(e.name))
-			{
-				demons = e;
-			}
-		}
-		assertNotNull(demons);
-		// 12 + 9 + 15 in runs, and the three saved one fight each before T-089.
-		assertEquals("3 runs · 39 kills", demons.right());
-		assertTrue(demons.sub(), demons.sub().matches("best \\d+/hr"));
-		assertFalse(demons.right().contains("trip"));
-	}
-
-	@Test
-	public void aKindsCardIsItsRunsNotItsAverageTime()
-	{
-		final SidePanelHistory.Card card = SidePanelHistory.card(SidePanelRunExamples.history(), DEMON, null, null);
-		assertEquals(3, card.runs);
-		final List<String> labels = new ArrayList<>();
-		for (PanelSnapshot.Tile t : card.tiles)
-		{
-			labels.add(t.label.text);
-		}
-		assertEquals("[best kills/hr, kills/hr, DPS, taken per kill]", labels.toString());
-	}
-
-	@Test
-	public void oldPerFightHistoryIsUnchanged()
-	{
-		final List<Fight> old = SidePanelHistoryExamples.history();
-		for (SidePanelHistory.BossEntry e : SidePanelHistory.bosses(old, false, ""))
-		{
-			if (DEMON.equals(e.name))
-			{
-				assertEquals("3 kills", e.right());
-				// T-102: in Monsters, so no "not a boss".
-				assertEquals("", e.sub());
-			}
-		}
-		final SidePanelHistory.Card card = SidePanelHistory.card(old, DEMON, null, null);
-		assertEquals(0, card.runs);
-		for (SidePanelHistory.KillRow r : SidePanelHistory.kills(old, DEMON, SidePanelHistoryExamples.NOW,
-			SidePanelExamples.ZONE))
-		{
-			assertEquals(-1, r.kills);
-		}
-	}
-
 	// ---- the Trip tab ----
-
-	@Test
-	public void aTripsLuckAndExecutionLeaveItsRunsOut()
-	{
-		final SidePanelModel.Input in = SidePanelRunExamples.trip();
-		final PanelSnapshot.TripTab t = SidePanelModel.trip(in);
-		assertEquals(SidePanelModel.LUCK_NO_RUNS, t.tiles.get(0).label.text);
-		assertEquals(SidePanelModel.EXECUTION_NO_RUNS, t.tiles.get(3).label.text);
-		// The Vardorvis kill's own Luck and Execution.
-		final Encounter vardorvis = new Encounter("Vardorvis", null, 0L);
-		for (Fight f : SidePanelHistory.allRooms(SidePanelRunExamples.tripHistory()).get(1).getFights())
-		{
-			vardorvis.add(f);
-		}
-		final List<PanelSnapshot.Tile> alone = SidePanelModel.tiles(new LedgerRows.Numbers(LedgerRows.of(vardorvis)),
-			LedgerRows.of(vardorvis), in, LedgerRows.Colour.NEUTRAL, false);
-		assertEquals(alone.get(0).value.text, t.tiles.get(0).value.text);
-		assertEquals(alone.get(3).value.text, t.tiles.get(3).value.text);
-		// Damage and DPS are the whole trip's, runs and all.
-		final LedgerRows.Numbers whole = new LedgerRows.Numbers(in.scope);
-		assertTrue(t.tiles.get(1).value.text, t.tiles.get(1).value.text.startsWith(LedgerRows.number(whole.damage)));
-		assertNotNull(t.execution);
-		assertTrue(t.bossesOnly());
-		assertFalse(SidePanelModel.trip(SidePanelExamples.trip()).bossesOnly());
-		// The kill and the run's 12.
-		assertEquals("13 kills", t.roomsHint.text);
-		assertEquals(2, t.rooms.size());
-		assertEquals(DEMON, t.rooms.get(0).name);
-		assertEquals(" ×12", t.rooms.get(0).suffix);
-		assertEquals(12, t.rooms.get(0).kills);
-		assertEquals("Vardorvis", t.rooms.get(1).name);
-		assertEquals("", t.rooms.get(1).suffix);
-	}
-
-	@Test
-	public void aTripOfRunsOnlyHasNoLuckNorExecution()
-	{
-		final PanelSnapshot.TripTab t = SidePanelModel.trip(SidePanelRunExamples.tripOfRunsOnly());
-		assertEquals(LedgerRows.UNKNOWN, t.tiles.get(0).value.text);
-		assertEquals("runs only", t.tiles.get(0).sub.text);
-		assertEquals(LedgerRows.UNKNOWN, t.tiles.get(3).value.text);
-		assertNull(t.execution);
-		assertEquals("12 kills", t.roomsHint.text);
-	}
-
-	@Test
-	public void aTripWithoutRunsIsUnchanged()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.trip();
-		assertNull(in.luckScope);
-		final PanelSnapshot.TripTab t = SidePanelModel.trip(in);
-		assertEquals("Luck", t.tiles.get(0).label.text);
-		assertEquals("6 kills · 1 ended", t.roomsHint.text);
-	}
 
 	// ---- bosses ----
 
@@ -320,16 +160,6 @@ public class SidePanelMonsterRunTest
 		// T-202: its kill card, no tiles (only a run has those).
 		assertNull(t.tiles);
 		assertNotNull(t.card);
-		assertNotNull(t.budget);
-		assertNotNull(t.execution);
-	}
-
-	private static Encounter savedRoom()
-	{
-		final SidePanelTimelineExamples.Built b = SidePanelRunExamples.demonRun(12);
-		b.fight.end(true, SidePanelRunExamples.START + SidePanelRunExamples.RUN_MILLIS);
-		b.fight.closeRoom();
-		return SidePanelHistory.allRooms(java.util.Collections.singletonList(b.fight)).get(0);
 	}
 
 	private static List<Fight> reversed(List<Fight> oldestFirst)

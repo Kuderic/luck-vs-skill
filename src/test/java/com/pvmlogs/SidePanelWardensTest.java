@@ -169,7 +169,7 @@ public class SidePanelWardensTest
 						p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelWardensExamples.room(true, true)), null,
 							null));
 						final Component section = SidePanelPictures.sectionOf(p.fightTab(), "targets");
-						SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+						SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 						for (Component c : all((Container) section))
 						{
 							if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null

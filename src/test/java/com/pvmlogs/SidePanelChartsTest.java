@@ -1,10 +1,7 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.image.BufferedImage;
@@ -170,22 +167,11 @@ public class SidePanelChartsTest
 			assertTrue(what + " row expected " + unheld, unheld > -1e-6);
 			assertEquals(what + " row attacks", fight.getAttacksMade(), attacks);
 
-			// The chart's last point: A, E and V.
+			// T-238: the chart's last point (A, E, V) and the strip's counts went with the chart.
 			final SidePanelModel.Input in = new SidePanelModel.Input();
 			in.kind = SidePanelModel.Kind.ROOM;
 			SidePanelModel.fillRoom(in, room);
 			in.view = view;
-			final PanelSnapshot.Chart c = SidePanelModel.chart(in, in.scope, LedgerRows.Colour.NEUTRAL, false);
-			assertNotNull(what, c);
-			final int last = c.length - 1;
-			assertEquals(what + " A", fight.getDamageDealt(), c.damage[last], 0.5);
-			assertEquals(what + " E", fight.getSumExpectedAverageHit(), c.expected[last], 0.05);
-			assertEquals(what + " V", fight.getSumExpectedDamageVariance(), c.variance[last],
-				Math.max(0.5, fight.getSumExpectedDamageVariance() * 1e-5));
-
-			// The strip's counts: the lost and eating ticks.
-			assertEquals(what + " lost", fight.getTicksLost() - fight.getTicksLostEating(), c.lost);
-			assertEquals(what + " eating", fight.getTicksLostEating(), c.eating);
 
 			// The rows as shown: weapon rows, plus "not matched" exactly when something is.
 			final PanelSnapshot.Sources sources = SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false);
@@ -250,139 +236,6 @@ public class SidePanelChartsTest
 		assertEquals(3, d.rows.size());
 	}
 
-	@Test
-	public void theStripCountsTheKillsTicks()
-	{
-		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
-		final PanelSnapshot.Chart c = SidePanelModel.chart(SidePanelTimelineExamples.input(kill, true),
-			LedgerRows.of(kill.room), LedgerRows.Colour.COST, false);
-		assertEquals(228, c.length);
-		assertEquals(25, c.lost);
-		assertEquals(7, c.eating);
-		assertEquals(kill.fight.getTicksLost(), c.lost + c.eating);
-		assertEquals(SidePanelStyle.COST, c.actual);
-		assertEquals("actual 688", c.youLegend);
-		assertEquals("expected 778", c.expectedLegend);
-		assertEquals(SidePanelStyle.MELEE, c.attackColour);
-		// The two specials' ticks carry the special state, every attack tick its style.
-		int specials = 0;
-		for (int i = 0; i < c.length; i++)
-		{
-			if (c.states[i] == FightTimeline.SPECIAL)
-			{
-				specials++;
-			}
-			if (c.states[i] == FightTimeline.ATTACK || c.states[i] == FightTimeline.SPECIAL)
-			{
-				assertEquals(FightTimeline.Style.MELEE.ordinal() + 1, c.styles[i]);
-			}
-		}
-		assertEquals(2, specials);
-		// Four rows of 60 for 228 ticks.
-		assertEquals(4, SidePanelTickStrip.rows(c.length));
-	}
-
-	@Test
-	public void theStripsColours()
-	{
-		// Spec §2, with T-038: eating is neutral (the time budget's eating grey), not a cost like a lost tick.
-		final byte melee = (byte) (FightTimeline.Style.MELEE.ordinal() + 1);
-		assertEquals(SidePanelStyle.EATING, SidePanelTickStrip.colour(FightTimeline.EATING, (byte) 0));
-		assertEquals(SidePanelStyle.COST, SidePanelTickStrip.colour(FightTimeline.LOST, (byte) 0));
-		assertFalse(SidePanelStyle.EATING.equals(SidePanelStyle.COST));
-		assertEquals(SidePanelStyle.MELEE, SidePanelTickStrip.colour(FightTimeline.ATTACK, melee));
-		assertEquals(SidePanelStyle.towardWhite(SidePanelStyle.MELEE, 0.7), SidePanelTickStrip.colour(FightTimeline.SPECIAL,
-			melee));
-		assertEquals(SidePanelStyle.TRACK, SidePanelTickStrip.colour(FightTimeline.COOLDOWN, (byte) 0));
-		assertEquals(SidePanelStyle.UNSCORED, SidePanelTickStrip.colour(FightTimeline.UNSCORED, (byte) 0));
-	}
-
-	@Test
-	public void theWarningHidesExpectedAndTheRange()
-	{
-		final SidePanelTimelineExamples.Built live = SidePanelTimelineExamples.live();
-		final SidePanelModel.Input in = SidePanelTimelineExamples.input(live, false);
-		in.warning = "unsure";
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertNotNull(t.chart);
-		assertFalse(t.chart.expectedShown);
-		assertFalse(t.chart.rangeShown);
-		assertEquals(SidePanelStyle.VALUE, t.chart.actual);
-		// T-085: the DPS, but no expected beside it (T-196's words).
-		assertEquals("5.1 dps", t.damage.rows.get(0).sub);
-	}
-
-	@Test
-	public void chartsOffOrNoDataHideTheChart()
-	{
-		final SidePanelModel.Input off = SidePanelTimelineExamples.input(SidePanelTimelineExamples.live(), false);
-		off.charts = false;
-		assertNull(SidePanelModel.fight(off).chart);
-
-		final SidePanelModel.Input none = SidePanelTimelineExamples.input(SidePanelTimelineExamples.live(), false);
-		none.view = SidePanelTimelineExamples.none();
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(none);
-		assertNull(t.chart);
-		// Without in-memory data, only the Now rows: here the thrall.
-		assertEquals(1, t.damage.rows.size());
-		assertEquals("Thrall", t.damage.rows.get(0).name);
-	}
-
-	@Test
-	public void theChartIsSentATickAtATime()
-	{
-		// Swing's copy, extended from a few ticks back each time, ends up the whole series (spec 5.1).
-		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
-		final SidePanelModel.Input in = SidePanelTimelineExamples.input(kill, true);
-		final PanelSnapshot.Chart whole = SidePanelModel.chart(in, in.scope, LedgerRows.Colour.NEUTRAL, false);
-		final SidePanelChartData data = new SidePanelChartData();
-		int sent = 0;
-		for (int upTo = 30; upTo <= 228; upTo += 33)
-		{
-			final FightTimeline.View v = in.view;
-			final int end = Math.min(228, upTo);
-			in.view = new FightTimeline.View(v.startTick, Arrays.copyOf(v.states, end), Arrays.copyOf(v.damage, end),
-				Arrays.copyOf(v.expected, end), Arrays.copyOf(v.variance, end), v.attacks);
-			in.chartFrom = Math.max(0, sent - PvmPerformancePanel.CHART_RESEND);
-			final PanelSnapshot.Chart part = SidePanelModel.chart(in, in.scope, LedgerRows.Colour.NEUTRAL, false);
-			assertEquals(in.chartFrom, part.from);
-			assertEquals(end - in.chartFrom, part.damage.length);
-			data.apply(part);
-			sent = end;
-			in.view = v;
-		}
-		in.chartFrom = Math.max(0, sent - PvmPerformancePanel.CHART_RESEND);
-		data.apply(SidePanelModel.chart(in, in.scope, LedgerRows.Colour.NEUTRAL, false));
-		assertEquals(whole.length, data.length());
-		final float[] got = new float[data.length()];
-		final byte[] states = new byte[data.length()];
-		for (int i = 0; i < got.length; i++)
-		{
-			got[i] = data.damage(i);
-			states[i] = data.state(i);
-		}
-		assertArrayEquals(whole.damage, got, 0f);
-		assertArrayEquals(whole.states, states);
-		// A snapshot from 0 starts the copy over: a new scope.
-		in.chartFrom = 0;
-		in.view = SidePanelTimelineExamples.live().view();
-		data.apply(SidePanelModel.chart(in, in.scope, LedgerRows.Colour.NEUTRAL, false));
-		assertEquals(122, data.length());
-	}
-
-	@Test
-	public void aTickDoesntRebuildTheChart()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelModel.Input in = SidePanelExamples.live();
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-		final int builds = panel.fightTab().builds();
-		in.chartFrom = 118;
-		((LedgerExamples.FakeScope) in.scope).combatTicks += 1;
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-		assertEquals(builds, panel.fightTab().builds());
-	}
-
 	private static List<java.awt.Component> all(java.awt.Container c)
 	{
 		final List<java.awt.Component> out = new ArrayList<>();
@@ -445,80 +298,4 @@ public class SidePanelChartsTest
 
 	// ---- the saved kill view ----
 
-	@Test
-	public void aSavedKillFromThisSessionGetsItsCharts()
-	{
-		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
-		kill.fight.end(true, 1L);
-		final List<Fight> history = new ArrayList<>(Arrays.asList(kill.fight));
-		final SidePanelModel.Input in = SidePanelHistory.savedKill(history, kill.room, 0L, 0L, SidePanelExamples.ZONE,
-			SidePanelHistory.Versions.NONE, kill.view());
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertNull(t.later);
-		assertNotNull(t.chart);
-		assertEquals("Abyssal tentacle", t.damage.rows.get(0).name);
-
-		final PanelSnapshot.FightTab gone = SidePanelModel.fight(SidePanelHistory.savedKill(history, kill.room, 0L, 0L,
-			SidePanelExamples.ZONE, SidePanelHistory.Versions.NONE, FightTimeline.View.EMPTY));
-		assertEquals(SidePanelModel.NO_CHARTS_TEXT, gone.later);
-		assertNull(gone.chart);
-	}
-
-	@Test
-	public void theHistoryTabFetchesTheOpenKillsCharts()
-	{
-		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
-		kill.fight.end(true, 1L);
-		final List<Fight> history = new ArrayList<>(Arrays.asList(kill.fight));
-		final int[] asked = {0};
-		final SidePanelHistoryTab.Source source = new SidePanelHistoryTab.Source()
-		{
-			public List<Fight> history()
-			{
-				return history;
-			}
-
-			public SidePanelHistory.Versions versions()
-			{
-				return SidePanelHistory.Versions.NONE;
-			}
-
-			public long sessionStart()
-			{
-				return 0;
-			}
-
-			public long now()
-			{
-				return 0;
-			}
-
-			public java.time.ZoneId zone()
-			{
-				return SidePanelExamples.ZONE;
-			}
-
-			public void exportNpc(String name)
-			{
-			}
-
-			@Override
-			public void charts(Encounter room, Consumer<FightTimeline.View> done)
-			{
-				asked[0]++;
-				done.accept(FightTimeline.room(room, kill.store));
-			}
-		};
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null, source);
-		panel.historyTab().open(kill.fight);
-		assertTrue(panel.historyTab().isShowingKill());
-		assertEquals(1, asked[0]);
-		// One kill view, even when the charts come back at once.
-		int views = 0;
-		for (java.awt.Component c : all(panel.historyTab()))
-		{
-			views += c instanceof SidePanelFightTab ? 1 : 0;
-		}
-		assertEquals(1, views);
-	}
 }

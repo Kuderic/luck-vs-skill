@@ -174,10 +174,6 @@ final class SidePanelParty
 		int[] metricTicks;
 		/** T-128: their Discord picture, from RuneLite's party (its Discord plugin sets it); null for none. */
 		java.awt.image.BufferedImage avatar;
-		/** T-128: their Fight tab, built for the member opened only; null otherwise or while it isn't in. */
-		PanelSnapshot.FightTab fight;
-		/** T-128: {@link #fight} is from their live update: the rest comes when their room ends. */
-		boolean fightLive;
 		/**
 		 * T-169: the dev loopback's member ({@link PartyBoard#ECHO_NAME}, {@link PartyBoard#LOCAL_NAME}): your own figures
 		 * shown back, for testing. Shown, but never counted: not taken from others, not in the total, not ranked.
@@ -256,11 +252,6 @@ final class SidePanelParty
 		Boolean wholeRaid;
 		/** Other players' hits on the scope's targets, as the client saw them (Fight's othersDamage). */
 		int othersDamage;
-		/**
-		 * T-218: the members' own Fight panels, built with the snapshot on the panel's thread before the board; null for
-		 * none.
-		 */
-		Runnable panels;
 		/**
 		 * T-216: {@link #othersDamage} as it grew, on the chart's axis (the scope's ticks, as your own line's): the running
 		 * total at each tick a splat landed. Null where it wasn't recorded (the scope from history, a build before T-216).
@@ -451,7 +442,7 @@ final class SidePanelParty
 		final String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + LedgerRows.fasterOrSlower(f.ls) + ")"
 			: "";
 		return new PanelSnapshot.PartyRow(m.id, name, m.you, m.left, m.colour(), fill(all, top), dmg, luck, exec,
-			luckColour, m.ticks, m.damage, breakdown).with(m.avatar, m.fight, m.fightLive).echo(m.echo).glance(
+			luckColour, m.ticks, m.damage, breakdown).with(m.avatar).echo(m.echo).glance(
 			luckKnown ? f.p : Double.NaN, luckWords, f.x, f.x >= 0 ? LedgerRows.partPercent(f.x) : "", in.live)
 			.rate(rate, dmg[1]).metrics(m.metricTicks == null ? m.ticks : m.metricTicks, m.luck, m.skill);
 	}

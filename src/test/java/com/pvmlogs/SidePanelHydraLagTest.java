@@ -101,17 +101,14 @@ public class SidePanelHydraLagTest
 			final SidePanelModel.Input in = new SidePanelModel.Input();
 			in.zone = SidePanelExamples.ZONE;
 			in.kind = SidePanelModel.Kind.ROOM;
-			in.celebrations = true;
 			SidePanelModel.fillRoom(in, room);
 			in.view = view();
 			in.weaponRows = rows.rows(room, in.view);
-			in.chartFrom = chartFrom;
 			in.ended = killed;
 			in.killed = killed;
 			if (killed)
 			{
 				in.kc = 72;
-				in.standing = SidePanelKillCardExamples.araxxorStanding();
 				in.endMillis = 1_000L + tick * 600L;
 			}
 			return in;
@@ -154,13 +151,11 @@ public class SidePanelHydraLagTest
 	{
 		final Hydra h = new Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel.ChartBook book = new PvmPerformancePanel.ChartBook();
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
 		p.setSize(242, 1000);
 		final JComponent tab = p.fightTab();
 		h.run(6);
-		p.apply(snapshot(h.input(rows, book.from(h.room, h.view().states.length), false)));
+		p.apply(snapshot(h.input(rows, 0, false)));
 		settle(tab);
 		final int builds = p.fightTab().builds();
 		final int slots = p.fightTab().slotBuilds();
@@ -171,7 +166,7 @@ public class SidePanelHydraLagTest
 		{
 			h.run(PvmPerformancePanel.UPDATE_TICKS);
 			final long c0 = System.nanoTime();
-			final SidePanelModel.Input in = SidePanelCopy.freeze(h.input(rows, book.from(h.room, h.view().states.length),
+			final SidePanelModel.Input in = SidePanelCopy.freeze(h.input(rows, 0,
 				false));
 			final long b0 = System.nanoTime();
 			snaps.add(snapshot(in));
@@ -204,7 +199,7 @@ public class SidePanelHydraLagTest
 		f.slots += p.fightTab().slotBuilds() - slots;
 		h.kill();
 		final long b0 = System.nanoTime();
-		final PanelSnapshot dead = snapshot(h.input(rows, book.from(h.room, h.view().states.length), true));
+		final PanelSnapshot dead = snapshot(h.input(rows, 0, true));
 		final long a0 = System.nanoTime();
 		p.apply(dead);
 		final long a1 = System.nanoTime();

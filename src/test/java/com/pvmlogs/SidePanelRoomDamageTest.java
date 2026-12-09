@@ -1,13 +1,9 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.BeforeClass;
@@ -71,10 +67,6 @@ public class SidePanelRoomDamageTest
 		return in;
 	}
 
-
-
-
-
 	@Test
 	public void withoutTheRulesTheTooltipIsGeneric()
 	{
@@ -83,51 +75,4 @@ public class SidePanelRoomDamageTest
 		assertTrue(SidePanelModel.roomDamageSources(Collections.singletonList(araxxor(160, 0L)), null).isEmpty());
 	}
 
-
-
-	@Test
-	public void theTripSumsItsKillsOnceNoFightRuns()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.trip();
-		SidePanelModel.fillTripRoomDamage(in, Arrays.asList(araxxor(160, SidePanelExamples.at(15, 0)),
-			araxxor(120, SidePanelExamples.at(15, 5))), rules);
-		assertEquals(280, in.roomDamage);
-		final PanelSnapshot.Row row = row(SidePanelModel.trip(in).other, SidePanelModel.ROOM_DMG);
-		assertNotNull(row);
-		assertEquals("280", row.right.text);
-		assertTrue(row.tooltip, row.tooltip.startsWith("Damage Araxxor took from the room: a Ruptura"));
-		// While a fight runs: none.
-		in.ended = false;
-		assertNull(row(SidePanelModel.trip(in).other, SidePanelModel.ROOM_DMG));
-	}
-
-
-	private static PanelSnapshot.Row row(PanelSnapshot.Rows rows, String label)
-	{
-		if (rows == null)
-		{
-			return null;
-		}
-		for (PanelSnapshot.Row r : rows.rows)
-		{
-			if (r.left.text.equals(label))
-			{
-				return r;
-			}
-		}
-		return null;
-	}
-
-	private static List<String> labels(PanelSnapshot.Rows rows)
-	{
-		final List<String> out = new ArrayList<>();
-		if (rows != null)
-		{
-			for (PanelSnapshot.Row r : rows.rows)
-			{
-				out.add(r.left.text);
-			}
-		}
-		return out;
-	}
 }

@@ -40,15 +40,10 @@ final class SidePanelPartyMeter extends JComponent
 	private List<PanelSnapshot.PartyRow> rows = Collections.emptyList();
 	/** T-208: the rows in the order shown: the members by the switch's figure, the group and listed rows after. */
 	private List<PanelSnapshot.PartyRow> shown = Collections.emptyList();
-	/** T-208: your grade (from your kill card) and its colour; null without one. Members' grades aren't shared. */
-	private String yourGrade;
-	private Color yourGradeColour;
 	private SidePanelParty.Metric metric = SidePanelParty.Metric.DMG;
 	/** T-216: your DPS as the card has it (T-200), live; null for none. */
 	private String yourDps;
 	private int hover = -1;
-	/** T-130: the member whose Fight panels show under the chart, outlined in their colour; you by default. */
-	private long selected = SidePanelParty.YOU_ID;
 	/** How many value columns the last paint fitted: the DPS column goes first where a name would be cut to nothing. */
 	private int shownColumns;
 	private int paints;
@@ -70,16 +65,6 @@ final class SidePanelPartyMeter extends JComponent
 			public void mouseExited(MouseEvent e)
 			{
 				hover(-1);
-			}
-
-			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				final int i = rowAt(e.getY());
-				if (i >= 0 && !shown.get(i).others)
-				{
-					onOpen.accept(shown.get(i).id);
-				}
 			}
 		};
 		addMouseListener(mouse);
@@ -132,17 +117,14 @@ final class SidePanelPartyMeter extends JComponent
 		return r.you && r.live && yourDps != null ? yourDps : r.first();
 	}
 
-	/** T-216: the header's words, one a column: {@code dps luck skill} live, {@code dmg luck skill} after. */
+	/**
+	 * T-216: the header's words, one a column: {@code dps luck} live, {@code dmg luck} after (T-238: edition D hides the
+	 * Skill column).
+	 */
 	String[] headerWords()
 	{
 		final boolean live = live();
-		final SidePanelParty.Metric[] all = SidePanelParty.Metric.values();
-		final String[] out = new String[all.length];
-		for (int i = 0; i < all.length; i++)
-		{
-			out[i] = all[i].word(live);
-		}
-		return out;
+		return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.LUCK.word(live)};
 	}
 
 	/** T-216: a header over the rows wherever there's a member's figures: not over members listed alone. */
@@ -166,17 +148,6 @@ final class SidePanelPartyMeter extends JComponent
 	private int top()
 	{
 		return header(rows) ? headerHeight() : 0;
-	}
-
-	/** T-208: your grade's chip on your row after the fight; null for none. A repaint. */
-	void setYourGrade(String grade, Color colour)
-	{
-		if (!java.util.Objects.equals(grade, yourGrade) || !java.util.Objects.equals(colour, yourGradeColour))
-		{
-			yourGrade = grade;
-			yourGradeColour = colour;
-			repaint();
-		}
 	}
 
 	/**
@@ -235,21 +206,6 @@ final class SidePanelPartyMeter extends JComponent
 		return shown;
 	}
 
-	/** T-130: the selected member: a repaint. */
-	void setSelected(long id)
-	{
-		if (id != selected)
-		{
-			selected = id;
-			repaint();
-		}
-	}
-
-	long selected()
-	{
-		return selected;
-	}
-
 	void setMetric(SidePanelParty.Metric metric)
 	{
 		if (this.metric != metric)
@@ -301,17 +257,14 @@ final class SidePanelPartyMeter extends JComponent
 			// T-167: others, others taken as members', or a member listed without figures: each says what it is.
 			return SidePanelStyle.tip(r.tip != null ? r.tip : SidePanelParty.OTHERS_NOTE);
 		}
-		return SidePanelStyle.tip(rowTip(r, r.you ? yourGrade : null, r.you && r.live ? yourDps : null));
+		return SidePanelStyle.tip(rowTip(r, r.you && r.live ? yourDps : null));
 	}
 
-	/** T-208: what a member's row doesn't show: DPS and share, luck in words, Skill % and grade. */
-	static String rowTip(PanelSnapshot.PartyRow r, String grade)
-	{
-		return rowTip(r, grade, null);
-	}
-
-	/** T-216: both figures, damage and DPS, live and after; {@code dps} yours from the card, null for the row's. */
-	static String rowTip(PanelSnapshot.PartyRow r, String grade, String dps)
+	/**
+	 * T-208, T-216: what a member's row doesn't show: both figures, damage and DPS, its share, luck in words; {@code dps}
+	 * yours from the card, null for the row's.
+	 */
+	static String rowTip(PanelSnapshot.PartyRow r, String dps)
 	{
 		final StringBuilder b = new StringBuilder();
 		b.append(r.you ? "You" : r.name).append(": ").append(r.dmg[0]).append(" damage, ").append(r.dmg[2])
@@ -321,12 +274,7 @@ final class SidePanelPartyMeter extends JComponent
 		{
 			b.append("<br>Luck: ").append(r.luckWords).append(r.live ? " so far." : ".");
 		}
-		if (!r.skill.isEmpty())
-		{
-			b.append("<br>Skill: ").append(r.skill).append(r.live ? " so far" : "")
-				.append(grade != null && !r.live ? ", grade " + grade : "").append(".");
-		}
-		return b.append("<br>Click for their Fight panels below.").toString();
+		return b.toString();
 	}
 
 	@Override
@@ -363,7 +311,6 @@ final class SidePanelPartyMeter extends JComponent
 		final Graphics2D g = (Graphics2D) g0.create();
 		SidePanelStyle.textHints(g);
 		lastTracks.clear();
-		lastSkills.clear();
 		final int w = getWidth();
 		final int rh = rowHeight();
 		final Font body = SidePanelStyle.Type.BODY.font();
@@ -371,8 +318,8 @@ final class SidePanelPartyMeter extends JComponent
 		final Font small = SidePanelStyle.Type.SMALL.font();
 		final FontMetrics fb = SidePanelStyle.metrics(g, body);
 		final FontMetrics fs = SidePanelStyle.metrics(g, small);
-		// T-208: three figures on the right of each member's row: damage, luck's mini track, skill (chip or %), each
-		// column as wide as its widest; the group and others rows have their damage in the first column alone.
+		// T-208: figures on the right of each member's row: damage and luck's mini track (T-238: no skill), each column
+		// as wide as its widest; the group and others rows have their damage in the first column alone.
 		int dmgW = 0;
 		final boolean header = header(rows);
 		final String[] words = headerWords();
@@ -386,14 +333,13 @@ final class SidePanelPartyMeter extends JComponent
 			}
 		}
 		dmgW = header ? Math.max(dmgW, fs.stringWidth(words[0]) + 2 * PILL_PAD) : dmgW;
-		final int skillW = Math.max(fs.stringWidth("100%"), chipWidth(g));
 		final int trackW = TRACK_W;
-		final int right = 3 + skillW + GAP + trackW + GAP + dmgW;
+		final int right = 3 + trackW + GAP + dmgW;
 		// T-128: with any Discord picture on the board, every member's row keeps a picture's room, so names line up.
 		final boolean pictures = anyPicture();
 		final int picture = pictures ? pictureSize() : 0;
 		final int nameX = NAME_X + (pictures ? picture + 4 : 0);
-		shownColumns = 3;
+		shownColumns = 2;
 		final int nameRoom = w - nameX - right - 4;
 		cutNames = 0;
 		final int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
@@ -402,10 +348,9 @@ final class SidePanelPartyMeter extends JComponent
 		if (header)
 		{
 			// T-216: the header, each word over its column's centre; the switch's pick in its selected style.
-			final int skillX = w - 3 - skillW;
-			final int trackX = skillX - GAP - trackW;
+			final int trackX = w - 3 - trackW;
 			final int dmgRight = trackX - GAP;
-			final int[] centre = {dmgRight - dmgW / 2, trackX + trackW / 2, skillX + skillW / 2};
+			final int[] centre = {dmgRight - dmgW / 2, trackX + trackW / 2};
 			g.setFont(small);
 			headerBoxes.clear();
 			for (int c = 0; c < words.length; c++)
@@ -434,14 +379,7 @@ final class SidePanelPartyMeter extends JComponent
 			g.fillRect(0, y + 1, (int) Math.round(w * r.fill), rh - 2);
 			g.setColor(r.left ? SidePanelStyle.alpha(r.colour, 0.5) : r.colour);
 			g.fillRect(0, y + 1, 2, rh - 2);
-			if (r.id == selected && !r.others)
-			{
-				// T-130: the selected member, outlined in their colour.
-				g.setColor(r.colour);
-				g.drawRect(0, y + 1, w - 1, rh - 3);
-				g.drawRect(1, y + 2, w - 3, rh - 5);
-			}
-			else if (i == hover && !r.others)
+			if (i == hover && !r.others)
 			{
 				g.setColor(SidePanelStyle.alpha(SidePanelStyle.VALUE, 0.45));
 				g.drawRect(0, y + 1, w - 1, rh - 3);
@@ -452,8 +390,8 @@ final class SidePanelPartyMeter extends JComponent
 			final String name = r.name + (r.left ? " (left)" : "");
 			// T-167: a listed member's row has no values: the name and its hint take the row. T-208: the group's row has its
 			// damage alone, in the damage column, so its name has the same room as a member's.
-			final int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, w - nameX - 4 - (3 + skillW + GAP
-				+ trackW + GAP) - fs.stringWidth(first(r))) : nameRoom;
+			final int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, w - nameX - 4 - (3 + trackW + GAP)
+				- fs.stringWidth(first(r))) : nameRoom;
 			final String shownName = cut(name, fn, room);
 			cutNames += shownName.equals(name) ? 0 : 1;
 			g.drawString(shownName, nameX, y + bodyBase);
@@ -479,8 +417,7 @@ final class SidePanelPartyMeter extends JComponent
 				continue;
 			}
 			g.setFont(small);
-			final int skillX = w - 3 - skillW;
-			final int trackX = skillX - GAP - trackW;
+			final int trackX = w - 3 - trackW;
 			final int dmgRight = trackX - GAP;
 			g.setColor(muted || r.others ? SidePanelStyle.MUTED : SidePanelStyle.VALUE);
 			final String first = first(r);
@@ -496,25 +433,6 @@ final class SidePanelPartyMeter extends JComponent
 				miniTrack(g, trackX, y + rh / 2 - 2, trackW, r.luckP, r.live ? SidePanelModel.luckInk(r.luckP)
 					: SidePanelStyle.VALUE, r.left);
 				lastTracks.put(r.id, new java.awt.Rectangle(trackX, y + rh / 2 - 2, trackW, 4));
-			}
-			// Skill: the grade chip after the fight where the grade is known; the Skill % otherwise.
-			final String grade = r.you && !r.live ? yourGrade : null;
-			if (grade != null)
-			{
-				final int ch = Math.min(rh - 2, fs.getHeight() + 2);
-				final int cy = y + (rh - ch) / 2;
-				final int cw = chipWidth(g);
-				final int cx = w - 3 - cw;
-				g.setColor(yourGradeColour);
-				g.drawRect(cx, cy, cw - 1, ch - 1);
-				g.drawString(grade, cx + (cw - fs.stringWidth(grade)) / 2, y + smallBase);
-				lastSkills.put(r.id, "grade " + grade);
-			}
-			else if (!r.skill.isEmpty())
-			{
-				g.setColor(muted ? SidePanelStyle.MUTED : SidePanelStyle.VALUE);
-				g.drawString(r.skill, w - 3 - fs.stringWidth(r.skill), y + smallBase);
-				lastSkills.put(r.id, r.skill);
 			}
 		}
 		g.dispose();
@@ -555,30 +473,12 @@ final class SidePanelPartyMeter extends JComponent
 		g.fillRect(mx, y - 2, 2, 8);
 	}
 
-	/** T-208: the grade chip's width: the widest of S, A, B and C in small text, 3 px either side. */
-	private static int chipWidth(Graphics2D g)
-	{
-		final FontMetrics fs = SidePanelStyle.metrics(g, SidePanelStyle.Type.SMALL.font());
-		int widest = 0;
-		for (String letter : new String[]{"S", "A", "B", "C"})
-		{
-			widest = Math.max(widest, fs.stringWidth(letter));
-		}
-		return widest + 6;
-	}
-
-	/** T-208: what each member's row painted at the last paint, by id, for tests: the track's box, the skill shown. */
+	/** T-208: each member's row's luck track at the last paint, by id, for tests. */
 	private final java.util.Map<Long, java.awt.Rectangle> lastTracks = new java.util.HashMap<>();
-	private final java.util.Map<Long, String> lastSkills = new java.util.HashMap<>();
 
 	java.awt.Rectangle lastTrack(long id)
 	{
 		return lastTracks.get(id);
-	}
-
-	String lastSkill(long id)
-	{
-		return lastSkills.get(id);
 	}
 
 	/** T-128: a round picture beside the name, its height a row's less a margin. */
@@ -642,12 +542,6 @@ final class SidePanelPartyMeter extends JComponent
 		g.drawImage(src, 0, 0, px, px, null);
 		g.dispose();
 		return out;
-	}
-
-	/** For tests: pictures scaled so far. */
-	int scaledPictures()
-	{
-		return scaled.size();
 	}
 
 	private static int right(int[] cw, boolean[] show)

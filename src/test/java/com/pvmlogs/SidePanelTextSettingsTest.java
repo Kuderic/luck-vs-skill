@@ -231,15 +231,14 @@ public class SidePanelTextSettingsTest
 
 	private static PvmPerformancePanel panelWithEveryTab()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null, SidePanelPictures.source());
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true)),
-			SidePanelModel.trip(SidePanelExamples.trip())));
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true))));
 		return panel;
 	}
 
 	private static BufferedImage paintFight(PvmPerformancePanel panel)
 	{
-		return SidePanelPictures.draw(panel.tabs(), panel.fightTab(), 1);
+		return SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
 	}
 
 	@Test
@@ -247,10 +246,8 @@ public class SidePanelTextSettingsTest
 	{
 		final PvmPerformancePanel panel = panelWithEveryTab();
 		final SidePanelFightTab fight = panel.fightTab();
-		final SidePanelTripTab trip = panel.tripTab();
-		final SidePanelHistoryTab history = panel.historyTab();
-		// Fill the tabs' images, as a paint on screen does.
-		for (javax.swing.JComponent tab : new javax.swing.JComponent[]{fight, trip, history})
+		// Fill the tab's image, as a paint on screen does.
+		for (javax.swing.JComponent tab : new javax.swing.JComponent[]{fight})
 		{
 			tab.setSize(225, 2000);
 			SidePanelPictures.layout(tab);
@@ -259,24 +256,17 @@ public class SidePanelTextSettingsTest
 			g.dispose();
 		}
 		assertTrue(fight.buffer().imageSize().width > 0);
-		assertTrue(trip.buffer().imageSize().width > 0);
-		assertTrue(history.buffer().imageSize().width > 0);
 		final int f = fight.builds();
-		final int t = trip.builds();
-		final int h = history.builds();
 
 		assertTrue(panel.setText(false, true));
 		assertEquals(1, panel.restyles());
 		assertEquals(f + 1, fight.builds());
-		assertEquals(t + 1, trip.builds());
-		assertEquals(h + 1, history.builds());
 		assertEquals(0, fight.buffer().imageSize().width);
-		assertEquals(0, trip.buffer().imageSize().width);
-		assertEquals(0, history.buffer().imageSize().width);
 		// Every text the Fight tab now holds is in the new fonts.
 		final List<Font> now = java.util.Arrays.asList(SidePanelStyle.text().fonts);
 		final List<SidePanelText> texts = texts(fight);
-		assertTrue(texts.size() > 20);
+		// T-238: the Fight tab's sections are fewer (Damage under the card), so fewer texts than the 20 it had.
+		assertTrue(texts.size() > 5);
 		for (SidePanelText text : texts)
 		{
 			assertTrue(text.getFont().toString(), now.contains(text.getFont()));
@@ -318,7 +308,7 @@ public class SidePanelTextSettingsTest
 			p.apply(new PanelSnapshot(SidePanelModel.fight(e.getValue())));
 			p.setText(true, false);
 			p.setText(false, false);
-			assertTrue(e.getKey(), same(a, SidePanelPictures.draw(p.tabs(), p.fightTab(), 1)));
+			assertTrue(e.getKey(), same(a, SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), 1)));
 		}
 	}
 
@@ -331,8 +321,7 @@ public class SidePanelTextSettingsTest
 			{
 				final PvmPerformancePanel panel = panelWithEveryTab();
 				panel.setText(larger, smooth);
-				for (javax.swing.JComponent tab : new javax.swing.JComponent[]{
-					panel.fightTab(), panel.tripTab(), panel.historyTab()})
+				for (javax.swing.JComponent tab : new javax.swing.JComponent[]{panel.fightTab()})
 				{
 					final String mode = (larger ? "larger " : "") + (smooth ? "smooth " : "") + tab.getClass().getSimpleName();
 					assertTrue(mode + " " + tab.getPreferredSize().width,

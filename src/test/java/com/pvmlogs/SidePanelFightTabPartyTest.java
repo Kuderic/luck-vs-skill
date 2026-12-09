@@ -7,7 +7,6 @@ import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -52,7 +51,6 @@ public class SidePanelFightTabPartyTest
 		assertFalse(sections(p.fightTab()).contains(SidePanelPartySection.PARTY));
 		// Nothing reserved: the party's blocks aren't in the tab at all.
 		assertNull(p.partySection().top().getParent());
-		assertNull(p.partySection().member().getParent());
 	}
 
 	@Test
@@ -73,43 +71,6 @@ public class SidePanelFightTabPartyTest
 	}
 
 	@Test
-	public void onePartySectionWithItsTimelineInside()
-	{
-		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		final List<SidePanelSection> party = new ArrayList<>();
-		for (Component k : p.partySection().top().getComponents())
-		{
-			if (k instanceof SidePanelSection)
-			{
-				party.add((SidePanelSection) k);
-			}
-		}
-		assertEquals(1, party.size());
-		final SidePanelSection section = party.get(0);
-		assertEquals("Party", section.title());
-		// The meter, then the Timeline subhead and the party's chart, as Damage has its Timeline.
-		final List<String> texts = texts(section);
-		assertTrue(texts.toString(), texts.contains(SidePanelFightTab.TIMELINE));
-		final SidePanelPartyChart chart = p.partySection().chart();
-		assertNotNull(chart);
-		assertTrue(javax.swing.SwingUtilities.isDescendingFrom(chart, section));
-		assertTrue(javax.swing.SwingUtilities.isDescendingFrom(all(section, SidePanelPartyMeter.class).get(0), section));
-		for (SidePanelSection s : all(p.fightTab(), SidePanelSection.class))
-		{
-			assertFalse(s.title(), s.title().equals("Party damage over time"));
-		}
-		// Before a fight of yours is on show: the members listed, no chart.
-		final PvmPerformancePanel before = new PvmPerformancePanel(null, null, null, null);
-		before.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.preAttack()), null,
-			SidePanelParty.party(SidePanelPartyExamples.waitingWithMembers())));
-		assertNotNull(SidePanelPictures.sectionOf(before.partySection().top(), SidePanelPartySection.PARTY));
-		assertNull(before.partySection().chart());
-		assertFalse(texts(before.partySection().top()).contains(SidePanelFightTab.TIMELINE));
-	}
-
-	@Test
 	public void partyOpensByDefault()
 	{
 		// A fresh profile: open, Celebrations on or off.
@@ -117,7 +78,6 @@ public class SidePanelFightTabPartyTest
 		{
 			final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
 			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-			p.setCelebrations(celebrations);
 			p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
 			final SidePanelSection party = SidePanelPictures.sectionOf(p.partySection().top(),
 				SidePanelPartySection.PARTY);
@@ -200,24 +160,4 @@ public class SidePanelFightTabPartyTest
 		return out;
 	}
 
-	@Test
-	public void aMemberLeavingPutsYourPanelsBack()
-	{
-		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		p.partySection().select(22);
-		assertEquals("|party|m22", p.partySection().placement());
-		final SidePanelParty.Input gone = SidePanelPartyExamples.toaYouAndBrindle();
-		gone.members.remove(2);
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(gone)));
-		assertEquals("|party", p.partySection().placement());
-		assertNotNull(SidePanelPictures.sectionOf(p.fightTab(), "budget"));
-		assertNull(p.partySection().member().getParent());
-		// Out of the party altogether: as solo.
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(
-			new SidePanelParty.Input())));
-		assertEquals("", p.partySection().placement());
-		assertNull(p.partySection().top().getParent());
-	}
 }

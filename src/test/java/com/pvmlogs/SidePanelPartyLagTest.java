@@ -2,8 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -96,7 +94,6 @@ public class SidePanelPartyLagTest
 			SidePanelModel.fillRoom(in, room);
 			in.view = view();
 			in.weaponRows = rows.rows(room, in.view);
-			in.chartFrom = chartFrom;
 			return in;
 		}
 
@@ -114,9 +111,6 @@ public class SidePanelPartyLagTest
 		final Live[] them = {new Live(31), new Live(22), new Live(25)};
 		final String[] names = {"Quillon", "Vey", "Old Tam"};
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel.ChartBook fightBook = new PvmPerformancePanel.ChartBook();
-		final SidePanelMemberFight.Panels panels = new SidePanelMemberFight.Panels();
-		int lastSent;
 
 		void run(int ticks)
 		{
@@ -134,10 +128,7 @@ public class SidePanelPartyLagTest
 
 		PanelSnapshot fightSnapshot()
 		{
-			final PanelSnapshot.FightTab fight = SidePanelModel.fight(you.input(rows, fightBook.from(key(),
-				you.view().states.length)));
-			lastSent = fight.chart.length - fight.chart.from;
-			return new PanelSnapshot(fight, null);
+			return new PanelSnapshot(SidePanelModel.fight(you.input(rows, 0)));
 		}
 
 		/** T-176: what the panel builds on the Fight tab in a party: your Fight tab and the party, together. */
@@ -162,7 +153,6 @@ public class SidePanelPartyLagTest
 			for (int i = 0; i < them.length; i++)
 			{
 				final SidePanelParty.Member m = member(60 + i, names[i], false, them[i], i);
-				panels.attach(m, null, in.itemNames);
 				in.members.add(m);
 			}
 			return new PanelSnapshot(null, null, SidePanelParty.party(in));
@@ -176,37 +166,6 @@ public class SidePanelPartyLagTest
 			m.ticks = s[0];
 			m.damage = s[1];
 			return m;
-		}
-	}
-
-	/** T-176: in a party, your panels are the Fight tab's own: one copy, its chart sent incrementally, as solo. */
-	@Test
-	public void yourPanelsInAPartyAreSentTheirChartIncrementally()
-	{
-		final Party party = new Party();
-		party.run(130);
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(party.snapshot());
-		assertEquals("the first is whole", party.you.view().states.length, party.lastSent);
-		assertNull("yours are the Fight tab's", p.partySection().memberFight());
-		final int builds = p.fightTab().builds();
-		while (party.you.tick < 1000)
-		{
-			party.run(PvmPerformancePanel.UPDATE_TICKS);
-			p.apply(party.snapshot());
-			// Only what's new, and the few ticks resent behind it.
-			assertTrue("sent " + party.lastSent, party.lastSent <= PvmPerformancePanel.UPDATE_TICKS
-				+ PvmPerformancePanel.CHART_RESEND);
-		}
-		assertEquals(builds, p.fightTab().builds());
-		// The copy is the whole series, as one sent from the start would make it.
-		final SidePanelChartData whole = new SidePanelChartData();
-		whole.apply(SidePanelModel.fight(party.you.input(new SidePanelWeaponRows(), 0)).chart);
-		final SidePanelChartData copy = p.fightTab().chartData();
-		assertEquals(whole.length(), copy.length());
-		for (int i = 0; i < whole.length(); i++)
-		{
-			assertEquals("tick " + i, whole.damage(i), copy.damage(i), 0f);
 		}
 	}
 

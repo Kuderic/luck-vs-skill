@@ -94,7 +94,6 @@ public class SidePanelSkillWordTest
 			seen.addAll(strings(p.fightTab()));
 		}
 		final PvmPerformancePanel off = SidePanelKillCardTest.panel(SidePanelKillCardExamples.off());
-		off.setCelebrations(false);
 		off.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.off())));
 		seen.addAll(strings(off.fightTab()));
 		for (String s : seen)
@@ -102,36 +101,12 @@ public class SidePanelSkillWordTest
 			final String low = s.toLowerCase(java.util.Locale.ROOT);
 			assertFalse(s, low.contains("execution") || low.contains("your play"));
 		}
-		// The section and the tile both say Skill.
+		// The card's tile says Skill.
 		final PvmPerformancePanel p = SidePanelKillCardTest.panel(SidePanelKillCardExamples.araxxorKill());
-		assertEquals(SidePanelModel.SKILL, SidePanelPictures.sectionOf(p.fightTab(), "execution").title());
-		assertEquals("Skill", SidePanelModel.SKILL);
 		assertTrue(SidePanelKillCard.blocks(p.fightTab().getComponent(0) instanceof SidePanelKillCard
 			? ((SidePanelKillCard) p.fightTab().getComponent(0)).card() : null).contains("Skill"));
 		// The overlay's row and the party meter's word.
 		assertEquals("skill", SidePanelParty.Metric.EXEC.word());
-		assertEquals("Boss skill", SidePanelModel.EXECUTION_NO_RUNS);
-	}
-
-	@Test
-	public void skillsPartsReadInTheWordsPlayersUse()
-	{
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
-		final List<String> names = new ArrayList<>();
-		for (PanelSnapshot.Part part : t.execution.parts)
-		{
-			names.add(part.label.text);
-		}
-		assertTrue(names.toString(), names.containsAll(Arrays.asList("Uptime", "Offensive prayers", "Gear", "Boosts")));
-		for (String old : new String[]{"Attacking", "Right prayers", "Best gear worn", "Stats boosted"})
-		{
-			assertFalse(names.toString(), names.contains(old));
-		}
-		assertTrue(SidePanelModel.PERFECT, SidePanelModel.PERFECT.contains("full uptime"));
-		assertFalse(SidePanelModel.PERFECT, SidePanelModel.PERFECT.contains("attacking"));
-		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		assertTrue(live.skillTip, live.skillTip.contains("Uptime "));
-		assertFalse(live.skillTip, live.skillTip.contains("attacking"));
 	}
 
 	@Test
@@ -151,27 +126,8 @@ public class SidePanelSkillWordTest
 				}
 			}
 		}
-		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
-		final String play = live.summaries.get("execution").text;
-		assertTrue(play, play.startsWith("uptime "));
-		// The budget's runs: skill's loss orange, luck violet; and the sign rule said on the hover.
-		final PanelSnapshot.Mark bar = SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).clear.marks
-			.get("budget");
-		assertEquals("skill -17 s", bar.runs[0].text);
-		assertEquals(SidePanelStyle.COST, bar.runs[0].colour);
-		assertEquals("luck -14 s", bar.runs[2].text);
-		assertEquals(SidePanelStyle.LUCK, bar.runs[2].colour);
-		assertTrue(SidePanelFightTab.BUDGET_TIP, SidePanelFightTab.BUDGET_TIP.contains("+ is time gained"));
-		final PvmPerformancePanel p = SidePanelKillCardTest.panel(SidePanelKillCardExamples.araxxorKill());
-		final SidePanelSection budget = SidePanelPictures.sectionOf(p.fightTab(), "budget");
-		assertTrue(budget.headerTip(), budget.headerTip().replace("<br>", " ").contains(SidePanelModel.SIGN_RULE));
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertTrue(c.luckTip, c.luckTip.contains(SidePanelModel.SIGN_RULE));
-		// One sign: the budget's rows lose time with a minus.
-		for (PanelSnapshot.BudgetRow r : SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).budget.rows)
-		{
-			assertFalse(r.label.text + " " + r.value.text, r.value.text.startsWith("+") && !r.label.text.equals("luck"));
-		}
 	}
 
 	@Test
@@ -238,15 +194,9 @@ public class SidePanelSkillWordTest
 		{
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 			final PanelSnapshot.KillCard c = t.card;
-			for (String tip : new String[]{c.timeTip, c.skillTip, c.luckTip, c.dpsTip,
-				t.curve == null ? null : t.curve.tooltip, t.execution == null ? null : t.execution.tooltip,
-				t.damage == null ? null : t.damage.tooltip})
+			for (String tip : new String[]{c.skillTip, c.luckTip, c.dpsTip, t.damage == null ? null : t.damage.tooltip})
 			{
 				clean(in.name + " " + (c.live ? "live" : "kill"), tip);
-			}
-			for (PanelSnapshot.Badge b : c.badges)
-			{
-				clean("badge", b.tip);
 			}
 			final PvmPerformancePanel p = SidePanelKillCardTest.panel(in);
 			openAll(p.fightTab());
@@ -262,22 +212,6 @@ public class SidePanelSkillWordTest
 				}
 			}
 		}
-	}
-
-	@Test
-	public void theLuckTooltipKeepsItsWordsWithSpecials()
-	{
-		// The "<br>null" (Eric, cab94cb): with your own drain specials the curve was rebuilt without its tooltip, and
-		// the clarity pass appended that null.
-		final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorKill();
-		in.drain = SidePanelExamples.twoHammersOneLanded().drain;
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertNotNull(t.curve.tooltip);
-		clean("curve", t.curve.tooltip);
-		assertTrue(t.curve.tooltip, t.curve.tooltip.contains("The curve is spread by damage"));
-		assertEquals("a", SidePanelModel.tipLines("a", null, "", "null"));
-		assertEquals("a<br>b", SidePanelModel.tipLines(null, "a", "b"));
-		assertNull(SidePanelModel.tipLines(null, ""));
 	}
 
 	@Test
@@ -305,87 +239,6 @@ public class SidePanelSkillWordTest
 		unsure.warning = "unsure";
 		final PanelSnapshot.KillCard w = SidePanelModel.fight(unsure).card;
 		assertNull(w.expDps);
-	}
-
-	@Test
-	public void personalBestsSayWhatEachNumberIs()
-	{
-		for (BossRecords.View v : new BossRecords.View[]{SidePanelProgressExamples.araxxor().view(
-			new LedgerHistory.Like("Araxxor", 1020, true)), SidePanelProgressExamples.vardorvis().view(
-			new LedgerHistory.Like("Vardorvis", 700, true))})
-		{
-			final SidePanelHistory.Progress p = SidePanelHistory.progress(v, SidePanelHistoryExamples.NOW,
-				SidePanelExamples.ZONE);
-			final List<String> labels = new ArrayList<>();
-			for (PanelSnapshot.Row r : p.bests)
-			{
-				// Every row has a hover, and none says null or has a stray break.
-				assertNotNull(r.left.text, r.tooltip);
-				clean(r.left.text, r.tooltip);
-				// Nothing between a label and its value but the gold star.
-				assertTrue(r.left.text + " |" + r.hint.text + "|", r.hint.isEmpty()
-					|| r.hint.text.equals(" " + SidePanelHistory.STAR));
-				if (r.indent)
-				{
-					// The roll's small line under the fastest kill, with no value of its own.
-					assertTrue(r.left.text, r.left.text.matches("(top|bottom) \\d+%|average"));
-					assertTrue(r.right.isEmpty());
-					continue;
-				}
-				labels.add(r.left.text);
-			}
-			assertEquals(Arrays.asList(SidePanelHistory.FASTEST_KILL, SidePanelHistory.FASTEST_AVERAGE_LUCK,
-				SidePanelHistory.BEST_SKILL), labels);
-			assertEquals(Arrays.asList("Fastest kill", "Fastest with average luck", "Best Skill"), labels);
-			assertTrue(p.bests.get(0).tooltip, p.bests.get(0).tooltip.contains("Your fastest kill: "));
-			assertTrue(p.bests.get(0).tooltip, p.bests.get(0).tooltip.contains(": of 100 fights with these attacks"));
-			// The trend: its own header, both medians, the change, and what they are on hover.
-			assertTrue(p.trendTitle, p.trendTitle.startsWith("With average luck, last "));
-			assertTrue(p.trendMedians.text, p.trendMedians.text.matches("\\d+:\\d\\d to \\d+:\\d\\d"));
-			assertTrue(p.trend.text, p.trend.text.matches("\\d+ s (faster|slower)|even"));
-			assertTrue(p.trendTip, p.trendTip.contains("Lower is faster"));
-			clean("trend", p.trendTip);
-		}
-		assertEquals("Top 1%: of 100 fights with these attacks, 99 dealt less damage.",
-			SidePanelModel.luckSentence(0.9999));
-		assertEquals("Average: of 100 fights with these attacks, 50 dealt less damage.", SidePanelModel.luckSentence(0.5));
-	}
-
-	@Test
-	public void theBestsFitAtLargerWithNothingCut()
-	{
-		// The labels and values whole in every text mode: the History tab's Personal bests as drawn.
-		for (boolean larger : new boolean[]{false, true})
-		{
-			SidePanelStyle.setText(larger, false);
-			try
-			{
-				final SidePanelHistory.Progress p = SidePanelHistory.progress(SidePanelProgressExamples.araxxor().view(
-					new LedgerHistory.Like("Araxxor", 1020, true)), SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE);
-				final javax.swing.JPanel block = SidePanelProgress.block(p, SidePanelStyle.CONTENT_WIDTH - 12);
-				block.setSize(SidePanelStyle.CONTENT_WIDTH - 12, 1000);
-				SidePanelPictures.layout(block);
-				block.setSize(SidePanelStyle.CONTENT_WIDTH - 12, block.getPreferredSize().height);
-				SidePanelPictures.layout(block);
-				final BufferedImage img = new BufferedImage(block.getWidth(), block.getHeight(),
-					BufferedImage.TYPE_INT_RGB);
-				final Graphics2D g = img.createGraphics();
-				block.paint(g);
-				g.dispose();
-				for (Component k : components(block))
-				{
-					if (k instanceof SidePanelText && ((SidePanelText) k).lastShown() != null)
-					{
-						final String shown = ((SidePanelText) k).lastShown();
-						assertFalse((larger ? "larger: " : "normal: ") + shown, shown.contains(LedgerRows.CUT));
-					}
-				}
-			}
-			finally
-			{
-				SidePanelStyle.setText(false, false);
-			}
-		}
 	}
 
 	// ---- helpers ----

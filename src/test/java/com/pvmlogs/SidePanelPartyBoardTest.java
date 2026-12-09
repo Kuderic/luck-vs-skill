@@ -119,7 +119,7 @@ public class SidePanelPartyBoardTest
 			final int[][] s = SidePanelPartyExamples.series(you.figures.d, ticks, 4, 1);
 			you.ticks = s[0];
 			you.damage = s[1];
-			in.members.get(0).fight = null;
+			SidePanelPartyExamples.YOURS.remove(in);
 		}
 		metrics(you, 3, live ? 0.44 : 0.62, live ? 0.95 : 0.92);
 		splats(in, ticks, live ? 4_020 : 9_870, 6);
@@ -175,18 +175,6 @@ public class SidePanelPartyBoardTest
 		return m;
 	}
 
-	private static SidePanelPartyChart chart(PanelSnapshot.PartyTab t, SidePanelParty.Metric metric)
-	{
-		final SidePanelPartyChart c = new SidePanelPartyChart();
-		c.set(t, SidePanelPartySection.NONE, metric);
-		c.setSize(c.getPreferredSize());
-		final BufferedImage img = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		c.paint(g);
-		g.dispose();
-		return c;
-	}
-
 	// ---- 1. one member keeps their picture ----
 
 	@Test
@@ -231,14 +219,14 @@ public class SidePanelPartyBoardTest
 		{
 			SidePanelStyle.setText(larger, false);
 			final SidePanelPartyMeter live = meter(SidePanelParty.party(four(true)));
-			assertEquals("[dps, luck, skill]", Arrays.toString(live.headerWords()));
+			assertEquals("[dps, luck]", Arrays.toString(live.headerWords()));
 			final SidePanelPartyMeter after = meter(SidePanelParty.party(four(false)));
-			assertEquals("[dmg, luck, skill]", Arrays.toString(after.headerWords()));
+			assertEquals("[dmg, luck]", Arrays.toString(after.headerWords()));
 			// Each word over its column, left to right; the picked word (damage) the first.
 			final List<java.awt.Rectangle> boxes = after.headerBoxes();
-			assertEquals(3, boxes.size());
-			assertTrue(boxes.get(0).x < boxes.get(1).x && boxes.get(1).x < boxes.get(2).x);
-			assertTrue(boxes.get(2).x + boxes.get(2).width <= after.getWidth());
+			assertEquals(2, boxes.size());
+			assertTrue(boxes.get(0).x < boxes.get(1).x);
+			assertTrue(boxes.get(1).x + boxes.get(1).width <= after.getWidth());
 			// The rows start under it.
 			assertEquals(SidePanelPartyMeter.headerHeight() + 4 * SidePanelPartyMeter.rowHeight(), after.getHeight());
 		}
@@ -270,7 +258,7 @@ public class SidePanelPartyBoardTest
 		m.setYourDps("10.8");
 		final PanelSnapshot.PartyRow you = live.row(SidePanelParty.YOU_ID);
 		assertEquals("10.8", m.first(you));
-		assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(you, null, "10.8")).contains("10.8 dps so far"));
+		assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(you, "10.8")).contains("10.8 dps so far"));
 		// Both figures on hover, live and after.
 		assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(live.row(21), null)).contains(" damage, "));
 		// After: damage; the share is the fill both times.
@@ -278,26 +266,6 @@ public class SidePanelPartyBoardTest
 		assertEquals("3,420", meter(after).lastFirst(21));
 		assertEquals(1.0, after.row(21).fill, 1e-9);
 		assertEquals(1.0, live.row(21).fill, 1e-9);
-	}
-
-	@Test
-	public void theSwitchsPickAndTheHeadersMatchingWordShareOneStyle()
-	{
-		final SidePanelParty.Input in = four(false);
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		final SidePanelPartySection s = p.partySection();
-		s.pick(SidePanelParty.Metric.LUCK);
-		assertEquals(SidePanelParty.Metric.LUCK, s.meter().metric());
-		assertEquals(SidePanelParty.Metric.LUCK, s.chart().metric());
-		// The switch is there live too, its first word "dps".
-		final SidePanelParty.Input live = four(true);
-		final PvmPerformancePanel q = new PvmPerformancePanel(null, null, null, null);
-		q.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(live), null, SidePanelParty.party(live)));
-		final List<SidePanelPartySection.MetricSwitch> words = new ArrayList<>();
-		collect(q.partySection().top(), words);
-		assertEquals(1, words.size());
-		assertEquals("[dps, luck, skill]", words.get(0).words().toString());
 	}
 
 	private static void collect(java.awt.Container c, List<SidePanelPartySection.MetricSwitch> out)
@@ -316,59 +284,6 @@ public class SidePanelPartyBoardTest
 	}
 
 	// ---- 4. the switch changes the chart ----
-
-	@Test
-	public void theSwitchChangesWhatTheChartDraws()
-	{
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(four(false));
-		final SidePanelPartyChart dmg = chart(t, SidePanelParty.Metric.DMG);
-		final SidePanelPartyChart luck = chart(t, SidePanelParty.Metric.LUCK);
-		final SidePanelPartyChart skill = chart(t, SidePanelParty.Metric.EXEC);
-		// Damage: every member and Old Tam's estimate; luck and skill: the sharing members only.
-		assertTrue(dmg.drawn().toString(), dmg.drawn().contains(OLD_TAM));
-		for (SidePanelPartyChart c : Arrays.asList(luck, skill))
-		{
-			assertFalse(c.drawn().toString(), c.drawn().contains(OLD_TAM));
-			assertTrue(c.drawn().containsAll(Arrays.asList(SidePanelParty.YOU_ID, 21L, 22L)));
-		}
-		// The readout follows the metric: damage, luck's band, the Skill %.
-		final int at = 215;
-		assertEquals("3,420", value(dmg.readoutAt(at), "Moss Pike"));
-		assertEquals(SidePanelModel.luckText(0.88), value(luck.readoutAt(at), "Moss Pike"));
-		assertEquals("96%", value(skill.readoutAt(at), "Moss Pike"));
-		// Members not running the plugin: said on the luck and skill readouts, not left out silently.
-		assertTrue(lines(luck.readoutAt(at)).contains("Old Tam: no luck"));
-		assertTrue(lines(skill.readoutAt(at)).contains("Old Tam: no skill"));
-		assertEquals("~" + LedgerRows.number(SidePanelParty.others(four(false).othersDamage, four(false).members)),
-			value(dmg.readoutAt(215), "Old Tam"));
-		// Highest first.
-		assertEquals("Moss Pike", luck.readoutAt(at).get(1)[0]);
-		assertEquals("Brindle", luck.readoutAt(at).get(3)[0]);
-	}
-
-	@Test
-	public void theChartRedrawsOnANewPointOrASwitchNotEachUpdate()
-	{
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(four(false));
-		final SidePanelPartyChart c = new SidePanelPartyChart();
-		c.set(t, SidePanelPartySection.NONE, SidePanelParty.Metric.DMG);
-		final int first = c.changes();
-		c.set(SidePanelParty.party(four(false)), SidePanelPartySection.NONE, SidePanelParty.Metric.DMG);
-		assertEquals(first, c.changes());
-		c.set(t, SidePanelPartySection.NONE, SidePanelParty.Metric.LUCK);
-		assertEquals(first + 1, c.changes());
-		// A new point on someone's line.
-		final SidePanelParty.Input more = four(false);
-		final SidePanelParty.Member moss = more.members.get(1);
-		moss.ticks = Arrays.copyOf(moss.ticks, moss.ticks.length + 1);
-		moss.damage = Arrays.copyOf(moss.damage, moss.damage.length + 1);
-		moss.ticks[moss.ticks.length - 1] = 220;
-		moss.damage[moss.damage.length - 1] = 3_500;
-		moss.luck = Arrays.copyOf(moss.luck, moss.luck.length + 1);
-		moss.skill = Arrays.copyOf(moss.skill, moss.skill.length + 1);
-		c.set(SidePanelParty.party(more), SidePanelPartySection.NONE, SidePanelParty.Metric.LUCK);
-		assertEquals(first + 2, c.changes());
-	}
 
 	@Test
 	public void luckAndSkillRecordOnePointPerUpdate()
@@ -395,18 +310,6 @@ public class SidePanelPartyBoardTest
 		assertEquals(0.95f, m[1][3], 1e-6);
 		// A sender before T-216's luck had no luck: the old Point says none.
 		assertEquals(-1, new PartyBoard.Point(5, 10, 9, 5).luck, 0);
-	}
-
-	@Test
-	public void membersNotRunningThePluginAreAbsentFromTheLuckAndSkillCharts()
-	{
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(duo(false));
-		final PanelSnapshot.PartyRow ash = t.rows.get(1);
-		assertFalse(ash.charts(SidePanelParty.Metric.LUCK));
-		assertFalse(ash.charts(SidePanelParty.Metric.EXEC));
-		assertEquals(Collections.singletonList(SidePanelParty.YOU_ID), chart(t, SidePanelParty.Metric.LUCK).drawn());
-		assertEquals(Collections.singletonList(SidePanelParty.YOU_ID), chart(t, SidePanelParty.Metric.EXEC).drawn());
-		assertTrue(chart(t, SidePanelParty.Metric.DMG).drawn().contains(ASH));
 	}
 
 	// ---- 4b. the member not running the plugin on the Timeline ----
@@ -466,18 +369,6 @@ public class SidePanelPartyBoardTest
 	}
 
 	// ---- helpers ----
-
-	private static String value(List<String[]> lines, String name)
-	{
-		for (String[] l : lines)
-		{
-			if (l[0].equals(name))
-			{
-				return l[1];
-			}
-		}
-		return null;
-	}
 
 	private static List<String> lines(List<String[]> lines)
 	{

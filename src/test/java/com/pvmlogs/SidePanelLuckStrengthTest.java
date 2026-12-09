@@ -9,8 +9,6 @@ import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -26,22 +24,6 @@ public class SidePanelLuckStrengthTest
 		SidePanelStyle.LUCK, SidePanelStyle.LUCK_CHIP_BRIGHT_INK));
 	private static final Set<Color> CHIP_FILLS = new HashSet<>(Arrays.asList(SidePanelStyle.LUCK_CHIP_DIM_FILL,
 		SidePanelStyle.LUCK_CHIP_FILL, SidePanelStyle.LUCK_CHIP_BRIGHT_FILL));
-
-	/** Skill's colours, and every band colour the overlay uses, with their chip fills. */
-	private static Set<Color> skill()
-	{
-		final Set<Color> s = new HashSet<>(Arrays.asList(SidePanelStyle.GOLD, SidePanelStyle.GRADE_A,
-			SidePanelModel.gradeColour("S"), SidePanelModel.gradeColour("A"), SidePanelStyle.COST, SidePanelStyle.BETTER));
-		for (LedgerRows.Colour c : LedgerRows.Colour.values())
-		{
-			if (c != LedgerRows.Colour.NEUTRAL)
-			{
-				s.add(SidePanelStyle.of(c));
-				s.add(SidePanelStyle.chip(c));
-			}
-		}
-		return s;
-	}
 
 	private static double luminance(Color c)
 	{
@@ -63,6 +45,23 @@ public class SidePanelLuckStrengthTest
 	private static double p(int roll)
 	{
 		return roll / 100.0;
+	}
+
+	/** Skill's colours, and every band colour the overlay uses, with their chip fills. */
+	private static Set<Color> skill()
+	{
+		// T-238: the grade's colours were gradeColour("S") and ("A"), GOLD and GRADE_A, listed here already.
+		final Set<Color> s = new HashSet<>(Arrays.asList(SidePanelStyle.GOLD, SidePanelStyle.GRADE_A, SidePanelStyle.COST,
+			SidePanelStyle.BETTER));
+		for (LedgerRows.Colour c : LedgerRows.Colour.values())
+		{
+			if (c != LedgerRows.Colour.NEUTRAL)
+			{
+				s.add(SidePanelStyle.of(c));
+				s.add(SidePanelStyle.chip(c));
+			}
+		}
+		return s;
 	}
 
 	@Test
@@ -152,86 +151,10 @@ public class SidePanelLuckStrengthTest
 	// ---- on the tabs ----
 
 	@Test
-	public void theFightTabsRollsAndWords()
-	{
-		// The Vardorvis example's kill, bottom 20%: dim, on Luck's line and header, with the card's words (T-202: no
-		// tiles).
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertNull(t.tiles);
-		final PanelSnapshot.Text luck = t.summaries.get("curve");
-		assertEquals("bottom 20%", luck.text);
-		assertEquals(SidePanelStyle.LUCK_DIM, luck.colour);
-		assertTrue(t.card.luckWords, t.card.luckWords.startsWith("Bottom 20%: of 100 fights with these attacks, 20"
-			+ " dealt less damage.<br>Dealt 88% of expected, 14 s slower."));
-		assertEquals(SidePanelStyle.LUCK_DIM, t.curve.headerValue.colour);
-	}
-
-	@Test
-	public void theCardsNumberAndItsWords()
-	{
-		// Eric's Araxxor kill rolled 81: bright, the words on its tile; live, the die rolls with no words.
-		final PanelSnapshot.KillCard card = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertEquals(81, card.rolled);
-		assertEquals(SidePanelModel.LuckStrength.BRIGHT, SidePanelModel.strength(card.luckP));
-		assertTrue(card.luckWords, card.luckWords.startsWith("Top 19%: of 100 fights with these attacks, 81 dealt less"
-			+ " damage.<br>Dealt 112% of expected, "));
-		assertNull(SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card.luckWords);
-		// Its badges keep them. T-196: the strength's word is the chip beside the roll; the effect is a sentence.
-		assertEquals(card.luckWords, card.withBadges(new ArrayList<>()).luckWords);
-		assertEquals("lucky", SidePanelModel.strengthWord(SidePanelModel.strength(card.luckP)));
-		assertEquals("unlucky", SidePanelModel.strengthWord(SidePanelModel.strength(
-			SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).card.luckP)));
-	}
-
-	@Test
-	public void withCelebrationsOffTheCardAndLineAreTheSame()
-	{
-		// T-202: Celebrations off is the same card and sections, only without the moment.
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.off());
-		assertNull(t.tiles);
-		assertNotNull(t.card);
-		assertFalse(t.card.moment);
-		assertEquals("top 19%", t.summaries.get("curve").text);
-		assertEquals(SidePanelStyle.LUCK_BRIGHT, t.summaries.get("curve").colour);
-		assertEquals(SidePanelModel.LuckStrength.BRIGHT, SidePanelModel.strength(t.card.luckP));
-	}
-
-	@Test
-	public void historysKillRowsEachInItsStrengthWithItsWords()
-	{
-		final Set<Color> skill = skill();
-		final List<SidePanelHistory.KillRow> rows = SidePanelHistory.kills(SidePanelHistoryExamples.history(),
-			"Vardorvis", SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE);
-		int rolls = 0;
-		for (SidePanelHistory.KillRow r : rows)
-		{
-			if (r.chip == null || !r.chip.text.matches("top \\d+%|bottom \\d+%|average"))
-			{
-				continue;
-			}
-			rolls++;
-			// T-201: the band's words and its strength's colours agree.
-			final double at = r.chip.text.startsWith("top ") ? 0.9 : r.chip.text.startsWith("bottom ") ? 0.1 : 0.5;
-			assertEquals(r.chip.text, SidePanelModel.luckChipInk(at), r.chip.colour);
-			assertEquals(r.chip.text, SidePanelModel.luckChipFill(at), r.chipFill);
-			assertFalse(r.chip.text, skill.contains(r.chip.colour) || skill.contains(r.chipFill));
-			assertNotNull(r.chip.text, r.chipTip);
-			assertTrue(r.chipTip, r.chipTip.startsWith(Character.toUpperCase(r.chip.text.charAt(0))
-				+ r.chip.text.substring(1) + ": of 100 fights with these attacks, "));
-			// The row, not the chip, answers the hover: the chip leaves the row its clicks.
-			final SidePanelKillRow view = SidePanelKillRow.history(r, () -> { });
-			assertEquals(SidePanelStyle.tip(r.chipTip), view.chipTip());
-		}
-		assertTrue(rolls >= 10);
-	}
-
-	@Test
 	public void damageOpensByDefaultWithCelebrationsOn()
 	{
 		// A fresh setup: Damage open, live and after the kill; the rest folded under the card with their summaries.
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
 		for (SidePanelModel.Input in : Arrays.asList(SidePanelKillCardExamples.araxxorLive(),
 			SidePanelKillCardExamples.araxxorKill()))
 		{
@@ -268,36 +191,6 @@ public class SidePanelLuckStrengthTest
 				collect((java.awt.Container) k, out);
 			}
 		}
-	}
-
-	@Test
-	public void ericsKillsListReplays()
-	{
-		// 92, 96, 94 and 99 stand out, bright; 9 sinks, dim; 26 to 28 are the middle half's edge, normal.
-		final List<SidePanelHistory.KillRow> rows = SidePanelHistory.kills(SidePanelLuckExamples.history(), "Araxxor",
-			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE);
-		final List<String> chips = new ArrayList<>();
-		final List<SidePanelModel.LuckStrength> strengths = new ArrayList<>();
-		for (SidePanelHistory.KillRow r : rows)
-		{
-			chips.add(r.chip.text);
-			final SidePanelModel.LuckStrength s = r.chip.text.startsWith("top ") ? SidePanelModel.LuckStrength.BRIGHT
-				: r.chip.text.startsWith("bottom ") ? SidePanelModel.LuckStrength.DIM : SidePanelModel.LuckStrength.NORMAL;
-			strengths.add(s);
-			assertEquals(SidePanelModel.luckChipFill(s == SidePanelModel.LuckStrength.BRIGHT ? 0.9
-				: s == SidePanelModel.LuckStrength.DIM ? 0.1 : 0.5), r.chipFill);
-		}
-		// T-201: each roll as its band; 26 to 28 are the middle half's edge.
-		final List<String> want = new ArrayList<>();
-		for (int roll : SidePanelLuckExamples.ROLLS)
-		{
-			want.add(LedgerRows.band(roll / 100.0));
-		}
-		assertEquals(want, chips);
-		final SidePanelModel.LuckStrength d = SidePanelModel.LuckStrength.DIM;
-		final SidePanelModel.LuckStrength n = SidePanelModel.LuckStrength.NORMAL;
-		final SidePanelModel.LuckStrength b = SidePanelModel.LuckStrength.BRIGHT;
-		assertEquals(Arrays.asList(n, n, b, n, d, b, b, b, n, n, b, n, n, n), strengths);
 	}
 
 	@Test

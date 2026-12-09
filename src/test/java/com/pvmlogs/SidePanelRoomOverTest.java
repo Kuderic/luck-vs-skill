@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
@@ -45,9 +44,6 @@ public class SidePanelRoomOverTest
 	{
 		assertEquals(PanelSnapshot.State.LIVE, tab.state);
 		assertTrue(tab.header.suffix.isEmpty());
-		assertNull("no after-fight budget", tab.budget);
-		assertEquals(java.util.Collections.singletonList(SidePanelModel.AFTER_THE_FIGHT),
-			java.util.Arrays.asList(tab.taken.rows.get(0).left.text));
 	}
 
 	@Test

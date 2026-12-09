@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
@@ -30,52 +29,6 @@ public class SidePanelAlignmentTest
 	}
 
 	// ---- the folded summaries ----
-
-	@Test
-	public void foldedBarsShareOneWidth()
-	{
-		for (boolean larger : new boolean[]{false, true})
-		{
-			SidePanelStyle.setText(larger, false);
-			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-			p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
-				SidePanelParty.party(new SidePanelParty.Input())));
-			final SidePanelFightTab tab = p.fightTab();
-			final SidePanelSection damage = SidePanelPictures.sectionOf(tab, "damage");
-			if (!damage.isFolded())
-			{
-				damage.toggle();
-			}
-			tab.setSize(SidePanelStyle.CONTENT_WIDTH, 5_000);
-			SidePanelPictures.layout(tab);
-			final List<Rectangle> bars = new ArrayList<>();
-			for (String id : new String[]{"damage", "curve", "budget"})
-			{
-				final SidePanelSection s = SidePanelPictures.sectionOf(tab, id);
-				assertTrue(id, s.isFolded());
-				final Rectangle bar = s.summaryBar();
-				assertNotNull(id + " has a bar", bar);
-				bars.add(bar);
-			}
-			for (Rectangle b : bars)
-			{
-				// Same left and right edges, the card's padding in from its sides, the same height and the same place.
-				assertEquals(bars.toString(), bars.get(0).x, b.x);
-				assertEquals(bars.toString(), bars.get(0).width, b.width);
-				assertEquals(bars.toString(), bars.get(0).height, b.height);
-				assertEquals(SidePanelStyle.CARD_PAD_H, b.x);
-				assertEquals(damage.getWidth() - 2 * SidePanelStyle.CARD_PAD_H, b.width);
-			}
-			// The same y in each card (the bar's rectangle is in its section's coordinates): the summary's first line.
-			for (Rectangle b : bars)
-			{
-				assertEquals(bars.toString(), bars.get(0).y, b.y);
-			}
-			// Skill keeps its grade chip beside its words, Damage taken its words alone: no bar.
-			assertEquals(null, SidePanelPictures.sectionOf(tab, "execution").summaryBar());
-			assertEquals(null, SidePanelPictures.sectionOf(tab, "taken").summaryBar());
-		}
-	}
 
 	// ---- the card's tiles ----
 
@@ -175,7 +128,7 @@ public class SidePanelAlignmentTest
 		party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
 		final SidePanelPartySection.MetricSwitch metric = all(party.partySection().top(),
 			SidePanelPartySection.MetricSwitch.class).get(0);
-		assertEquals("[dmg, luck, skill]", metric.words().toString());
+		assertEquals("[dmg, luck]", metric.words().toString());
 		hoverAndCheck(metric, SidePanelPartySection.MetricSwitch.TIPS);
 		// A click picks it.
 		final Rectangle r = metric.pill(1);

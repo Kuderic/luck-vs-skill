@@ -43,7 +43,7 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  * RuneLite's own {@link PanelComponent} with its standard background, over a neutral dark scene (the overlays are
  * see-through). The fight overlay, its loadout and the Fight tab all come from one simulated kill, {@link Graardor};
  * the ruled kill is {@link #ruledKill()}'s Vardorvis. All with a new install's settings ({@link #asInstalled()}).</li>
- * <li>The side panel's History and Trip tabs, from {@link SidePanelPictures}.</li>
+ * <li>The side panel's party, from {@link SidePanelPictures}.</li>
  * <li>A GIF of the Fight tab through a simulated kill, redrawn every {@link PvmPerformancePanel#UPDATE_TICKS} ticks as
  * the panel updates, then the view after the kill, all cut to {@link #MAX_GIF_HEIGHT}.</li>
  * </ul>
@@ -83,10 +83,6 @@ public final class ReadmePictures
 
 		png(out, "panel-fight", fightTab(g.panel));
 		png(out, "panel-fight-live", g.live);
-		// T-197: History's top as progress (T-190), from a record (T-187), as a new install with Celebrations on shows it.
-		png(out, "panel-history", SidePanelPictures.renderHistory(SidePanelProgressExamples.source(
-			SidePanelHistoryExamples.history(), SidePanelProgressExamples.vardorvis()), t -> { }, 1));
-		png(out, "panel-trip", SidePanelPictures.renderTrip(SidePanelExamples.trip(), 1));
 		// T-197 (12-06): the party after a kill, until a recording on the hub version replaces it. The side panel's own
 		// ToA example: you, Moss Pike and Brindle at Zebak, invented names and letter pictures, each from their own fight.
 		png(out, "panel-party", SidePanelPictures.party(SidePanelPartyExamples.toaYouAndBrindle(), null, -1, null, 1));
@@ -101,10 +97,9 @@ public final class ReadmePictures
 	static BufferedImage fightTab(SidePanelModel.Input in)
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.setCelebrations(in.celebrations);
 		panel.setText(false, false);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-		return SidePanelPictures.draw(panel.tabs(), panel.fightTab(), 1);
+		return SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
 	}
 
 	// ---- Overlays ----
@@ -160,24 +155,8 @@ public final class ReadmePictures
 			panel.ended = true;
 			panel.killed = true;
 			panel.endMillis = kill.now();
-			panel.average = usual;
-			// T-197: the kill card (T-188) as a new install shows it, Celebrations on, with an illustrative record: KC 412,
-			// your PB 0:31, the 4th fastest of 23 kills tracked, an A (top 15% of your last 23), 3 ticks from an S, and
-			// the badges this kill earns by the record's rules (T-192).
-			SidePanelKillCardExamples.on(panel);
+			// T-197: the kill card (T-188) as a new install shows it: KC 412. T-238: no record on the card.
 			panel.kc = 412;
-			final SidePanelModel.Standing st = new SidePanelModel.Standing();
-			st.previousBestClock = 31.2;
-			st.rank = 4;
-			st.ranked = 23;
-			st.grade = "A";
-			st.basis = "top 15% of last 23";
-			st.ticksToNext = 3;
-			st.next = "S";
-			st.previousBestLuckRemoved = 33.0;
-			st.streak = 2;
-			panel.standing = st;
-			SidePanelKillCardExamples.recorded(panel);
 		}
 
 		/** The DPS overlay's `vs` line (T-073), named and coloured as the plugin does it for this fight. */
@@ -347,21 +326,20 @@ public final class ReadmePictures
 		final Kill kill = Kill.graardor();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.setCelebrations(true);
 		final List<BufferedImage> images = new ArrayList<>();
 		while (!kill.over())
 		{
 			kill.run(PvmPerformancePanel.UPDATE_TICKS);
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.on(kill.input(rows))), null));
-			images.add(SidePanelPictures.draw(panel.tabs(), panel.fightTab(), 1));
+			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.on(kill.input(rows)))));
+			images.add(SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1));
 		}
 		kill.end();
 		final SidePanelModel.Input dead = SidePanelKillCardExamples.on(kill.input(rows));
 		dead.ended = true;
 		dead.killed = true;
 		dead.endMillis = kill.now();
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(dead), null));
-		images.add(SidePanelPictures.draw(panel.tabs(), panel.fightTab(), 1));
+		panel.apply(new PanelSnapshot(SidePanelModel.fight(dead)));
+		images.add(SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1));
 
 		// One size for every frame: the tallest, cut to MAX_GIF_HEIGHT, the rest padded with the panel's own background.
 		int height = 0;
@@ -608,7 +586,6 @@ public final class ReadmePictures
 			SidePanelModel.fillRoom(in, room);
 			in.view = FightTimeline.room(room, store);
 			in.weaponRows = rows.rows(room, in.view);
-			in.chartFrom = 0;
 			return in;
 		}
 	}

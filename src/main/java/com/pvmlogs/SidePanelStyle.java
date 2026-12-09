@@ -46,15 +46,11 @@ final class SidePanelStyle
 	static final Color SELECTED = ColorScheme.DARKER_GRAY_HOVER_COLOR;
 	/** T-198: a folded section's card under the mouse, and an open header's ground under it: a step lighter. */
 	static final Color CARD_HOVER = new Color(0x323232);
-	static final Color HEADER_HOVER = new Color(0x363636);
 	static final Color TRACK = new Color(0x3A3A3A);
-	static final Color DIVIDER = new Color(0x2E2E2E);
 	static final Color KEPT = new Color(0x7FA0B8);
 	static final Color MINOR_COST = new Color(0x8A6A44);
 	/** The stripes' dark ground in a legend's striped swatch. */
 	static final Color COST_STRIPE_GROUND = new Color(0x5A4530);
-	/** T-214: the dark ground under luck's violet stripes where luck cost time. */
-	static final Color LUCK_STRIPE_GROUND = new Color(0x2E2A3A);
 	static final Color UNSCORED = ColorScheme.MEDIUM_GRAY_COLOR;
 	/** The time budget's eating stretch (T-038): a light, neutral grey, apart from the unscored grey and luck's stripes. */
 	static final Color EATING = new Color(0xA8A8A8);
@@ -63,17 +59,6 @@ final class SidePanelStyle
 	 * the bar and the strip.
 	 */
 	static final Color MECHANICS = new Color(0xDADADA);
-	/**
-	 * T-042: laid over the time budget's segments past your clock, where luck
-	 * saved the time: the card's colour at 60%, so they show at about 40%.
-	 */
-	static final Color SAVED_DIM = alpha(CARD, 0.6);
-	/** T-042: the light stripes over that stretch at this opacity; T-214: in luck's violet. */
-	static final double SAVED_STRIPE_ALPHA = 0.6;
-	/** T-042: the tick at your real time on the time budget's bar. */
-	static final Color CLOCK_TICK = VALUE;
-	/** The time budget's dashed average marker: grey, apart from the clock's white tick (T-042). */
-	static final Color AVERAGE_MARKER = SECONDARY;
 	static final Color NOTE_CARD = new Color(0x232A30);
 	static final Color CHIP_COST = new Color(0x4A3320);
 	static final Color CHIP_BETTER = new Color(0x173F40);
@@ -111,13 +96,6 @@ final class SidePanelStyle
 	static final Color LUCK_TRACK_NORMAL = new Color(0x6C58A0);
 	static final Color LUCK_TRACK_BRIGHT = LUCK;
 	/**
-	 * T-196: the grade's zones on the card, C to S over your last 50 (10/60/25/5%), each with its letter in white: C
-	 * grey, B steel, A green, S gold, dark enough for the letter (white on each at 4.5 or more).
-	 */
-	static final Color ZONE_C = new Color(0x4A4A4A);
-	/** T-196: the speed track's stretch from your best to this kill. */
-	static final Color SPEED_FILL = new Color(0x6A6A6A);
-	/**
 	 * T-207 (Eric: "It's not clear that you can click dmg luck skill to change the graphs"): a segmented control's track,
 	 * its chosen pill, and a pill under the mouse.
 	 */
@@ -133,9 +111,6 @@ final class SidePanelStyle
 	static final Color CELL_EMPTY = new Color(0x4A4A4A);
 	/** T-196: the card's rule between its blocks, on the card's ground. */
 	static final Color DIVIDER_ON_CARD = new Color(0x3C3C3C);
-	static final Color ZONE_B = new Color(0x3E5C7A);
-	static final Color ZONE_A = new Color(0x3B6A38);
-	static final Color ZONE_S = new Color(0x806618);
 	/** T-188: an S grade, and the luck-removed PB's star: the only gold. */
 	static final Color GOLD = new Color(0xFFD75E);
 	/** T-188: an A grade. */
@@ -456,12 +431,6 @@ final class SidePanelStyle
 	{
 		final FontMetrics m = text.fractionalMetrics(f);
 		return m != null ? m : g.getFontMetrics(f);
-	}
-
-	/** At least {@code floor} px, or wider when {@code sample} takes more in the role's font: fixed columns (T-053). */
-	static int columnWidth(Type type, String sample, int floor)
-	{
-		return Math.max(floor, text.metrics[type.ordinal()].stringWidth(sample));
 	}
 
 	/** Held apart so the derived clock font is made once. */
