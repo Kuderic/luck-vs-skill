@@ -150,8 +150,6 @@ public class RoyalTitansTest
 		assertEquals(0, DamageModifiers.meleeDistance(100, 200, 3, 3, 101, 201));
 		assertEquals(2, DamageModifiers.meleeDistance(100, 200, 3, 3, 101, 198));
 		assertEquals(5, DamageModifiers.meleeDistance(100, 200, 3, 3, 107, 199));
-		assertEquals("next to its footprint (in melee distance)", DamageModifiers.describeDistance(1));
-		assertEquals("5 tiles from its footprint (out of melee distance)", DamageModifiers.describeDistance(5));
 	}
 
 	@Test

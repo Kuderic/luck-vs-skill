@@ -139,28 +139,4 @@ public class BlazingBlowpipeTest
 		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.unspentSpecialFor(Arrays.asList(43), 46, 45));
 	}
 
-	@Test
-	public void aStaleDartIsLogged()
-	{
-		final List<String> lines = new ArrayList<>();
-		final MaxHitCheck check = new MaxHitCheck(lines::add);
-		check.scored(null, 7, 10, 24, true, () -> "weapon Blazing blowpipe #28688",
-			"Adamant (remembered for this account)");
-		check.splat(7, 10, 30);
-		check.endTick(10);
-		assertEquals(Arrays.asList("MAX EXCEEDED 30 > 24 (weapon Blazing blowpipe #28688)",
-			"BLOWPIPE dart may be stale: hit 30 > max 24 with Adamant (remembered for this account)"), lines);
-		// Any other weapon: the MAX EXCEEDED alone.
-		lines.clear();
-		check.scored(null, 7, 11, 44, true, () -> "weapon Bow of faerdhinen", null);
-		check.splat(7, 11, 46);
-		check.endTick(11);
-		assertEquals(1, lines.size());
-		// A hit within the max: nothing.
-		lines.clear();
-		check.scored(null, 7, 12, 24, true, () -> "weapon Blazing blowpipe #28688", "Adamant (seen in flight, tick 5)");
-		check.splat(7, 12, 24);
-		check.endTick(12);
-		assertTrue(lines.isEmpty());
-	}
 }

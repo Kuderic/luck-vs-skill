@@ -193,22 +193,6 @@ final class BossAway
 		return (double) ratio / scale > (double) remaining / maxHp + 1.0 / scale + 0.1;
 	}
 
-
-
-	/** What the OUT OF VIEW line says about why. */
-	String why(GameState stateAtDespawn, int lastLoadingTick)
-	{
-		if (cause != Cause.OUT_OF_VIEW)
-		{
-			return describe();
-		}
-		return playerLeft
-			? String.format("the player left (game state %s, last loading screen %s): a trip, the fight pauses", stateAtDespawn,
-				lastLoadingTick == Integer.MIN_VALUE ? "none" : "on " + lastLoadingTick)
-			: String.format("the target left the player's view (its last animation %d, no loading screen): the fight goes on",
-				lastAnim);
-	}
-
 	/** T-164: the hold, for the HOLD and RESUME lines. */
 	String describe()
 	{

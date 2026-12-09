@@ -108,30 +108,6 @@ final class RaidScaling
 		return base;
 	}
 
-	/** T-153: what {@link #hitpoints} read for this npc, for the debug log's {@code RAID HP} line; null outside the Tombs. */
-	static String hitpointsBasis(Client client, int npcId)
-	{
-		int toa = tombsRaidLevel(client);
-		if (toa <= 0)
-		{
-			return null;
-		}
-		if (!tombsScales(npcId))
-		{
-			return String.format("raid level %d; doesn't scale in the Tombs, so %s", toa,
-				npcId == NpcID.TOA_PATH_APMEKEN_BABOON_THRALL ? "the Baboon Thrall's measured " + BABOON_THRALL_HP
-					: "the table's");
-		}
-		StringBuilder slots = new StringBuilder();
-		for (int varbit : PARTY_SLOTS)
-		{
-			slots.append(slots.length() == 0 ? "" : ",").append(client.getVarbitValue(varbit));
-		}
-		return String.format("raid level %d, path level %s, party taken as 1 (party slots %s)%s", toa,
-			TOMBS_PATH_SCALED.contains(npcId) ? String.valueOf(tombsPathLevel(client, npcId)) : "none",
-			slots, TOMBS_CORE_EJECTED.contains(npcId) ? ", from the core-ejected Warden's " + CORE_EJECTED_HP : "");
-	}
-
 	/**
 	 * T-146: the Chambers. Sources:
 	 * <ul>
@@ -203,10 +179,6 @@ final class RaidScaling
 	// until the monster data carries it (MonsterStatsProvider is T-152's); whether it is a 4 at every raid level, no log
 	// says.
 	static final int BABOON_THRALL_HP = 4;
-	// The Tombs' party slots (TOA_CLIENT_P0 to P7), logged beside RAID HP so a party's raid can say what they hold. Not
-	// read as the party's size: nothing has shown what they carry.
-	private static final int[] PARTY_SLOTS = GameData.ids(GameData.array(FILE, "tombsPartySlotVarbits"));
-
 	/** T-153: whether a Tombs monster's hitpoints scale at all: the bosses, Akkha's shadows and Kephri's overlords. */
 	static boolean tombsScales(int npcId)
 	{
