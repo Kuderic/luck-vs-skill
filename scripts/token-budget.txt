@@ -6,4 +6,5 @@
 # T-242 (end of wave 2): slim's count 353,231, rounded up to the next 1,000.
 # T-249 part 1: slim's count 258,960 at e0a557c, rounded up to the next 1,000.
 # T-249 part 2: slim's count 231,287 at a423840, rounded up to the next 1,000.
-232,000
+# T-257 (wave 5, after T-255): slim's count 217,018 at 91177a2, rounded up to the next 1,000.
+218,000
