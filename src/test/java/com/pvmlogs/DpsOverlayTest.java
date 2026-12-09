@@ -2,17 +2,17 @@ package com.pvmlogs;
 
 import static com.pvmlogs.LedgerRows.Colour.NEUTRAL;
 import static com.pvmlogs.LedgerRows.Colour.WARNING;
-import static com.pvmlogs.LedgerRows.FontRole.BODY;
-import static com.pvmlogs.LedgerRows.FontRole.DETAIL;
-import static com.pvmlogs.LedgerRows.FontRole.EMPHASIS;
-import static com.pvmlogs.LedgerRows.FontRole.VALUE;
+import static com.pvmlogs.LoadoutOverlay.FontRole.BODY;
+import static com.pvmlogs.LoadoutOverlay.FontRole.DETAIL;
+import static com.pvmlogs.LoadoutOverlay.FontRole.EMPHASIS;
+import static com.pvmlogs.LoadoutOverlay.FontRole.VALUE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import com.pvmlogs.LedgerRows.Row;
+import com.pvmlogs.LoadoutOverlay.Row;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -77,19 +77,19 @@ public class DpsOverlayTest
 	@Test
 	public void inAFightItNamesTheAttackThenTheMonsterUnderItThenItsDps()
 	{
-		final LedgerRows.Loadout l = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.versus = "Vardorvis";
 		assertEquals(Arrays.asList(attack("Abyssal tentacle"), vs("Vardorvis"), main("DPS", "5.5"), d(" max hit", "49"),
 			d(" accuracy", "54%"), main("Spec", ""), d(" max hit", "50"), d(" accuracy", "71%"), d(" expected", "17.8 dmg")),
-			LedgerRows.loadout(l, false));
+			LoadoutOverlay.loadout(l, false));
 	}
 
 	@Test
 	public void theWarningStillHeadsIt()
 	{
-		final LedgerRows.Loadout l = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.versus = "Vardorvis";
-		final List<Row> rows = LedgerRows.loadout(l, true);
+		final List<Row> rows = LoadoutOverlay.loadout(l, true);
 		assertEquals(new Row(LedgerRows.WARNING_TEXT, "", BODY, BODY, WARNING, NEUTRAL), rows.get(0));
 		assertEquals(attack("Abyssal tentacle"), rows.get(1));
 		assertEquals(vs("Vardorvis"), rows.get(2));
@@ -117,10 +117,10 @@ public class DpsOverlayTest
 		assertEquals(-1, LoadoutOverlay.versusColour(new Fight("Goblin", NpcIds.GOBLIN, 1, 5, 0L, null, 0)));
 		assertEquals(-1, LoadoutOverlay.versusColour(null));
 
-		final LedgerRows.Loadout l = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.versus = "Vardorvis";
 		l.versusRgb = BossColours.of("Vardorvis");
-		final Row vs = LedgerRows.loadout(l, false).get(1);
+		final Row vs = LoadoutOverlay.loadout(l, false).get(1);
 		assertEquals(" vs Vardorvis", vs.left);
 		assertEquals(LedgerRows.Colour.BOSS, vs.leftColour);
 		assertEquals(BossColours.of("Vardorvis"), vs.leftRgb());
@@ -132,30 +132,30 @@ public class DpsOverlayTest
 	public void idleOrBeforeAnyFightItsTheAttackMaxHitAndSpecAlone()
 	{
 		// What LoadoutOverlay.idleLoadout hands over, and what the plugin's figures are with no monster.
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Abyssal tentacle (or)";
 		l.maxHit = 46;
 		l.specMaxHit = 48;
 		// T-077: idle, the Spec section keeps its max hit only.
 		assertEquals(Arrays.asList(attack("Abyssal tentacle"), d(" max hit", "46"), main("Spec", ""), d(" max hit", "48")),
-			LedgerRows.loadout(l, false));
+			LoadoutOverlay.loadout(l, false));
 		// A weapon with no special: the attack and its max hit.
-		final LedgerRows.Loadout bow = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout bow = new LoadoutOverlay.Loadout();
 		bow.attack = "Twisted bow";
 		bow.maxHit = 70;
-		assertEquals(Arrays.asList(attack("Twisted bow"), d(" max hit", "70")), LedgerRows.loadout(bow, false));
+		assertEquals(Arrays.asList(attack("Twisted bow"), d(" max hit", "70")), LoadoutOverlay.loadout(bow, false));
 	}
 
 	@Test
 	public void aWeaponWithNoSpecialHasNoSpecSection()
 	{
-		final LedgerRows.Loadout bow = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout bow = new LoadoutOverlay.Loadout();
 		bow.attack = "Twisted bow";
 		bow.maxHit = 70;
 		bow.accuracy = 0.8;
 		bow.dps = 9.1;
-		final List<Row> rows = LedgerRows.loadout(bow, false);
-		assertFalse(rows.stream().anyMatch(r -> r.left.equals(LedgerRows.SPEC) || r.left.equals(LedgerRows.EXPECTED)));
+		final List<Row> rows = LoadoutOverlay.loadout(bow, false);
+		assertFalse(rows.stream().anyMatch(r -> r.left.equals(LoadoutOverlay.SPEC) || r.left.equals(LoadoutOverlay.EXPECTED)));
 		assertEquals(Arrays.asList(attack("Twisted bow"), main("DPS", "9.1"), d(" max hit", "70"), d(" accuracy", "80%")),
 			rows);
 	}
@@ -163,7 +163,7 @@ public class DpsOverlayTest
 	@Test
 	public void burningClawsExpectedKeepsItsBurnAndANarrowBoxDropsTheBracketFirst()
 	{
-		final LedgerRows.Loadout claws = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout claws = new LoadoutOverlay.Loadout();
 		claws.attack = "Burning claws";
 		claws.versus = "Vardorvis";
 		claws.maxHit = 41;
@@ -174,7 +174,7 @@ public class DpsOverlayTest
 		claws.specAverage = 17.8;
 		claws.specExtra = 8.2;
 		claws.specExtraKind = "burn";
-		final List<Row> rows = LedgerRows.loadout(claws, false);
+		final List<Row> rows = LoadoutOverlay.loadout(claws, false);
 		assertEquals(Arrays.asList(main("Spec", ""), d(" max hit", "48"), d(" accuracy", "71%")),
 			rows.subList(rows.size() - 4, rows.size() - 1));
 		assertEquals("26.0 dmg (8.2 burn)", rows.get(rows.size() - 1).right);
@@ -193,9 +193,9 @@ public class DpsOverlayTest
 	@Test
 	public void noFigureNoBox()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.versus = "Vardorvis";
-		assertTrue(LedgerRows.loadout(l, true).isEmpty());
+		assertTrue(LoadoutOverlay.loadout(l, true).isEmpty());
 	}
 
 	// ---- always show ----
@@ -270,10 +270,10 @@ public class DpsOverlayTest
 	{
 		final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		g.setFont(FontManager.getRunescapeFont());
-		final LedgerRows.Loadout l = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = "Toxic blowpipe";
 		l.versus = "Eldric the Fire Queen";
-		final List<Row> rows = LedgerRows.loadout(l, false);
+		final List<Row> rows = LoadoutOverlay.loadout(l, false);
 		final LoadoutOverlay.Lines full = LoadoutOverlay.lines(g, rows, null);
 		final LoadoutOverlay.Lines narrow = LoadoutOverlay.lines(g, rows, new Dimension(110, 0));
 		assertNotEquals(full.rows.get(1).left, narrow.rows.get(1).left);

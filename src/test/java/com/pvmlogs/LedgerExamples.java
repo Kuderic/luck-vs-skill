@@ -108,13 +108,11 @@ final class LedgerExamples
 			return dotDamage;
 		}
 
-		@Override
 		public java.util.Map<String, Integer> dotDamageByKind()
 		{
 			return dotDamageByKind;
 		}
 
-		@Override
 		public java.util.Map<String, Integer> dotTakenByKind()
 		{
 			return dotTakenByKind;
@@ -147,7 +145,6 @@ final class LedgerExamples
 		 */
 		double idealSetupDamage = -1;
 
-		@Override
 		public double idealSetupDamage()
 		{
 			if (idealSetupDamage >= 0)
@@ -227,13 +224,11 @@ final class LedgerExamples
 			return ticksLostEating;
 		}
 
-		@Override
 		public int ticksMechanics()
 		{
 			return ticksMechanics;
 		}
 
-		@Override
 		public int ticksStall()
 		{
 			return ticksStall;
@@ -426,9 +421,9 @@ final class LedgerExamples
 	}
 
 	/** The tentacle at Vardorvis's full HP, and an illustrative spec weapon. */
-	static LedgerRows.Loadout loadout()
+	static LoadoutOverlay.Loadout loadout()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Abyssal tentacle";
 		l.maxHit = 49;
 		l.accuracy = 0.539;

@@ -77,8 +77,8 @@ public final class ReadmePictures
 
 		final Graardor g = new Graardor();
 		// T-241: the fight overlay is gone; the DPS box stays.
-		png(out, "overlay-mid-fight", overlays(LedgerRows.loadout(g.versus(tentacle()), false)));
-		png(out, "overlay-loadout", overlays(LedgerRows.loadout(g.versus(hammer()), false)));
+		png(out, "overlay-mid-fight", overlays(LoadoutOverlay.loadout(g.versus(tentacle()), false)));
+		png(out, "overlay-loadout", overlays(LoadoutOverlay.loadout(g.versus(hammer()), false)));
 
 		png(out, "panel-fight", fightTab(g.panel));
 		png(out, "panel-fight-live", g.live);
@@ -147,7 +147,7 @@ public final class ReadmePictures
 		}
 
 		/** The DPS overlay's `vs` line (T-073), named and coloured as the plugin does it for this fight. */
-		LedgerRows.Loadout versus(LedgerRows.Loadout l)
+		LoadoutOverlay.Loadout versus(LoadoutOverlay.Loadout l)
 		{
 			l.versus = LoadoutOverlay.versus(fight);
 			l.versusRgb = LoadoutOverlay.versusColour(fight);
@@ -156,9 +156,9 @@ public final class ReadmePictures
 	}
 
 	/** The DPS overlay's tentacle mid-fight at Graardor, its Defence drained to 175: no special, so no spec rows. */
-	static LedgerRows.Loadout tentacle()
+	static LoadoutOverlay.Loadout tentacle()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Abyssal tentacle";
 		l.maxHit = Kill.TENTACLE_MAX;
 		l.accuracy = Kill.TENTACLE_DRAINED;
@@ -168,9 +168,9 @@ public final class ReadmePictures
 	}
 
 	/** The Dragon warhammer, for the DPS overlay's picture: its own figures and its special's (×1.5 max hit). */
-	static LedgerRows.Loadout hammer()
+	static LoadoutOverlay.Loadout hammer()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Dragon warhammer";
 		l.maxHit = 44;
 		l.accuracy = 0.49;
@@ -195,7 +195,7 @@ public final class ReadmePictures
 		for (List<?> box : boxes)
 		{
 			@SuppressWarnings("unchecked")
-			final List<LedgerRows.Row> rows = (List<LedgerRows.Row>) box;
+			final List<LoadoutOverlay.Row> rows = (List<LoadoutOverlay.Row>) box;
 			final LoadoutOverlay.Lines lines = LoadoutOverlay.lines(probe, rows, null);
 			final PanelComponent panel = new PanelComponent();
 			panel.getChildren().addAll(lines.components);

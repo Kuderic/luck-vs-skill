@@ -162,7 +162,6 @@ final class SidePanelKillCardExamples
 		in.maxHp = 1020;
 		in.solo = true;
 		in.scoredThrall = s.thrallDamage;
-		in.hitsTaken = 4;
 		in.endMillis = SidePanelExamples.at(20, 41);
 		return in;
 	}

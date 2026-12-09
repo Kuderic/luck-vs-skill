@@ -80,7 +80,6 @@ final class SidePanelRunExamples
 		in.runSeconds = SidePanelModel.runSeconds(b.room, now);
 		in.maxHp = 150;
 		in.solo = true;
-		in.hitsTaken = 9;
 		return in;
 	}
 

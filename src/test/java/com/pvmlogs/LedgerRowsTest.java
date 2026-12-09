@@ -2,13 +2,12 @@ package com.pvmlogs;
 
 import static com.pvmlogs.LedgerRows.Colour.BETTER;
 import static com.pvmlogs.LedgerRows.Colour.COST;
-import static com.pvmlogs.LedgerRows.Colour.DEAD;
 import static com.pvmlogs.LedgerRows.Colour.NEUTRAL;
 import static com.pvmlogs.LedgerRows.Colour.WARNING;
-import static com.pvmlogs.LedgerRows.FontRole.BODY;
-import static com.pvmlogs.LedgerRows.FontRole.DETAIL;
-import static com.pvmlogs.LedgerRows.FontRole.EMPHASIS;
-import static com.pvmlogs.LedgerRows.FontRole.VALUE;
+import static com.pvmlogs.LoadoutOverlay.FontRole.BODY;
+import static com.pvmlogs.LoadoutOverlay.FontRole.DETAIL;
+import static com.pvmlogs.LoadoutOverlay.FontRole.EMPHASIS;
+import static com.pvmlogs.LoadoutOverlay.FontRole.VALUE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -16,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.pvmlogs.LedgerExamples.FakeScope;
 import com.pvmlogs.LedgerRows.Colour;
-import com.pvmlogs.LedgerRows.Row;
+import com.pvmlogs.LoadoutOverlay.Row;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -29,7 +28,7 @@ import org.junit.Test;
  */
 public class LedgerRowsTest
 {
-	private static Row r(String left, String right, LedgerRows.FontRole lf, LedgerRows.FontRole rf, Colour lc, Colour rc)
+	private static Row r(String left, String right, LoadoutOverlay.FontRole lf, LoadoutOverlay.FontRole rf, Colour lc, Colour rc)
 	{
 		return new Row(left, right, lf, rf, lc, rc, null, ticksShort(right));
 	}
@@ -116,15 +115,15 @@ public class LedgerRowsTest
 			d(" max hit", "50"),
 			d(" accuracy", "71%"),
 			d(" expected", "17.8 dmg")),
-			LedgerRows.loadout(LedgerExamples.loadout(), false));
+			LoadoutOverlay.loadout(LedgerExamples.loadout(), false));
 	}
 
 	@Test
 	public void theLoadoutHidesUnknownsAndTheSpecRowWithoutASpecWeapon()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.maxHit = 41;
-		assertRows(Arrays.asList(attack("Loadout", "", "Loadout"), d(" max hit", "41")), LedgerRows.loadout(l, false));
+		assertRows(Arrays.asList(attack("Loadout", "", "Loadout"), d(" max hit", "41")), LoadoutOverlay.loadout(l, false));
 	}
 
 	// ---- T-073: no DPS row; bold labels, regular figures ----
@@ -154,46 +153,27 @@ public class LedgerRowsTest
 	@Test
 	public void theExpectedDpsSitsBesideTheAttackWithTheSpecsExpectedDamageUnder()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Fire Surge";
 		l.dps = 6.1;
 		assertEquals(Arrays.asList(attack("Fire Surge", "", "Fire Surge"), main("DPS", "6.1")),
-			LedgerRows.loadout(l, false));
-		final LedgerRows.Loadout claws = new LedgerRows.Loadout();
+			LoadoutOverlay.loadout(l, false));
+		final LoadoutOverlay.Loadout claws = new LoadoutOverlay.Loadout();
 		claws.attack = "Burning claws";
 		claws.maxHit = 41;
 		claws.specMaxHit = 110;
 		claws.specAccuracy = 0.62;
 		claws.specAverage = 33.4;
 		// T-077: the spec's own section.
-		final List<Row> rows = LedgerRows.loadout(claws, false);
+		final List<Row> rows = LoadoutOverlay.loadout(claws, false);
 		assertEquals(Arrays.asList(main("Spec", ""), d(" max hit", "110"), d(" accuracy", "62%"), d(" expected", "33.4 dmg")),
 			rows.subList(rows.size() - 4, rows.size()));
 	}
 
 	@Test
-	public void theRaidAndTripAddUpDamageTaken()
-	{
-		final Fight f = new Fight("Zebak", NpcIds.GOBLIN, 1, 700, 0L, RaidType.TOMBS_OF_AMASCUT, 1);
-		f.recordAttackMade(false, 1.0);
-		f.recordDamageTaken(31, 1L);
-		f.recordDamageTaken(12, 2L);
-		final Encounter room = new Encounter("Zebak", RaidType.TOMBS_OF_AMASCUT, 0L);
-		room.add(f);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		assertEquals(43, LedgerRows.of(raid).damageTaken());
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordDamageTaken(31);
-		trip.recordDamageTaken(-5);
-		trip.reset(1L);
-		assertEquals(0, trip.getDamageTaken());
-	}
-
-	@Test
 	public void aLoadoutWithNothingKnownShowsNothingNotEvenTheWarning()
 	{
-		assertTrue(LedgerRows.loadout(new LedgerRows.Loadout(), true).isEmpty());
+		assertTrue(LoadoutOverlay.loadout(new LoadoutOverlay.Loadout(), true).isEmpty());
 	}
 
 	@Test
@@ -210,7 +190,7 @@ public class LedgerRowsTest
 			d(" max hit", "50"),
 			d(" accuracy", "71%"),
 			d(" expected", "17.8 dmg")),
-			LedgerRows.loadout(LedgerExamples.loadout(), true));
+			LoadoutOverlay.loadout(LedgerExamples.loadout(), true));
 	}
 
 	// ---- settings ----
@@ -225,46 +205,16 @@ public class LedgerRowsTest
 		// 136.8 x (688 - 778) / (778 + 80)
 		assertEquals(-14.35, kill.luck, 0.01);
 		assertEquals(122.45, kill.expectedDuration, 0.01);
-		// T-134: DPS is all your damage over the scored clock, (688 + 80) / 136.8; the weapon's alone, 688 / 136.8.
+		// T-134: DPS is all your damage over the scored clock, (688 + 80) / 136.8.
 		assertEquals(5.61, kill.dps, 0.01);
-		assertEquals(5.03, kill.weaponDps, 0.01);
 		// Against the expected and the same thrall: (778 + 80) / 136.8.
 		assertEquals(6.27, kill.expectedDps, 0.01);
-		// T-038: uptime counts the 25 idle ticks, not the 7 eating. 89.0% x 0.98 = 87.3%, up from 84%.
-		assertEquals((1 - 25.0 / 228) * 0.98, kill.execution, 1e-9);
-		assertEquals(15.0, kill.uptimeCost, 1e-9);
-		assertEquals(4.2, kill.eatingCost, 1e-9);
-		// The setup's seconds don't move: it applies to the time spent attacking either way.
-		assertEquals(2.352, kill.setupCost, 1e-9);
 
 		assertEquals(-7.54, new LedgerRows.Numbers(LedgerExamples.midFight()).luck, 0.01);
 		assertEquals(-15.0, new LedgerRows.Numbers(LedgerExamples.ended()).luck, 0.01);
 		assertEquals(-13.53, new LedgerRows.Numbers(LedgerExamples.trip()).luck, 0.01);
 		assertEquals(13.46, new LedgerRows.Numbers(LedgerExamples.raid()).luck, 0.01);
 		assertTrue(Double.isNaN(new LedgerRows.Numbers(LedgerExamples.noData()).luck));
-	}
-
-	@Test
-	public void setupSecondsSplitWithPrayerTakingTheRest()
-	{
-		final LedgerRows.Numbers raid = new LedgerRows.Numbers(LedgerExamples.raid());
-		assertEquals(19.872, raid.setupCost, 1e-9);
-		assertEquals(6, raid.boostCost, 1e-9);
-		assertEquals(2, raid.gearCost, 1e-9);
-		assertEquals(11.872, raid.prayerCost, 1e-9);
-	}
-
-	@Test
-	public void boostAndGearCostsOverTheSetupLossAreScaledToFitAndPrayerGetsNothing()
-	{
-		final FakeScope s = LedgerExamples.kill();
-		s.efficiency = 0.98;
-		s.boostCostShare = 0.03;
-		s.switchCostShare = 0.01;
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(s);
-		assertEquals(n.setupCost * 0.75, n.boostCost, 1e-9);
-		assertEquals(n.setupCost * 0.25, n.gearCost, 1e-9);
-		assertEquals(0, n.prayerCost, 1e-9);
 	}
 
 	@Test
@@ -363,20 +313,20 @@ public class LedgerRowsTest
 	@Test
 	public void theLoadoutRowShowsTheCleanName()
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Abyssal tentacle (or)";
 		l.dps = 5.5;
-		assertEquals(Arrays.asList(TENTACLE, TENTACLE_DPS), LedgerRows.loadout(l, false));
+		assertEquals(Arrays.asList(TENTACLE, TENTACLE_DPS), LoadoutOverlay.loadout(l, false));
 	}
 
 	@Test
 	public void theAttacksNameHasNoShorterFormThanItself()
 	{
 		// T-071: the spell alone was the short form of staff (Spell); now it is the name, and a name is cut as it is.
-		final LedgerRows.Loadout scythe = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout scythe = new LoadoutOverlay.Loadout();
 		scythe.attack = "Sanguine scythe of vitur";
 		scythe.dps = 9.0;
-		assertEquals("Sanguine scythe of vitur", LedgerRows.loadout(scythe, false).get(0).shortLeft);
+		assertEquals("Sanguine scythe of vitur", LoadoutOverlay.loadout(scythe, false).get(0).shortLeft);
 	}
 
 	@Test
@@ -398,31 +348,6 @@ public class LedgerRowsTest
 
 	// ---- damage taken, after the fight (T-019) ----
 
-	@Test
-	public void roomRaidAndTripScopesAllCarryTheDamageTakenBreakdown()
-	{
-		final Fight f = new Fight("Zebak", NpcIds.GOBLIN, 1, 700, 0L, RaidType.TOMBS_OF_AMASCUT, 1);
-		f.recordAttackMade(false, 1.0);
-		f.recordHitTaken(31, true, 1L);
-		f.recordHitTaken(12, false, 2L);
-		f.recordDotTaken(6, 3L);
-		final Encounter room = new Encounter("Zebak", RaidType.TOMBS_OF_AMASCUT, 0L);
-		room.add(f);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordHitTaken(31, true);
-		trip.recordHitTaken(12, false);
-		trip.recordDotTaken(6);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
-		{
-			assertEquals(43, scope.damageTaken());
-			assertEquals(6, scope.dotTaken());
-			assertEquals(31, scope.biggestHitTaken());
-			assertEquals(31, scope.damageTakenUnprotected());
-		}
-	}
-
 	// ---- T-023: reflected damage in O, and rates over the scored fights ----
 
 	@Test
@@ -436,19 +361,6 @@ public class LedgerRowsTest
 		final double with = new LedgerRows.Numbers(kill).luck;
 		assertEquals(136.8 * (688 - 778) / (778 + 80 + 20.0), with, 1e-9);
 		assertTrue(with > without);
-	}
-
-	@Test
-	public void uptimeStillCountsEveryTickInTheRoom()
-	{
-		// Idle on a respiratory system is still idle: the lost ticks are over the whole room's.
-		final FakeScope sire = LedgerExamples.kill();
-		sire.combatTicks = 186;
-		sire.scoredCombatTicks = 120;
-		final LedgerRows.Numbers whole = new LedgerRows.Numbers(sire);
-		sire.scoredCombatTicks = -1;
-		assertEquals(new LedgerRows.Numbers(sire).uptime, whole.uptime, 1e-12);
-		assertEquals(new LedgerRows.Numbers(sire).uptimeCost, whole.uptimeCost, 1e-12);
 	}
 
 	@Test
@@ -488,7 +400,7 @@ public class LedgerRowsTest
 	@Test
 	public void burningClawsShowTheirBurnInTheSpecDamage()
 	{
-		final LedgerRows.Loadout claws = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout claws = new LoadoutOverlay.Loadout();
 		claws.attack = "Burning claws";
 		claws.maxHit = 41;
 		claws.specMaxHit = 48;
@@ -496,7 +408,7 @@ public class LedgerRowsTest
 		claws.specAverage = 17.8;
 		claws.specExtra = 8.2;
 		claws.specExtraKind = "burn";
-		final List<Row> rows = LedgerRows.loadout(claws, false);
+		final List<Row> rows = LoadoutOverlay.loadout(claws, false);
 		assertEquals(d(" accuracy", "71%"), rows.get(rows.size() - 2));
 		// The total, burn and all, then the burn named; on a narrow box the total alone (T-077).
 		assertEquals(new Row(" expected", "26.0 dmg (8.2 burn)", DETAIL, DETAIL, NEUTRAL, NEUTRAL, null, "26.0 dmg"),
@@ -591,85 +503,12 @@ public class LedgerRowsTest
 		return f;
 	}
 
-	@Test
-	public void aRoomARaidAndATripLeaveEatingOutOfUptime()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		// 10 + 4 + 3 + 2 = 19 ticks and 5 + 0 + 1 + 4 = 10: 29 ticks, 4 idle, 6 eating.
-		room.add(ticks(10, 4, 3, 2, trip));
-		room.add(ticks(5, 0, 1, 4, trip));
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
-		{
-			assertEquals(29, scope.combatTicks());
-			final LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
-			assertEquals(1 - 4.0 / 29, n.uptime, 1e-12);
-			assertEquals(4 * 0.6, n.uptimeCost, 1e-12);
-			assertEquals(6 * 0.6, n.eatingCost, 1e-12);
-		}
-	}
-
 	// ---- T-043: avoidable eating in Execution, after the fight only ----
 
 	/** Damage taken after a ruled fight: its avoidable part, and the taken figure alone as the narrow form. */
 	private static Row taken(String right, String shortRight)
 	{
 		return new Row(" damage taken", right, DETAIL, DETAIL, NEUTRAL, NEUTRAL, null, shortRight);
-	}
-
-	/** A fight of {@code ticks} combat ticks, {@code eating} of them eating, ended, with T-041's figures when ruled. */
-	private static Fight ruled(int ticks, int eating, double avoidableTicks, int avoidableHp, boolean rules,
-		SessionTotals trip)
-	{
-		final Fight f = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		f.recordAttackMade(false);
-		trip.recordAttackMade(false);
-		for (int i = 1; i < ticks - eating; i++)
-		{
-			f.recordTickSpent();
-			trip.recordTickSpent(true);
-		}
-		for (int i = 0; i < eating; i++)
-		{
-			f.recordTickLost(true);
-			trip.recordTickLost(true, true);
-		}
-		f.recordDamageTaken(avoidableHp * 2, 1L);
-		if (rules)
-		{
-			f.recordAvoidable(1, avoidableHp, java.util.Collections.singletonMap("axe", avoidableHp), avoidableTicks, 40,
-				"default");
-		}
-		f.end(true, 1L);
-		trip.recordFightEnded(true, f, 1L);
-		return f;
-	}
-
-	@Test
-	public void aRoomARaidAndATripSumTheirRuledFightsOnly()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		// Two ruled kills (10 and 6 avoidable eating ticks) and one unruled fight, which says nothing.
-		room.add(ruled(100, 20, 10, 50, true, trip));
-		room.add(ruled(100, 10, 6, 30, true, trip));
-		room.add(ruled(50, 5, 0, 0, false, trip));
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
-		{
-			assertEquals(16, scope.avoidableEatingTicks(), 1e-9);
-			assertEquals(80, scope.damageTakenAvoidable());
-			final LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
-			assertEquals(16 * 0.6, n.avoidableEatingCost, 1e-9);
-			assertEquals(1 - 16.0 / scope.combatTicks(), n.avoidableEatingShare, 1e-12);
-		}
-		// A room with no ruled fight has no figure.
-		final Encounter unruled = new Encounter("Goblin", null, 0L);
-		unruled.add(ruled(50, 5, 0, 0, false, new SessionTotals(0L)));
-		assertTrue(Double.isNaN(new LedgerRows.Numbers(LedgerRows.of(unruled)).avoidableEatingCost));
 	}
 
 	// ---- T-051: tracked defence, live and after the kill ----
@@ -702,26 +541,4 @@ public class LedgerRowsTest
 		return f;
 	}
 
-	@Test
-	public void aRoomARaidAndATripSumTheDrainsAndTheSpecs()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		room.add(drainedFight(180, 100, 20, trip));
-		room.add(drainedFight(145, 82, -5, trip));
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
-		{
-			assertEquals(182, scope.drainValueDamage(), 1e-9);
-			assertEquals(15, scope.specLuckDamage(), 1e-9);
-			// The seconds as luck turns damage into time: the scored clock over expected plus other damage.
-			final LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
-			assertEquals(n.scoredClock * 182 / (n.expected + n.other), scope.luckSeconds(182), 1e-9);
-		}
-		// The room's path: the first fight's start to the last fight's end.
-		assertEquals(215, LedgerRows.of(room).defenceStart());
-		assertEquals(145, LedgerRows.of(room).defenceEnd());
-		assertEquals(-1, LedgerRows.of(raid).defenceStart());
-	}
 }

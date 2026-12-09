@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.runelite.api.HitsplatID;
@@ -125,20 +124,6 @@ public class DotKindsTest
 		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
 		raid.add(room);
 		assertEquals(map("burn", 10), raid.getScoredDotDamageByKind());
-	}
-
-	@Test
-	public void everyScopeHandsTheRowsItsKinds()
-	{
-		final Encounter room = new Encounter("Zulrah", null, 0L);
-		room.add(zulrah());
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
-		{
-			assertEquals(map("venom", 14, "burn", 10), scope.dotDamageByKind());
-			assertEquals(map("poison", 9, "venom", 6), scope.dotTakenByKind());
-		}
 	}
 
 	// ---- saving, and old kills ----

@@ -172,14 +172,4 @@ public class SeenSpecialsTest
 		assertNull(DefenceDrain.seenSpecial(ItemID.DRAGON_WARHAMMER, AnimationID.BGS_SPECIAL_PLAYER));
 	}
 
-	@Test
-	public void theCardLabelsItSeen()
-	{
-		final SidePanelModel.StatPart p = new SidePanelModel.StatPart();
-		final SidePanelModel.SourcePart party = p.source("DRAGON_WARHAMMER", false);
-		final SidePanelModel.SourcePart seen = p.source("DRAGON_WARHAMMER", false, true);
-		assertTrue(party != seen);
-		assertTrue(seen.seen);
-		assertEquals(2, p.sources.size());
-	}
 }

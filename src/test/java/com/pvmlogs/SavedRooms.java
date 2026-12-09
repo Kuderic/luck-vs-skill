@@ -121,16 +121,11 @@ final class SavedRooms
 		in.saved = true;
 		in.ended = true;
 		in.killed = isKill(room);
-		if (in.run)
-		{
-			in.runSeconds = SidePanelModel.savedRunSeconds(room);
-		}
 		in.endMillis = endMillis(room);
 		in.warning = room.getStatsWarning();
 		in.now = now;
 		in.zone = zone;
 		in.version = names == null ? null : names.name(room, in.maxHp);
-		in.avoidableAttacks = names == null ? Collections.emptySet() : names.avoidable(room);
 		if (view != null && view.states.length > 0)
 		{
 			in.view = view;

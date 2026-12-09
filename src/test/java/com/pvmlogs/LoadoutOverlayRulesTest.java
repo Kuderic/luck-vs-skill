@@ -28,9 +28,9 @@ public class LoadoutOverlayRulesTest
 	{
 		final Font body = FontManager.getRunescapeFont();
 		final LoadoutOverlay.FontRoles f = roles(body);
-		assertSame(body, f.get(LedgerRows.FontRole.BODY));
-		assertSame(FontManager.getRunescapeBoldFont(), f.get(LedgerRows.FontRole.EMPHASIS));
-		assertSame(FontManager.getRunescapeSmallFont(), f.get(LedgerRows.FontRole.DETAIL));
+		assertSame(body, f.get(LoadoutOverlay.FontRole.BODY));
+		assertSame(FontManager.getRunescapeBoldFont(), f.get(LoadoutOverlay.FontRole.EMPHASIS));
+		assertSame(FontManager.getRunescapeSmallFont(), f.get(LoadoutOverlay.FontRole.DETAIL));
 	}
 
 	@Test
@@ -38,8 +38,8 @@ public class LoadoutOverlayRulesTest
 	{
 		final Font body = FontManager.getRunescapeBoldFont();
 		final LoadoutOverlay.FontRoles f = roles(body);
-		assertSame(body, f.get(LedgerRows.FontRole.EMPHASIS));
-		assertSame(FontManager.getRunescapeFont(), f.get(LedgerRows.FontRole.DETAIL));
+		assertSame(body, f.get(LoadoutOverlay.FontRole.EMPHASIS));
+		assertSame(FontManager.getRunescapeFont(), f.get(LoadoutOverlay.FontRole.DETAIL));
 	}
 
 	@Test
@@ -47,9 +47,9 @@ public class LoadoutOverlayRulesTest
 	{
 		final Font body = FontManager.getRunescapeSmallFont();
 		final LoadoutOverlay.FontRoles f = roles(body);
-		assertSame(body, f.get(LedgerRows.FontRole.BODY));
-		assertSame(body, f.get(LedgerRows.FontRole.EMPHASIS));
-		assertSame(body, f.get(LedgerRows.FontRole.DETAIL));
+		assertSame(body, f.get(LoadoutOverlay.FontRole.BODY));
+		assertSame(body, f.get(LoadoutOverlay.FontRole.EMPHASIS));
+		assertSame(body, f.get(LoadoutOverlay.FontRole.DETAIL));
 	}
 
 	@Test
@@ -57,10 +57,10 @@ public class LoadoutOverlayRulesTest
 	{
 		final Font body = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
 		final LoadoutOverlay.FontRoles f = roles(body);
-		assertTrue(f.get(LedgerRows.FontRole.EMPHASIS).isBold());
-		assertEquals(body.getFamily(), f.get(LedgerRows.FontRole.EMPHASIS).getFamily());
-		assertEquals(14, f.get(LedgerRows.FontRole.EMPHASIS).getSize());
-		assertSame(body, f.get(LedgerRows.FontRole.DETAIL));
+		assertTrue(f.get(LoadoutOverlay.FontRole.EMPHASIS).isBold());
+		assertEquals(body.getFamily(), f.get(LoadoutOverlay.FontRole.EMPHASIS).getFamily());
+		assertEquals(14, f.get(LoadoutOverlay.FontRole.EMPHASIS).getSize());
+		assertSame(body, f.get(LoadoutOverlay.FontRole.DETAIL));
 	}
 
 	@Test
@@ -69,9 +69,9 @@ public class LoadoutOverlayRulesTest
 		// RuneLite allows the built-in fonts at any size; the bold and small fonts only come at 16.
 		final Font body = FontManager.getRunescapeFont().deriveFont(20f);
 		final LoadoutOverlay.FontRoles f = roles(body);
-		assertEquals(20, f.get(LedgerRows.FontRole.EMPHASIS).getSize());
-		assertTrue(f.get(LedgerRows.FontRole.EMPHASIS).isBold());
-		assertSame(body, f.get(LedgerRows.FontRole.DETAIL));
+		assertEquals(20, f.get(LoadoutOverlay.FontRole.EMPHASIS).getSize());
+		assertTrue(f.get(LoadoutOverlay.FontRole.EMPHASIS).isBold());
+		assertSame(body, f.get(LoadoutOverlay.FontRole.DETAIL));
 	}
 
 	@Test
@@ -206,9 +206,9 @@ public class LoadoutOverlayRulesTest
 
 	// ---- fitting the attack's name to a width the player saved (Eric, 2026-10-26) ----
 
-	private static LedgerRows.Row name(String left, String shortLeft)
+	private static LoadoutOverlay.Row name(String left, String shortLeft)
 	{
-		return new LedgerRows.Row(left, "5.5 DPS", LedgerRows.FontRole.EMPHASIS, LedgerRows.FontRole.EMPHASIS,
+		return new LoadoutOverlay.Row(left, "5.5 DPS", LoadoutOverlay.FontRole.EMPHASIS, LoadoutOverlay.FontRole.EMPHASIS,
 			LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, shortLeft);
 	}
 
@@ -221,7 +221,7 @@ public class LoadoutOverlayRulesTest
 	@Test
 	public void aNameThatFitsIsLeftAlone()
 	{
-		final LedgerRows.Row row = name("Abyssal tentacle", "Abyssal tentacle");
+		final LoadoutOverlay.Row row = name("Abyssal tentacle", "Abyssal tentacle");
 		// 112 + 49 + the 6 px gap + the 8 px border = 175.
 		assertSame(row, LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 175));
 	}
@@ -229,7 +229,7 @@ public class LoadoutOverlayRulesTest
 	@Test
 	public void aNameTooWideForTheSavedWidthIsCutRatherThanWrapped()
 	{
-		final LedgerRows.Row row = name("Abyssal tentacle", "Abyssal tentacle");
+		final LoadoutOverlay.Row row = name("Abyssal tentacle", "Abyssal tentacle");
 		assertEquals("Abyssal tent\u2026", LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 154).left);
 		// Only the name changes.
 		assertEquals("5.5 DPS", LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 154).right);
@@ -239,15 +239,15 @@ public class LoadoutOverlayRulesTest
 	public void aSpellTooWideIsCutLikeAnyName()
 	{
 		// T-071: the spell is the whole name now, so there is no shorter form to fall back to before it's cut.
-		final LedgerRows.Row row = LedgerRows.loadout(spell("Fire Surge"), false).get(0);
+		final LoadoutOverlay.Row row = LoadoutOverlay.loadout(spell("Fire Surge"), false).get(0);
 		assertEquals("Fire Surge", row.shortLeft);
 		assertSame(row, LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 175));
 		assertEquals("Fire\u2026", LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 98).left);
 	}
 
-	private static LedgerRows.Loadout spell(String attack)
+	private static LoadoutOverlay.Loadout spell(String attack)
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = attack;
 		l.dps = 5.5;
 		return l;
@@ -256,8 +256,8 @@ public class LoadoutOverlayRulesTest
 	@Test
 	public void aRowWithNoShortFormIsLeftToRuneLite()
 	{
-		final LedgerRows.Row row = new LedgerRows.Row(" thrall dmg", "80", LedgerRows.FontRole.DETAIL,
-			LedgerRows.FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL);
+		final LoadoutOverlay.Row row = new LoadoutOverlay.Row(" thrall dmg", "80", LoadoutOverlay.FontRole.DETAIL,
+			LoadoutOverlay.FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL);
 		assertSame(row, LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 14, 60));
 	}
 
@@ -265,8 +265,8 @@ public class LoadoutOverlayRulesTest
 	public void damageExpectedFallsBackToDamageRatherThanRunIntoItsFigures()
 	{
 		// One word, so RuneLite can't wrap it: it would draw over "688/778".
-		final LedgerRows.Row row = new LedgerRows.Row("Damage/expected", "688/778", LedgerRows.FontRole.EMPHASIS,
-			LedgerRows.FontRole.EMPHASIS, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.COST, "Damage");
+		final LoadoutOverlay.Row row = new LoadoutOverlay.Row("Damage/expected", "688/778", LoadoutOverlay.FontRole.EMPHASIS,
+			LoadoutOverlay.FontRole.EMPHASIS, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.COST, "Damage");
 		// 105 + 49 + 6 + 8 = 168 fits; one pixel less and it reads "Damage".
 		assertSame(row, LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 168));
 		assertEquals("Damage", LoadoutOverlay.fit(row, LoadoutOverlayRulesTest::sevens, 49, 167).left);
@@ -287,12 +287,12 @@ public class LoadoutOverlayRulesTest
 	@Test
 	public void luckDropsItsSecondsWhenThePanelIsTooNarrow()
 	{
-		final LedgerRows.Row luck = new LedgerRows.Row("Luck", "bottom 20% (14 s slower)", LedgerRows.FontRole.EMPHASIS,
-			LedgerRows.FontRole.EMPHASIS, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.COST, null, "bottom 20%");
+		final LoadoutOverlay.Row luck = new LoadoutOverlay.Row("Luck", "bottom 20% (14 s slower)", LoadoutOverlay.FontRole.EMPHASIS,
+			LoadoutOverlay.FontRole.EMPHASIS, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.COST, null, "bottom 20%");
 		// 4 + 24 characters at 7 px, the 6 px gap and the 8 px border: 210.
 		assertSame(luck, LoadoutOverlay.fit(luck, LoadoutOverlayRulesTest::sevens, LoadoutOverlayRulesTest::sevens,
 			210));
-		final LedgerRows.Row narrow = LoadoutOverlay.fit(luck, LoadoutOverlayRulesTest::sevens,
+		final LoadoutOverlay.Row narrow = LoadoutOverlay.fit(luck, LoadoutOverlayRulesTest::sevens,
 			LoadoutOverlayRulesTest::sevens, 209);
 		assertEquals("bottom 20%", narrow.right);
 		assertEquals("Luck", narrow.left);

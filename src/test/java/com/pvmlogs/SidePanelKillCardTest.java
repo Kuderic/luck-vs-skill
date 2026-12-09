@@ -144,16 +144,6 @@ public class SidePanelKillCardTest
 		}
 	}
 
-	@Test
-	public void secondsAreWrittenOneWay()
-	{
-		assertEquals("0.6 s", SidePanelModel.secs(0.6));
-		assertEquals("1.2 s", SidePanelModel.secs(1.2));
-		assertEquals("1 s", SidePanelModel.secs(1.0));
-		assertEquals("14 s", SidePanelModel.secs(14.2));
-		assertEquals("1:05", SidePanelModel.secs(65.4));
-	}
-
 	// ---- live ----
 
 	@Test
