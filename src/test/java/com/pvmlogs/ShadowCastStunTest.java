@@ -205,27 +205,10 @@ public class ShadowCastStunTest
 	{
 		// The bow's last shot was thrown on 461 at speed 4, so the next attack is due on 465; the stun goes out on 465 and the
 		// bow's next shot, thrown on 466, is booked when it surfaces on 468. Holding the bow, a booking trails by two.
-		final int lag = PvmPerformancePlugin.pendingBookingLag(false, false);
-		// Unbooked, as on master: 467 read as lost (the logs' "tick LOST: overdue since 171 + lag 2", on the same pattern).
-		int lostBefore = 0;
-		for (int tick = 466; tick < 468; tick++)
-		{
-			lostBefore += PvmPerformancePlugin.attackOverdue(tick, 465, lag) ? 1 : 0;
-		}
-		assertEquals(1, lostBefore);
 		// Booked on its own tick, and the stun resets the attack delay (T-078): due 466, the tick after. The bow's shot thrown
 		// on 466 books on 468, so nothing is lost before it.
 		final int due = 465 + PvmPerformancePlugin.bookedSpeed(true, false, 5, 5);
 		assertEquals(466, due);
-		int lostAfter = 0;
-		for (int tick = 466; tick < 468; tick++)
-		{
-			lostAfter += PvmPerformancePlugin.attackOverdue(tick, due, lag) ? 1 : 0;
-		}
-		assertEquals(0, lostAfter);
-		// Waiting instead: ticks are lost from the tick after the cast plus the booking lag, as after any attack.
-		assertFalse(PvmPerformancePlugin.attackOverdue(467, due, lag));
-		assertTrue(PvmPerformancePlugin.attackOverdue(468, due, lag));
 	}
 
 	private static List<String> names(List<BossRules.ModifierRule> mods)

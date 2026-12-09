@@ -794,27 +794,16 @@ final class FightTimeline
 		private final Map<Fight, FightTimeline> byFight = new IdentityHashMap<>();
 		private final Deque<Fight> order = new ArrayDeque<>();
 		private IntSupplier clock = () -> 0;
-		private boolean enabled = true;
 
 		void setClock(IntSupplier clock)
 		{
 			this.clock = clock;
 		}
 
-		void setEnabled(boolean enabled)
-		{
-			this.enabled = enabled;
-		}
-
-		boolean isEnabled()
-		{
-			return enabled;
-		}
-
 		/** Gives a starting fight its timeline; the oldest is dropped past the cap. */
 		FightTimeline attach(Fight fight)
 		{
-			if (!enabled || fight == null)
+			if (fight == null)
 			{
 				return null;
 			}
