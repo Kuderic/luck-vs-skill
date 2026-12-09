@@ -101,7 +101,7 @@ final class BossAway
 	 */
 	BossAway withPlayerDied(int tick, long millis)
 	{
-		final BossAway died = playerLeft ? new BossAway(npcId, npcIndex, name, world, this.tick, this.millis, true, lastAnim,
+		BossAway died = playerLeft ? new BossAway(npcId, npcIndex, name, world, this.tick, this.millis, true, lastAnim,
 			cause, true) : new BossAway(npcId, npcIndex, name, world, tick, millis, true, lastAnim, cause, true);
 		died.instanced = instanced;
 		return died;
@@ -113,7 +113,7 @@ final class BossAway
 	 */
 	BossAway pausedFrom(int tick, long millis, Cause why)
 	{
-		final BossAway paused = new BossAway(npcId, npcIndex, name, world, Math.min(this.tick, tick),
+		BossAway paused = new BossAway(npcId, npcIndex, name, world, Math.min(this.tick, tick),
 			Math.min(this.millis, millis), true, lastAnim, why, playerDied);
 		paused.instanced = instanced;
 		return paused;

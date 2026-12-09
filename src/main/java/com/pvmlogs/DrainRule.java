@@ -101,7 +101,7 @@ final class DrainRule
 			{
 				return false;
 			}
-			final State s = (State) o;
+			State s = (State) o;
 			return defence == s.defence && magic == s.magic && magicDefence == s.magicDefence && attack == s.attack
 				&& strength == s.strength && ranged == s.ranged;
 		}
@@ -255,15 +255,15 @@ final class DrainRule
 		{
 			return new Result(s, t.immune && drains(weapon) && (landed || t.tekton));
 		}
-		final Floors f = new Floors(t);
-		final int damage = Math.max(0, hit);
+		Floors f = new Floors(t);
+		int damage = Math.max(0, hit);
 		State after = s;
 		switch (weapon)
 		{
 			case DRAGON_WARHAMMER:
 			case ELDER_MAUL:
 			{
-				final int percent = weapon == SpecialWeapon.ELDER_MAUL ? 35 : 30;
+				int percent = weapon == SpecialWeapon.ELDER_MAUL ? 35 : 30;
 				if (landed)
 				{
 					after = f.defence(s, s.defence - s.defence * percent / 100);
@@ -277,7 +277,7 @@ final class DrainRule
 			case BANDOS_GODSWORD:
 				if (landed || t.tekton)
 				{
-					final int drain = landed ? (t.godswordDoubled ? damage * 2 : damage) : 10;
+					int drain = landed ? (t.godswordDoubled ? damage * 2 : damage) : 10;
 					after = godsword(s, drain, f);
 				}
 				break;
@@ -286,10 +286,10 @@ final class DrainRule
 			case EMBERLIGHT:
 				if (landed)
 				{
-					final int twentieths = !t.demon ? 1 : weapon == SpecialWeapon.EMBERLIGHT ? 3 : 2;
-					final int def = s.defence - (t.defence * twentieths / 20 + 1);
-					final int atk = s.attack - (t.attack * twentieths / 20 + 1);
-					final int str = s.strength - (t.strength * twentieths / 20 + 1);
+					int twentieths = !t.demon ? 1 : weapon == SpecialWeapon.EMBERLIGHT ? 3 : 2;
+					int def = s.defence - (t.defence * twentieths / 20 + 1);
+					int atk = s.attack - (t.attack * twentieths / 20 + 1);
+					int str = s.strength - (t.strength * twentieths / 20 + 1);
 					after = f.defence(s, def);
 					after = f.attackStrength(after, atk, str);
 				}
@@ -397,7 +397,7 @@ final class DrainRule
 	private static State godsword(State s, int damage, Floors f)
 	{
 		int left = damage;
-		final State afterDefence = f.defence(s, s.defence - left);
+		State afterDefence = f.defence(s, s.defence - left);
 		left = afterDefence.defence > 0 ? 0 : left - s.defence;
 		int strength = s.strength;
 		int attack = s.attack;
@@ -405,20 +405,20 @@ final class DrainRule
 		int ranged = s.ranged;
 		if (left > 0)
 		{
-			final int from = strength;
+			int from = strength;
 			strength = Math.max(0, strength - left);
 			left = strength > 0 ? 0 : left - from;
 		}
 		if (left > 0)
 		{
-			final int from = attack;
+			int from = attack;
 			attack = Math.max(0, attack - left);
 			left = attack > 0 ? 0 : left - from;
 		}
 		State out = new State(afterDefence.defence, magic, s.magicDefence, attack, strength, ranged);
 		if (left > 0)
 		{
-			final int from = out.magic;
+			int from = out.magic;
 			out = f.magic(out, out.magic - left);
 			left = out.magic > 0 ? 0 : left - from;
 		}
@@ -433,7 +433,7 @@ final class DrainRule
 	// Applies the floors, and notes when one stopped a drain.
 	private static final class Floors
 	{
-		final Target t;
+		Target t;
 		boolean floored;
 
 		Floors(Target t)
@@ -443,14 +443,14 @@ final class DrainRule
 
 		State defence(State s, int wanted)
 		{
-			final int value = Math.max(t.defenceFloor, wanted);
+			int value = Math.max(t.defenceFloor, wanted);
 			floored |= wanted < t.defenceFloor && s.defence > wanted;
 			return new State(Math.min(s.defence, value), s.magic, s.magicDefence, s.attack, s.strength, s.ranged);
 		}
 
 		State magic(State s, int wanted)
 		{
-			final int value = Math.max(t.magicFloor, wanted);
+			int value = Math.max(t.magicFloor, wanted);
 			floored |= wanted < t.magicFloor && s.magic > wanted;
 			return new State(s.defence, Math.min(s.magic, value), s.magicDefence, s.attack, s.strength, s.ranged);
 		}

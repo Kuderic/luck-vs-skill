@@ -20,7 +20,7 @@ final class RaidScaling
 
 	private static Set<String> names(String key)
 	{
-		final Set<String> names = new HashSet<>();
+		Set<String> names = new HashSet<>();
 		GameData.array(FILE, key).forEach(e -> names.add(e.getAsString()));
 		return Collections.unmodifiableSet(names);
 	}
@@ -50,14 +50,14 @@ final class RaidScaling
 	/** A monster's defence level as the raid it stands in leaves it. */
 	static int defence(Client client, int base, String name, int partyHitpoints)
 	{
-		final int toa = tombsRaidLevel(client);
+		int toa = tombsRaidLevel(client);
 		if (toa > 0)
 		{
 			return tombs(base, toa);
 		}
 		if (inChambers(client))
 		{
-			final int size = chambersPartySize(client);
+			int size = chambersPartySize(client);
 			return chambers(base, size, partyHitpoints,
 				defenceMultiplier(isChallengeMode(client), size, name));
 		}
@@ -71,7 +71,7 @@ final class RaidScaling
 		{
 			return base;
 		}
-		final int size = chambersPartySize(client);
+		int size = chambersPartySize(client);
 		// The mage hand rolls on half its magic, and the monster data ALREADY carries that: the two claws are identical in
 		// every other stat and the right one is listed at 87 against the left's 175, which is that half. Halving here as
 		// well quartered it, and a quartered defensive roll reads as accuracy the attack does not have - so the halving
@@ -91,7 +91,7 @@ final class RaidScaling
 	 */
 	static int hitpoints(Client client, int base, int npcId, String version)
 	{
-		final int toa = tombsRaidLevel(client);
+		int toa = tombsRaidLevel(client);
 		if (toa > 0)
 		{
 			return tombsHitpoints(base, npcId, toa, tombsPathLevel(client, npcId), 1);
@@ -111,7 +111,7 @@ final class RaidScaling
 	/** T-153: what {@link #hitpoints} read for this npc, for the debug log's {@code RAID HP} line; null outside the Tombs. */
 	static String hitpointsBasis(Client client, int npcId)
 	{
-		final int toa = tombsRaidLevel(client);
+		int toa = tombsRaidLevel(client);
 		if (toa <= 0)
 		{
 			return null;
@@ -122,7 +122,7 @@ final class RaidScaling
 				npcId == NpcID.TOA_PATH_APMEKEN_BABOON_THRALL ? "the Baboon Thrall's measured " + BABOON_THRALL_HP
 					: "the table's");
 		}
-		final StringBuilder slots = new StringBuilder();
+		StringBuilder slots = new StringBuilder();
 		for (int varbit : PARTY_SLOTS)
 		{
 			slots.append(slots.length() == 0 ? "" : ",").append(client.getVarbitValue(varbit));
@@ -153,7 +153,7 @@ final class RaidScaling
 	 */
 	static int chambersHitpoints(int base, int partySize, boolean challengeMode, boolean cmVersion)
 	{
-		final int party = Math.max(1, Math.min(100, partySize));
+		int party = Math.max(1, Math.min(100, partySize));
 		int hp = base * (1 + party / 2);
 		if (challengeMode && !cmVersion)
 		{
@@ -226,8 +226,8 @@ final class RaidScaling
 		{
 			return 0;
 		}
-		final String group = EncounterGroup.of(npcId);
-		final int varbit = "Zebak".equals(group) ? VarbitID.TOA_CLIENT_CRONDIS_LEVEL
+		String group = EncounterGroup.of(npcId);
+		int varbit = "Zebak".equals(group) ? VarbitID.TOA_CLIENT_CRONDIS_LEVEL
 			: "Kephri".equals(group) ? VarbitID.TOA_CLIENT_SCABARAS_LEVEL
 			: "Akkha".equals(group) ? VarbitID.TOA_CLIENT_HET_LEVEL
 			: "Ba-Ba".equals(group) ? VarbitID.TOA_CLIENT_APMEKEN_LEVEL : -1;
@@ -255,20 +255,20 @@ final class RaidScaling
 		{
 			return npcId == NpcID.TOA_PATH_APMEKEN_BABOON_THRALL && base > 0 ? BABOON_THRALL_HP : base;
 		}
-		final boolean core = TOMBS_CORE_EJECTED.contains(npcId);
+		boolean core = TOMBS_CORE_EJECTED.contains(npcId);
 		int hp = core ? CORE_EJECTED_HP : base;
 		if (hp <= 0)
 		{
 			return base;
 		}
-		final int level = Math.max(0, raidLevel);
+		int level = Math.max(0, raidLevel);
 		hp += hp * ((core ? 1 : 4) * level / 10) / 100;
-		final int path = Math.max(0, Math.min(6, pathLevel));
+		int path = Math.max(0, Math.min(6, pathLevel));
 		if (path >= 1 && TOMBS_PATH_SCALED.contains(npcId))
 		{
 			hp = hp * (100 + 3 + 5 * path) / 100;
 		}
-		final int party = Math.max(1, Math.min(8, partySize));
+		int party = Math.max(1, Math.min(8, partySize));
 		if (party >= 2)
 		{
 			// Tenths: the 2nd and 3rd add 9 each, the 4th on 6 each.
@@ -277,7 +277,7 @@ final class RaidScaling
 		}
 		if (hp > 100)
 		{
-			final int to = hp > 300 ? 10 : 5;
+			int to = hp > 300 ? 10 : 5;
 			hp = (hp + to / 2) / to * to;
 		}
 		return hp;
@@ -328,12 +328,12 @@ final class RaidScaling
 		// the order changes the answer.
 	static int chambers(int base, int partySize, int partyHitpoints, double cmMultiplier)
 	{
-		final int party = Math.max(1, Math.min(100, partySize));
-		final int hp = Math.max(1, Math.min(99, partyHitpoints));
-		final int hpTerm = Math.max(55, Math.min(99, 55 + 44 * hp / 99));
+		int party = Math.max(1, Math.min(100, partySize));
+		int hp = Math.max(1, Math.min(99, partyHitpoints));
+		int hpTerm = Math.max(55, Math.min(99, 55 + 44 * hp / 99));
 
 		int level = base * hpTerm / 99;
-		final int sizeTerm = (int) Math.sqrt(party - 1) + 7 * (party - 1) / 10 + 100;
+		int sizeTerm = (int) Math.sqrt(party - 1) + 7 * (party - 1) / 10 + 100;
 		level = level * sizeTerm / 100;
 		return (int) (level * cmMultiplier);
 	}
@@ -348,7 +348,7 @@ final class RaidScaling
 		{
 			return 1;
 		}
-		final String lower = name == null ? "" : name.toLowerCase();
+		String lower = name == null ? "" : name.toLowerCase();
 		if (lower.startsWith("tekton"))
 		{
 			return partySize < 4 ? 1.2 : 1.35;
@@ -362,7 +362,7 @@ final class RaidScaling
 		{
 			return false;
 		}
-		final String lower = name.toLowerCase();
+		String lower = name.toLowerCase();
 		if (lower.startsWith("tekton") || lower.startsWith("great olm"))
 		{
 				// Olm's head rolls on defence rather than magic, and both hands use it. The head cannot be told apart here -
@@ -387,8 +387,8 @@ final class RaidScaling
 	 */
 	private static int chambersPartySize(Client client)
 	{
-		final int scaled = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE_SCALED);
-		final int actual = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE);
+		int scaled = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE_SCALED);
+		int actual = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE);
 		return Math.max(1, Math.min(100, Math.max(scaled, actual)));
 	}
 

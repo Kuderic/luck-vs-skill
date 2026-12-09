@@ -128,7 +128,7 @@ final class DrainRecord
 		{
 			for (SourceDrain d : sources)
 			{
-				final Map<String, Double> v = bySource == null ? null : bySource.get(sourceKey(d.weapon, d.own, d.seen));
+				Map<String, Double> v = bySource == null ? null : bySource.get(sourceKey(d.weapon, d.own, d.seen));
 				d.valueByStat = v == null ? new LinkedHashMap<>() : new LinkedHashMap<>(v);
 				double total = 0;
 				for (double x : d.valueByStat.values())

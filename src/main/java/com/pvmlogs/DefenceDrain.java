@@ -87,12 +87,12 @@ class DefenceDrain
 	boolean firstSpecialCertain(int npcIndex, int npcId, String name, SpecialWeapon weapon, int thrownTick,
 		int landedTick)
 	{
-		final List<SpecialWeapon> weapons = firstSpecialLands(rulesFor(npcId));
+		List<SpecialWeapon> weapons = firstSpecialLands(rulesFor(npcId));
 		if (weapon == null || !weapons.contains(weapon))
 		{
 			return false;
 		}
-		final String before = tracker.reachedBefore(npcIndex, weapons, thrownTick, landedTick);
+		String before = tracker.reachedBefore(npcIndex, weapons, thrownTick, landedTick);
 		if (debug != null)
 		{
 			debug.log("  FIRST %s on %s (npc %d, index %d), landing %d: %s", weapon.getName(), name, npcId, npcIndex,
@@ -109,7 +109,7 @@ class DefenceDrain
 		{
 			return Collections.emptyList();
 		}
-		final List<SpecialWeapon> out = new ArrayList<>(rules.firstSpecialLands.size());
+		List<SpecialWeapon> out = new ArrayList<>(rules.firstSpecialLands.size());
 		for (String name : rules.firstSpecialLands)
 		{
 			try
@@ -133,8 +133,8 @@ class DefenceDrain
 	 */
 	void onEnergyChanged()
 	{
-		final int energy = client.getVarpValue(VarPlayerID.SA_ENERGY);
-		final int previous = specEnergy;
+		int energy = client.getVarpValue(VarPlayerID.SA_ENERGY);
+		int previous = specEnergy;
 		specEnergy = energy;
 		if (previous < 0)
 		{
@@ -149,7 +149,7 @@ class DefenceDrain
 		{
 			return;
 		}
-		final SpecialWeapon weapon = BY_ITEM_ID.get(equippedWeaponId());
+		SpecialWeapon weapon = BY_ITEM_ID.get(equippedWeaponId());
 		if (weapon != null)
 		{
 			thrownWeapon = weapon;
@@ -166,7 +166,7 @@ class DefenceDrain
 	/** Once a tick: aims a special thrown this tick, and resolves the ones due. O(specials waiting). */
 	void onGameTick()
 	{
-		final int now = client.getTickCount();
+		int now = client.getTickCount();
 		if (tracker.hasCarried())
 		{
 			adoptReplacements(now);
@@ -193,8 +193,8 @@ class DefenceDrain
 			{
 				continue;
 			}
-			final BossRules.Boss boss = bossFor(npc.getId());
-			final String key = carryKey(boss);
+			BossRules.Boss boss = bossFor(npc.getId());
+			String key = carryKey(boss);
 			if (key != null && tracker.isCarried(key))
 			{
 				tracker.adopt(key, npc.getIndex(), npc.getId(), npc.getName(), targetFor(npc), now,
@@ -211,23 +211,23 @@ class DefenceDrain
 
 	private void aim(SpecialWeapon weapon, int tick, int now)
 	{
-		final Player me = client.getLocalPlayer();
-		final Actor at = me == null ? null : me.getInteracting();
+		Player me = client.getLocalPlayer();
+		Actor at = me == null ? null : me.getInteracting();
 		if (!(at instanceof NPC))
 		{
 			tracker.ownThrow(tick, weapon, -1, -1, null, tick, null, false);
 			return;
 		}
-		final NPC npc = (NPC) at;
-		final int due = tick + weapon.getHitDelay(distance(me, npc));
+		NPC npc = (NPC) at;
+		int due = tick + weapon.getHitDelay(distance(me, npc));
 		tracker.ownThrow(tick, weapon, npc.getIndex(), npc.getId(), npc.getName(), due, targetFor(npc),
 			hitpointsXpTick == tick || hitpointsXpTick == now);
 	}
 
 	private static int distance(Player me, NPC npc)
 	{
-		final WorldPoint from = me.getWorldLocation();
-		final WorldArea area = npc.getWorldArea();
+		WorldPoint from = me.getWorldLocation();
+		WorldArea area = npc.getWorldArea();
 		return from == null || area == null ? 1 : area.distanceTo(from);
 	}
 
@@ -245,7 +245,7 @@ class DefenceDrain
 		SPECIAL_ANIMATIONS.put(SpecialWeapon.BANDOS_GODSWORD, new java.util.HashSet<>(java.util.Arrays.asList(
 			net.runelite.api.gameval.AnimationID.BGS_SPECIAL_PLAYER,
 			net.runelite.api.gameval.AnimationID.BGS_SPECIAL_ORNATE_PLAYER)));
-		final java.util.Set<Integer> lights = java.util.Collections.singleton(
+		java.util.Set<Integer> lights = java.util.Collections.singleton(
 			net.runelite.api.gameval.AnimationID.DARK_SPEC_PLAYER);
 		SPECIAL_ANIMATIONS.put(SpecialWeapon.DARKLIGHT, lights);
 		SPECIAL_ANIMATIONS.put(SpecialWeapon.ARCLIGHT, lights);
@@ -254,8 +254,8 @@ class DefenceDrain
 	/** T-147: the special a player's animation and weapon show, or null: a known special animation with its weapon. */
 	static SpecialWeapon seenSpecial(int weaponItemId, int animation)
 	{
-		final SpecialWeapon weapon = BY_ITEM_ID.get(weaponItemId);
-		final java.util.Set<Integer> animations = weapon == null ? null : SPECIAL_ANIMATIONS.get(weapon);
+		SpecialWeapon weapon = BY_ITEM_ID.get(weaponItemId);
+		java.util.Set<Integer> animations = weapon == null ? null : SPECIAL_ANIMATIONS.get(weapon);
 		return animations != null && animations.contains(animation) ? weapon : null;
 	}
 
@@ -271,13 +271,13 @@ class DefenceDrain
 		{
 			return;
 		}
-		final SpecialWeapon weapon = seenSpecial(player.getPlayerComposition().getEquipmentId(
+		SpecialWeapon weapon = seenSpecial(player.getPlayerComposition().getEquipmentId(
 			net.runelite.api.kit.KitType.WEAPON), player.getAnimation());
 		if (weapon == null)
 		{
 			return;
 		}
-		final int tick = client.getTickCount();
+		int tick = client.getTickCount();
 		tracker.seenThrow(tick, weapon, player.getId(), target.getIndex(), target.getId(), target.getName(),
 			tick + weapon.getHitDelay(distance(player, target)), targetFor(target));
 	}
@@ -319,14 +319,14 @@ class DefenceDrain
 	 */
 	void onSpecialCounterUpdate(SpecialCounterUpdate event)
 	{
-		final PartyMember me = party == null ? null : party.getLocalMember();
-		final Player self = client.getLocalPlayer();
+		PartyMember me = party == null ? null : party.getLocalMember();
+		Player self = client.getLocalPlayer();
 		if (isEcho(event, me == null ? Long.MIN_VALUE : me.getMemberId(), self == null ? Integer.MIN_VALUE : self.getId())
 			|| event.getWorld() != client.getWorld())
 		{
 			return;
 		}
-		final NPC npc = client.getTopLevelWorldView() == null ? null
+		NPC npc = client.getTopLevelWorldView() == null ? null
 			: client.getTopLevelWorldView().npcs().byIndex(event.getNpcIndex());
 		if (npc == null)
 		{
@@ -352,20 +352,20 @@ class DefenceDrain
 	 */
 	void onNpcChanged(NPC npc)
 	{
-		final DrainTracker.Tracked tracked = tracker.tracked(npc.getIndex());
+		DrainTracker.Tracked tracked = tracker.tracked(npc.getIndex());
 		if (tracked == null || tracked.npcId == npc.getId())
 		{
 			return;
 		}
-		final BossRules.DrainRules rules = rulesFor(npc.getId());
-		final boolean restores = rules != null && rules.resetsOnNpc(npc.getId()) && !rules.resetsOnNpc(tracked.npcId);
+		BossRules.DrainRules rules = rulesFor(npc.getId());
+		boolean restores = rules != null && rules.resetsOnNpc(npc.getId()) && !rules.resetsOnNpc(tracked.npcId);
 		tracker.changed(npc.getIndex(), client.getTickCount(), npc.getId(), npc.getName(), targetFor(npc), restores);
 	}
 
 	/** A varbit changed: Sotetseg's maze restores his Defence. */
 	void onVarbitChanged(int varbitId, int value)
 	{
-		final BossRules rules = monsters.rules();
+		BossRules rules = monsters.rules();
 		if (rules == null || !rules.drainVarbits().contains(varbitId))
 		{
 			return;
@@ -377,7 +377,7 @@ class DefenceDrain
 			{
 				continue;
 			}
-			final BossRules.DrainRules r = rulesFor(npc.getId());
+			BossRules.DrainRules r = rulesFor(npc.getId());
 			if (r != null && r.resetsOnVarbit(varbitId, value))
 			{
 				tracker.reset(npc.getIndex(), client.getTickCount(), "varbit " + varbitId + " = " + value);
@@ -387,13 +387,13 @@ class DefenceDrain
 
 	private BossRules.DrainRules rulesFor(int npcId)
 	{
-		final BossRules.Boss boss = bossFor(npcId);
+		BossRules.Boss boss = bossFor(npcId);
 		return boss == null ? null : boss.defenceDrain;
 	}
 
 	private BossRules.Boss bossFor(int npcId)
 	{
-		final BossRules rules = monsters.rules();
+		BossRules rules = monsters.rules();
 		return rules == null ? null : rules.forNpc(npcId);
 	}
 
@@ -408,14 +408,14 @@ class DefenceDrain
 	 */
 	DrainRule.Target targetFor(NPC npc)
 	{
-		final MonsterStatsProvider.MonsterStats stats = monsters.get(npc.getId());
+		MonsterStatsProvider.MonsterStats stats = monsters.get(npc.getId());
 		if (stats == null)
 		{
 			return null;
 		}
-		final int defence = RaidScaling.tombsRaidLevel(client) > 0 ? stats.getDefenceLevel()
+		int defence = RaidScaling.tombsRaidLevel(client) > 0 ? stats.getDefenceLevel()
 			: RaidScaling.defence(client, stats.getDefenceLevel(), stats.getName(), partyHitpoints.highest());
-		final int magic = RaidScaling.magic(client, stats.getMagicLevel(), stats.getName(), partyHitpoints.highest());
+		int magic = RaidScaling.magic(client, stats.getMagicLevel(), stats.getName(), partyHitpoints.highest());
 		return target(stats, rulesFor(npc.getId()), defence, magic);
 	}
 
@@ -423,9 +423,9 @@ class DefenceDrain
 	static DrainRule.Target target(MonsterStatsProvider.MonsterStats stats, BossRules.DrainRules rules, int defence,
 		int magic)
 	{
-		final boolean immune = stats.isDrainImmune() || rules != null && rules.immune;
-		final int defenceFloor = rules == null ? 0 : rules.defenceFloor(defence);
-		final int magicFloor = rules == null ? 0 : rules.magicFloor(magic);
+		boolean immune = stats.isDrainImmune() || rules != null && rules.immune;
+		int defenceFloor = rules == null ? 0 : rules.defenceFloor(defence);
+		int magicFloor = rules == null ? 0 : rules.magicFloor(magic);
 		return new DrainRule.Target(defence, magic, stats.getDefMagic(), stats.getAttackLevel(),
 			stats.getStrengthLevel(), stats.getRangedLevel(), defenceFloor, magicFloor, immune,
 			stats.hasAttribute("demon"), rules != null && rules.tekton, rules != null && rules.godswordDoubled,
@@ -451,21 +451,21 @@ class DefenceDrain
 	/** Levels of Defence taken off this npc, 0 where nothing is tracked. */
 	int drainedFrom(int npcIndex)
 	{
-		final DrainTracker.Tracked t = tracker.tracked(npcIndex);
+		DrainTracker.Tracked t = tracker.tracked(npcIndex);
 		return t == null ? 0 : t.target.defence - t.state.defence;
 	}
 
 	/** Levels of Magic taken off it. */
 	int magicDrainedFrom(int npcIndex)
 	{
-		final DrainTracker.Tracked t = tracker.tracked(npcIndex);
+		DrainTracker.Tracked t = tracker.tracked(npcIndex);
 		return t == null ? 0 : t.target.magic - t.state.magic;
 	}
 
 	/** Points of magic defence bonus taken off it (the Eye of ayak). */
 	int magicDefenceDrainedFrom(int npcIndex)
 	{
-		final DrainTracker.Tracked t = tracker.tracked(npcIndex);
+		DrainTracker.Tracked t = tracker.tracked(npcIndex);
 		return t == null ? 0 : t.target.magicDefence - t.state.magicDefence;
 	}
 
@@ -494,12 +494,12 @@ class DefenceDrain
 
 	private int equippedWeaponId()
 	{
-		final ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
+		ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
 		if (equipment == null)
 		{
 			return -1;
 		}
-		final Item item = equipment.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+		Item item = equipment.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
 		return item == null ? -1 : item.getId();
 	}
 }

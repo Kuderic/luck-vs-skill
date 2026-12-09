@@ -141,20 +141,20 @@ final class ModifierTracker
 
 	private Window open(Boss b, BossRules.StateRule s, int tick, String signal)
 	{
-		final Window w = b.windows.get(s.name);
+		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
 		{
 			return null;
 		}
-		final int ender = presentEnder(s);
+		int ender = presentEnder(s);
 		if (ender >= 0)
 		{
 			log.accept(String.format("MOD %s: %s not on at tick %d (%s, but npc %d is here)", b.name, s.name, tick, signal,
 				ender));
 			return null;
 		}
-		final int end = s.ticks > 0 ? tick + s.ticks : s.maxTicks > 0 ? tick + s.maxTicks : Integer.MAX_VALUE;
-		final Window opened = new Window(s.name, tick, end);
+		int end = s.ticks > 0 ? tick + s.ticks : s.maxTicks > 0 ? tick + s.maxTicks : Integer.MAX_VALUE;
+		Window opened = new Window(s.name, tick, end);
 		b.windows.put(s.name, opened);
 		if (s.shownAs != null)
 		{
@@ -167,7 +167,7 @@ final class ModifierTracker
 
 	private void close(Boss b, BossRules.StateRule s, int tick, String signal)
 	{
-		final Window w = b.windows.get(s.name);
+		Window w = b.windows.get(s.name);
 		if (w == null || !w.openAt(tick) || tick < w.start + s.minTicks)
 		{
 			return;
@@ -190,7 +190,7 @@ final class ModifierTracker
 		{
 			return;
 		}
-		final int ticks = Math.max(0, w.end - w.start);
+		int ticks = Math.max(0, w.end - w.start);
 		b.shownTicks.merge(s.name, ticks, Integer::sum);
 		log.accept(String.format("%s %s phase %d: %d ticks, %d attacks shielded (%s)",
 			s.shownAs.toUpperCase(java.util.Locale.ROOT), b.name, b.shownOpened.getOrDefault(s.name, 1), ticks, w.hits,
@@ -203,12 +203,12 @@ final class ModifierTracker
 	 */
 	Map<String, Integer> shownTicks(int npcIndex, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
+		Boss b = bosses.get(npcIndex);
 		if (b == null)
 		{
 			return Collections.emptyMap();
 		}
-		final Map<String, Integer> out = new HashMap<>();
+		Map<String, Integer> out = new HashMap<>();
 		for (BossRules.StateRule s : states(b.rules))
 		{
 			if (s.shownAs == null)
@@ -216,7 +216,7 @@ final class ModifierTracker
 				continue;
 			}
 			int ticks = b.shownTicks.getOrDefault(s.name, 0);
-			final Window w = b.windows.get(s.name);
+			Window w = b.windows.get(s.name);
 			if (w != null && w.openAt(tick))
 			{
 				ticks += tick - w.start;
@@ -232,7 +232,7 @@ final class ModifierTracker
 	/** T-211: one of the player's hits landed on the boss: counted in each window open now. */
 	void onPlayerHit(int npcIndex, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
+		Boss b = bosses.get(npcIndex);
 		if (b == null)
 		{
 			return;
@@ -253,8 +253,8 @@ final class ModifierTracker
 		{
 			return;
 		}
-		final Boss b = boss(npcIndex, name, rules);
-		final String signal = "the message \"" + message + "\"";
+		Boss b = boss(npcIndex, name, rules);
+		String signal = "the message \"" + message + "\"";
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.endOnGameMessage, message))
@@ -272,7 +272,7 @@ final class ModifierTracker
 		// T-222: a message that shows a state holding, heard while it's closed: the state's end came too early, or never was.
 		for (BossRules.StateRule s : states(rules))
 		{
-			final Window w = b.windows.get(s.name);
+			Window w = b.windows.get(s.name);
 			if (matches(s.holdsOnGameMessage, message) && (w == null || !w.openAt(tick)))
 			{
 				log.accept(String.format("MOD %s: %s is closed at tick %d, but %s shows it holding", b.name, s.name, tick,
@@ -291,8 +291,8 @@ final class ModifierTracker
 		{
 			return;
 		}
-		final Boss b = boss(npcIndex, name, rules);
-		final String signal = "it said \"" + text + "\"";
+		Boss b = boss(npcIndex, name, rules);
+		String signal = "it said \"" + text + "\"";
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.endOnOverheadText, text))
@@ -315,7 +315,7 @@ final class ModifierTracker
 	 */
 	private void end(Boss b, BossRules.StateRule s, int tick, String signal)
 	{
-		final Window w = b.windows.get(s.name);
+		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
 		{
 			close(b, s, tick, signal);
@@ -344,7 +344,7 @@ final class ModifierTracker
 	/** T-215: the stats warnings hits over the max raised while a state held, for the fight's record; empty for none. */
 	java.util.Set<String> warnings(int npcIndex)
 	{
-		final Boss b = bosses.get(npcIndex);
+		Boss b = bosses.get(npcIndex);
 		return b == null ? Collections.emptySet() : Collections.unmodifiableSet(b.warnings);
 	}
 
@@ -393,7 +393,7 @@ final class ModifierTracker
 	 */
 	void onHitOverMax(int npcIndex, String name, BossRules.DamageModifierRules rules, int hit, int max, int tick)
 	{
-		final Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, name, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnHitOverMax)
@@ -406,8 +406,8 @@ final class ModifierTracker
 	/** T-226: whether the state is open on the npc at {@code tick}. */
 	boolean openOn(int npcIndex, String state, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
-		final Window w = b == null ? null : b.windows.get(state);
+		Boss b = bosses.get(npcIndex);
+		Window w = b == null ? null : b.windows.get(state);
 		return w != null && w.openAt(tick);
 	}
 
@@ -421,7 +421,7 @@ final class ModifierTracker
 	/** T-226: a {@link BossRules.StateRule#wholeBoss} state closed on another of the boss's npcs: closed on this one too. */
 	void closeWith(int npcIndex, BossRules.StateRule s, int tick, String signal)
 	{
-		final Boss b = bosses.get(npcIndex);
+		Boss b = bosses.get(npcIndex);
 		if (b != null)
 		{
 			close(b, s, tick, signal);
@@ -447,7 +447,7 @@ final class ModifierTracker
 		{
 			return false;
 		}
-		final String m = message.toLowerCase(java.util.Locale.ROOT);
+		String m = message.toLowerCase(java.util.Locale.ROOT);
 		for (String t : texts)
 		{
 			if (t != null && !t.isEmpty() && m.contains(t.toLowerCase(java.util.Locale.ROOT)))
@@ -464,15 +464,15 @@ final class ModifierTracker
 	 */
 	void onMaxExceeded(int npcIndex, int hit, int max, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
+		Boss b = bosses.get(npcIndex);
 		if (b == null)
 		{
 			return;
 		}
 		for (BossRules.StateRule s : states(b.rules))
 		{
-			final Window w = b.windows.get(s.name);
-			final boolean holds = w != null && w.openAt(tick);
+			Window w = b.windows.get(s.name);
+			boolean holds = w != null && w.openAt(tick);
 			if (s.endOnMaxExceeded)
 			{
 				close(b, s, tick, String.format("a hit of %d over the max of %d", hit, max));
@@ -489,12 +489,12 @@ final class ModifierTracker
 	/** The player's own cast of {@code spell} lands on the boss on {@code landTick}. */
 	void onPlayerSpell(int npcIndex, String name, BossRules.DamageModifierRules rules, String spell, int landTick)
 	{
-		final Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, name, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnPlayerSpell != null && s.startOnPlayerSpell.contains(spell))
 			{
-				final Window opened = open(b, s, landTick, "your " + spell);
+				Window opened = open(b, s, landTick, "your " + spell);
 				if (opened != null)
 				{
 					opened.spareThrownBefore = s.resetsAttackDelay;
@@ -513,8 +513,8 @@ final class ModifierTracker
 		{
 			return;
 		}
-		final Boss b = boss(npcIndex, name, rules);
-		final double share = (double) left / full;
+		Boss b = boss(npcIndex, name, rules);
+		double share = (double) left / full;
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnHpAtMost != null && share <= s.startOnHpAtMost)
@@ -546,7 +546,7 @@ final class ModifierTracker
 	/** The boss started an animation. */
 	void onBossAnim(int npcIndex, String name, BossRules.DamageModifierRules rules, int anim, int tick)
 	{
-		final Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, name, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (contains(s.endOnBossAnim, anim))
@@ -584,9 +584,9 @@ final class ModifierTracker
 				continue;
 			}
 			b = b == null ? boss(npcIndex, name, rules) : b;
-			final int count = Math.max(0, Math.min(r.max > 0 ? r.max : Integer.MAX_VALUE, amount));
-			final int[] was = b.stacks.get(r.name);
-			final int before = was == null || tick - was[1] > r.lapseTicks ? 0 : was[0];
+			int count = Math.max(0, Math.min(r.max > 0 ? r.max : Integer.MAX_VALUE, amount));
+			int[] was = b.stacks.get(r.name);
+			int before = was == null || tick - was[1] > r.lapseTicks ? 0 : was[0];
 			b.stacks.put(r.name, new int[]{count, tick});
 			if (count != before)
 			{
@@ -599,8 +599,8 @@ final class ModifierTracker
 	/** How many of this count the boss carries on {@code tick}: the last splat's, until it lapses; 0 with none. */
 	int stacks(int npcIndex, String stack, BossRules.DamageModifierRules rules, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
-		final int[] seen = b == null || stack == null ? null : b.stacks.get(stack);
+		Boss b = bosses.get(npcIndex);
+		int[] seen = b == null || stack == null ? null : b.stacks.get(stack);
 		if (seen == null || tick < seen[1])
 		{
 			return seen == null ? 0 : seen[0];
@@ -623,7 +623,7 @@ final class ModifierTracker
 		{
 			return;
 		}
-		final Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, name, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.endOnModifierLanded != null && landed.contains(s.endOnModifierLanded))
@@ -643,8 +643,8 @@ final class ModifierTracker
 	/** The boss wears {@code npcId} from {@code tick}: logs the id-keyed modifiers turning on and off. */
 	void onNpcId(int npcIndex, String name, BossRules.DamageModifierRules rules, int npcId, int tick)
 	{
-		final Boss b = boss(npcIndex, name, rules);
-		final int was = b.npcId;
+		Boss b = boss(npcIndex, name, rules);
+		int was = b.npcId;
 		b.npcId = npcId;
 		if (was == npcId)
 		{
@@ -664,7 +664,7 @@ final class ModifierTracker
 		{
 			if (contains(s.startOnNpcId, npcId))
 			{
-				final String early = b.endedEarly.remove(s.name);
+				String early = b.endedEarly.remove(s.name);
 				if (open(b, s, tick, "npc " + npcId) != null && early != null)
 				{
 					close(b, s, tick, early + ", heard before it opened");
@@ -677,8 +677,8 @@ final class ModifierTracker
 			{
 				continue;
 			}
-			final boolean before = was >= 0 && contains(m.npcIds, was);
-			final boolean after = contains(m.npcIds, npcId);
+			boolean before = was >= 0 && contains(m.npcIds, was);
+			boolean after = contains(m.npcIds, npcId);
 			// T-219: a modifier that waits on a state isn't on while the state is shut, whatever the npc. The P3 Warden's
 			// "enraged" was logged on at each return from her invulnerable form (Eric's 11-11 duo, [7725], [7791], [7875],
 			// [7960]) with the state shut until [8001]; no attack was scored enraged, but the log said it was on.
@@ -698,8 +698,8 @@ final class ModifierTracker
 		{
 			for (BossRules.StateRule s : states(b.rules))
 			{
-				final Window w = b.windows.get(s.name);
-				final int ender = w == null || w.closed || w.end <= now ? -1 : presentEnder(s);
+				Window w = b.windows.get(s.name);
+				int ender = w == null || w.closed || w.end <= now ? -1 : presentEnder(s);
 				if (ender >= 0)
 				{
 					// One that has not started yet never does.
@@ -712,7 +712,7 @@ final class ModifierTracker
 			}
 			for (Iterator<Window> it = b.windows.values().iterator(); it.hasNext(); )
 			{
-				final Window w = it.next();
+				Window w = it.next();
 				if (w.end != Integer.MAX_VALUE && now >= w.end)
 				{
 					if (w.end == now && !w.closed)
@@ -732,23 +732,23 @@ final class ModifierTracker
 	 */
 	int[] window(int npcIndex, String state, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
-		final Window w = b == null ? null : b.windows.get(state);
+		Boss b = bosses.get(npcIndex);
+		Window w = b == null ? null : b.windows.get(state);
 		return w == null || w.end <= tick ? null : new int[]{w.start, w.end};
 	}
 
 	/** Whether a state is open at this (landing) tick. */
 	boolean isOpen(int npcIndex, String state, int tick)
 	{
-		final Boss b = bosses.get(npcIndex);
-		final Window w = b == null ? null : b.windows.get(state);
+		Boss b = bosses.get(npcIndex);
+		Window w = b == null ? null : b.windows.get(state);
 		return w != null && w.openAt(tick);
 	}
 
 	private boolean takes(int npcIndex, String state, int throwTick, int landTick)
 	{
-		final Boss b = bosses.get(npcIndex);
-		final Window w = b == null ? null : b.windows.get(state);
+		Boss b = bosses.get(npcIndex);
+		Window w = b == null ? null : b.windows.get(state);
 		return w != null && w.takes(throwTick, landTick);
 	}
 
@@ -805,8 +805,8 @@ final class ModifierTracker
 	List<BossRules.ModifierRule> applying(int npcIndex, BossRules.DamageModifierRules rules, int npcId, String style,
 		int throwTick, int landTick, boolean behind, InsideCheck insideNpc, Boolean inMelee, Situation boss)
 	{
-		final Situation at = boss == null ? Situation.UNKNOWN : boss;
-		final List<BossRules.ModifierRule> out = new ArrayList<>(2);
+		Situation at = boss == null ? Situation.UNKNOWN : boss;
+		List<BossRules.ModifierRule> out = new ArrayList<>(2);
 		for (BossRules.ModifierRule m : modifiers(rules))
 		{
 			if (m.npcIds != null && !contains(m.npcIds, npcId))
@@ -1028,7 +1028,7 @@ final class ModifierTracker
 		List<BossRules.ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
-			final boolean hidden = Boolean.TRUE.equals(mods.get(i).hiddenLive);
+			boolean hidden = Boolean.TRUE.equals(mods.get(i).hiddenLive);
 			if (hidden && out == null)
 			{
 				out = new ArrayList<>(mods.subList(0, i));
@@ -1072,7 +1072,7 @@ final class ModifierTracker
 	 */
 	static Boolean demonbaneWeapon(int weaponId, String attackType)
 	{
-		final AttackType type;
+		AttackType type;
 		try
 		{
 			type = attackType == null ? null : AttackType.valueOf(attackType);
@@ -1094,8 +1094,8 @@ final class ModifierTracker
 		List<BossRules.ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
-			final BossRules.ModifierRule m = mods.get(i);
-			final boolean holds = (m.weapons == null || contains(m.weapons, weaponId))
+			BossRules.ModifierRule m = mods.get(i);
+			boolean holds = (m.weapons == null || contains(m.weapons, weaponId))
 				&& (m.weaponCategories == null || category != null && m.weaponCategories.contains(category))
 				&& (m.highestAccuracy == null || m.highestAccuracy.equals(highest))
 				&& (m.demonbaneWeapon == null || m.demonbaneWeapon.equals(demonbaneWeapon(weaponId, attackType)))
@@ -1148,7 +1148,7 @@ final class ModifierTracker
 	/** The Defence, Magic and Ranged levels the modifiers add (T-091: Araxxor's enrage), summed; zeros for none. */
 	static int[] levels(List<BossRules.ModifierRule> mods)
 	{
-		final int[] add = new int[3];
+		int[] add = new int[3];
 		for (BossRules.ModifierRule m : mods)
 		{
 			if (m.levels != null)
@@ -1230,7 +1230,7 @@ final class ModifierTracker
 	 */
 	static int wardensPoisePercent(long attackRoll, long defenceRoll)
 	{
-		final long delta = Math.max(0, attackRoll - defenceRoll / 3);
+		long delta = Math.max(0, attackRoll - defenceRoll / 3);
 		return (int) Math.max(15, Math.min(40, 15 + 25 * delta / 42_000));
 	}
 
@@ -1243,7 +1243,7 @@ final class ModifierTracker
 		List<BossRules.ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
-			final BossRules.ModifierRule m = mods.get(i);
+			BossRules.ModifierRule m = mods.get(i);
 			if (!Boolean.TRUE.equals(m.wardensPoise))
 			{
 				continue;
@@ -1252,7 +1252,7 @@ final class ModifierTracker
 			{
 				out = new ArrayList<>(mods);
 			}
-			final BossRules.ModifierRule d = new BossRules.ModifierRule();
+			BossRules.ModifierRule d = new BossRules.ModifierRule();
 			d.name = m.name + " " + percent + "-" + (percent + 20) + "%";
 			d.npcIds = m.npcIds;
 			d.styles = m.styles;
@@ -1327,26 +1327,26 @@ final class ModifierTracker
 	static DamageMoments moments(List<BossRules.ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push,
 		int shift)
 	{
-		final boolean pushZero = push && !hasPoiseBand(mods);
-		final int rolls = rolls(mods);
+		boolean pushZero = push && !hasPoiseBand(mods);
+		int rolls = rolls(mods);
 		double mean = 0;
 		double variance = 0;
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
-			final int max = maxima[hit];
+			int max = maxima[hit];
 			if (max <= 0)
 			{
 				continue;
 			}
-			final double missValue = Math.min(cap, damage(mods, 0, max, false, hit));
+			double missValue = Math.min(cap, damage(mods, 0, max, false, hit));
 			double m = (1 - accuracy) * missValue;
 			double second = (1 - accuracy) * missValue * missValue;
-			final int lo = rollFloor(mods, max);
-			final int hi = rollCeil(mods, max);
+			int lo = rollFloor(mods, max);
+			int hi = rollCeil(mods, max);
 			for (int r = lo; r <= hi; r++)
 			{
-				final double each = accuracy * rollChance(r - lo, hi - lo, rolls);
-				final double v = Math.min(cap, Math.max(0, damage(mods, pushZero && r == 0 ? 1 : r, max, true, hit) + shift));
+				double each = accuracy * rollChance(r - lo, hi - lo, rolls);
+				double v = Math.min(cap, Math.max(0, damage(mods, pushZero && r == 0 ? 1 : r, max, true, hit) + shift));
 				m += each * v;
 				second += each * v * v;
 			}
@@ -1382,7 +1382,7 @@ final class ModifierTracker
 		{
 			return "none";
 		}
-		final StringBuilder b = new StringBuilder();
+		StringBuilder b = new StringBuilder();
 		for (BossRules.ModifierRule m : mods)
 		{
 			b.append(b.length() == 0 ? "" : ", ").append(m.name);
