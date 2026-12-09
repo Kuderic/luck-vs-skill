@@ -3,12 +3,9 @@ package com.pvmlogs;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import javax.swing.JComponent;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -27,7 +24,6 @@ public class SidePanelTicksTest
 		// T-196: the card writes time in seconds, never ticks, with T-199's sign (T-202: no tiles any more).
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelExamples.dead());
 		assertEquals("-14 s", t.card.luckTime);
-		assertEquals("-17 s", t.card.lost);
 	}
 
 	@Test

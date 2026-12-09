@@ -1137,21 +1137,8 @@ final class PanelSnapshot
 		final String corner;
 		final String clock;
 
-		// T-198 (Eric, 23:53: "too wordy"): glance first, words on hover. Three tiles, Time, Skill and Luck, each a number
-		// and a short second line; every explanation is its tile's tooltip.
-
-		// ---- Skill ----
-		/** {@code 99%}: after the kill of a perfect fight, live the uptime so far; null when unknown. */
-		String skill;
-		/** {@code −1.1 s} in orange; null when nothing was lost. */
-		String lost;
-		String skillTip;
-		/**
-		 * T-214 (Eric's pick, A): live, your last {@link #CELLS} attacks' delays in ticks, oldest first: 0 on time, 1 a tick
-		 * late, 2 or more. Idle ticks only: eating and a mechanic's excused ticks aren't late. Empty before the first; null
-		 * without the fight's timeline.
-		 */
-		int[] attacks;
+		// T-198 (Eric, 23:53: "too wordy"): glance first, words on hover. T-238: the clock, Luck and the DPS line; every
+		// explanation is a tooltip.
 
 		// ---- T-199: DPS ----
 		/**
@@ -1184,9 +1171,6 @@ final class PanelSnapshot
 		/** T-194: the roll's words; null for none. */
 		String luckWords;
 
-		/** T-214: the live Skill tile's cells, one an attack. */
-		static final int CELLS = 10;
-
 		KillCard(boolean live, String boss, Color tint, int icon, String sub, List<String> subShort, String corner,
 			String clock)
 		{
@@ -1200,10 +1184,10 @@ final class PanelSnapshot
 			this.clock = clock;
 		}
 
-		/** Live or after, and what takes room: the cells live. Every other line is always there. */
+		/** Live or after; every line is always there. */
 		String structure()
 		{
-			return live ? "l" + (attacks == null ? "" : "s") : "k";
+			return live ? "l" : "k";
 		}
 	}
 

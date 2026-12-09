@@ -154,8 +154,6 @@ public class SidePanelPanelWorkTest
 				assertEquals(live.card.clock, frozen.card.clock);
 				assertEquals(live.card.dps, frozen.card.dps);
 				assertEquals(live.card.luckTime, frozen.card.luckTime);
-				assertEquals(live.card.skill, frozen.card.skill);
-				assertEquals(live.card.lost, frozen.card.lost);
 			}
 			if (live.damage != null)
 			{

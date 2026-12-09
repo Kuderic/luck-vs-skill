@@ -108,54 +108,15 @@ public class SidePanelLuckBandTest
 	public void theCardIsLuckThenSkillAndLiveSkillIsTheScore()
 	{
 		final PanelSnapshot.KillCard kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(kill));
+		// T-238: Luck, then the DPS line; no Skill.
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(kill));
 		final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 		final PanelSnapshot.KillCard live = SidePanelModel.fight(in).card;
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(live));
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		assertEquals(LedgerRows.partPercent(n.executionLive), live.skill);
-		assertFalse(LedgerRows.partPercent(n.uptime).equals(live.skill));
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(live));
 		for (String s : SidePanelKillCard.drawnTexts(live))
 		{
 			assertFalse(s, s.contains("uptime"));
 		}
-		assertTrue(live.skillTip, live.skillTip.contains("Uptime "));
-		assertTrue(live.skillTip, live.skillTip.contains("Avoidable damage is counted at the kill."));
-	}
-
-	@Test
-	public void theIdleStripSitsUnderSkill()
-	{
-		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		final SidePanelKillCard view = new SidePanelKillCard(live, null);
-		final int h = view.getPreferredSize().height;
-		view.setSize(SidePanelStyle.CONTENT_WIDTH, h);
-		final BufferedImage img = new BufferedImage(SidePanelStyle.CONTENT_WIDTH, h, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		view.paint(g);
-		g.dispose();
-		// The strip's idle orange shows only in the card's right half, under Skill's tile.
-		int left = 0;
-		int right = 0;
-		for (int y = 0; y < h; y++)
-		{
-			for (int x = 0; x < img.getWidth(); x++)
-			{
-				if (img.getRGB(x, y) == SidePanelStyle.COST.getRGB())
-				{
-					if (x < img.getWidth() / 2)
-					{
-						left++;
-					}
-					else
-					{
-						right++;
-					}
-				}
-			}
-		}
-		assertTrue("idle under Skill: " + right, right > 0);
-		assertEquals(0, left);
 	}
 
 	// ---- tooltips ----

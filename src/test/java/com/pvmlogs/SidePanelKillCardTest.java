@@ -2,16 +2,13 @@ package com.pvmlogs;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import javax.swing.JPanel;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -50,7 +47,7 @@ public class SidePanelKillCardTest
 	/** Every word the card puts on the panel (its tooltips are apart). */
 	static List<String> panelWords(PanelSnapshot.KillCard c)
 	{
-		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.skill, c.lost, c.luckTime,
+		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.luckTime,
 			c.luckWord.text, c.rolled > 0 ? String.valueOf(c.rolled) : null));
 		out.removeIf(java.util.Objects::isNull);
 		return out;
@@ -60,7 +57,7 @@ public class SidePanelKillCardTest
 	static List<String> words(PanelSnapshot.KillCard c)
 	{
 		final List<String> out = new ArrayList<>(panelWords(c));
-		out.addAll(Arrays.asList(c.skillTip, c.luckTip));
+		out.addAll(Arrays.asList(c.luckTip));
 		out.removeIf(java.util.Objects::isNull);
 		return out;
 	}
@@ -73,20 +70,6 @@ public class SidePanelKillCardTest
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertEquals("kill 555", c.corner);
 		assertEquals("1:26", c.clock);
-	}
-
-	@Test
-	public void skillIsTheGradeTheShareAndTheLossWithTheWhyOnHover()
-	{
-		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertEquals("99%", c.skill);
-		assertEquals("-1.1 s", c.lost);
-		for (String part : new String[]{"99% of a perfect fight (" + SidePanelModel.PERFECT + ").",
-			"Lost 1.1 s: 0.6 s idle, a boost wore off.", "Biggest loss: 0.6 s idle.",
-			SidePanelModel.SIGN_RULE})
-		{
-			assertTrue(c.skillTip, c.skillTip.contains(part));
-		}
 	}
 
 	@Test
@@ -140,10 +123,10 @@ public class SidePanelKillCardTest
 		final PanelSnapshot.KillCard kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertFalse(kill.structure(), kill.structure().contains("f"));
 		// T-199: and the DPS line under them, live and after.
-		// T-201: Luck, then Skill.
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(kill));
+		// T-201: Luck first; T-238: no Skill.
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(kill));
 		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(live));
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(live));
 	}
 
 	@Test
@@ -180,22 +163,6 @@ public class SidePanelKillCardTest
 		assertTrue(c.live);
 		assertEquals("live", c.corner);
 		assertEquals("0:42", c.clock);
-		// Skill so far: T-201, the Skill score (not uptime) and the time lost so far, with the fight's strip.
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(SidePanelKillCardExamples.araxxorLive().scope);
-		assertEquals(LedgerRows.partPercent(n.executionLive), c.skill);
-		assertEquals("96%", c.skill);
-		assertEquals("-" + SidePanelModel.secs(SidePanelModel.lostSeconds(n, false)), c.lost);
-		// T-214: the last 10 attacks; the timeline's two lost ticks made one of them 2 ticks late.
-		assertNotNull(c.attacks);
-		assertEquals(PanelSnapshot.KillCard.CELLS, c.attacks.length);
-		int late = 0;
-		for (int d : c.attacks)
-		{
-			late += d > 0 ? 1 : 0;
-		}
-		assertEquals(1, late);
-		assertTrue(c.skillTip, c.skillTip.contains("Uptime 97%, idle 1.2 s of 42 s"));
-		assertTrue(c.skillTip, c.skillTip.contains("Late so far: 1 of 17 attacks."));
 		// Luck so far: one word, its strength; the damage against expected on hover (T-225).
 		assertEquals("average", c.luckWord.text);
 		assertEquals(SidePanelStyle.LUCK, c.luckWord.colour);

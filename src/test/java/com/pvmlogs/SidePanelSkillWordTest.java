@@ -101,10 +101,6 @@ public class SidePanelSkillWordTest
 			final String low = s.toLowerCase(java.util.Locale.ROOT);
 			assertFalse(s, low.contains("execution") || low.contains("your play"));
 		}
-		// The card's tile says Skill.
-		final PvmPerformancePanel p = SidePanelKillCardTest.panel(SidePanelKillCardExamples.araxxorKill());
-		assertTrue(SidePanelKillCard.blocks(p.fightTab().getComponent(0) instanceof SidePanelKillCard
-			? ((SidePanelKillCard) p.fightTab().getComponent(0)).card() : null).contains("Skill"));
 		// The overlay's row and the party meter's word.
 		assertEquals("skill", SidePanelParty.Metric.EXEC.word());
 	}
@@ -194,7 +190,7 @@ public class SidePanelSkillWordTest
 		{
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 			final PanelSnapshot.KillCard c = t.card;
-			for (String tip : new String[]{c.skillTip, c.luckTip, c.dpsTip, t.damage == null ? null : t.damage.tooltip})
+			for (String tip : new String[]{c.luckTip, c.dpsTip, t.damage == null ? null : t.damage.tooltip})
 			{
 				clean(in.name + " " + (c.live ? "live" : "kill"), tip);
 			}

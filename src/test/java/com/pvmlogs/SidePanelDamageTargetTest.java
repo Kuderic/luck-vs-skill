@@ -83,7 +83,6 @@ public class SidePanelDamageTargetTest
 		{
 			final PanelSnapshot.FightTab shown = t.showing(i);
 			assertEquals(t.card.dps, shown.card.dps);
-			assertEquals(t.card.skill, shown.card.skill);
 			assertEquals(t.card.luckTime, shown.card.luckTime);
 			assertTrue(shown.byTarget.get(i).note, shown.byTarget.get(i).note.endsWith(SidePanelModel.WHOLE_KILL));
 			assertEquals(t.byTarget.get(i).damage, shown.damage);

@@ -120,10 +120,6 @@ public class SidePanelModelTest
 		assertEquals("80", t.damage.rows.get(2).damage);
 		// T-134: the DPS counts the thrall; its hover keeps the weapon's alone.
 		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("weapon 5.0, thrall 0.6"));
-		// Uptime's 15 idle seconds and stat boost 2.4 s: 17.4 s, rounded. Eating's 4.2 s isn't one of Execution's parts
-		// (T-038).
-		assertEquals("87%", t.card.skill);
-		assertEquals("-17 s", t.card.lost);
 	}
 
 	// ---- the time budget (spec section 4) ----

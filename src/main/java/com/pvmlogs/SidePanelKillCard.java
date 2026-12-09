@@ -40,32 +40,22 @@ final class SidePanelKillCard extends JComponent
 	private final SidePanelIcons icons;
 	/** T-196: where the blocks and the speed track were drawn, for their tooltips. */
 	private final Rectangle speedBox = new Rectangle();
-	private final Rectangle playBox = new Rectangle();
 	private final Rectangle luckBox = new Rectangle();
 	/** T-199: the DPS line's box. */
 	private final Rectangle dpsBox = new Rectangle();
 	/** T-199: the luck track's marker as painted last, for its test; -1 for none. */
 	int markerX = -1;
-	/** T-207: where Luck's track and Skill's live cells are painted (their bars' top, in the card), for tests; -1 if not. */
+	/** T-207: where Luck's track is painted (its top, in the card), for tests; -1 if not. */
 	int trackY = -1;
 
-	/** T-207: the Luck and Skill tiles' boxes, for tests. */
+	/** T-207: the Luck tile's box, for tests. */
 	Rectangle luckBox()
 	{
 		return new Rectangle(luckBox);
 	}
 
-	Rectangle playBox()
-	{
-		return new Rectangle(playBox);
-	}
-
-	int cellsY = -1;
-	/** T-214: the live cells as last painted, oldest first, null for an empty outline; empty for none. */
-	List<Color> cells = java.util.Collections.emptyList();
-	/** T-207: the bars' left edge and width, the same in both tiles, for tests. */
+	/** T-207: the track's left edge, for tests. */
 	int trackX = -1;
-	int cellsX = -1;
 	/** The height last measured, and for which card and text mode: measuring lays the card out without painting it. */
 	private KillCard measured;
 	private int measuredFor = Integer.MIN_VALUE;
@@ -227,10 +217,6 @@ final class SidePanelKillCard extends JComponent
 		{
 			return c.live ? SidePanelStyle.wrapTip("Fight time so far.") : null;
 		}
-		if (playBox.contains(e.getPoint()))
-		{
-			return SidePanelStyle.wrapTip(c.skillTip);
-		}
 		if (luckBox.contains(e.getPoint()))
 		{
 			return SidePanelStyle.wrapTip(c.luckTip);
@@ -253,10 +239,7 @@ final class SidePanelKillCard extends JComponent
 		{
 			markerX = -1;
 			trackY = -1;
-			cellsY = -1;
 			trackX = -1;
-			cellsX = -1;
-			cells = java.util.Collections.emptyList();
 			paintCard(g);
 		}
 		finally
@@ -284,9 +267,8 @@ final class SidePanelKillCard extends JComponent
 		static final int RULE_ABOVE = 7;
 		static final int RULE_BELOW = 6;
 		static final int LINE = 3;
-		/** T-207: Luck's track and Skill's live cells, the same height at the same y in their tiles. */
+		/** T-207: Luck's track's height. */
 		static final int TRACK_H = 6;
-		static final int STRIP_H = TRACK_H;
 		/** T-207: the bars' row in a tile: the bar, and the marker standing 2 px above and below it. */
 		static final int BAR_ROW = TRACK_H + 4;
 
@@ -408,47 +390,32 @@ final class SidePanelKillCard extends JComponent
 		}
 
 		/**
-		 * T-207 (Eric: "the bar that shows up in the skill card at the top doesn't line up vertically with luck"): the two
-		 * tiles mirror line for line, the same height live and after the kill: the name; the value line; a small line
-		 * (luck's seconds / the time Skill lost); the bars' row (Luck's track / Skill's live cells, T-214).
+		 * T-238 (edition D): Luck alone, the card's width: its name and die; the band (or live, its word) with luck's
+		 * seconds on the right of the same line; the track under them. The same height live and after the kill.
 		 */
 		static int tileHeight()
 		{
-			return TILE_PAD_TOP + small() + 2 + valueLine() + 2 + small() + 3 + BAR_ROW + TILE_PAD_BOTTOM;
+			return TILE_PAD_TOP + small() + 2 + valueLine() + 3 + BAR_ROW + TILE_PAD_BOTTOM;
 		}
 
-		/** T-207: a tile's rows below its name, from the value line's top. */
-		static int secondsTop(int valueTop)
-		{
-			return valueTop + valueLine() + 2;
-		}
-
+		/** The track's row in the tile, from the value line's top. */
 		static int barRowTop(int valueTop)
 		{
-			return secondsTop(valueTop) + small() + 3;
+			return valueTop + valueLine() + 3;
 		}
 
-		/**
-		 * Time across the card (the clock wants the room), then Skill and Luck side by side: each a word, a number with
-		 * its scale and one short line.
-		 */
+		/** Time across the card (the clock wants the room), then Luck across it, then the DPS line. */
 		private void tiles()
 		{
 			timeRow();
 			y += 6;
-			final int tileW = (room() - TILE_GAP_X) / 2;
-			final int h = tileHeight();
-			// T-201 (Eric: "Re-order it to be luck and then skill"): Luck on the left, Skill on the right, as the name reads.
-			final Rectangle luck = new Rectangle(left, y, tileW, h);
-			final Rectangle skill = new Rectangle(left + tileW + TILE_GAP_X, y, right - left - tileW - TILE_GAP_X, h);
+			final Rectangle luck = new Rectangle(left, y, room(), tileHeight());
 			if (owner != null)
 			{
-				owner.playBox.setBounds(skill);
 				owner.luckBox.setBounds(luck);
 			}
 			luckTile(luck);
-			skillTile(skill);
-			y += h;
+			y += luck.height;
 			dpsLine();
 		}
 
@@ -508,33 +475,10 @@ final class SidePanelKillCard extends JComponent
 			return r.y + TILE_PAD_TOP + small() + 2;
 		}
 
-		/** Skill: the share of a perfect fight (T-238: no grade chip); the time lost under it, orange. */
-		private void skillTile(Rectangle r)
-		{
-			final int top = tile(r, "Skill");
-			final int x0 = r.x + TILE_PAD;
-			final int room = r.width - 2 * TILE_PAD;
-			final int x = x0;
-			if (c.skill != null)
-			{
-				// T-201: live and after the kill the same kind of number, the Skill score (live without avoidable eating).
-				text(Text.title(c.skill, SidePanelStyle.VALUE), x, top + (valueLine() - title()) / 2, x0 + room - x);
-			}
-			// T-207: line 2, the time lost, level with luck's seconds.
-			final Text bottom = c.lost != null ? Text.small(c.lost, SidePanelStyle.COST)
-				: c.skill != null ? Text.small("±0 s", SidePanelStyle.MUTED) : Text.NONE;
-			text(bottom, x0, secondsTop(top), room);
-			// Line 3, live: your last 10 attacks, level with Luck's track; after the kill, nothing under Skill.
-			if (c.live && c.attacks != null)
-			{
-				cells(x0, barRowTop(top) + 2, room);
-			}
-		}
-
 		/**
 		 * Luck: T-201 (Eric's pick, "Top x% everywhere"): its band ({@code top 19%}, {@code average}, {@code bottom 20%})
-		 * in its strength, luck's time beside it, the track in its three strengths under it with the kill marked; live, one
-		 * word and the marker where luck so far sits, no number.
+		 * in its strength, luck's time on the right of the same line (T-238), the track in its three strengths under it
+		 * with the kill marked; live, one word and the marker where luck so far sits, no number.
 		 */
 		private void luckTile(Rectangle r)
 		{
@@ -547,10 +491,10 @@ final class SidePanelKillCard extends JComponent
 			}
 			if (c.live || c.rolled <= 0)
 			{
-				// Live: the die still rolling, and its word so far; nothing on line 2 (Skill's time lost is beside it).
+				// Live: the die still rolling, and its word so far.
 				final Text word = c.luckWord.text.isEmpty() ? Text.small("rolling", SidePanelStyle.SECONDARY) : c.luckWord;
 				text(word, x, top + (valueLine() - lineHeight(word.type)) / 2, room);
-				// T-199: the track, marked where luck so far sits, in its strength; no number. T-207: on line 3.
+				// T-199: the track, marked where luck so far sits, in its strength; no number.
 				if (c.live && !Double.isNaN(c.luckP))
 				{
 					track(x, barRowTop(top) + 2, room, c.luckP, SidePanelModel.luckInk(c.luckP));
@@ -558,13 +502,11 @@ final class SidePanelKillCard extends JComponent
 				return;
 			}
 			final double at = c.luckP;
-			text(Text.title(LedgerRows.band(at), SidePanelModel.luckInk(c.luckP)), x, top + (valueLine() - title()) / 2, room);
-			// T-207 (Eric: "the luck card at the top says -2…"): luck's seconds on a line of their own, level with Skill's
-			// time lost, so the band and the seconds each have the tile's width.
-			if (c.luckTime != null)
-			{
-				text(Text.small(c.luckTime, SidePanelStyle.LUCK), x, secondsTop(top), room);
-			}
+			// T-238: luck's seconds on the right of the band's line, the band the rest of the tile's width.
+			final int secondsW = c.luckTime == null ? 0 : textRight(Text.small(c.luckTime, SidePanelStyle.LUCK), x + room,
+				top + (valueLine() - small()) / 2, room / 2) + 6;
+			text(Text.title(LedgerRows.band(at), SidePanelModel.luckInk(c.luckP)), x, top + (valueLine() - title()) / 2,
+				room - secondsW);
 			track(x, barRowTop(top) + 2, room, at, SidePanelStyle.VALUE);
 		}
 
@@ -597,55 +539,6 @@ final class SidePanelKillCard extends JComponent
 					owner.trackX = tx;
 				}
 			}
-		}
-
-		/** T-214: the gap between two cells. */
-		static final int CELL_GAP = 2;
-
-		/**
-		 * T-214 (Eric's pick, A): live, your last {@link KillCard#CELLS} attacks as cells across Skill's tile ({@code x},
-		 * {@code width}) at {@code y}, newest on the right, level with Luck's track and as tall: blue-grey on time, light
-		 * orange a tick late, orange 2 or more, so a 1-tick slip is a whole cell. Fewer attacks so far: empty outlines
-		 * for the rest, filling from the left.
-		 */
-		private void cells(int sx, int y, int sw)
-		{
-			final int n = KillCard.CELLS;
-			final int[] a = c.attacks;
-			final List<Color> painted = new ArrayList<>(n);
-			for (int i = 0; i < n; i++)
-			{
-				final int x0 = sx + i * (sw + CELL_GAP) / n;
-				final int x1 = sx + (i + 1) * (sw + CELL_GAP) / n - CELL_GAP;
-				final Color fill = i < a.length ? cellColour(a[i]) : null;
-				painted.add(fill);
-				if (!paint)
-				{
-					continue;
-				}
-				if (fill == null)
-				{
-					g.setColor(SidePanelStyle.CELL_EMPTY);
-					g.drawRect(x0, y, x1 - x0 - 1, STRIP_H - 1);
-				}
-				else
-				{
-					g.setColor(fill);
-					g.fillRect(x0, y, x1 - x0, STRIP_H);
-				}
-			}
-			if (owner != null)
-			{
-				owner.cellsY = y;
-				owner.cellsX = sx;
-				owner.cells = painted;
-			}
-		}
-
-		/** T-214: a cell's colour by its attack's delay in ticks. */
-		static Color cellColour(int ticksLate)
-		{
-			return ticksLate <= 0 ? SidePanelStyle.KEPT : ticksLate == 1 ? SidePanelStyle.LATE_ONE : SidePanelStyle.COST;
 		}
 
 	}

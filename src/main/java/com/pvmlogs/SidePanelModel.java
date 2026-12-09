@@ -1318,12 +1318,10 @@ final class SidePanelModel
 		rates(c, in, n, warning);
 		if (live)
 		{
-			// T-198 (Eric: "kinda pointless since damage already shows main weapon"): no Weapon row.
-			livePlay(c, in, n);
+			// T-198 (Eric: "kinda pointless since damage already shows main weapon"): no Weapon row. T-238: no Skill.
 			liveLuck(c, n, warning);
 			return c;
 		}
-		play(c, n, avoidable);
 		luck(c, n, warning);
 		return c;
 	}
@@ -1388,104 +1386,6 @@ final class SidePanelModel
 
 	/** T-196: what perfect means. */
 	static final String PERFECT = "perfect: full uptime, best gear, offensive prayers and boosts";
-
-	/**
-	 * T-198: the Skill tile after the kill: the grade chip, {@code 99%} of a perfect fight, {@code −1.1 s} lost; on hover
-	 * what perfect means, the loss's causes and its biggest part, the grade's basis and what the next grade would take.
-	 */
-	private static void play(PanelSnapshot.KillCard c, LedgerRows.Numbers n, boolean avoidable)
-	{
-		final double execution = shownExecution(n, avoidable);
-		final List<String> tip = new ArrayList<>(5);
-		if (!Double.isNaN(execution))
-		{
-			c.skill = LedgerRows.partPercent(execution);
-			tip.add(c.skill + " of a perfect fight (" + PERFECT + ").");
-			final double lost = lostSeconds(n, avoidable);
-			if (lost >= 0.05)
-			{
-				c.lost = "-" + secs(lost);
-				final List<String> why = lossCauses(n, avoidable);
-				tip.add("Lost " + secs(lost) + (why.isEmpty() ? "." : ": " + String.join(", ", why) + "."));
-				final String biggest = biggestLoss(n, avoidable);
-				if (biggest != null)
-				{
-					tip.add("Biggest loss: " + biggest + ".");
-				}
-			}
-		}
-		if (c.skill != null)
-		{
-			tip.add(SIGN_RULE);
-		}
-		c.skillTip = tip.isEmpty() ? null : String.join("<br>", tip);
-	}
-
-	/** T-198: the biggest of Execution's losses in plain words ({@code 0.6 s standing still}), for the tooltip. */
-	static String biggestLoss(LedgerRows.Numbers n, boolean avoidable)
-	{
-		LedgerRows.Loss worst = null;
-		for (LedgerRows.Loss l : LedgerRows.executionLosses(n, avoidable))
-		{
-			if (l.points > 0.0005 && (worst == null || l.points > worst.points))
-			{
-				worst = l;
-			}
-		}
-		if (worst == null)
-		{
-			return null;
-		}
-		switch (worst.label)
-		{
-			case "uptime":
-				return secs(n.uptimeCost) + " idle";
-			case "prayer":
-				return damageWords(n.prayerDamage) + " without the right offensive prayer";
-			case "gear":
-				return damageWords(n.gearDamage) + " without your best gear";
-			case "stat boost":
-				return damageWords(n.boostDamage) + " from a boost wearing off";
-			case "setup":
-				return damageWords(n.setupDamage) + " from your setup";
-			default:
-				return secs(avoidableEating(n)) + " eating for hits you could have avoided";
-		}
-	}
-
-	/** T-196: the loss's causes in plain words: {@code 0.6 s idle}, {@code a boost wore off}. */
-	static List<String> lossCauses(LedgerRows.Numbers n, boolean avoidable)
-	{
-		final List<String> out = new ArrayList<>(4);
-		if (n.uptimeCost >= 0.05)
-		{
-			out.add(secs(n.uptimeCost) + " idle");
-		}
-		if (avoidable && avoidableEating(n) >= 0.05)
-		{
-			out.add(secs(avoidableEating(n)) + " eating for avoidable hits");
-		}
-		if (!Double.isNaN(n.boostDamage) || !Double.isNaN(n.prayerDamage) || !Double.isNaN(n.gearDamage))
-		{
-			if (n.prayerDamage >= 0.5)
-			{
-				out.add("prayers off");
-			}
-			if (n.gearDamage >= 0.5)
-			{
-				out.add("not your best gear");
-			}
-			if (n.boostDamage >= 0.5)
-			{
-				out.add("a boost wore off");
-			}
-		}
-		else if (n.setupDamage >= 0.5)
-		{
-			out.add("your setup");
-		}
-		return out;
-	}
 
 	/**
 	 * T-199 (Eric: "There's a <br>null tooltip bug in luck"): a tooltip's lines joined by {@code <br>}, leaving out any
@@ -1554,114 +1454,6 @@ final class SidePanelModel
 		}
 		tip.add("Luck, not skill.");
 		c.luckTip = String.join("<br>", tip);
-	}
-
-	/**
-	 * T-198: Skill so far; the rest on hover. T-201 (Eric: "why does it say uptime during the fight"): the Skill score so
-	 * far ({@link #shownExecution}: {@code Numbers.executionLive} while the fight runs, Skill without avoidable eating,
-	 * which is judged at the kill), the same kind of number as after the kill, and the time lost so far worked out the
-	 * same way. Uptime and idle time on hover. Still no grade live. T-214 (Eric's pick, A: "Lets go with A"): under it,
-	 * your last 10 attacks, each on time or how late, in place of the whole fight's idle strip, whose 1-tick idles were
-	 * under a pixel.
-	 */
-	private static void livePlay(PanelSnapshot.KillCard c, Input in, LedgerRows.Numbers n)
-	{
-		final double score = shownExecution(n, in);
-		c.skill = Double.isNaN(score) ? null : LedgerRows.partPercent(score);
-		final double lost = Math.max(0, lostSeconds(n, false));
-		c.lost = lost >= 0.05 ? "-" + secs(lost) : null;
-		final Delays d = in.view == null ? null : delays(in.view, PanelSnapshot.KillCard.CELLS);
-		c.attacks = d == null ? null : d.last;
-		final double idle = Double.isNaN(n.uptimeCost) ? 0 : n.uptimeCost;
-		c.skillTip = tipLines(c.skill == null ? null : "Skill so far " + c.skill + " of a perfect fight.",
-			d == null || d.last.length == 0 ? null : lastAttacksLine(d.last),
-			d == null ? null : "Late so far: " + d.late + " of " + d.attacks + " attacks.",
-			Double.isNaN(n.uptime) ? null : "Uptime " + LedgerRows.partPercent(n.uptime) + ", idle " + secs(idle) + " of "
-				+ secs(n.clock) + " (off cooldown with no attack).",
-			d == null ? null : CELLS_KEY, "Avoidable damage is counted at the kill.", c.lost == null ? null : SIGN_RULE);
-	}
-
-	/** T-214: the cells' colours, said on their hover. */
-	static final String CELLS_KEY = "Blue-grey: on time. Light orange: 0.6 s late. Orange: 1.2 s or more. Eating and a"
-		+ " boss's mechanics don't count as late.";
-
-	/** T-214: {@code Your last 10 attacks, seconds late, newest last: 0, 0, 0.6, 0, 1.2.} */
-	static String lastAttacksLine(int[] last)
-	{
-		final StringBuilder out = new StringBuilder("Your last " + (last.length == 1 ? "attack" : last.length + " attacks")
-			+ ", seconds late" + (last.length == 1 ? "" : ", newest last") + ": ");
-		for (int i = 0; i < last.length; i++)
-		{
-			if (i > 0)
-			{
-				out.append(", ");
-			}
-			final String s = secs(last[i] * LedgerRows.SECONDS_PER_TICK);
-			out.append(s, 0, s.length() - 2);
-		}
-		return out.append('.').toString();
-	}
-
-	/** T-214: each attack's delay over a fight's timeline: the last few, and how many were late in all. */
-	static final class Delays
-	{
-		/** The last attacks' delays in ticks, oldest first. */
-		final int[] last;
-		/** Attacks a tick or more late, of {@link #attacks}. */
-		final int late;
-		final int attacks;
-
-		Delays(int[] last, int late, int attacks)
-		{
-			this.last = last;
-			this.late = late;
-			this.attacks = attacks;
-		}
-	}
-
-	/**
-	 * T-214: each attack's delay, the idle ticks ({@link FightTimeline#LOST}) between it and the attack before: off
-	 * cooldown with no attack, so how many ticks after its due tick it went out. Eating's ticks ({@link
-	 * FightTimeline#EATING}), a mechanic's excused ones ({@link FightTimeline#MECHANIC}), the adds' and the time between
-	 * phases aren't idle, so they don't make an attack late. Each attack is booked a fixed lag after its throw, so the
-	 * ticks between two bookings are the ticks between the two throws (T-210 books a throw proven late with its late ticks
-	 * as idle ones). The first attack is on time: the walk to the boss isn't counted. One pass over the ticks.
-	 */
-	static Delays delays(FightTimeline.View v, int keep)
-	{
-		final List<FightTimeline.Attack> attacks = v.attacks;
-		final int count = attacks.size();
-		final int shown = Math.min(keep, count);
-		final int[] last = new int[shown];
-		final byte[] states = v.states;
-		int late = 0;
-		int previous = -1;
-		for (int k = 0; k < count; k++)
-		{
-			final int at = Math.min(states.length, attacks.get(k).tick - v.startTick);
-			int idle = 0;
-			if (k > 0)
-			{
-				for (int i = Math.max(0, previous + 1); i < at; i++)
-				{
-					if (states[i] == FightTimeline.LOST)
-					{
-						idle++;
-					}
-				}
-			}
-			previous = Math.max(previous, at);
-			if (idle > 0)
-			{
-				late++;
-			}
-			final int slot = k - (count - shown);
-			if (slot >= 0)
-			{
-				last[slot] = idle;
-			}
-		}
-		return new Delays(last, late, count);
 	}
 
 	/** T-198: Luck so far: one word, its strength, no number; the damage against average rolls on hover. */
@@ -2710,11 +2502,6 @@ final class SidePanelModel
 		p.noneScored = !scored;
 		fillOther(p, fights.getFights());
 		return p;
-	}
-
-	private static String damageWords(double damage)
-	{
-		return Double.isNaN(damage) || damage < 0.5 ? "a little damage" : LedgerRows.number(Math.round(damage)) + " damage";
 	}
 
 	/** T-173: one of phase 2's scored parts: A/E, its luck in damage, and its band where it has a spread. */
