@@ -72,11 +72,11 @@ enum WeaponCategory
 		final JsonObject row = GameData.object(GameData.file("weapon-categories.json"), name());
 		this.varbitValue = GameData.num(row, "varbit", -1);
 		this.gameName = GameData.str(row, "name");
-		final List<AttackStyle> styles = new ArrayList<>();
+		List<AttackStyle> styles = new ArrayList<>();
 		for (JsonElement e : GameData.array(row, "styles"))
 		{
-			final JsonArray a = e.getAsJsonArray();
-			final AttackStyle style = new AttackStyle(a.get(0).getAsInt(), a.get(1).getAsString(),
+			JsonArray a = e.getAsJsonArray();
+			AttackStyle style = new AttackStyle(a.get(0).getAsInt(), a.get(1).getAsString(),
 				AttackType.valueOf(a.get(2).getAsString()), CombatStyle.valueOf(a.get(3).getAsString()));
 			styles.add(style);
 			styleByVarp[style.getVarpValue()] = style;
@@ -104,7 +104,7 @@ enum WeaponCategory
 		}
 		// The tab shows it as "Category: Whip".
 		final int colon = gameName.indexOf(':');
-		final String trimmed = (colon < 0 ? gameName : gameName.substring(colon + 1)).trim();
+		String trimmed = (colon < 0 ? gameName : gameName.substring(colon + 1)).trim();
 		return BY_NAME.get(trimmed.toLowerCase());
 	}
 

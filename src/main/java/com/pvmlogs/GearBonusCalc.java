@@ -73,7 +73,7 @@ class GearBonusCalc
 	{
 		for (JsonElement e : GameData.array(SETS, "demonbaneEffectiveness"))
 		{
-			final JsonObject row = e.getAsJsonObject();
+			JsonObject row = e.getAsJsonObject();
 			effectiveness(GameData.num(row, "percent", 100), GameData.str(row, "name"), GameData.ids(row, "npcs"));
 		}
 	}
@@ -90,12 +90,12 @@ class GearBonusCalc
 	/** A demon's demonbane effectiveness in percent: by id, then by name, else 100. */
 	static int demonbaneEffectiveness(int npcId, String name)
 	{
-		final Integer byId = EFFECTIVENESS_BY_ID.get(npcId);
+		Integer byId = EFFECTIVENESS_BY_ID.get(npcId);
 		if (byId != null)
 		{
 			return byId;
 		}
-		final Integer byName = name == null ? null : EFFECTIVENESS_BY_NAME.get(name.trim().toLowerCase(Locale.ROOT));
+		Integer byName = name == null ? null : EFFECTIVENESS_BY_NAME.get(name.trim().toLowerCase(Locale.ROOT));
 		return byName == null ? 100 : byName;
 	}
 
@@ -131,13 +131,13 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final AttackType type = style.getAttackType();
-		final int weapon = gear.id(WEAPON);
-		final GearBonus salve = salveBonus(type, npc, gear);
-		final GearBonus blackMask = salve.isNone() ? blackMaskBonus(type, gear, onSlayerTask) : NONE;
-		final GearBonus dragonHunter = dragonHunterBonus(type, npc, weapon);
-		final GearBonus demonbane = demonbaneBonus(type, npc, npcId, spell, weapon);
-		final GearBonus avarice = avarice(npc, gear) ? symmetric(1.2) : NONE;
+		AttackType type = style.getAttackType();
+		int weapon = gear.id(WEAPON);
+		GearBonus salve = salveBonus(type, npc, gear);
+		GearBonus blackMask = salve.isNone() ? blackMaskBonus(type, gear, onSlayerTask) : NONE;
+		GearBonus dragonHunter = dragonHunterBonus(type, npc, weapon);
+		GearBonus demonbane = demonbaneBonus(type, npc, npcId, spell, weapon);
+		GearBonus avarice = avarice(npc, gear) ? symmetric(1.2) : NONE;
 		if (type == AttackType.MAGIC)
 		{
 			// Only the accuracy of the salve, the black mask, demonbane, avarice and the staves: their damage is in the
@@ -176,14 +176,14 @@ class GearBonusCalc
 
 	private static GearBonus salveBonus(AttackType type, MonsterStats npc, Loadout gear)
 	{
-		final String amulet = gear.name(AMULET);
+		String amulet = gear.name(AMULET);
 		// The dragon hunter wand's bonus replaces the salve's on an undead dragon.
 		if (amulet == null || !amulet.startsWith("Salve amulet") || npc == null || !npc.hasAttribute("undead")
 			|| type == AttackType.MAGIC && npc.hasAttribute("dragon") && gear.id(WEAPON) == ItemID.DRAGONHUNTER_WAND)
 		{
 			return NONE;
 		}
-		final boolean enhanced = amulet.contains("(e");
+		boolean enhanced = amulet.contains("(e");
 		if (type.isMelee())
 		{
 			return enhanced ? SALVE_20 : SALVE_16;
@@ -193,7 +193,7 @@ class GearBonusCalc
 
 	private static GearBonus blackMaskBonus(AttackType type, Loadout gear, boolean onSlayerTask)
 	{
-		final String head = onSlayerTask ? gear.name(HEAD) : null;
+		String head = onSlayerTask ? gear.name(HEAD) : null;
 		if (head == null || !(head.startsWith("Black mask") || head.toLowerCase().contains("slayer helmet")))
 		{
 			return NONE;
@@ -220,15 +220,15 @@ class GearBonusCalc
 	 */
 	static int voidTier(AttackType type, Loadout gear)
 	{
-		final String body = gear.name(BODY);
-		final String legs = gear.name(LEGS);
-		final String gloves = gear.name(GLOVES);
-		final String head = gear.name(HEAD);
+		String body = gear.name(BODY);
+		String legs = gear.name(LEGS);
+		String gloves = gear.name(GLOVES);
+		String head = gear.name(HEAD);
 		if (body == null || legs == null || gloves == null || head == null || !gloves.startsWith("Void knight gloves"))
 		{
 			return VOID_NONE;
 		}
-		final boolean elite = body.startsWith("Elite void top") && legs.startsWith("Elite void robe");
+		boolean elite = body.startsWith("Elite void top") && legs.startsWith("Elite void robe");
 		if (!elite && !(body.startsWith("Void knight top") && legs.startsWith("Void knight robe")))
 		{
 			return VOID_NONE;
@@ -267,7 +267,7 @@ class GearBonusCalc
 	 */
 	static GearBonus crystalBonus(Loadout gear)
 	{
-		final double accuracy = !CRYSTAL_BOWS.contains(gear.id(WEAPON)) ? 0
+		double accuracy = !CRYSTAL_BOWS.contains(gear.id(WEAPON)) ? 0
 			: (CRYSTAL_HELMS.contains(gear.id(HEAD)) ? 0.05 : 0) + (CRYSTAL_BODIES.contains(gear.id(BODY)) ? 0.15 : 0)
 			+ (CRYSTAL_LEGS.contains(gear.id(LEGS)) ? 0.10 : 0);
 		// Half the accuracy bonus to damage.
@@ -276,7 +276,7 @@ class GearBonusCalc
 
 	static GearBonus inquisitorsBonus(AttackType type, Loadout gear)
 	{
-		final double bonus = type != AttackType.CRUSH ? 0
+		double bonus = type != AttackType.CRUSH ? 0
 			: (either(gear.id(HEAD), ItemID.INQUISITORS_HELM, ItemID.BR_INQUISITORS_HELM) ? 0.005 : 0)
 			+ (either(gear.id(BODY), ItemID.INQUISITORS_BODY, ItemID.BR_INQUISITORS_BODY) ? 0.01 : 0)
 			+ (either(gear.id(LEGS), ItemID.INQUISITORS_SKIRT, ItemID.BR_INQUISITORS_SKIRT) ? 0.01 : 0);
@@ -340,7 +340,7 @@ class GearBonusCalc
 
 	private static GearBonus golembaneAccuracy(AttackType type, MonsterStats npc, int weapon)
 	{
-		final int[] bane = golembane(type, npc, weapon);
+		int[] bane = golembane(type, npc, weapon);
 		return bane == null ? NONE : of((double) bane[0] / bane[1], 1.0);
 	}
 
@@ -375,8 +375,8 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final int maxHp = client.getRealSkillLevel(Skill.HITPOINTS);
-		final int missing = Math.max(0, maxHp - client.getBoostedSkillLevel(Skill.HITPOINTS));
+		int maxHp = client.getRealSkillLevel(Skill.HITPOINTS);
+		int missing = Math.max(0, maxHp - client.getBoostedSkillLevel(Skill.HITPOINTS));
 		return of(1.0, 1.0 + (missing / 100.0) * (maxHp / 100.0));
 	}
 
@@ -397,7 +397,7 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final GearBonus raw = type != AttackType.MAGIC ? demonbaneWeapon(type, weapon) : spell != null
+		GearBonus raw = type != AttackType.MAGIC ? demonbaneWeapon(type, weapon) : spell != null
 			&& spell.isDemonbane() ? demonbaneSpellAccuracy(mark.isUp(), isPurgingStaff(weapon)) : NONE;
 		return scaleByDemonbaneEffectiveness(raw, demonbaneEffectiveness(npcId, npc.getName()));
 	}
@@ -421,10 +421,10 @@ class GearBonusCalc
 
 	private static Map<Integer, GearBonus> demonbaneMelee()
 	{
-		final Map<Integer, GearBonus> m = new HashMap<>();
+		Map<Integer, GearBonus> m = new HashMap<>();
 		for (JsonElement e : GameData.array(SETS, "demonbaneMelee"))
 		{
-			final JsonObject row = e.getAsJsonObject();
+			JsonObject row = e.getAsJsonObject();
 			for (int id : GameData.ids(row, "items"))
 			{
 				m.put(id, of(GameData.dbl(row, "accuracy", 1), GameData.dbl(row, "damage", 1)));
@@ -443,7 +443,7 @@ class GearBonusCalc
 	 */
 	static GearBonus demonbaneSpellAccuracy(boolean markUp, boolean purgingStaff)
 	{
-		final double bonus = (markUp ? 0.40 : 0.20) * (purgingStaff ? 2 : 1);
+		double bonus = (markUp ? 0.40 : 0.20) * (purgingStaff ? 2 : 1);
 		return of(1.0 + bonus, 1.0);
 	}
 
@@ -460,7 +460,7 @@ class GearBonusCalc
 	/** Scales only the bonus part, so a 70% bonus at 70% effectiveness becomes 49%. */
 	static GearBonus scaleByDemonbaneEffectiveness(GearBonus raw, int effectivenessPercent)
 	{
-		final double e = effectivenessPercent / 100.0;
+		double e = effectivenessPercent / 100.0;
 		return raw.isNone() || effectivenessPercent == 100 ? raw
 			: of(1.0 + (raw.getAccuracy() - 1.0) * e, 1.0 + (raw.getDamage() - 1.0) * e);
 	}
@@ -473,7 +473,7 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final double damage = weapon == ItemID.KERIS_PARTISAN_AMASCUT ? 1.15 : 1.33;
+		double damage = weapon == ItemID.KERIS_PARTISAN_AMASCUT ? 1.15 : 1.33;
 		// The max hit is the crit's, x3; the expected damage has the crit's 1 in 51 chance of the extra x2.
 		return GearBonus.split(weapon == ItemID.KERIS_PARTISAN_BREACH ? 1.33 : 1.0, damage * 3.0,
 			damage * (1.0 + 2.0 / 51.0));
@@ -498,17 +498,17 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final int magic = Math.min(inChambersOfXeric() ? 350 : 250, Math.max(npc.getMagicLevel(), npc.getOffensiveMagic()));
+		int magic = Math.min(inChambersOfXeric() ? 350 : 250, Math.max(npc.getMagicLevel(), npc.getOffensiveMagic()));
 		return of(Math.min(1.40, twistedBowFactor(magic, true)), Math.min(2.50, twistedBowFactor(magic, false)));
 	}
 
 	/** Both curves have the same shape with different constants. */
 	private static double twistedBowFactor(int magic, boolean accuracy)
 	{
-		final double base = accuracy ? 140.0 : 250.0;
-		final double sub = accuracy ? 10.0 : 14.0;
-		final double linear = (3.0 * magic - sub) / 100.0;
-		final double quadratic = Math.pow((3.0 * magic) / 10.0 - (10.0 * sub), 2.0) / 100.0;
+		double base = accuracy ? 140.0 : 250.0;
+		double sub = accuracy ? 10.0 : 14.0;
+		double linear = (3.0 * magic - sub) / 100.0;
+		double quadratic = Math.pow((3.0 * magic) / 10.0 - (10.0 * sub), 2.0) / 100.0;
 		return (base + linear - quadratic) / 100.0;
 	}
 
@@ -516,7 +516,7 @@ class GearBonusCalc
 	/** A charged tome's damage on this spell, in percent: 10 on its own element, else 0. */
 	static int tomePercent(Spell spell, int offHand)
 	{
-		final String element = spell == null ? null : spell.element();
+		String element = spell == null ? null : spell.element();
 		return element != null && (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE ? "fire"
 			: offHand == ItemID.TOME_OF_WATER ? "water" : offHand == ItemID.TOME_OF_EARTH ? "earth" : "").equals(element)
 			? 10 : 0;
@@ -530,8 +530,8 @@ class GearBonusCalc
 	// nothing outside it.
 	private GearBonus revenantBonus(AttackType type, Loadout gear)
 	{
-		final String w = gear.name(WEAPON);
-		final boolean matches = w != null && (type == AttackType.MAGIC
+		String w = gear.name(WEAPON);
+		boolean matches = w != null && (type == AttackType.MAGIC
 			? w.startsWith("Thammaron's sceptre") || w.startsWith("Accursed sceptre") : type == AttackType.RANGED
 			? w.startsWith("Craw's bow") || w.startsWith("Webweaver bow")
 			: w.startsWith("Viggora's chainmace") || w.startsWith("Ursine chainmace"));
@@ -546,8 +546,8 @@ class GearBonusCalc
 	// T-182: the ammo a bow or crossbow fires, its own slot's or the quiver's; the ammo slot's for anything else.
 	private static String firedAmmoName(Loadout gear)
 	{
-		final String weapon = gear.name(WEAPON);
-		final String w = weapon == null ? "" : weapon.toLowerCase();
+		String weapon = gear.name(WEAPON);
+		String w = weapon == null ? "" : weapon.toLowerCase();
 		return !w.contains("bow") ? gear.name(net.runelite.api.EquipmentInventorySlot.AMMO)
 			: gear.firedAmmoName(w.contains("crossbow") ? WeaponCategory.CROSSBOW : WeaponCategory.BOW);
 	}
@@ -558,7 +558,7 @@ class GearBonusCalc
 		{
 			return NONE;
 		}
-		final boolean hurts;
+		boolean hurts;
 		if (type == AttackType.MAGIC)
 		{
 			hurts = spell == Spell.MAGIC_DART;
@@ -571,7 +571,7 @@ class GearBonusCalc
 		}
 		else
 		{
-			final String weapon = gear.name(WEAPON);
+			String weapon = gear.name(WEAPON);
 			hurts = weapon != null && weapon.startsWith("Leaf-bladed");
 			// The battleaxe's +17.5% damage.
 			if ("Leaf-bladed battleaxe".equals(weapon))
@@ -589,12 +589,12 @@ class GearBonusCalc
 	 */
 	private static GearBonus vampyreBaneBonus(AttackType type, MonsterStats npc, Loadout gear)
 	{
-		final String weapon = gear.name(WEAPON);
+		String weapon = gear.name(WEAPON);
 		if (npc == null || !type.isMelee() || weapon == null)
 		{
 			return NONE;
 		}
-		final boolean tier3 = npc.hasAttribute("vampyre3");
+		boolean tier3 = npc.hasAttribute("vampyre3");
 		if (!tier3 && !npc.hasAttribute("vampyre1") && !npc.hasAttribute("vampyre2"))
 		{
 			return NONE;
@@ -610,8 +610,8 @@ class GearBonusCalc
 	 */
 	private GearBonus chinchompaBonus(AttackStyle style, Loadout gear)
 	{
-		final String weapon = gear.name(WEAPON);
-		final int distance = style.getAttackType() != AttackType.RANGED || weapon == null
+		String weapon = gear.name(WEAPON);
+		int distance = style.getAttackType() != AttackType.RANGED || weapon == null
 			|| !weapon.toLowerCase().contains("chinchompa") ? -1 : targetDistance();
 		if (distance < 0)
 		{
@@ -619,7 +619,7 @@ class GearBonusCalc
 		}
 		// Each fuse is accurate at its own range: short (accurate), medium (rapid), long (longrange).
 		final int band = distance <= 3 ? 0 : distance <= 6 ? 1 : 2;
-		final int fuse = style.getCombatStyle() == CombatStyle.ACCURATE ? 0
+		int fuse = style.getCombatStyle() == CombatStyle.ACCURATE ? 0
 			: style.getCombatStyle() == CombatStyle.RAPID ? 1 : 2;
 		return of(band == fuse ? 1.0 : Math.abs(band - fuse) == 1 ? 0.75 : 0.5, 1.0);
 	}
@@ -627,8 +627,8 @@ class GearBonusCalc
 	/** Tiles between the player and whatever they are attacking, or -1 if nothing. */
 	private int targetDistance()
 	{
-		final Player player = client.getLocalPlayer();
-		final Actor target = player == null ? null : player.getInteracting();
+		Player player = client.getLocalPlayer();
+		Actor target = player == null ? null : player.getInteracting();
 		return target == null ? -1 : player.getWorldLocation().distanceTo(target.getWorldLocation());
 	}
 
@@ -701,14 +701,14 @@ class GearBonusCalc
 	 */
 	List<String> fillMagic(MagicDamage m, Loadout gear, MonsterStats npc, int npcId, Spell spell, boolean onSlayerTask)
 	{
-		final List<String> why = new ArrayList<>();
+		List<String> why = new ArrayList<>();
 		if (gear == null)
 		{
 			return why;
 		}
-		final int weapon = gear.id(WEAPON);
-		final boolean standard = spell != null && spell.getSpellbook() == Spellbook.STANDARD;
-		final String element = spell == null ? null : spell.element();
+		int weapon = gear.id(WEAPON);
+		boolean standard = spell != null && spell.getSpellbook() == Spellbook.STANDARD;
+		String element = spell == null ? null : spell.element();
 		if (spell != null && spell.isBolt() && gear.id(GLOVES) == ItemID.GAUNTLETS_OF_CHAOS)
 		{
 			m.flat += 3;
@@ -725,14 +725,14 @@ class GearBonusCalc
 		}
 		if (spell != null && spell.isGodSpell())
 		{
-			final boolean fits = charge.isUp() && chargeCapeFits(spell, gear.id(CAPE));
+			boolean fits = charge.isUp() && chargeCapeFits(spell, gear.id(CAPE));
 			m.flat += fits ? 10 : 0;
 			why.add(!charge.isUp() ? "Charge down: god spell at its usual max"
 				: fits ? "Charge +10 (up, matching god cape)" : "Charge up but no matching god cape: no bonus");
 		}
 		// The slayer helm only counts without salve or avarice against what they work on (wiki, Maximum magic hit).
 		final GearBonus salve = salveBonus(AttackType.MAGIC, npc, gear);
-		final int salvePercent = (int) Math.round((salve.getDamage() - 1.0) * 100);
+		int salvePercent = (int) Math.round((salve.getDamage() - 1.0) * 100);
 		if (!salve.isNone())
 		{
 			m.percent += salvePercent;
@@ -768,13 +768,13 @@ class GearBonusCalc
 				why.add("twinflame second hit, 40% of the first (bolt, blast or wave)");
 			}
 		}
-		final int offHand = gear.id(SHIELD);
+		int offHand = gear.id(SHIELD);
 		m.tomePercent = tomePercent(spell, offHand);
 		if (m.tomePercent > 0)
 		{
 			why.add("tome +" + m.tomePercent + "% (charged, " + element + " spell)");
 		}
-		final boolean searing = Boolean.TRUE.equals(tomeSearing)
+		boolean searing = Boolean.TRUE.equals(tomeSearing)
 			&& (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE);
 		if ("fire".equals(element) && (carriesSunfireRunes() || searing))
 		{
@@ -783,10 +783,10 @@ class GearBonusCalc
 		}
 		if (spell != null && spell.isDemonbane() && npc != null && npc.hasAttribute("demon"))
 		{
-			final boolean purging = isPurgingStaff(weapon);
+			boolean purging = isPurgingStaff(weapon);
 			m.markPercent = markDamagePercent(mark.isUp(), purging);
 			m.effectivenessPercent = demonbaneEffectiveness(npcId, npc.getName());
-			final GearBonus accuracy = scaleByDemonbaneEffectiveness(demonbaneSpellAccuracy(mark.isUp(), purging),
+			GearBonus accuracy = scaleByDemonbaneEffectiveness(demonbaneSpellAccuracy(mark.isUp(), purging),
 				m.effectivenessPercent);
 			why.add(String.format("demonbane: mark %s, %s, accuracy %+.0f%%, damage %+d%% on the roll%s",
 				mark.isUp() ? "UP" : "down", purging ? "purging staff" : "no purging staff",
@@ -832,7 +832,7 @@ class GearBonusCalc
 	 */
 	boolean carriesSunfireRunes()
 	{
-		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory == null)
 		{
 			return false;
@@ -840,7 +840,7 @@ class GearBonusCalc
 		boolean pouch = false;
 		for (Item item : inventory.getItems())
 		{
-			final int id = item == null ? -1 : item.getId();
+			int id = item == null ? -1 : item.getId();
 			if (id == ItemID.SUNFIRERUNE)
 			{
 				return true;
@@ -852,14 +852,14 @@ class GearBonusCalc
 		{
 			return false;
 		}
-		final EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		EnumComposition runes = client.getEnum(EnumID.RUNEPOUCH_RUNE);
 		if (runes == null)
 		{
 			return false;
 		}
 		for (int[] slot : POUCH_SLOTS)
 		{
-			final int type = client.getVarbitValue(slot[0]);
+			int type = client.getVarbitValue(slot[0]);
 			if (type > 0 && client.getVarbitValue(slot[1]) > 0 && runes.getIntValue(type) == ItemID.SUNFIRERUNE)
 			{
 				return true;
@@ -907,12 +907,12 @@ class GearBonusCalc
 		{
 			return null;
 		}
-		final String message = plainText(raw);
+		String message = plainText(raw);
 		if (message.contains("You have placed a Mark of Darkness upon yourself"))
 		{
 			markMessageTick = tick;
-			final boolean purging = wearsPurgingStaff();
-			final int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
+			boolean purging = wearsPurgingStaff();
+			int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
 			return mark.cast(tick, markDurationTicks(baseMagic, purging),
 				(purging ? "purging staff, x5" : "no purging staff") + ", base Magic " + baseMagic + "; from the message");
 		}
@@ -932,7 +932,7 @@ class GearBonusCalc
 		{
 			return charge.faded(tick);
 		}
-		final String lower = message.toLowerCase(Locale.ROOT);
+		String lower = message.toLowerCase(Locale.ROOT);
 		if (lower.contains("tome") && (lower.contains("searing page") || lower.contains("burnt page")))
 		{
 			tomeSearing = lower.contains("searing page");
@@ -957,7 +957,7 @@ class GearBonusCalc
 	/** Each tick: a buff whose fade was never shown is let go once its duration is well past. */
 	List<String> tickBuffs(int tick)
 	{
-		final List<String> lines = new ArrayList<>(2);
+		List<String> lines = new ArrayList<>(2);
 		addIfNotNull(lines, mark.tick(tick));
 		addIfNotNull(lines, charge.tick(tick));
 		return lines;
@@ -966,7 +966,7 @@ class GearBonusCalc
 	/** A login, a hop or a restart: neither buff can be known, so both are assumed down until seen again. */
 	List<String> resetBuffs(String why)
 	{
-		final List<String> lines = new ArrayList<>(2);
+		List<String> lines = new ArrayList<>(2);
 		addIfNotNull(lines, mark.reset(why));
 		addIfNotNull(lines, charge.reset(why));
 		return lines;
@@ -991,8 +991,8 @@ class GearBonusCalc
 	/** T-139: whether a purging staff is worn now: kept with a cast on its tick, as the Mark's x5 is the cast's. */
 	boolean wearsPurgingStaff()
 	{
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		final Item item = worn == null ? null : worn.getItem(WEAPON.getSlotIdx());
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		Item item = worn == null ? null : worn.getItem(WEAPON.getSlotIdx());
 		return item != null && isPurgingStaff(item.getId());
 	}
 
@@ -1019,8 +1019,8 @@ class GearBonusCalc
 		String line = null;
 		if (markCastTick == tick - 1)
 		{
-			final boolean ownThrall = castNote != null && castNote.contains("thrall");
-			final String beside = XpLedger.markBeside(markCastMagic, markCastSpawn || thrallSpawned && !ownThrall);
+			boolean ownThrall = castNote != null && castNote.contains("thrall");
+			String beside = XpLedger.markBeside(markCastMagic, markCastSpawn || thrallSpawned && !ownThrall);
 			if (beside != null)
 			{
 				line = markFromCast(markCastTick, tick, markCastPurging, markCastMagic, beside);
@@ -1058,11 +1058,11 @@ class GearBonusCalc
 		{
 			return null;
 		}
-		final int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
-		final String from = beside == null || beside.isEmpty()
+		int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
+		String from = beside == null || beside.isEmpty()
 			? "from the +" + magic + " Magic cast on tick " + castTick + " with no thrall"
 			: "from a +" + magic + " drop on tick " + castTick + ", " + beside + " + the Mark";
-		final String line = mark.cast(castTick, markDurationTicks(baseMagic, purgingOnCast),
+		String line = mark.cast(castTick, markDurationTicks(baseMagic, purgingOnCast),
 			(purgingOnCast ? "purging staff on the cast's tick, x5" : "no purging staff on the cast's tick")
 				+ ", base Magic " + baseMagic + "; " + from + ": no message seen");
 		mark.tick(tick);

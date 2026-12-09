@@ -25,8 +25,8 @@ class AttackStyle
 	 */
 	String label()
 	{
-		final String type = attackType == null ? "?" : attackType.name().toLowerCase(java.util.Locale.ENGLISH);
-		final String stance = combatStyle == null ? "?" : combatStyle.name().toLowerCase(java.util.Locale.ENGLISH);
+		String type = attackType == null ? "?" : attackType.name().toLowerCase(java.util.Locale.ENGLISH);
+		String stance = combatStyle == null ? "?" : combatStyle.name().toLowerCase(java.util.Locale.ENGLISH);
 		return type + "/" + stance + (displayName == null || displayName.isEmpty() ? "" : " (" + displayName + ")");
 	}
 

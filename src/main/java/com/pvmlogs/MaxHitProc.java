@@ -45,7 +45,7 @@ final class MaxHitProc
 	/** One decimal, dropped when it's a zero: 6.6%, 6%, 12.1%. */
 	static String percent(double chance)
 	{
-		final String one = String.format(Locale.ROOT, "%.1f", chance * 100);
+		String one = String.format(Locale.ROOT, "%.1f", chance * 100);
 		return (one.endsWith(".0") ? one.substring(0, one.length() - 2) : one) + "%";
 	}
 
@@ -68,7 +68,7 @@ final class MaxHitProc
 		{
 			return false;
 		}
-		final MaxHitProc p = (MaxHitProc) o;
+		MaxHitProc p = (MaxHitProc) o;
 		return name.equals(p.name) && chance == p.chance && onEveryHit == p.onEveryHit && hit == p.hit
 			&& java.util.Objects.equals(rule, p.rule);
 	}

@@ -94,7 +94,7 @@ enum Spell
 		{
 			return false;
 		}
-		final String name = displayName.toLowerCase(Locale.ROOT);
+		String name = displayName.toLowerCase(Locale.ROOT);
 		return name.startsWith(element.toLowerCase(Locale.ROOT) + " ")
 			&& (name.endsWith(" strike") || name.endsWith(" bolt") || name.endsWith(" blast")
 			|| name.endsWith(" wave") || name.endsWith(" surge"));
@@ -111,9 +111,9 @@ enum Spell
 		{
 			return magicLevel / 10 + 10;
 		}
-		final int[] levels;
-		final int[] hits;
-		final String name = displayName;
+		int[] levels;
+		int[] hits;
+		String name = displayName;
 		if (name.endsWith("Strike") && isElemental(name))
 		{
 			levels = STRIKE_LEVELS;
@@ -167,7 +167,7 @@ enum Spell
 		{
 			return null;
 		}
-		final String first = displayName.substring(0, displayName.indexOf(' ')).toLowerCase(Locale.ROOT);
+		String first = displayName.substring(0, displayName.indexOf(' ')).toLowerCase(Locale.ROOT);
 		return "wind".equals(first) ? "air" : first;
 	}
 

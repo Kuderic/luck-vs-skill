@@ -73,11 +73,6 @@ class NpcStats
 		return combatTicks <= 0 ? -1 : (double) ticksLost / combatTicks;
 	}
 
-	double avgDps()
-	{
-		final double seconds = totalDurationMillis / 1000.0;
-		return seconds < 0.6 ? 0 : totalDamageDealt / seconds;
-	}
 
 	/**
 	 * Mean damage per attack, counting misses as zero and denominated on attacks

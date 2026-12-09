@@ -39,13 +39,13 @@ final class Loadout
 	/** As above, with the item in a Dizana's quiver's own ammo slot (-1 for none). */
 	static Loadout worn(ItemManager itemManager, ItemContainer equipment, int quiverAmmo)
 	{
-		final int[] ids = new int[SLOTS];
+		int[] ids = new int[SLOTS];
 		Arrays.fill(ids, -1);
 		if (equipment != null)
 		{
 			for (int slot = 0; slot < SLOTS; slot++)
 			{
-				final Item item = equipment.getItem(slot);
+				Item item = equipment.getItem(slot);
 				ids[slot] = item == null ? -1 : item.getId();
 			}
 		}
@@ -56,7 +56,7 @@ final class Loadout
 	/** Nothing worn, with names from this table: for tests, which have no item manager. */
 	static Loadout named(IntFunction<String> namer)
 	{
-		final int[] ids = new int[SLOTS];
+		int[] ids = new int[SLOTS];
 		Arrays.fill(ids, -1);
 		return new Loadout(namer, ids, -1);
 	}
@@ -68,12 +68,12 @@ final class Loadout
 	 */
 	Loadout with(EquipmentInventorySlot slot, int itemId)
 	{
-		final int idx = slot.getSlotIdx();
+		int idx = slot.getSlotIdx();
 		if (idx < 0 || idx >= SLOTS || ids[idx] == itemId)
 		{
 			return this;
 		}
-		final int[] swapped = ids.clone();
+		int[] swapped = ids.clone();
 		swapped[idx] = itemId;
 		return new Loadout(namer, swapped, quiver);
 	}
@@ -96,20 +96,20 @@ final class Loadout
 
 	int id(EquipmentInventorySlot slot)
 	{
-		final int idx = slot.getSlotIdx();
+		int idx = slot.getSlotIdx();
 		return idx < 0 || idx >= SLOTS ? -1 : ids[idx];
 	}
 
 	String name(EquipmentInventorySlot slot)
 	{
-		final int idx = slot.getSlotIdx();
+		int idx = slot.getSlotIdx();
 		if (idx < 0 || idx >= SLOTS)
 		{
 			return null;
 		}
 		if (names[idx] == null)
 		{
-			final int id = ids[idx];
+			int id = ids[idx];
 			names[idx] = nameOf(id);
 		}
 		return names[idx].isEmpty() ? null : names[idx];
@@ -117,7 +117,7 @@ final class Loadout
 
 	private String nameOf(int id)
 	{
-		final String name = id < 0 || namer == null ? null : namer.apply(id);
+		String name = id < 0 || namer == null ? null : namer.apply(id);
 		return name == null ? "" : name;
 	}
 
@@ -148,7 +148,7 @@ final class Loadout
 	/** {@link #quiverAmmo()}'s name, or null. */
 	String quiverAmmoName()
 	{
-		final int id = quiverAmmo();
+		int id = quiverAmmo();
 		if (id < 0)
 		{
 			return null;
@@ -170,7 +170,7 @@ final class Loadout
 		{
 			return false;
 		}
-		final String ammo = ammoName.toLowerCase();
+		String ammo = ammoName.toLowerCase();
 		return weapon == WeaponCategory.CROSSBOW && ammo.contains("bolt")
 			|| weapon == WeaponCategory.BOW && ammo.contains("arrow");
 	}

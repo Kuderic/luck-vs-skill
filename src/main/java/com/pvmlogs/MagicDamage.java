@@ -69,7 +69,7 @@ final class MagicDamage
 
 	int primaryMagicDamage()
 	{
-		final int bdm = baseDamageModifier();
+		int bdm = baseDamageModifier();
 		return (int) Math.floor(bdm * (100.0 + percent) / 100.0 + EPSILON)
 			+ (int) Math.floor(bdm * weaknessPercent / 100.0 + EPSILON);
 	}
@@ -77,7 +77,7 @@ final class MagicDamage
 	/** The max before the tome, which the minimum hit is a tenth of. */
 	int beforeTome()
 	{
-		final int slayered = primaryMagicDamage() * (100 + slayerPercent) / 100;
+		int slayered = primaryMagicDamage() * (100 + slayerPercent) / 100;
 		return (int) Math.floor(slayered * others + EPSILON);
 	}
 
@@ -100,7 +100,7 @@ final class MagicDamage
 		{
 			return rolled;
 		}
-		final int added = rolled * markPercent / 100;
+		int added = rolled * markPercent / 100;
 		return rolled + added * effectivenessPercent / 100;
 	}
 
@@ -117,7 +117,7 @@ final class MagicDamage
 	/** The most the first splat can deal, Ahrim's proc included. */
 	int maxHit()
 	{
-		final int top = afterMark(preHitRoll());
+		int top = afterMark(preHitRoll());
 		return ahrims ? ahrimsProc(top) : top;
 	}
 
@@ -166,8 +166,8 @@ final class MagicDamage
 	 */
 	DamageMoments onHit(double mitigation, int splatCap, int attackCap, boolean reroll)
 	{
-		final int top = preHitRoll();
-		final int bottom = minHit();
+		int top = preHitRoll();
+		int bottom = minHit();
 		if (top <= 0)
 		{
 			return DamageMoments.ZERO;
@@ -179,10 +179,10 @@ final class MagicDamage
 			// T-156: a successful 0 is pushed up to 1 (OSRS Wiki, Successful hit), before the twinflame's second splat and the
 			// target's share of it, as the DPS calc pushes; the Mark and Ahrim's leave a 1 a 1.
 			final int marked = afterMark(Math.max(1, rolled));
-			final DamageMoments plain = landed(marked, mitigation, splatCap, attackCap, reroll);
+			DamageMoments plain = landed(marked, mitigation, splatCap, attackCap, reroll);
 			if (ahrims)
 			{
-				final DamageMoments proc = landed(ahrimsProc(marked), mitigation, splatCap, attackCap, reroll);
+				DamageMoments proc = landed(ahrimsProc(marked), mitigation, splatCap, attackCap, reroll);
 				total += 0.75 * plain.mean + 0.25 * proc.mean;
 				squares += 0.75 * plain.second + 0.25 * proc.second;
 			}
@@ -192,35 +192,35 @@ final class MagicDamage
 				squares += plain.second;
 			}
 		}
-		final int rolls = top - bottom + 1;
+		int rolls = top - bottom + 1;
 		return new DamageMoments(total / rolls, squares / rolls);
 	}
 
 	/** What one rolled hit deals, as moments: one value, or several alike where a splat over the cap is re-rolled. */
 	private DamageMoments landed(int first, double mitigation, int splatCap, int attackCap, boolean reroll)
 	{
-		final int one = mitigated(first, mitigation);
-		final int two = twinflame ? mitigated(twinflameSecond(first), mitigation) : 0;
+		int one = mitigated(first, mitigation);
+		int two = twinflame ? mitigated(twinflameSecond(first), mitigation) : 0;
 		if (!reroll || (one <= splatCap && two <= splatCap))
 		{
-			final double dealt = Math.min(attackCap, (long) Math.min(splatCap, one) + Math.min(splatCap, two));
+			double dealt = Math.min(attackCap, (long) Math.min(splatCap, one) + Math.min(splatCap, two));
 			return DamageMoments.fixed(dealt);
 		}
-		final boolean push = mitigation >= 1.0;
-		final int[] ones = splatValues(one, splatCap, push);
-		final int[] twos = twinflame ? splatValues(two, splatCap, push) : new int[]{0};
+		boolean push = mitigation >= 1.0;
+		int[] ones = splatValues(one, splatCap, push);
+		int[] twos = twinflame ? splatValues(two, splatCap, push) : new int[]{0};
 		double sum = 0;
 		double squares = 0;
 		for (int a : ones)
 		{
 			for (int b : twos)
 			{
-				final double dealt = Math.min(attackCap, (long) a + b);
+				double dealt = Math.min(attackCap, (long) a + b);
 				sum += dealt;
 				squares += dealt * dealt;
 			}
 		}
-		final int n = ones.length * twos.length;
+		int n = ones.length * twos.length;
 		return new DamageMoments(sum / n, squares / n);
 	}
 
@@ -231,7 +231,7 @@ final class MagicDamage
 		{
 			return new int[]{value};
 		}
-		final int[] values = new int[cap + 1];
+		int[] values = new int[cap + 1];
 		for (int v = 0; v <= cap; v++)
 		{
 			values[v] = push && v == 0 ? 1 : v;
@@ -247,7 +247,7 @@ final class MagicDamage
 	/** One line on how the max was reached, for the debug log. */
 	String describe()
 	{
-		final StringBuilder line = new StringBuilder();
+		StringBuilder line = new StringBuilder();
 		line.append("base ").append(base);
 		if (flat != 0)
 		{

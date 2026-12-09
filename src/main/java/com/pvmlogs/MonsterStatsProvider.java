@@ -134,7 +134,7 @@ class MonsterStatsProvider
 	/** The id whose entry stands in for this one, or -1 where none does. */
 	static int aliasFor(int npcId)
 	{
-		final Integer alias = ALIASES.get(npcId);
+		Integer alias = ALIASES.get(npcId);
 		return alias == null ? -1 : alias;
 	}
 
@@ -144,13 +144,13 @@ class MonsterStatsProvider
 	 */
 	MonsterStats get(int npcId)
 	{
-		final Parsed d = data;
-		final Choice choice = resolve(d, npcId);
+		Parsed d = data;
+		Choice choice = resolve(d, npcId);
 		if (choice == null)
 		{
 			return null;
 		}
-		final MonsterStats stats = applyRules(d, npcId, choice.stats);
+		MonsterStats stats = applyRules(d, npcId, choice.stats);
 		// T-157: versions left that can't be told apart warn only once the expected figures say they matter.
 		return stats.getVersionNote() != null && d.materialVersions.contains(npcId)
 			? stats.withWarning(stats.getVersionNote()) : stats;
@@ -162,9 +162,9 @@ class MonsterStatsProvider
 	 */
 	MonsterStats alternative(int npcId)
 	{
-		final Parsed d = data;
-		final Choice choice = resolve(d, npcId);
-		final MonsterStats other = choice == null ? null : choice.stats.getAlternative();
+		Parsed d = data;
+		Choice choice = resolve(d, npcId);
+		MonsterStats other = choice == null ? null : choice.stats.getAlternative();
 		return other == null ? null : applyRules(d, npcId, other);
 	}
 
@@ -188,8 +188,8 @@ class MonsterStatsProvider
 	 */
 	MonsterStats get(int npcId, String version)
 	{
-		final Parsed d = data;
-		final List<MonsterStats> versions = d.versionsById.get(npcId);
+		Parsed d = data;
+		List<MonsterStats> versions = d.versionsById.get(npcId);
 		if (versions == null || version == null)
 		{
 			return null;
@@ -211,15 +211,15 @@ class MonsterStatsProvider
 	 */
 	String describe(int npcId)
 	{
-		final Parsed d = data;
-		final Choice choice = resolve(d, npcId);
+		Parsed d = data;
+		Choice choice = resolve(d, npcId);
 		if (choice == null)
 		{
 			return String.format("Monster data: nothing for npc %d (rules %s)", npcId, d.rules.provenance());
 		}
-		final MonsterStats now = applyRules(d, npcId, choice.stats);
-		final int tick = client.getTickCount();
-		final int left = health.remainingForId(npcId, tick);
+		MonsterStats now = applyRules(d, npcId, choice.stats);
+		int tick = client.getTickCount();
+		int left = health.remainingForId(npcId, tick);
 		return String.format("Monster data: '%s'%s, %d hp, defence %d now (%s), xp bonus x%.3f%s; rules %s",
 			now.getName(), now.getVersion().isEmpty() ? "" : " (" + now.getVersion() + ")", now.getHitpoints(),
 			now.getDefenceLevel(), left < 0 ? "hitpoints not known yet" : left + " hp left", now.getXpMultiplier(),
@@ -248,15 +248,15 @@ class MonsterStatsProvider
 		{
 			return ruled;
 		}
-		final List<MonsterStats> exact = d.versionsById.get(npcId);
+		List<MonsterStats> exact = d.versionsById.get(npcId);
 		if (exact != null && !exact.isEmpty())
 		{
 			return pickVersion(d, npcId, exact, false);
 		}
-		final Integer alias = ALIASES.get(npcId);
+		Integer alias = ALIASES.get(npcId);
 		if (alias != null)
 		{
-			final List<MonsterStats> aliased = d.versionsById.get(alias);
+			List<MonsterStats> aliased = d.versionsById.get(alias);
 			if (aliased != null && !aliased.isEmpty())
 			{
 				return pickVersion(d, npcId, aliased, false);
@@ -273,8 +273,8 @@ class MonsterStatsProvider
 			// the same choice as an id's is made between them: the first one used to win, which for every DT2 boss is the
 			// Awakened form.
 			final NPCComposition composition = client.getNpcDefinition(npcId);
-			final String name = composition == null ? null : composition.getName();
-			final List<MonsterStats> all = composition == null ? null : d.byName.get(normalise(name));
+			String name = composition == null ? null : composition.getName();
+			List<MonsterStats> all = composition == null ? null : d.byName.get(normalise(name));
 			// T-157: monsters that share a name are told apart by what the game says of this one: its combat level first.
 			final int level = composition == null ? -1 : composition.getCombatLevel();
 			named = all == null ? null : byCombatLevel(all, level);
@@ -315,7 +315,7 @@ class MonsterStatsProvider
 		{
 			return named;
 		}
-		final List<MonsterStats> level = new ArrayList<>();
+		List<MonsterStats> level = new ArrayList<>();
 		for (MonsterStats s : named)
 		{
 			if (s.getCombatLevel() == combatLevel)
@@ -334,15 +334,15 @@ class MonsterStatsProvider
 	 */
 	static Choice byRuleVersion(Parsed d, int npcId)
 	{
-		final BossRules.Boss boss = d.rules.forNpc(npcId);
-		final String version = BossRules.versionFor(boss, npcId);
+		BossRules.Boss boss = d.rules.forNpc(npcId);
+		String version = BossRules.versionFor(boss, npcId);
 		if (version == null)
 		{
 			return null;
 		}
 		for (int id : boss.npcIds)
 		{
-			final List<MonsterStats> listed = d.versionsById.get(id);
+			List<MonsterStats> listed = d.versionsById.get(id);
 			if (listed == null)
 			{
 				continue;
@@ -374,14 +374,14 @@ class MonsterStatsProvider
 	/** One of the versions listed under an id, by the evidence the plugin has right now. Logged once per reading. */
 	private Choice pickVersion(Parsed d, int npcId, List<MonsterStats> versions, boolean byName)
 	{
-		final int observed = health.observedMaxForId(npcId);
+		int observed = health.observedMaxForId(npcId);
 		int hint = -1;
 		if (versions.size() > 1 && npcManager != null)
 		{
-			final Integer known = npcManager.getHealth(npcId);
+			Integer known = npcManager.getHealth(npcId);
 			hint = known == null ? -1 : known;
 		}
-		final Choice choice = choose(versions, d.rules.forNpc(npcId), observed, hint, byName);
+		Choice choice = choose(versions, d.rules.forNpc(npcId), observed, hint, byName);
 		if (versions.size() > 1 && d.versionLogged.add(((long) npcId << 32) | Math.max(0, observed)))
 		{
 			debug.log("monster stats for npc %d: %d %s, using '%s' (%d hp) - %s%s", npcId, versions.size(),
@@ -415,8 +415,8 @@ class MonsterStatsProvider
 	static Choice choose(List<MonsterStats> versions, BossRules.Boss boss, int observedMaxHp, int hintHp,
 		boolean byName)
 	{
-		final Choice choice = chooseFrom(versions, boss, observedMaxHp, hintHp, byName);
-		final MonsterStats other = choice.stats.getAlternative();
+		Choice choice = chooseFrom(versions, boss, observedMaxHp, hintHp, byName);
+		MonsterStats other = choice.stats.getAlternative();
 		if (other != null && BossRules.switchesToVersion(boss, other.getVersion()))
 		{
 			return new Choice(choice.stats.withAlternative(null, null), choice.reason + "; the boss rule switches to '"
@@ -432,7 +432,7 @@ class MonsterStatsProvider
 		{
 			return new Choice(versions.get(0), "the only version");
 		}
-		final BossRules.Variant wanted = BossRules.choose(boss, observedMaxHp);
+		BossRules.Variant wanted = BossRules.choose(boss, observedMaxHp);
 		if (wanted != null)
 		{
 			for (MonsterStats s : versions)
@@ -501,7 +501,7 @@ class MonsterStatsProvider
 		{
 			if (s != chosen && s.getHitpoints() == chosen.getHitpoints() && !sameDefences(s, chosen))
 			{
-				final String note = byName
+				String note = byName
 					? String.format("monsters named '%s' share this hitpoints but not defences ('%s' and '%s'); using '%s'",
 						chosen.getName(), chosen.getVersion(), s.getVersion(), chosen.getVersion())
 					: String.format("versions '%s' and '%s' share this id and hitpoints but not defences, which are phases "
@@ -540,20 +540,20 @@ class MonsterStatsProvider
 	 */
 	MonsterStats applyRules(Parsed d, int npcId, MonsterStats base)
 	{
-		final BossRules.Boss boss = d.rules.forNpc(npcId);
-		final BossRules.Variant variant = scalingVariant(boss, base, health.observedMaxForId(npcId));
+		BossRules.Boss boss = d.rules.forNpc(npcId);
+		BossRules.Variant variant = scalingVariant(boss, base, health.observedMaxForId(npcId));
 		if (variant == null)
 		{
 			return base;
 		}
-		final int max = variant.maxHp > 0 ? variant.maxHp : base.getHitpoints();
-		final int defence = BossRules.scaleWithHp(variant.scaleWithHp.defence,
+		int max = variant.maxHp > 0 ? variant.maxHp : base.getHitpoints();
+		int defence = BossRules.scaleWithHp(variant.scaleWithHp.defence,
 			health.remainingForId(npcId, client.getTickCount()), max);
 		if (defence < 0)
 		{
 			return base;
 		}
-		final long key = ((long) npcId << 32) | ((long) (max & 0xFFFF) << 16) | (defence & 0xFFFF);
+		long key = ((long) npcId << 32) | ((long) (max & 0xFFFF) << 16) | (defence & 0xFFFF);
 		return d.scaled.computeIfAbsent(key, k -> base.scaled(defence, max));
 	}
 
@@ -578,13 +578,13 @@ class MonsterStatsProvider
 	 */
 	static MonsterStats atHitpoints(BossRules.Boss boss, MonsterStats base, int observedMaxHp, int remainingHp)
 	{
-		final BossRules.Variant variant = scalingVariant(boss, base, observedMaxHp);
+		BossRules.Variant variant = scalingVariant(boss, base, observedMaxHp);
 		if (variant == null)
 		{
 			return base;
 		}
-		final int max = variant.maxHp > 0 ? variant.maxHp : base.getHitpoints();
-		final int defence = BossRules.scaleWithHp(variant.scaleWithHp.defence, remainingHp, max);
+		int max = variant.maxHp > 0 ? variant.maxHp : base.getHitpoints();
+		int defence = BossRules.scaleWithHp(variant.scaleWithHp.defence, remainingHp, max);
 		return defence < 0 ? base : base.scaled(defence, max);
 	}
 
@@ -595,7 +595,7 @@ class MonsterStatsProvider
 
 	private Filepath cacheFile()
 	{
-		final Filepath dir = dataDirectory;
+		Filepath dir = dataDirectory;
 		return dir == null ? null : dir.joinSegment("monsters.json");
 	}
 
@@ -612,13 +612,13 @@ class MonsterStatsProvider
 	{
 		loadedRules = BossRules.load(gson, rulesOverrideFile(dataDirectory));
 		log.debug("Luck vs Skill: {} boss rule ids from {}", loadedRules.size(), loadedRules.provenance());
-		final Filepath cache = cacheFile();
+		Filepath cache = cacheFile();
 		try
 		{
 			if (cache != null && cache.exists())
 			{
 				parse(cache.openBufferedReader());
-				final long age = System.currentTimeMillis() - cache.getLastModifiedTime().toMillis();
+				long age = System.currentTimeMillis() - cache.getLastModifiedTime().toMillis();
 				if (age < MAX_AGE_MILLIS)
 				{
 					return; // fresh enough
@@ -634,7 +634,7 @@ class MonsterStatsProvider
 
 	private void fetch()
 	{
-		final Request request = new Request.Builder()
+		Request request = new Request.Builder()
 			.url(URL)
 			.header("User-Agent", USER_AGENT)
 			.build();
@@ -656,8 +656,8 @@ class MonsterStatsProvider
 						log.warn("Luck vs Skill: monster data fetch returned {}", r.code());
 						return;
 					}
-					final byte[] bytes = r.body().bytes();
-					final Filepath cache = cacheFile();
+					byte[] bytes = r.body().bytes();
+					Filepath cache = cacheFile();
 					if (cache != null)
 					{
 						cache.getParent().createDirectories();
@@ -675,7 +675,7 @@ class MonsterStatsProvider
 
 	private void parse(Reader reader) throws IOException
 	{
-		final Parsed parsed;
+		Parsed parsed;
 		try (Reader r = reader)
 		{
 			parsed = parse(gson, r, loadedRules);
@@ -740,22 +740,22 @@ class MonsterStatsProvider
 	/** Reads the DPS calculator's monsters.json with the rules applied. Null if it holds nothing. */
 	static Parsed parse(Gson gson, Reader reader, BossRules rules)
 	{
-		final MonsterJson[] monsters = gson.fromJson(reader, MonsterJson[].class);
+		MonsterJson[] monsters = gson.fromJson(reader, MonsterJson[].class);
 		if (monsters == null)
 		{
 			return null;
 		}
-		final Map<Integer, List<MonsterStats>> versions = new HashMap<>(monsters.length * 2);
-		final Map<String, List<MonsterStats>> names = new HashMap<>(monsters.length * 2);
+		Map<Integer, List<MonsterStats>> versions = new HashMap<>(monsters.length * 2);
+		Map<String, List<MonsterStats>> names = new HashMap<>(monsters.length * 2);
 		for (MonsterJson m : monsters)
 		{
 			if (m == null || m.skills == null || m.defensive == null)
 			{
 				continue;
 			}
-			final BossRules.Boss boss = rules.forNpc(m.id);
-			final BossRules.Variant variant = BossRules.variantNamed(boss, m.version);
-			final MonsterStats stats = new MonsterStats(
+			BossRules.Boss boss = rules.forNpc(m.id);
+			BossRules.Variant variant = BossRules.variantNamed(boss, m.version);
+			MonsterStats stats = new MonsterStats(
 				m.name == null ? "" : m.name, m.size,
 				m.skills.hitpoints,
 				m.skills.defence, m.skills.magic,
@@ -784,43 +784,43 @@ class MonsterStatsProvider
 	}
 
 	@Getter
-	static class MonsterStats
+	static class MonsterStats implements Cloneable
 	{
 		/** Used to look up the few monsters that alter demonbane effectiveness. */
-		private final String name;
+		private String name;
 		/** Tiles across, which the colossal blade scales its damage on. */
-		private final int size;
+		private int size;
 		/**
 		 * Full hitpoints. RuneLite's own table is the usual source for these and
 		 * has nothing at all for the Chambers - maxHp read -1 on all 364 fights of
 		 * one raid export - so this is what makes a remaining-health figure
 		 * possible in a raid.
 		 */
-		private final int hitpoints;
-		private final int defenceLevel;
-		private final int magicLevel;
+		private int hitpoints;
+		private int defenceLevel;
+		private int magicLevel;
 		/** The monster's offensive magic bonus, which the twisted bow also scales on. */
-		private final int offensiveMagic;
-		private final int defStab;
-		private final int defSlash;
-		private final int defCrush;
-		private final int defMagic;
-		private final int defRanged;
+		private int offensiveMagic;
+		private int defStab;
+		private int defSlash;
+		private int defCrush;
+		private int defMagic;
+		private int defRanged;
 		/** Wiki attribute tags ("undead", "dragon", "demon", ...) driving gear bonuses. */
-		private final Set<String> attributes;
+		private Set<String> attributes;
 		/**
 		 * The element this monster is weak to, lower-cased, or null. Wiki
 		 * (Elemental weakness): each point is worth 1% magic damage and 1% magic
 		 * accuracy to a spell of that element.
 		 */
-		private final String weaknessElement;
+		private String weaknessElement;
 		/** How many points of it, 0 when there is none. */
-		private final int weaknessSeverity;
+		private int weaknessSeverity;
 
 		/** The data's version name ("Post-quest", "Awakened", "Delve 3"), empty where it gives none. */
-		private final String version;
+		private String version;
 		/** Whether drains do nothing to this boss's defence (Vardorvis, by the DPS calculator's floor). */
-		private final boolean drainImmune;
+		private boolean drainImmune;
 		/**
 		 * The levels a Bandos godsword's leftover damage and an Arclight drain after
 		 * Defence (T-049); 0 where the data gives none.
@@ -848,7 +848,7 @@ class MonsterStatsProvider
 		 * a rule names as unmodelled, placeholder stats, versions that cannot be told
 		 * apart. Shown on the overlay and kept on the fight.
 		 */
-		private final String warning;
+		private String warning;
 
 		MonsterStats(String name, int size, int hitpoints, int defenceLevel, int magicLevel, int offensiveMagic,
 			int defStab, int defSlash, int defCrush, int defMagic, int defRanged, String weaknessElement,
@@ -886,39 +886,30 @@ class MonsterStatsProvider
 		/** This entry with its other combat levels and its magic-defence rule (T-049). */
 		MonsterStats withDrainFacts(int attack, int strength, int ranged, boolean magicUsesDefence)
 		{
-			final MonsterStats copy = new MonsterStats(name, size, hitpoints, defenceLevel, magicLevel, offensiveMagic,
-				defStab, defSlash, defCrush, defMagic, defRanged, weaknessElement, weaknessSeverity, attributes,
-				xpMultiplier, version, drainImmune, warning);
+			MonsterStats copy = copy();
 			copy.attackLevel = attack;
 			copy.strengthLevel = strength;
 			copy.rangedLevel = ranged;
 			copy.magicUsesDefence = magicUsesDefence;
-			copy.combatLevel = combatLevel;
-			copy.flatArmour = flatArmour;
-			copy.alternative = alternative;
-			copy.versionNote = versionNote;
 			return copy;
 		}
 
-		private MonsterStats carry(MonsterStats copy)
+		private MonsterStats copy()
 		{
-			copy.attackLevel = attackLevel;
-			copy.strengthLevel = strengthLevel;
-			copy.rangedLevel = rangedLevel;
-			copy.magicUsesDefence = magicUsesDefence;
-			copy.combatLevel = combatLevel;
-			copy.flatArmour = flatArmour;
-			copy.alternative = alternative;
-			copy.versionNote = versionNote;
-			return copy;
+			try
+			{
+				return (MonsterStats) clone();
+			}
+			catch (CloneNotSupportedException e)
+			{
+				throw new IllegalStateException(e);
+			}
 		}
 
 		/** T-203: this entry with this flat armour, for tests and for monsters built by hand. */
 		MonsterStats withFlatArmour(int armour)
 		{
-			final MonsterStats copy = carry(new MonsterStats(name, size, hitpoints, defenceLevel, magicLevel,
-				offensiveMagic, defStab, defSlash, defCrush, defMagic, defRanged, weaknessElement, weaknessSeverity,
-				attributes, xpMultiplier, version, drainImmune, warning));
+			MonsterStats copy = copy();
 			copy.flatArmour = armour;
 			return copy;
 		}
@@ -926,9 +917,7 @@ class MonsterStatsProvider
 		/** T-157: this entry with the version it can't be told from and the note on it; null and null for none. */
 		MonsterStats withAlternative(MonsterStats other, String note)
 		{
-			final MonsterStats copy = carry(new MonsterStats(name, size, hitpoints, defenceLevel, magicLevel,
-				offensiveMagic, defStab, defSlash, defCrush, defMagic, defRanged, weaknessElement, weaknessSeverity,
-				attributes, xpMultiplier, version, drainImmune, warning));
+			MonsterStats copy = copy();
 			copy.alternative = other;
 			copy.versionNote = other == null ? null : note;
 			return copy;
@@ -939,7 +928,7 @@ class MonsterStatsProvider
 		 * how much damage an attack dealt from the experience it paid, and checked
 		 * against the drops as they arrive - see XpLedger.
 		 */
-		private final double xpMultiplier;
+		private double xpMultiplier;
 
 		boolean hasAttribute(String attribute)
 		{
@@ -949,9 +938,10 @@ class MonsterStatsProvider
 		/** This entry with its defence where a hitpoints-scaled rule puts it, and the rule's full hitpoints. */
 		MonsterStats scaled(int defence, int hitpoints)
 		{
-			return carry(new MonsterStats(name, size, hitpoints, defence, magicLevel, offensiveMagic, defStab, defSlash,
-				defCrush, defMagic, defRanged, weaknessElement, weaknessSeverity, attributes, xpMultiplier, version,
-				drainImmune, warning));
+			MonsterStats copy = copy();
+			copy.defenceLevel = defence;
+			copy.hitpoints = hitpoints;
+			return copy;
 		}
 
 		/**
@@ -964,9 +954,9 @@ class MonsterStatsProvider
 			{
 				return this;
 			}
-			final MonsterStats copy = carry(new MonsterStats(name, size, hitpoints, Math.max(0, defenceLevel + defence),
-				Math.max(0, magicLevel + magic), offensiveMagic, defStab, defSlash, defCrush, defMagic, defRanged,
-				weaknessElement, weaknessSeverity, attributes, xpMultiplier, version, drainImmune, warning));
+			MonsterStats copy = copy();
+			copy.defenceLevel = Math.max(0, defenceLevel + defence);
+			copy.magicLevel = Math.max(0, magicLevel + magic);
 			copy.rangedLevel = Math.max(0, rangedLevel + ranged);
 			return copy;
 		}
@@ -974,10 +964,9 @@ class MonsterStatsProvider
 		/** This entry carrying a warning, appended to any it already has. */
 		MonsterStats withWarning(String extra)
 		{
-			final String combined = warning == null ? extra : warning + "; " + extra;
-			return carry(new MonsterStats(name, size, hitpoints, defenceLevel, magicLevel, offensiveMagic, defStab,
-				defSlash, defCrush, defMagic, defRanged, weaknessElement, weaknessSeverity, attributes, xpMultiplier,
-				version, drainImmune, combined));
+			MonsterStats copy = copy();
+			copy.warning = warning == null ? extra : warning + "; " + extra;
+			return copy;
 		}
 	}
 
@@ -991,7 +980,7 @@ class MonsterStatsProvider
 	 */
 	private static double xpMultiplier(MonsterJson m, BossRules.Variant variant, BossRules.Boss boss)
 	{
-		final double fixed = XpDecoder.overrideFor(m.name);
+		double fixed = XpDecoder.overrideFor(m.name);
 		if (fixed > 0)
 		{
 			return fixed;
@@ -1001,10 +990,10 @@ class MonsterStatsProvider
 		{
 			return boss.xpBonus;
 		}
-		final BossRules.ScaleWithHp scaled = variant == null ? null : variant.scaleWithHp;
-		final int strength = scaled != null && scaled.strength != null ? scaled.strength[0] : m.skills.strength;
-		final int defence = scaled != null && scaled.defence != null ? scaled.defence[0] : m.skills.defence;
-		final MonsterJson.Offensive o = m.offensive;
+		BossRules.ScaleWithHp scaled = variant == null ? null : variant.scaleWithHp;
+		int strength = scaled != null && scaled.strength != null ? scaled.strength[0] : m.skills.strength;
+		int defence = scaled != null && scaled.defence != null ? scaled.defence[0] : m.skills.defence;
+		MonsterJson.Offensive o = m.offensive;
 		return XpDecoder.bonusMultiplier(m.skills.attack, strength, defence, m.skills.hitpoints,
 			m.defensive.stab, m.defensive.slash, m.defensive.crush,
 			o == null ? 0 : o.attack, o == null ? 0 : o.strength);
@@ -1024,12 +1013,12 @@ class MonsterStatsProvider
 	static String warningFor(int defence, int strength, int attack, int hitpoints, BossRules.Boss boss,
 		BossRules.Variant variant)
 	{
-		final boolean covered = variant != null && variant.scaleWithHp != null && variant.scaleWithHp.defence != null;
-		final String placeholder = !covered && defence == 0 && strength == 0 && attack > 0 && hitpoints >= 200
+		boolean covered = variant != null && variant.scaleWithHp != null && variant.scaleWithHp.defence != null;
+		String placeholder = !covered && defence == 0 && strength == 0 && attack > 0 && hitpoints >= 200
 			? "the monster data has 0 defence and 0 strength for this boss, which is what it holds where the DPS "
 				+ "calculator computes them in code; expected figures are unreliable until a boss rule covers it"
 			: null;
-		final String unmodelled = boss == null || boss.unmodelled == null || boss.unmodelled.isEmpty()
+		String unmodelled = boss == null || boss.unmodelled == null || boss.unmodelled.isEmpty()
 			? null : boss.unmodelled;
 		if (placeholder == null)
 		{
