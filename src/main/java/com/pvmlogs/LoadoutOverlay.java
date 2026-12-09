@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.LedgerRows.*;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -141,7 +142,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return true;
 		}
-		final int ticks = (int) Math.round(idleSeconds / LedgerRows.SECONDS_PER_TICK);
+		final int ticks = (int) Math.round(idleSeconds / SECONDS_PER_TICK);
 		return tick - lastAttackTick >= ticks;
 	}
 
@@ -358,7 +359,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return row.withLeft(row.shortLeft);
 		}
-		return row.withLeft(LedgerRows.cut(row.shortLeft, leftWidth, room));
+		return row.withLeft(cut(row.shortLeft, leftWidth, room));
 	}
 
 	/** The widest row's two sides plus the padding, held to the standard width and the cap. */
@@ -565,8 +566,8 @@ class LoadoutOverlay extends OverlayPanel
 		final String right;
 		final FontRole leftFont;
 		final FontRole rightFont;
-		final LedgerRows.Colour leftColour;
-		final LedgerRows.Colour rightColour;
+		final Colour leftColour;
+		final Colour rightColour;
 		/**
 		 * For a left side that may be shortened to fit the panel, the shortest
 		 * form worth showing before it's cut; null for a row RuneLite may wrap.
@@ -582,24 +583,24 @@ class LoadoutOverlay extends OverlayPanel
 		/** A boss's own colour for the left side ({@link Colour#BOSS}), or -1: the left colour's own. */
 		final int leftRgb;
 
-		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour)
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, Colour leftColour, Colour rightColour)
 		{
 			this(left, right, leftFont, rightFont, leftColour, rightColour, null);
 		}
 
-		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, Colour leftColour, Colour rightColour,
 			String shortLeft)
 		{
 			this(left, right, leftFont, rightFont, leftColour, rightColour, shortLeft, null);
 		}
 
-		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, Colour leftColour, Colour rightColour,
 			String shortLeft, String shortRight)
 		{
 			this(left, right, leftFont, rightFont, leftColour, rightColour, shortLeft, shortRight, -1);
 		}
 
-		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, Colour leftColour, Colour rightColour,
 			String shortLeft, String shortRight, int leftRgb)
 		{
 			this.leftRgb = leftRgb;
@@ -703,7 +704,7 @@ class LoadoutOverlay extends OverlayPanel
 			return figures;
 		}
 		final List<Row> rows = new ArrayList<>(figures.size() + 1);
-		rows.add(row(LedgerRows.WARNING_TEXT, "", FontRole.BODY, FontRole.BODY, LedgerRows.Colour.WARNING, LedgerRows.Colour.NEUTRAL));
+		rows.add(row(WARNING_TEXT, "", FontRole.BODY, FontRole.BODY, Colour.WARNING, Colour.NEUTRAL));
 		rows.addAll(figures);
 		return rows;
 	}
@@ -722,16 +723,16 @@ class LoadoutOverlay extends OverlayPanel
 		final List<Row> rows = new ArrayList<>();
 		if (l.dps >= 0)
 		{
-			rows.add(main("DPS", LedgerRows.oneDecimal(l.dps)));
+			rows.add(main("DPS", oneDecimal(l.dps)));
 		}
 		if (l.maxHit > 0)
 		{
-			rows.add(detail(" max hit", String.valueOf(l.ownMaxHit > 0 ? l.ownMaxHit : l.maxHit), LedgerRows.Colour.NEUTRAL));
+			rows.add(detail(" max hit", String.valueOf(l.ownMaxHit > 0 ? l.ownMaxHit : l.maxHit), Colour.NEUTRAL));
 			rows.addAll(procRows(l.procs));
 		}
 		if (l.accuracy >= 0)
 		{
-			rows.add(detail(" accuracy", LedgerRows.percent(l.accuracy), LedgerRows.Colour.NEUTRAL));
+			rows.add(detail(" accuracy", percent(l.accuracy), Colour.NEUTRAL));
 		}
 		if (l.specMaxHit > 0)
 		{
@@ -739,11 +740,11 @@ class LoadoutOverlay extends OverlayPanel
 			// it. Gone idle there's no target, so the max hit alone.
 			rows.add(main(SPEC, ""));
 			rows.add(detail(" max hit", String.valueOf(l.specOwnMaxHit > 0 ? l.specOwnMaxHit : l.specMaxHit),
-				LedgerRows.Colour.NEUTRAL));
+				Colour.NEUTRAL));
 			rows.addAll(procRows(l.specProcs));
 			if (l.specAccuracy >= 0)
 			{
-				rows.add(detail(" accuracy", LedgerRows.percent(l.specAccuracy), LedgerRows.Colour.NEUTRAL));
+				rows.add(detail(" accuracy", percent(l.specAccuracy), Colour.NEUTRAL));
 			}
 			if (l.specAverage >= 0)
 			{
@@ -755,17 +756,17 @@ class LoadoutOverlay extends OverlayPanel
 			return rows;
 		}
 		// The attack's name on a row of its own (T-073), its figures under it. A name too wide for a saved width is cut.
-		final String name = LedgerRows.attackLabel(l.attack);
+		final String name = attackLabel(l.attack);
 		final String label = name == null ? "Loadout" : name;
-		rows.add(0, new Row(label, "", FontRole.EMPHASIS, FontRole.VALUE, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, label));
+		rows.add(0, new Row(label, "", FontRole.EMPHASIS, FontRole.VALUE, Colour.NEUTRAL, Colour.NEUTRAL, label));
 		if (l.versus != null && !l.versus.isEmpty())
 		{
 			// Straight under the attack (Eric, 2026-10-28), so it reads "Bow of Faerdhinen vs The Leviathan".
 			final String versus = VERSUS + l.versus;
 			// In the boss's colour, as the fight overlay's title (Eric, 2026-10-28).
 			rows.add(1, l.versusRgb < 0
-				? new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, versus)
-				: new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.BOSS, LedgerRows.Colour.NEUTRAL, versus, null,
+				? new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, Colour.NEUTRAL, versus)
+				: new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, Colour.BOSS, Colour.NEUTRAL, versus, null,
 					l.versusRgb));
 		}
 		return rows;
@@ -786,7 +787,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			final String name = " " + p.name;
 			final String left = name + (p.name.endsWith("crit") ? " " : " proc ") + p.chanceLabel();
-			rows.add(new Row(left, p.hitLabel(), FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.MUTED, LedgerRows.Colour.MUTED, name));
+			rows.add(new Row(left, p.hitLabel(), FontRole.DETAIL, FontRole.DETAIL, Colour.MUTED, Colour.MUTED, name));
 		}
 		return rows;
 	}
@@ -799,14 +800,14 @@ class LoadoutOverlay extends OverlayPanel
 	static Row specExpected(Loadout l)
 	{
 		final double extra = Math.max(0, l.specExtra);
-		final String total = LedgerRows.oneDecimal(l.specAverage + extra) + " dmg";
+		final String total = oneDecimal(l.specAverage + extra) + " dmg";
 		final boolean named = extra >= 0.05 && l.specExtraKind != null;
-		final String figure = named ? total + " (" + LedgerRows.oneDecimal(extra) + " " + l.specExtraKind + ")" : total;
-		return new Row(EXPECTED, figure, FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, null,
+		final String figure = named ? total + " (" + oneDecimal(extra) + " " + l.specExtraKind + ")" : total;
+		return new Row(EXPECTED, figure, FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, Colour.NEUTRAL, null,
 			named ? total : null);
 	}
 
-	private static Row row(String left, String right, FontRole lf, FontRole rf, LedgerRows.Colour lc, LedgerRows.Colour rc)
+	private static Row row(String left, String right, FontRole lf, FontRole rf, Colour lc, Colour rc)
 	{
 		return new Row(left, right, lf, rf, lc, rc);
 	}
@@ -817,11 +818,11 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	private static Row main(String left, String right)
 	{
-		return row(left, right, FontRole.EMPHASIS, FontRole.VALUE, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL);
+		return row(left, right, FontRole.EMPHASIS, FontRole.VALUE, Colour.NEUTRAL, Colour.NEUTRAL);
 	}
 
-	private static Row detail(String left, String right, LedgerRows.Colour rightColour)
+	private static Row detail(String left, String right, Colour rightColour)
 	{
-		return row(left, right, FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, rightColour);
+		return row(left, right, FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, rightColour);
 	}
 }
