@@ -33,12 +33,6 @@ final class SidePanelTripTab extends JPanel implements Scrollable
 		return buffer;
 	}
 
-	/** The strain probe's timers for the buffer (T-046); null in tests. */
-	void setPerf(PerfProbe perf)
-	{
-		buffer.setPerf(perf);
-	}
-
 	/** Its children's repaints come through {@link #paint}, so they're buffered too. */
 	@Override
 	public boolean isPaintingOrigin()

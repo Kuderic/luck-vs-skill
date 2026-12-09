@@ -45,10 +45,6 @@ class PvmPerformancePanel extends PluginPanel
 	private final MaterialTabGroup tabs;
 	private final MaterialTab fightButton;
 	private final MaterialTab historyButton;
-	/** The strain probe (T-045): times apply and the repaints; null in tests. */
-	private final PerfProbe perf;
-	/** T-133: the dev-only timing of Swing's whole repaint pass; null unless asked for. */
-	private final SidePanelRepaintTiming repaintTiming;
 
 	// Swing's thread writes these, the client thread reads them.
 	private volatile boolean active;
@@ -241,7 +237,6 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			SidePanelBossIcons.setSource(icons);
 		}
-		this.perf = plugin == null ? null : plugin.getPerf();
 
 		setBackground(SidePanelStyle.PANEL);
 		setLayout(new BorderLayout());
@@ -335,13 +330,6 @@ class PvmPerformancePanel extends PluginPanel
 			requestUpdate();
 		});
 		fightTab.setParty(partySection);
-		// T-114: the Calibration report button only with Debug logging on.
-		historyTab.setDebug(config != null && config.debugLogging());
-		fightTab.setPerf(perf);
-		historyTab.setPerf(perf);
-		tripTab.setPerf(perf);
-		// T-133: Swing's whole repaint pass timed, in a dev client started with -PrepaintTiming only.
-		repaintTiming = SidePanelRepaintTiming.installIfAsked(perf);
 
 		final JPanel display = new JPanel(new BorderLayout());
 		display.setBackground(SidePanelStyle.PANEL);
@@ -349,9 +337,9 @@ class PvmPerformancePanel extends PluginPanel
 		tabs.setBorder(new EmptyBorder(4, SidePanelStyle.SIDE_BORDER, 0, SidePanelStyle.SIDE_BORDER));
 		tabs.setBackground(SidePanelStyle.PANEL);
 		// T-176: three tabs again, so RuneLite's own gaps (T-125 closed them up for a fourth).
-		final MaterialTab fight = new MaterialTab("Fight", tabs, scroll(fightTab, perf));
-		final MaterialTab history = new MaterialTab("History", tabs, scroll(historyTab, perf));
-		final MaterialTab trip = new MaterialTab("Trip", tabs, scroll(tripTab, perf));
+		final MaterialTab fight = new MaterialTab("Fight", tabs, scroll(fightTab));
+		final MaterialTab history = new MaterialTab("History", tabs, scroll(historyTab));
+		final MaterialTab trip = new MaterialTab("Trip", tabs, scroll(tripTab));
 		fight.setOnSelectEvent(() -> show(FIGHT_TAB));
 		history.setOnSelectEvent(() ->
 		{
@@ -379,43 +367,11 @@ class PvmPerformancePanel extends PluginPanel
 		return plugin == null || plugin.getInjector() == null ? null : plugin.getInjector().getInstance(type);
 	}
 
-	/**
-	 * A tab's content in its own scroll pane, vertical as needed and never horizontal (spec section 1). The scroll pane is
-	 * the tab's validate root: each layout pass it runs is timed (T-046).
-	 */
-	private static JScrollPane scroll(JComponent view, PerfProbe perf)
+	/** A tab's content in its own scroll pane, vertical as needed and never horizontal (spec section 1). */
+	private static JScrollPane scroll(JComponent view)
 	{
 		final JScrollPane scroll = new JScrollPane(view, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER)
-		{
-			@Override
-			public void validate()
-			{
-				final boolean pass = !isValid();
-				final long started = PerfProbe.start(perf);
-				super.validate();
-				if (started != 0L)
-				{
-					perf.stopSwing(PerfProbe.SwingSlot.LAYOUT, started);
-					if (pass)
-					{
-						perf.layoutPassed();
-					}
-				}
-			}
-
-			/** The first invalidation since the last pass reaches here: with the probe on, its stack says what asked. */
-			@Override
-			public void invalidate()
-			{
-				final boolean first = isValid();
-				super.invalidate();
-				if (first && perf != null && perf.isOn())
-				{
-					perf.layoutAsked(new Throwable().getStackTrace());
-				}
-			}
-		};
+			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.getViewport().setBackground(SidePanelStyle.PANEL);
@@ -457,8 +413,6 @@ class PvmPerformancePanel extends PluginPanel
 		if (config != null)
 		{
 			setText(config.panelLargerText(), config.panelSmoothFont());
-			// T-114: Debug logging shows the Calibration report button; a change refreshes History once.
-			historyTab.setDebug(config.debugLogging());
 		}
 		active = true;
 		dirty = true;
@@ -579,14 +533,11 @@ class PvmPerformancePanel extends PluginPanel
 		lastKey = key;
 		lastShape = shape;
 		cadence.built(ticks);
-
-		final long building = PerfProbe.start(perf);
 		if (tab == TRIP_TAB)
 		{
 			// The Trip tab reads saved rooms and the running one deeply as it builds: built here, as before (T-218).
 			final PanelSnapshot snapshot = new PanelSnapshot(null, SidePanelModel.trip(readTrip(trip, history, head,
 				fighting ? display : null)));
-			PerfProbe.stop(perf, PerfProbe.Slot.PANEL_BUILD, building);
 			SwingUtilities.invokeLater(() -> apply(snapshot));
 			return;
 		}
@@ -599,7 +550,6 @@ class PvmPerformancePanel extends PluginPanel
 			// standing and badges come in one snapshot and one apply, not two.
 			dirty = true;
 			lastKey = null;
-			PerfProbe.stop(perf, PerfProbe.Slot.PANEL_BUILD, building);
 			return;
 		}
 		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
@@ -608,7 +558,6 @@ class PvmPerformancePanel extends PluginPanel
 		final SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
 			? readParty(fight, display, room, raid, whole, pre, false)
 			: partyClashed ? null : new SidePanelParty.Input();
-		PerfProbe.stop(perf, PerfProbe.Slot.PANEL_BUILD, building);
 		builder.submit(() -> new PanelSnapshot(SidePanelModel.fight(in), null, party(partyIn)), this::apply);
 	}
 
@@ -1669,11 +1618,6 @@ class PvmPerformancePanel extends PluginPanel
 	/** Shows a snapshot (spec 5.1 step 2). Swing's thread only. */
 	void apply(PanelSnapshot snapshot)
 	{
-		final long started = PerfProbe.start(perf);
-		if (repaintTiming != null)
-		{
-			repaintTiming.applying(snapshot.trip != null ? "Trip" : "Fight");
-		}
 		shown = snapshot;
 		if (snapshot.fight != null)
 		{
@@ -1697,69 +1641,6 @@ class PvmPerformancePanel extends PluginPanel
 			fightTab.partyChanged();
 		}
 		tripTab.apply(snapshot.trip);
-		if (started != 0L)
-		{
-			perf.stopSwing(PerfProbe.SwingSlot.APPLY, started);
-			// The repaints apply asked for (T-045): Swing paints them in one pass queued during apply, so a marker queued now
-			// runs after it. A repaint from a section paints from that section, never through this panel's paintChildren.
-			// The wait can include other plugins' Swing work queued in between: an upper bound.
-			final long queued = System.nanoTime();
-			SwingUtilities.invokeLater(() -> markRepainted(queued));
-		}
-	}
-
-	/**
-	 * The marker queued behind an apply's repaint (T-045): the wait since apply ended, as "repaint after apply". T-223:
-	 * split at the tab's own buffered paint, when one ran since: before it, and after it to here (the copy of the window's
-	 * buffer to the screen, which none of our timers sees, and anything queued behind). Swing's thread.
-	 */
-	private void markRepainted(long queued)
-	{
-		final long now = System.nanoTime();
-		perf.stopSwing(PerfProbe.SwingSlot.PAINT_AFTER_APPLY, queued);
-		final long[] split = repaintSplit(queued, SidePanelBuffer.lastStarted(), SidePanelBuffer.lastEnded(), now);
-		if (split != null)
-		{
-			// stopSwing times to now: started that long ago.
-			perf.stopSwing(PerfProbe.SwingSlot.PAINT_BEFORE_VIEW, now - split[0]);
-			perf.stopSwing(PerfProbe.SwingSlot.PAINT_AFTER_VIEW, now - split[1]);
-		}
-	}
-
-	/**
-	 * T-223: the wait from an apply's end ({@code queued}) to the marker ({@code now}), split at the tab's last buffered
-	 * paint ({@code started} to {@code ended}): {before it, after it} in ns; null when no buffered paint ran in between.
-	 */
-	static long[] repaintSplit(long queued, long started, long ended, long now)
-	{
-		if (started - queued < 0 || ended - started < 0 || now - ended < 0)
-		{
-			return null;
-		}
-		return new long[]{started - queued, now - ended};
-	}
-
-	/** A full paint of the panel (T-045): opening it, resizing, a tab switch. Per-tick repaints are timed in {@link #apply}. */
-	@Override
-	protected void paintChildren(java.awt.Graphics g)
-	{
-		final long started = PerfProbe.start(perf);
-		super.paintChildren(g);
-		if (started != 0L)
-		{
-			perf.stopSwing(PerfProbe.SwingSlot.PAINT_FULL, started);
-		}
-	}
-
-	/**
-	 * The panel's state for the strain probe (T-045), as {@link PerfProbe#panelState}: closed, or open on which tab and with
-	 * which panel settings. Read on the client thread; the tab is Swing's, and a tick's read can be one switch behind.
-	 */
-	int perfState()
-	{
-		final int tab = fightButton.isSelected() ? 0 : historyButton.isSelected() ? 1 : 2;
-		return PerfProbe.panelState(active, tab, config == null || config.panelLive(),
-			config == null || config.panelCharts());
 	}
 
 	PanelSnapshot shown()
@@ -1889,125 +1770,9 @@ class PvmPerformancePanel extends PluginPanel
 		}
 	}
 
-	// ---- T-111: the calibration report ----
-
-	private static final java.time.format.DateTimeFormatter CALIBRATION_STAMP =
-		java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
-
-	/** T-111: the report's file name, {@code calibration-20261030-011500.txt}. */
-	static String calibrationFile(java.time.LocalDateTime when)
-	{
-		return "calibration-" + CALIBRATION_STAMP.format(when) + ".txt";
-	}
-
-	/** T-111: how many groups the report flagged: the lines under its {@code FLAGGED:} heading. */
-	static int calibrationFlags(String report)
-	{
-		int flags = 0;
-		boolean in = false;
-		for (String line : report.split("\n"))
-		{
-			if (line.startsWith("FLAGGED"))
-			{
-				in = line.equals("FLAGGED:");
-				continue;
-			}
-			if (in && line.startsWith("  "))
-			{
-				flags++;
-			}
-			else if (in)
-			{
-				break;
-			}
-		}
-		return flags;
-	}
-
-	/**
-	 * T-111: the status line once it's saved: {@code Saved calibration report (3 flags)}. The file's dated name ({@link
-	 * #calibrationFile}) is too long for the line at 1×, so it isn't repeated there.
-	 */
-	static String calibrationStatus(int flags)
-	{
-		return "Saved calibration report (" + (flags == 0 ? "nothing flagged" : flags == 1 ? "1 flag" : flags + " flags")
-			+ ")";
-	}
-
-	/**
-	 * T-111: the report built and saved on RuneLite's executor, never Swing's thread or the client thread: {@code
-	 * report} reads a copy of the history, and the file goes to the plugin's data folder through {@code Filepath}.
-	 * Nothing is sent anywhere. The status line says what came of it.
-	 */
-	static void saveCalibration(java.util.concurrent.Executor executor, java.util.function.Supplier<String> report,
-		java.util.function.Supplier<net.runelite.client.util.Filepath> folder,
-		java.util.function.Consumer<String> status)
-	{
-		saveCalibration(executor, report, () -> null, folder, status, null);
-	}
-
-	/**
-	 * T-114: as T-111's, and then the findings: {@code summary} (T-113's plain sentences) is read on the executor too,
-	 * and {@code saved} is given the file's name and the sentences, to show on Swing's thread. Without {@code saved},
-	 * T-111's status line.
-	 */
-	static void saveCalibration(java.util.concurrent.Executor executor, java.util.function.Supplier<String> report,
-		java.util.function.Supplier<java.util.List<String>> summary,
-		java.util.function.Supplier<net.runelite.client.util.Filepath> folder,
-		java.util.function.Consumer<String> status, java.util.function.BiConsumer<String, java.util.List<String>> saved)
-	{
-		status.accept("Building the calibration report…");
-		executor.execute(() ->
-		{
-			try
-			{
-				final net.runelite.client.util.Filepath dir = folder.get();
-				if (dir == null)
-				{
-					status.accept("Calibration report failed: no data folder.");
-					return;
-				}
-				final String text = report.get();
-				dir.createDirectories();
-				final String name = calibrationFile(java.time.LocalDateTime.now());
-				try (java.io.Writer w = dir.joinSegment(name).openBufferedWriter())
-				{
-					w.write(text);
-					w.write("\n");
-				}
-				if (saved == null)
-				{
-					status.accept(calibrationStatus(calibrationFlags(text)));
-					return;
-				}
-				final java.util.List<String> lines = summary.get();
-				saved.accept(name, lines == null ? java.util.Collections.<String>emptyList() : lines);
-			}
-			catch (java.io.IOException | RuntimeException e)
-			{
-				status.accept("Calibration report failed: " + e.getMessage());
-			}
-		});
-	}
-
 	/** The buttons' actions, passed on to the plugin. */
 	private final class Actions implements SidePanelFightTab.Actions
 	{
-		@Override
-		public void calibrationReport()
-		{
-			final java.util.concurrent.ScheduledExecutorService executor = instance(plugin,
-				java.util.concurrent.ScheduledExecutorService.class);
-			if (plugin == null || executor == null)
-			{
-				return;
-			}
-			// T-114: the findings in plain words in the panel, and the file named.
-			saveCalibration(executor, plugin::calibrationReport, plugin::calibrationSummary, plugin::getDataDirectory,
-				PvmPerformancePanel.this::setStatus, (file, lines) -> SwingUtilities.invokeLater(() ->
-					historyTab.showCalibration(file, lines)));
-		}
-
 		@Override
 		public void exportAll()
 		{

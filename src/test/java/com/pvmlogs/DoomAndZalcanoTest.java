@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.runelite.api.gameval.ItemID;
@@ -150,13 +149,5 @@ public class DoomAndZalcanoTest
 		assertEquals(why, room.getStatsWarning());
 		// No record (no luck, no grade): the "kills like this" leave it out.
 		assertFalse(LedgerHistory.counts(room, Collections.emptySet()));
-		// No CALIBRATION group, seven kills at A/E 5.7 or not.
-		final List<Fight> history = new ArrayList<>();
-		for (int i = 0; i < 7; i++)
-		{
-			history.add(0, zalcano(600 + i * 30));
-		}
-		final String report = Calibration.report(history, null);
-		assertFalse(report, report.contains("Zalcano"));
 	}
 }

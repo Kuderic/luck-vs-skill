@@ -46,7 +46,6 @@ final class SidePanelTickStrip extends JComponent
 	}
 
 	private final SidePanelChartData data;
-	private PerfProbe perf;
 
 	// The image and what's in it: its scale, how many ticks it holds, and the series' version and scope it was drawn from.
 	private BufferedImage image;
@@ -63,11 +62,6 @@ final class SidePanelTickStrip extends JComponent
 	{
 		this.data = data;
 		setOpaque(false);
-	}
-
-	void setPerf(PerfProbe perf)
-	{
-		this.perf = perf;
 	}
 
 	static int rows(int ticks)
@@ -87,12 +81,7 @@ final class SidePanelTickStrip extends JComponent
 	{
 		if (image != null && fits(scale))
 		{
-			final long started = PerfProbe.start(perf);
 			sync();
-			if (started != 0L)
-			{
-				perf.stopSwing(PerfProbe.SwingSlot.STRIP_DRAW, started);
-			}
 		}
 		repaint();
 	}

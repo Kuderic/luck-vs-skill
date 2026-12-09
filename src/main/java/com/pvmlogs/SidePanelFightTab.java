@@ -44,13 +44,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		return buffer;
 	}
 
-	/** The strain probe's timers for the buffer (T-046); null in tests. */
-	void setPerf(PerfProbe perf)
-	{
-		buffer.setPerf(perf);
-		this.perf = perf;
-	}
-
 	/** Its children's repaints come through {@link #paint}, so they're buffered too. */
 	@Override
 	public boolean isPaintingOrigin()
@@ -90,11 +83,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 
 		void clearHistory();
 
-		/** T-111: builds the calibration report off Swing's and the client's threads, and saves it. */
-		default void calibrationReport()
-		{
-		}
-
 		/** The room/raid switch, true for Whole raid. */
 		void wholeRaid(boolean whole);
 
@@ -131,8 +119,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 	};
 
 	private final Actions actions;
-	/** The strain probe (T-046), handed to the chart and strip when they're built; null in tests. */
-	private PerfProbe perf;
 	/** Where the Damage rows' icons come from (T-036). */
 	private final SidePanelIcons icons;
 	/** Swing's copy of the chart's series, extended a tick at a time (spec 5.1); kept across rebuilds. */
@@ -254,14 +240,9 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		final String s = tab.frame() + (party == null ? "" : party.placement());
 		if (!s.equals(structure))
 		{
-			final long started = PerfProbe.start(perf);
 			structure = s;
 			rebuild(tab);
 			reserved = false;
-			if (started != 0L)
-			{
-				perf.stopSwing(PerfProbe.SwingSlot.REBUILD, started);
-			}
 		}
 		else if (!reserved && tab.state == PanelSnapshot.State.LIVE && getWidth() > 0)
 		{
@@ -602,7 +583,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		{
 			if (!key.apply(t).equals(built))
 			{
-				final long started = PerfProbe.start(perf);
 				for (Component c : parts)
 				{
 					remove(c);
@@ -620,10 +600,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 					}
 				}
 				SidePanelParts.relayout(SidePanelFightTab.this);
-				if (started != 0L)
-				{
-					perf.stopSwing(PerfProbe.SwingSlot.REBUILD, started);
-				}
 				return;
 			}
 			for (Consumer<FightTab> u : own)
@@ -1218,7 +1194,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		final SidePanelDamageChart chart = chartView != null ? chartView : new SidePanelDamageChart(chartData);
 		if (chart != chartView)
 		{
-			chart.setPerf(perf);
 			chartView = chart;
 			// T-112: hovering the chart draws a line there, and outlines that tick in the strip.
 			final java.awt.event.MouseAdapter onChart = new java.awt.event.MouseAdapter()
@@ -1299,7 +1274,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 		final SidePanelTickStrip strip = stripView != null ? stripView : new SidePanelTickStrip(chartData);
 		if (strip != stripView)
 		{
-			strip.setPerf(perf);
 			stripView = strip;
 			// T-112: hovering a tick cell draws the chart's line at its time.
 			final java.awt.event.MouseAdapter onStrip = new java.awt.event.MouseAdapter()

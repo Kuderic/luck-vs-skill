@@ -50,7 +50,6 @@ import net.runelite.api.coords.WorldArea;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.AnimationChanged;
-import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
@@ -726,8 +725,6 @@ public class PvmPerformancePlugin extends Plugin
 	// Every fight's attack-by-attack and tick-by-tick record this session, for the side panel's charts (T-035). Fed from
 	// Fight's own counting; the hooks below add what each attack was and whose each splat is.
 	private final FightTimeline.Store timelines = new FightTimeline.Store();
-	// What the plugin costs the client (T-045): on only while Debug logging is on. Read by the overlays and the side panel.
-	private final PerfProbe perf = new PerfProbe();
 	// The gear ideal last logged (T-058), and for which fight: a line at each fight's start and whenever it changes.
 	private Fight gearIdealFight;
 	private String gearIdealSwaps;
@@ -735,7 +732,7 @@ public class PvmPerformancePlugin extends Plugin
 	// bookings below and the drain tracker's events. The lambdas read the injected fields when called.
 	private final DrainLuck drainLuck = new DrainLuck(index -> drain.tracked(index),
 		(npcId, base, state) -> combatCalc.figuresAt(npcId, base, state),
-		(expected, variance) -> trip(this.current).recordOutcomeShift(expected, variance), perf);
+		(expected, variance) -> trip(this.current).recordOutcomeShift(expected, variance));
 	// Specials' splats still to come long after their hit: the ancient godsword's 25 (T-037).
 	private final AttackSplats.Delayed delayedSplats = new AttackSplats.Delayed();
 
@@ -848,8 +845,6 @@ public class PvmPerformancePlugin extends Plugin
 		// T-135: a boss's hitpoints for its modifiers (Yama's phase 3 from a third), as counted here.
 		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, client.getTickCount()), health.maxHp(index)});
 		timelines.setEnabled(config.panelCharts());
-		timelines.setProbe(perf);
-		perf.setOn(config.debugLogging());
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
 		overlayManager.add(overlay);
 		overlayManager.add(loadoutOverlay);
@@ -919,7 +914,6 @@ public class PvmPerformancePlugin extends Plugin
 		// This session's timelines go with it (T-035): they are never saved.
 		timelines.clear();
 		drainLuck.clear();
-		perf.setOn(false);
 		current = null;
 		lastFinished = null;
 		history.clear();
@@ -972,9 +966,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		final long t0 = perf.start();
 		handleConfigChanged(event);
-		perf.stop(PerfProbe.Slot.ON_CONFIG_CHANGED, t0);
 	}
 
 	private void handleConfigChanged(ConfigChanged event)
@@ -993,7 +985,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		perf.setOn(config.debugLogging());
 		if (config.debugLogging())
 		{
 			debug.start();
@@ -1007,9 +998,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
-		final long t0 = perf.start();
 		handleHitsplatApplied(event);
-		perf.stop(PerfProbe.Slot.ON_HITSPLAT_APPLIED, t0);
 	}
 
 	private void handleHitsplatApplied(HitsplatApplied event)
@@ -2788,9 +2777,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onCommandExecuted(CommandExecuted event)
 	{
-		final long t0 = perf.start();
 		handleCommandExecuted(event);
-		perf.stop(PerfProbe.Slot.ON_COMMAND_EXECUTED, t0);
 	}
 
 	private void handleCommandExecuted(CommandExecuted event)
@@ -2834,8 +2821,6 @@ public class PvmPerformancePlugin extends Plugin
 			header.add(String.format("fight timeout %d ticks, file logging %b",
 				FIGHT_TIMEOUT_TICKS, debug.isOn()));
 			header.addAll(combatCalc.describeLoadout(targetId));
-			// The last fight's cost to the client (T-045), when Debug logging was on for it.
-			header.addAll(perf.lastReport());
 			executor.execute(() ->
 			{
 				final Filepath written = debug.saveRecent(header);
@@ -2851,9 +2836,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
-		final long t0 = perf.start();
 		handleMenuOptionClicked(event);
-		perf.stop(PerfProbe.Slot.ON_MENU_OPTION_CLICKED, t0);
 	}
 
 	private void handleMenuOptionClicked(MenuOptionClicked event)
@@ -2888,9 +2871,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onProjectileMoved(ProjectileMoved event)
 	{
-		final long t0 = perf.start();
 		handleProjectileMoved(event);
-		perf.stop(PerfProbe.Slot.ON_PROJECTILE_MOVED, t0);
 	}
 
 	private void handleProjectileMoved(ProjectileMoved event)
@@ -3201,9 +3182,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
-		final long t0 = perf.start();
 		handleGameObjectSpawned(event);
-		perf.stop(PerfProbe.Slot.ON_GAME_OBJECT_SPAWNED, t0);
 	}
 
 	/**
@@ -3307,9 +3286,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onFakeXpDrop(FakeXpDrop event)
 	{
-		final long t0 = perf.start();
 		handleFakeXpDrop(event);
-		perf.stop(PerfProbe.Slot.ON_FAKE_XP_DROP, t0);
 	}
 
 	private void handleFakeXpDrop(FakeXpDrop event)
@@ -3330,9 +3307,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		final long t0 = perf.start();
 		handleStatChanged(event);
-		perf.stop(PerfProbe.Slot.ON_STAT_CHANGED, t0);
 	}
 
 	private void handleStatChanged(StatChanged event)
@@ -3400,9 +3375,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onGraphicChanged(GraphicChanged event)
 	{
-		final long t0 = perf.start();
 		handleGraphicChanged(event);
-		perf.stop(PerfProbe.Slot.ON_GRAPHIC_CHANGED, t0);
 	}
 
 	private void handleGraphicChanged(GraphicChanged event)
@@ -3545,10 +3518,8 @@ public class PvmPerformancePlugin extends Plugin
 		// carried items change.
 		// The id the shown fight's target wears now, not the one the fight opened on: a boss's phases are different stats.
 		final int shownId = shown == null ? -1 : targetIdOn(shown, client.getTickCount());
-		final long switchStarted = perf.start();
 		final CombatCalc.SwitchCheck switchCheck = combatCalc.switchCheck(shownId);
 		switchedByTick.put(client.getTickCount(), switchCheck);
-		perf.stop(PerfProbe.Slot.SWITCH_CHECK, switchStarted);
 		logGearIdeal(shown, shownId, switchCheck);
 		if (client.getTickCount() % 5 == 0)
 		{
@@ -4829,12 +4800,6 @@ public class PvmPerformancePlugin extends Plugin
 		return timelines;
 	}
 
-	/** The strain probe (T-045), for the overlays' and the side panel's timing. */
-	PerfProbe getPerf()
-	{
-		return perf;
-	}
-
 	/**
 	 * A target's tracked Defence and Magic (T-049), for the overlay's live
 	 * readout (T-051), or null where nothing is tracked. Read on the client
@@ -4843,13 +4808,6 @@ public class PvmPerformancePlugin extends Plugin
 	DrainTracker.Tracked getTrackedDrain(int npcIndex)
 	{
 		return drain == null ? null : drain.tracked(npcIndex);
-	}
-
-	// Once a frame, on the client thread: the probe records the interval since the last frame and nothing else (T-045).
-	@Subscribe
-	public void onBeforeRender(BeforeRender event)
-	{
-		perf.frame();
 	}
 
 	// What the attack just booked into this fight was (T-035): named as the loadout names it, from the weapon held on the
@@ -4975,9 +4933,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onNpcSpawned(NpcSpawned event)
 	{
-		final long t0 = perf.start();
 		handleNpcSpawned(event);
-		perf.stop(PerfProbe.Slot.ON_NPC_SPAWNED, t0);
 	}
 
 	private void handleNpcSpawned(NpcSpawned event)
@@ -5040,9 +4996,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onNpcChanged(NpcChanged event)
 	{
-		final long t0 = perf.start();
 		handleNpcChanged(event);
-		perf.stop(PerfProbe.Slot.ON_NPC_CHANGED, t0);
 	}
 
 	private void handleNpcChanged(NpcChanged event)
@@ -5112,9 +5066,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onSpecialCounterUpdate(SpecialCounterUpdate event)
 	{
-		final long t0 = perf.start();
 		handleSpecialCounterUpdate(event);
-		perf.stop(PerfProbe.Slot.ON_SPECIAL_COUNTER_UPDATE, t0);
 	}
 
 	private void handleSpecialCounterUpdate(SpecialCounterUpdate event)
@@ -5129,9 +5081,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onAnimationChanged(AnimationChanged event)
 	{
-		final long t0 = perf.start();
 		handleAnimationChanged(event);
-		perf.stop(PerfProbe.Slot.ON_ANIMATION_CHANGED, t0);
 	}
 
 	private void handleAnimationChanged(AnimationChanged event)
@@ -6247,9 +6197,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onNpcLootReceived(NpcLootReceived event)
 	{
-		final long t0 = perf.start();
 		handleNpcLootReceived(event);
-		perf.stop(PerfProbe.Slot.ON_NPC_LOOT_RECEIVED, t0);
 	}
 
 	private void handleNpcLootReceived(NpcLootReceived event)
@@ -6477,9 +6425,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onNpcDespawned(NpcDespawned event)
 	{
-		final long t0 = perf.start();
 		handleNpcDespawned(event);
-		perf.stop(PerfProbe.Slot.ON_NPC_DESPAWNED, t0);
 	}
 
 	private void handleNpcDespawned(NpcDespawned event)
@@ -7463,9 +7409,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		final long t0 = perf.start();
 		handleItemContainerChanged(event);
-		perf.stop(PerfProbe.Slot.ON_ITEM_CONTAINER_CHANGED, t0);
 	}
 
 	private void handleItemContainerChanged(ItemContainerChanged event)
@@ -7509,9 +7453,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		final long t0 = perf.start();
 		handleChatMessage(event);
-		perf.stop(PerfProbe.Slot.ON_CHAT_MESSAGE, t0);
 	}
 
 	// T-135: the last tick a thrall spawned, for the Mark of Darkness's fallback (GearBonusCalc.markFromCasts).
@@ -7571,9 +7513,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
-		final long t0 = perf.start();
 		handleVarbitChanged(event);
-		perf.stop(PerfProbe.Slot.ON_VARBIT_CHANGED, t0);
 	}
 
 	private void handleVarbitChanged(VarbitChanged event)
@@ -7643,9 +7583,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
 	{
-		final long t0 = perf.start();
 		handleOverheadTextChanged(event);
-		perf.stop(PerfProbe.Slot.ON_OVERHEAD_TEXT_CHANGED, t0);
 	}
 
 	private void handleOverheadTextChanged(OverheadTextChanged event)
@@ -7749,16 +7687,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
-		// Timed whole and in parts (T-045): refreshExpected, its gear-switch check, the panel's snapshot and the rest.
-		perf.clearNested();
-		final long t0 = perf.start();
 		handleGameTick(tick);
-		final long total = perf.stop(PerfProbe.Slot.ON_GAME_TICK, t0);
-		if (total > 0)
-		{
-			perf.record(PerfProbe.Slot.TICK_REST, total - perf.lastNanos(PerfProbe.Slot.REFRESH_EXPECTED)
-				- perf.lastNanos(PerfProbe.Slot.PANEL_SNAPSHOT));
-		}
 	}
 
 	private void handleGameTick(GameTick tick)
@@ -7834,9 +7763,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			combatCalc.noteBoosts();
 		}
-		final long refreshStarted = perf.start();
 		refreshExpected();
-		perf.stop(PerfProbe.Slot.REFRESH_EXPECTED, refreshStarted);
 		// Sampled BEFORE the booking reads it back: a cast booked from its animation has no lag, so it asks for this tick's
 		// answer, and written afterwards there was none. hasOffensivePrayer reads the server's copy.
 		final boolean upThisTick = combatCalc.hasOffensivePrayer();
@@ -7954,9 +7881,7 @@ public class PvmPerformancePlugin extends Plugin
 			// T-209: who of the party is at it, every 5 ticks (with the party update), never a tick.
 			if (client.getTickCount() % PartyShare.INTERVAL_TICKS == 0)
 			{
-				final long scanStarted = perf.start();
 				scanPartyInFight();
-				perf.stop(PerfProbe.Slot.PARTY_SEEN, scanStarted);
 			}
 		}
 
@@ -7966,23 +7891,7 @@ public class PvmPerformancePlugin extends Plugin
 		// Last, after the tick's bookings (T-033): the side panel builds its snapshot here, only while it's open.
 		if (panel != null)
 		{
-			if (perf.isOn())
-			{
-				perf.notePanelState(panel.perfState());
-			}
-			final long snapshotStarted = perf.start();
 			panel.onTick();
-			perf.stop(PerfProbe.Slot.PANEL_SNAPSHOT, snapshotStarted);
-		}
-		// The input-delay probe (T-045 item 4), after the panel has queued its update: it waits behind that update's apply
-		// only, as the apply's repaint is queued while the apply runs, behind the probe. The 20 ms watch on Swing's thread
-		// (T-046 follow-up) runs on RuneLite's executor between ticks and sees every stall.
-		perf.postInputProbe();
-		perf.watchSwing(executor);
-		// T-217: the 5 s after a kill, once they've run.
-		for (String line : perf.afterKillDue())
-		{
-			debug.log("%s", line);
 		}
 	}
 
@@ -7997,9 +7906,7 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
-		final long t0 = perf.start();
 		handleGameStateChanged(event);
-		perf.stop(PerfProbe.Slot.ON_GAME_STATE_CHANGED, t0);
 	}
 
 	private void handleGameStateChanged(GameStateChanged event)
@@ -8201,12 +8108,6 @@ public class PvmPerformancePlugin extends Plugin
 		unlistedAdds.reset(client.getTickCount());
 		hpAboveCountGap = 0;
 		timelines.attach(current);
-		// T-217: a fight within 5 s of the last kill (a raid's next room) ends that kill's window first.
-		for (String line : perf.afterKillEnd("the next fight started"))
-		{
-			debug.log("%s", line);
-		}
-		perf.fightStarted();
 		// From the target's stats as the drains left them when the fight opened (T-050); started from its base if nothing
 		// has been thrown at it. Nothing is kept for an immune target or one without stats.
 		drain.recordFor(npc, npc.getIndex(), client.getTickCount());
@@ -8347,44 +8248,6 @@ public class PvmPerformancePlugin extends Plugin
 			+ (override == null ? "" : " override " + FightContext.shortHash(override));
 		final String monsters = dir == null ? null : readText(dir.joinSegment("monsters.json"));
 		monstersRecord = monsters == null ? null : "cache " + FightContext.shortHash(monsters);
-		// The calibration report, once, after the history has loaded (this runs after loadHistory on the same executor).
-		for (String line : calibrationReport().split("\n"))
-		{
-			debug.log("%s", line);
-		}
-	}
-
-	/**
-	 * T-111: the data folder, for the side panel's Calibration report button to save the report in; null when
-	 * RuneLite couldn't give one. Read-only.
-	 */
-	Filepath getDataDirectory()
-	{
-		return dataDirectory;
-	}
-
-	/**
-	 * The local calibration report (T-110, T-113): its findings in plain
-	 * sentences, the flagged groups (recorded builds only), then per boss,
-	 * target and weapon on each recorded build, A/E, the mean luck z with its
-	 * standard error and the deciles, and the older kills apart, unflagged.
-	 * For the side panel's Tools button (T-111): it reads a copy of the
-	 * history, so call it off the client thread.
-	 */
-	String calibrationReport()
-	{
-		// A copy-on-write list: the copy is safe from any thread.
-		return Calibration.report(new ArrayList<>(history), monsterStats == null ? null : monsterStats.rules());
-	}
-
-	/**
-	 * T-113: the report's findings as a few plain sentences, for the side
-	 * panel (T-114): one per flagged group, or one saying nothing looks off.
-	 * Reads a copy of the history, so call it off the client thread.
-	 */
-	List<String> calibrationSummary()
-	{
-		return Calibration.summary(new ArrayList<>(history), monsterStats == null ? null : monsterStats.rules());
 	}
 
 	// The commit in BossRules.provenance's "repo@commit (date)", or "unknown".
@@ -9510,21 +9373,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			debug.log("%s", specLuck);
 		}
-		// What the fight cost the client (T-045), while Debug logging is on.
-		for (String line : perf.fightEnded(current.getTargetName()))
-		{
-			debug.log("%s", line);
-		}
-		// T-217: the kill's own work (the kill card, the record, History, the history save) comes after the fight's PERF
-		// lines: the 5 s after it are measured as a window of their own, "PERF after the kill".
-		if (died && current.getAttempts() > 0)
-		{
-			for (String line : perf.afterKillEnd("another kill"))
-			{
-				debug.log("%s", line);
-			}
-			perf.killEnded(current.getTargetName());
-		}
 		closeTargetHealth(died);
 		debug.log("%s", DamageTaken.summary(current));
 		// T-062: the damage over time by kind, each way.
@@ -9821,8 +9669,7 @@ public class PvmPerformancePlugin extends Plugin
 	 * executor's one thread, so no two run at once.
 	 * <p>
 	 * T-217: a save asked for while the last is still waiting to start (a raid's room end and kill message on one tick)
-	 * hands that waiting job the newer snapshot instead of queueing a second 6.7 MB write behind it. Each part is timed for
-	 * the window after a kill ({@code PERF after the kill, executor}).
+	 * hands that waiting job the newer snapshot instead of queueing a second 6.7 MB write behind it.
 	 */
 	private void saveHistory()
 	{
@@ -9833,7 +9680,6 @@ public class PvmPerformancePlugin extends Plugin
 			// The job still waiting writes this one.
 			return;
 		}
-		final long queued = System.nanoTime();
 		lastHistorySave = executor.submit(() ->
 		{
 			final List<Fight> latest = pendingHistorySave.getAndSet(null);
@@ -9842,22 +9688,16 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				return;
 			}
-			final long started = perf.jobStart();
-			String saved;
 			try
 			{
-				saved = String.format("%,d bytes, %d fights", store.save(latest), latest.size());
+				store.save(latest);
 			}
 			catch (IOException | RuntimeException e)
 			{
-				saved = "failed: " + e.getMessage();
 				debug.log("HISTORY couldn't be saved: %s", e.getMessage());
 				log.warn("Luck vs Skill: could not save history", e);
 			}
-			final long recordsStarted = perf.jobStart();
-			perf.jobEnded("history save", queued, started, saved);
-			final String records = noteRecords(latest);
-			perf.jobEnded("records", recordsStarted, recordsStarted, records);
+			noteRecords(latest);
 		});
 	}
 
