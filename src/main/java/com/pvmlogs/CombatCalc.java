@@ -179,7 +179,7 @@ class CombatCalc
 		this.health = health;
 		this.client = client;
 		itemStats = id -> itemManager.getItemStats(id);
-		itemName = id -> itemName.apply(id);
+		itemName = id -> itemManager.getItemComposition(id).getName();
 		this.monsters = monsters;
 		this.gearBonuses = gearBonuses;
 		this.config = config;

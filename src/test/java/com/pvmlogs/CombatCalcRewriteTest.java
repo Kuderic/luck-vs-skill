@@ -155,6 +155,36 @@ public class CombatCalcRewriteTest
 		System.out.println("CombatCalcRewriteTest: " + compared + " figures compared over " + CASES + " setups");
 	}
 
+	/**
+	 * The seam as the constructor leaves it reads the item manager: with none, a NullPointerException. (#265's first
+	 * head set itemName from itself, a StackOverflowError on every name lookup in the client, which the test above can't
+	 * see: it replaces both functions.)
+	 */
+	@Test
+	public void theConstructorsSeamReadsTheItemManager() throws Exception
+	{
+		final Client client = client();
+		for (Class<?> type : new Class<?>[]{CombatCalc.class, CombatCalcOld.class})
+		{
+			final Object calc = type.getDeclaredConstructors()[0].newInstance(client, null, null, null, null, null, null,
+				null, null, null);
+			for (String seam : new String[]{"itemStats", "itemName"})
+			{
+				final Field f = type.getDeclaredField(seam);
+				f.setAccessible(true);
+				try
+				{
+					((java.util.function.IntFunction<?>) f.get(calc)).apply(1);
+					throw new AssertionError(type.getSimpleName() + "." + seam + " answered without an item manager");
+				}
+				catch (NullPointerException expected)
+				{
+					// it asked the item manager
+				}
+			}
+		}
+	}
+
 	// ---- the figures --------------------------------------------------------------------------------------------------
 
 	// Every query the plugin and the overlay make of the engine: no setters, and none that log, count or remember.
