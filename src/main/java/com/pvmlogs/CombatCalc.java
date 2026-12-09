@@ -57,7 +57,9 @@ class CombatCalc
 	}
 
 	private final Client client;
-	private final ItemManager itemManager;
+	// T-243: item stats and names by id, from the item manager; a test supplies its own.
+	IntFunction<ItemStats> itemStats;
+	IntFunction<String> itemName;
 	private final MonsterStatsProvider monsters;
 	private final GearBonusCalc gearBonuses;
 	private final PvmPerformanceConfig config;
@@ -176,7 +178,8 @@ class CombatCalc
 		this.modifiers = modifiers;
 		this.health = health;
 		this.client = client;
-		this.itemManager = itemManager;
+		itemStats = id -> itemManager.getItemStats(id);
+		itemName = id -> itemName.apply(id);
 		this.monsters = monsters;
 		this.gearBonuses = gearBonuses;
 		this.config = config;
@@ -440,7 +443,7 @@ class CombatCalc
 		expireMemo();
 		if (memoLoadout == null)
 		{
-			memoLoadout = Loadout.worn(itemManager, client.getItemContainer(InventoryID.WORN), quiverAmmo());
+			memoLoadout = Loadout.worn(itemName, client.getItemContainer(InventoryID.WORN), quiverAmmo());
 		}
 		return memoLoadout;
 	}
@@ -2539,7 +2542,7 @@ class CombatCalc
 		// dart seen does.
 		if (dart != cachedDart)
 		{
-			ItemStats stats = itemManager.getItemStats(dart.getItemId());
+			ItemStats stats = itemStats.apply(dart.getItemId());
 			cachedDartStats = stats == null ? null : stats.getEquipment();
 			cachedDart = dart;
 		}
@@ -2553,7 +2556,7 @@ class CombatCalc
 		{
 			return null;
 		}
-		ItemStats stats = itemManager.getItemStats(itemId);
+		ItemStats stats = itemStats.apply(itemId);
 		ItemEquipmentStats e = stats == null ? null : stats.getEquipment();
 		return itemId == ItemID.KERIS_PARTISAN_AMASCUT ? kerisOfAmascut(e, gearBonuses.inTombsOfAmascut()) : e;
 	}
@@ -3093,7 +3096,7 @@ class CombatCalc
 	/** An item's name for the debug log. */
 	String itemLabel(int itemId)
 	{
-		return itemId < 0 ? "Unarmed" : itemManager.getItemComposition(itemId).getName();
+		return itemId < 0 ? "Unarmed" : itemName.apply(itemId);
 	}
 
 	/**
@@ -4550,7 +4553,7 @@ class CombatCalc
 				if (str != 0)
 				{
 					perSlot.append(perSlot.length() == 0 ? "" : ", ")
-						.append(slot).append(' ').append(itemManager.getItemComposition(id).getName())
+						.append(slot).append(' ').append(itemName.apply(id))
 						.append(' ').append(String.format("%+d", str));
 				}
 			}
@@ -4653,7 +4656,7 @@ class CombatCalc
 	private String computeWeaponName()
 	{
 		int weapon = weaponItemId();
-		return weapon < 0 ? null : itemManager.getItemComposition(weapon).getName();
+		return weapon < 0 ? null : itemName.apply(weapon);
 	}
 
 	/** The equipped weapon's item id, or -1 when unarmed. */
@@ -5038,7 +5041,7 @@ class CombatCalc
 		IdealBoost.Result ideal = idealBoost(skill);
 		String source = ideal.source == IdealBoost.SEEN_THIS_FIGHT ? "seen this fight"
 			: ideal.source == IdealBoost.NOTHING ? "nothing on hand"
-			: itemManager.getItemComposition(ideal.source).getName();
+			: itemName.apply(ideal.source);
 		return String.format("%s %+d (%s)", skill.getName(), ideal.boost, source);
 	}
 
