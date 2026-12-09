@@ -3,7 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.awt.Color;
 import java.awt.Component;
@@ -90,45 +89,17 @@ public class SidePanelPartyTitleTest
 		assertEquals(top, p.partySection().rebuilds());
 	}
 
-	// ---- 4. A member's Damage switch ----
-
-	@Test
-	public void anOlderSendersRoomShowsNoSwitchAndARoomWithoutAddsSendsNothingMore()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.araxxor();
-		final com.google.gson.Gson gson = new com.google.gson.Gson();
-		final LuckVsSkillRoom with = SidePanelMemberFight.message(r.room, e -> FightTimeline.room(e, r.store), 0, null);
-		assertNotNull(with.f.b);
-		final int withBytes = gson.toJson(with).length();
-		// A sender from before T-132: no parts.
-		final LuckVsSkillRoom older = gson.fromJson(gson.toJson(with), LuckVsSkillRoom.class);
-		older.f.b = null;
-		older.f.a = null;
-		final int olderBytes = gson.toJson(older).length();
-		assertNull(SidePanelModel.fight(SidePanelMemberFight.decode(older.f)).byTarget);
-		System.out.println("T-132: an Araxxor kill with araxytes, its room message " + olderBytes + " bytes, "
-			+ withBytes + " with the boss-only and adds-only parts (+" + (withBytes - olderBytes) + ")");
-		assertTrue(withBytes - olderBytes < 6_000);
-		// A room without adds: nothing more than before.
-		final SidePanelTimelineExamples.Built zebak = SidePanelPartyExamples.longRoom();
-		final LuckVsSkillRoom plain = SidePanelMemberFight.message(zebak.room, e -> FightTimeline.room(e, zebak.store),
-			0, null);
-		assertNull(plain.f.b);
-		assertNull(plain.f.a);
-		assertFalse(gson.toJson(plain).contains("\"ns\":true"));
-	}
-
 	// ---- 5. "party" ----
 
 	@Test
 	public void theLabelReadsPartyInARuneLitePartyAndIsKeptWithTheKill()
 	{
 		final SidePanelTimelineExamples.Built b = SidePanelPartyExamples.longRoom();
-		final SidePanelModel.Input solo = SidePanelMemberFight.input(b.room, b.view(), null, true);
+		final SidePanelModel.Input solo = roomInput(b.room, b.view());
 		assertFalse(solo.inParty);
 		assertTrue(SidePanelModel.fight(solo).header.sub.text.contains("solo"));
 		b.fight.markInParty();
-		final SidePanelModel.Input party = SidePanelMemberFight.input(b.room, b.view(), null, true);
+		final SidePanelModel.Input party = roomInput(b.room, b.view());
 		assertTrue(party.inParty);
 		final String sub = SidePanelModel.fight(party).header.sub.text;
 		assertTrue(sub, sub.contains("party"));
@@ -184,12 +155,33 @@ public class SidePanelPartyTitleTest
 	{
 		final SidePanelTimelineExamples.Built b = SidePanelPartyExamples.longRoom();
 		b.fight.recordOthersDamage(40);
-		final SidePanelModel.Input group = SidePanelMemberFight.input(b.room, b.view(), null, true);
+		final SidePanelModel.Input group = roomInput(b.room, b.view());
 		assertTrue(SidePanelModel.fight(group).header.sub.text.contains("group"));
 		assertFalse(LedgerHistory.Like.of(b.room).solo);
 	}
 
 	// ---- helpers ----
+
+	/**
+	 * T-247: a room's Fight tab input, ended, as the room message's receiver built it ({@code SidePanelMemberFight.input},
+	 * gone with the message): the room, its sources and its timeline.
+	 */
+	private static SidePanelModel.Input roomInput(Encounter room, FightTimeline.View view)
+	{
+		final SidePanelModel.Input in = new SidePanelModel.Input();
+		in.kind = SidePanelModel.Kind.ROOM;
+		SidePanelModel.fillRoom(in, room);
+		in.ended = true;
+		in.killed = room.isKilled();
+		in.warning = room.getStatsWarning();
+		SidePanelModel.fillRoomDamageSources(in, java.util.Collections.singletonList(room), null);
+		if (view != null && view.states.length > 0)
+		{
+			in.view = view;
+			in.weaponRows = SidePanelModel.weaponRows(view);
+		}
+		return in;
+	}
 
 	private static List<String> texts(Container c)
 	{
@@ -217,5 +209,4 @@ public class SidePanelPartyTitleTest
 		}
 		return out;
 	}
-
 }

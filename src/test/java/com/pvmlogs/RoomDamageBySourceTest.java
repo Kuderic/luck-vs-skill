@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.awt.Component;
@@ -223,33 +222,4 @@ public class RoomDamageBySourceTest
 		SidePanelModel.fillRoomDamageSources(in, Collections.singletonList(rebuilt), rules);
 		assertEquals(Arrays.asList(EXPLOSIONS + " 80", HIMSELF + " 10"), split(in));
 	}
-
-	@Test
-	public void theRoomMessageCarriesTheSplit()
-	{
-		final Gson gson = new Gson();
-		final SidePanelModel.Input in = input(kill(true, new int[] {80, 900}, new int[] {10, 500}));
-		final LuckVsSkillRoom m = new LuckVsSkillRoom();
-		m.r = "Araxxor";
-		m.f = SidePanelMemberFight.encode(in);
-		final LuckVsSkillRoom sent = gson.fromJson(gson.toJson(m), LuckVsSkillRoom.class);
-		assertEquals(split(in), split(SidePanelMemberFight.decode(sent.f)));
-		// An older sender: rd and rds only, no split.
-		final JsonObject older = gson.toJsonTree(m).getAsJsonObject();
-		older.getAsJsonObject("f").remove("rdx");
-		final LuckVsSkillRoom old = gson.fromJson(older, LuckVsSkillRoom.class);
-		final SidePanelModel.Input oldIn = SidePanelMemberFight.decode(old.f);
-		assertEquals(90, oldIn.roomDamage);
-		assertTrue(split(oldIn).isEmpty());
-		// What the plugin sends at the room's end (SidePanelMemberFight.message, from the room and the rules).
-		final LuckVsSkillRoom fromPlugin = gson.fromJson(gson.toJson(SidePanelMemberFight.message(
-			kill(true, new int[] {80, 900}, new int[] {10, 500}), (FightTimeline.View) null, 0, rules)), LuckVsSkillRoom.class);
-		assertEquals(2, fromPlugin.f.rdx.size());
-		assertEquals(Arrays.asList(EXPLOSION, CLEAVE), fromPlugin.f.rds);
-		assertEquals(Arrays.asList(EXPLOSIONS + " 80", HIMSELF + " 10"), split(SidePanelMemberFight.decode(fromPlugin.f)));
-		// Rows with nothing in them are dropped; none left is the total.
-		final LuckVsSkillRoom.RoomSource empty = new LuckVsSkillRoom.RoomSource();
-		assertNull(SidePanelMemberFight.roomSourcesFromWire(Collections.singletonList(empty)));
-	}
-
 }

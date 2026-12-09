@@ -39,6 +39,25 @@ public final class SidePanelPictures
 		Files.createDirectories(out);
 		RuneLiteLAF.setup();
 		SidePanelBossIcons.setSource(SidePanelIcons.NONE);
+		if (args.length > 1 && "party".equals(args[1]))
+		{
+			// T-247: the meter with three in the fight (you, Quillon sharing, Ash Kettle without the plugin), live and
+			// after, by damage and by expected, at Normal and Larger text.
+			for (double scale : new double[]{1, 2})
+			{
+				for (boolean larger : new boolean[]{false, true})
+				{
+					final String t = larger ? "larger" : "normal";
+					write(out, "party-live-" + t, scale, party(SidePanelPartyExamples.yamaDuoWithAway(true), null, larger,
+						scale));
+					write(out, "party-after-" + t, scale, party(SidePanelPartyExamples.yamaDuoWithAway(false), null, larger,
+						scale));
+					write(out, "party-after-by-exp-" + t, scale, party(SidePanelPartyExamples.yamaDuoWithAway(false),
+						SidePanelParty.Metric.EXP, larger, scale));
+				}
+			}
+			return;
+		}
 		for (double scale : new double[]{1, 2})
 		{
 			write(out, "a-during-a-fight", scale, render(SidePanelKillCardExamples.araxxorLive(), scale));
@@ -91,8 +110,14 @@ public final class SidePanelPictures
 	 */
 	static BufferedImage party(SidePanelParty.Input in, Long open, int hover, SidePanelParty.Metric metric, double scale)
 	{
+		return party(in, metric, false, scale);
+	}
+
+	/** T-247: the party's Fight tab in Normal or Larger text, sorted by {@code metric} (null: damage). */
+	static BufferedImage party(SidePanelParty.Input in, SidePanelParty.Metric metric, boolean larger, double scale)
+	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.setText(false, false);
+		panel.setText(larger, false);
 		panel.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
 		if (metric != null)
 		{

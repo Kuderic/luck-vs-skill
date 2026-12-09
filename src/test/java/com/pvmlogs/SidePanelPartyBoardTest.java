@@ -10,9 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 import org.junit.After;
 import org.junit.Test;
 
@@ -36,67 +34,18 @@ public class SidePanelPartyBoardTest
 
 	// ---- examples ----
 
-	/** Luck and Skill so far at each of a member's points, drifting from a start to the end figures. */
-	static void metrics(SidePanelParty.Member m, long seed, double luckEnd, double skillEnd)
-	{
-		final Random r = new Random(seed);
-		final int n = m.ticks.length;
-		m.luck = new float[n];
-		m.skill = new float[n];
-		double luck = 0.5;
-		double skill = Math.min(1, skillEnd + 0.03);
-		for (int i = 0; i < n; i++)
-		{
-			final double t = n <= 1 ? 1 : (double) i / (n - 1);
-			luck = Math.max(0.01, Math.min(0.99, luck + (r.nextDouble() - 0.5) * 0.12 + (luckEnd - luck) * t * 0.35));
-			skill = Math.max(0.5, Math.min(1, skill + (r.nextDouble() - 0.55) * 0.012 + (skillEnd - skill) * t * 0.3));
-			// The first point or two before luck has a spread: not known yet.
-			m.luck[i] = i < 2 ? Float.NaN : (float) (i == n - 1 ? luckEnd : luck);
-			m.skill[i] = i < 1 ? Float.NaN : (float) (i == n - 1 ? skillEnd : skill);
-		}
-	}
-
 	/**
-	 * The other players' splats tick by tick, as the client sees them: the sharing members' (their lines' steps) and
-	 * {@code own} more by the members not running the plugin, an attack every 4 or 5 ticks.
+	 * The other players' damage as the client sees it: the sharing members' and {@code own} more by the members not
+	 * running the plugin. T-247: the total alone (the splats tick by tick drew the chart, which is gone).
 	 */
 	static void splats(SidePanelParty.Input in, int ticks, int own, long seed)
 	{
-		final Random r = new Random(seed);
-		final double[] theirs = new double[ticks + 1];
-		double sum = 0;
-		for (int t = 1; t <= ticks; t++)
+		long members = 0;
+		for (SidePanelParty.Member m : in.members)
 		{
-			sum += t % (4 + (int) (seed % 2)) == 0 ? 0.4 + r.nextDouble() * 1.6 : 0;
-			theirs[t] = sum;
+			members += m.you ? 0 : m.figures.all();
 		}
-		final List<int[]> points = new ArrayList<>();
-		int last = 0;
-		for (int t = 1; t <= ticks; t++)
-		{
-			double members = 0;
-			for (SidePanelParty.Member m : in.members)
-			{
-				if (!m.you)
-				{
-					members += SidePanelParty.sharedAt(m, t);
-				}
-			}
-			final int total = (int) Math.round(members + (sum == 0 ? 0 : theirs[t] / sum * own));
-			if (total > last)
-			{
-				points.add(new int[]{t, total});
-				last = total;
-			}
-		}
-		in.othersTicks = new int[points.size()];
-		in.othersTotals = new int[points.size()];
-		for (int i = 0; i < points.size(); i++)
-		{
-			in.othersTicks[i] = points.get(i)[0];
-			in.othersTotals[i] = points.get(i)[1];
-		}
-		in.othersDamage = last;
+		in.othersDamage = (int) (members + own);
 	}
 
 	/** Eric's duo Yama, his partner without the plugin, live at 1:36 or after the kill: their picture and name. */
@@ -116,12 +65,8 @@ public class SidePanelPartyBoardTest
 			you.figures.st = ticks;
 			you.figures.p = 0.44;
 			you.figures.x = 0.95;
-			final int[][] s = SidePanelPartyExamples.series(you.figures.d, ticks, 4, 1);
-			you.ticks = s[0];
-			you.damage = s[1];
 			SidePanelPartyExamples.YOURS.remove(in);
 		}
-		metrics(you, 3, live ? 0.44 : 0.62, live ? 0.95 : 0.92);
 		splats(in, ticks, live ? 4_020 : 9_870, 6);
 		return in;
 	}
@@ -147,12 +92,8 @@ public class SidePanelPartyBoardTest
 				m.figures.e = m.figures.e * 90 / 215.0;
 				m.figures.ct = ticks;
 				m.figures.st = ticks;
-				final int[][] s = SidePanelPartyExamples.series(m.figures.d, ticks, 4 + i % 2, m.id);
-				m.ticks = s[0];
-				m.damage = s[1];
 				m.figures.p = ends[i][0] * 0.6 + 0.2;
 			}
-			metrics(m, 10 + i, live ? ends[i][0] * 0.6 + 0.2 : ends[i][0], ends[i][1]);
 		}
 		if (live)
 		{
@@ -219,14 +160,16 @@ public class SidePanelPartyBoardTest
 		{
 			SidePanelStyle.setText(larger, false);
 			final SidePanelPartyMeter live = meter(SidePanelParty.party(four(true)));
-			assertEquals("[dps, luck]", Arrays.toString(live.headerWords()));
+			// T-247: expected between damage and luck.
+			assertEquals("[dps, exp, luck]", Arrays.toString(live.headerWords()));
 			final SidePanelPartyMeter after = meter(SidePanelParty.party(four(false)));
-			assertEquals("[dmg, luck]", Arrays.toString(after.headerWords()));
+			assertEquals("[dmg, exp, luck]", Arrays.toString(after.headerWords()));
 			// Each word over its column, left to right; the picked word (damage) the first.
 			final List<java.awt.Rectangle> boxes = after.headerBoxes();
-			assertEquals(2, boxes.size());
+			assertEquals(3, boxes.size());
 			assertTrue(boxes.get(0).x < boxes.get(1).x);
-			assertTrue(boxes.get(1).x + boxes.get(1).width <= after.getWidth());
+			assertTrue(boxes.get(1).x < boxes.get(2).x);
+			assertTrue(boxes.get(2).x + boxes.get(2).width <= after.getWidth());
 			// The rows start under it.
 			assertEquals(SidePanelPartyMeter.headerHeight() + 4 * SidePanelPartyMeter.rowHeight(), after.getHeight());
 		}
@@ -255,7 +198,7 @@ public class SidePanelPartyBoardTest
 		final int others = SidePanelParty.others(in.othersDamage, in.members);
 		assertEquals("~" + String.format(java.util.Locale.ENGLISH, "%.1f", others / 54.0), m.lastFirst(OLD_TAM));
 		// Yours is the card's T-200 rate.
-		m.setYourDps("10.8");
+		m.setYours("10.8", null);
 		final PanelSnapshot.PartyRow you = live.row(SidePanelParty.YOU_ID);
 		assertEquals("10.8", m.first(you));
 		assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(you, "10.8")).contains("10.8 dps so far"));
@@ -283,37 +226,6 @@ public class SidePanelPartyBoardTest
 		}
 	}
 
-	// ---- 4. the switch changes the chart ----
-
-	@Test
-	public void luckAndSkillRecordOnePointPerUpdate()
-	{
-		final PartyBoard board = new PartyBoard();
-		final double[] p = {-1, 0.4, 0.55, 0.61};
-		final double[] x = {0.97, 0.96, 0.96, 0.95};
-		for (int i = 0; i < p.length; i++)
-		{
-			final LuckVsSkillUpdate u = SidePanelPartyExamples.figures("Yama", false, 100 * (i + 1), 95 * (i + 1),
-				5 * (i + 1), 0, 0, x[i], 0);
-			u.p = p[i];
-			board.accept(51, u, null, 1_000 + i);
-			// The same update again (nothing new): no new point.
-			board.accept(51, u, null, 1_000 + i);
-		}
-		final List<PartyBoard.Point> points = board.view(id -> "Quillon").get(0).series.values().iterator().next();
-		assertEquals(4, points.size());
-		final float[][] m = SidePanelParty.metrics(Collections.singletonList(points));
-		assertTrue(Float.isNaN(m[0][0]));
-		assertEquals(0.4f, m[0][1], 1e-6);
-		assertEquals(0.61f, m[0][3], 1e-6);
-		assertEquals(0.97f, m[1][0], 1e-6);
-		assertEquals(0.95f, m[1][3], 1e-6);
-		// A sender before T-216's luck had no luck: the old Point says none.
-		assertEquals(-1, new PartyBoard.Point(5, 10, 9, 5).luck, 0);
-	}
-
-	// ---- 4b. the member not running the plugin on the Timeline ----
-
 	@Test
 	public void othersSplatsAreRecordedTickByTickAndNeverSaved()
 	{
@@ -329,43 +241,6 @@ public class SidePanelPartyBoardTest
 		// The total is saved; the series isn't.
 		final String json = new com.google.gson.Gson().toJson(f);
 		assertFalse(json, json.contains("othersTicks") || json.contains("othersTotals"));
-		// On your line's axis: the room's first tick is tick 1.
-		final Encounter room = new Encounter("Yama", null, 0L);
-		room.add(f);
-		final int[][] onAxis = PvmPerformancePanel.othersSeries(Collections.singletonList(room), 990);
-		assertArrayEquals(new int[]{11, 15}, onAxis[0]);
-		assertArrayEquals(new int[]{42, 67}, onAxis[1]);
-	}
-
-	@Test
-	public void theirLineIsTheSplatsLessTheSharingMembersAtEachTick()
-	{
-		for (boolean live : new boolean[]{false, true})
-		{
-			final SidePanelParty.Input in = four(live);
-			final int[][] line = SidePanelParty.otherSeries(in);
-			final int others = SidePanelParty.others(in.othersDamage, in.members);
-			// Ends at the total, never falls, and isn't the straight rise of before: it has a point a splat.
-			assertEquals(others, line[1][line[1].length - 1]);
-			for (int i = 1; i < line[1].length; i++)
-			{
-				assertTrue(line[1][i] >= line[1][i - 1]);
-				assertTrue(line[0][i] >= line[0][i - 1]);
-			}
-			assertTrue(line[0].length > 10);
-			// Halfway, about half of it: the non-sharing member's own damage, not the members'.
-			final int mid = line[0][line[0].length / 2];
-			final int at = line[1][line[0].length / 2];
-			assertTrue(at + " at " + mid, Math.abs(at - (double) others * mid / line[0][line[0].length - 1]) < others * 0.25);
-		}
-		// Without the ticks (a scope from history): the straight rise, as before.
-		final SidePanelParty.Input old = four(false);
-		old.othersTicks = null;
-		assertEquals(2, SidePanelParty.otherSeries(old)[0].length);
-		// One member: drawn in their colour, lighter; two or more as the group's grey.
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(duo(false));
-		assertTrue(t.rows.get(1).estimate);
-		assertTrue(t.rows.get(1).seriesTicks.length > 10);
 	}
 
 	// ---- helpers ----

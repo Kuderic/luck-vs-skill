@@ -630,8 +630,6 @@ class PvmPerformancePanel extends PluginPanel
 	/** The members seen on the scope on show, so one who leaves stays as a muted row. Client thread. */
 	private final java.util.Map<Long, SidePanelParty.Member> partySeen = new java.util.LinkedHashMap<>();
 	private Object partySeenScope;
-	/** Item names for the members' attack rows, looked up once each. Client thread. */
-	private final java.util.Map<Integer, String> itemNames = new java.util.HashMap<>();
 
 	/**
 	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
@@ -704,19 +702,6 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			return in;
 		}
-		final net.runelite.client.game.ItemManager items = light ? null
-			: instance(plugin, net.runelite.client.game.ItemManager.class);
-		in.itemNames = id -> itemNames.computeIfAbsent(id, k ->
-		{
-			try
-			{
-				return items == null ? "item " + k : items.getItemComposition(k).getName();
-			}
-			catch (RuntimeException e)
-			{
-				return "item " + k;
-			}
-		});
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(raidScope ? LedgerRows.of(raid) : LedgerRows.of(room));
 		in.seconds = n.clock;
 		in.live = raidScope ? !LoadoutOverlay.isOver(fight, display) : !roomEnded(room, fight);
@@ -737,44 +722,11 @@ class PvmPerformancePanel extends PluginPanel
 				in.othersDamage += f.getOthersDamage();
 			}
 		}
-		// T-216: your luck and Skill so far, a point every few ticks as you send them, for the chart's luck and skill lines.
-		if (!light)
-		{
-			for (LuckVsSkillUpdate u : mine)
-			{
-				recordYours(u);
-			}
-		}
 		// The player's own row has an id of its own: the dev loopback's echo is a member with the player's party id.
 		final SidePanelParty.Member you = new SidePanelParty.Member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, true,
 			raidScope ? SidePanelParty.sum(mine) : mine.get(0));
 		final net.runelite.client.party.PartyMember me = localMember(party);
 		you.avatar = me == null ? null : me.getAvatar();
-		// T-176: your Fight panels are the Fight tab's own, under the party: no second build of them here.
-		if (!light)
-		{
-			final FightTimeline.View view = raidScope ? FightTimeline.raid(raid, plugin.getTimelines())
-				: FightTimeline.room(room, plugin.getTimelines());
-			final int[][] series = SidePanelParty.series(view.damage);
-			you.ticks = series[0];
-			you.damage = series[1];
-			// T-216: your luck and Skill at your recorded points, on the room's clock as the members' are.
-			final List<List<PartyBoard.Point>> points = new ArrayList<>();
-			final List<PartyBoard.View> own = yours.view(null);
-			for (LuckVsSkillUpdate u : mine)
-			{
-				points.add(own.isEmpty() ? java.util.Collections.<PartyBoard.Point>emptyList()
-					: own.get(0).series.getOrDefault(u.roomKey(), java.util.Collections.<PartyBoard.Point>emptyList()));
-			}
-			final float[][] m = SidePanelParty.metrics(points);
-			you.metricTicks = SidePanelParty.concat(points)[0];
-			you.luck = m[0];
-			you.skill = m[1];
-			// T-216: the other players' splats, tick by tick, on the same axis as your line.
-			final int[][] others = othersSeries(rooms, view.startTick);
-			in.othersTicks = others[0];
-			in.othersTotals = others[1];
-		}
 		in.members.add(you);
 		// The party's: the room on show by its name, sent since it started; or their raid's rooms summed.
 		final long since = rooms.get(0).getStartMillis();
@@ -787,7 +739,7 @@ class PvmPerformancePanel extends PluginPanel
 		final java.util.Set<Long> present = new java.util.HashSet<>();
 		for (PartyBoard.View v : views)
 		{
-			final SidePanelParty.Member m = member(v, raidScope, in.scope, since, light);
+			final SidePanelParty.Member m = member(v, raidScope, in.scope, since);
 			if (m == null)
 			{
 				continue;
@@ -809,26 +761,6 @@ class PvmPerformancePanel extends PluginPanel
 				gone.left = true;
 				in.members.add(gone);
 			}
-		}
-		// T-218: the build runs on the panel's thread, and item names are the client thread's to look up: every attack
-		// row's name now, from the map, so the build only reads it.
-		if (!light)
-		{
-			final java.util.Map<Integer, String> names = new java.util.HashMap<>();
-			for (SidePanelParty.Member m : in.members)
-			{
-				if (m.figures != null)
-				{
-					for (LuckVsSkillUpdate.Row r : m.figures.rows())
-					{
-						if (r.i >= 0)
-						{
-							names.computeIfAbsent(r.i, in.itemNames::apply);
-						}
-					}
-				}
-			}
-			in.itemNames = id -> names.getOrDefault(id, "item " + id);
 		}
 		return in;
 	}
@@ -961,11 +893,9 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
-	private static SidePanelParty.Member member(PartyBoard.View v, boolean raidScope, String scope, long since,
-		boolean light)
+	private static SidePanelParty.Member member(PartyBoard.View v, boolean raidScope, String scope, long since)
 	{
 		final LuckVsSkillUpdate figures;
-		final List<List<PartyBoard.Point>> series = new ArrayList<>();
 		if (raidScope)
 		{
 			final List<LuckVsSkillUpdate> rooms = new ArrayList<>(v.raidRooms);
@@ -973,108 +903,14 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				rooms.add(v.live);
 			}
-			if (rooms.isEmpty())
-			{
-				return null;
-			}
-			figures = SidePanelParty.sum(rooms);
-			for (LuckVsSkillUpdate u : rooms)
-			{
-				series.add(v.series.getOrDefault(u.roomKey(), java.util.Collections.<PartyBoard.Point>emptyList()));
-			}
+			figures = rooms.isEmpty() ? null : SidePanelParty.sum(rooms);
 		}
 		else
 		{
-			if (v.updatedMillis < since)
-			{
-				return null;
-			}
-			figures = v.live != null && scope.equals(v.live.r) ? v.live : v.lastRoom != null && scope.equals(v.lastRoom.r)
-				? v.lastRoom : null;
-			if (figures == null)
-			{
-				return null;
-			}
-			series.add(v.series.getOrDefault(figures.roomKey(), java.util.Collections.<PartyBoard.Point>emptyList()));
+			figures = v.updatedMillis < since ? null : v.live != null && scope.equals(v.live.r) ? v.live
+				: v.lastRoom != null && scope.equals(v.lastRoom.r) ? v.lastRoom : null;
 		}
-		final SidePanelParty.Member m = new SidePanelParty.Member(v.memberId, v.name, false, figures);
-		if (!light)
-		{
-			final int[][] s = SidePanelParty.concat(series);
-			m.ticks = s[0];
-			m.damage = s[1];
-			// T-216: their luck and Skill so far at each update.
-			final float[][] metrics = SidePanelParty.metrics(series);
-			m.luck = metrics[0];
-			m.skill = metrics[1];
-		}
-		return m;
-	}
-
-	/**
-	 * T-216: your own updates, as you send them, kept as the board keeps the members' (a point at most every
-	 * {@link #YOURS_EVERY} ticks, and the room's end), for your luck and skill lines. Client thread; never saved.
-	 */
-	private final PartyBoard yours = new PartyBoard();
-	private final java.util.Map<String, Integer> yoursAt = new java.util.HashMap<>();
-	static final int YOURS_EVERY = 5;
-
-	private void recordYours(LuckVsSkillUpdate u)
-	{
-		if (u == null || u.r == null)
-		{
-			return;
-		}
-		final String key = u.roomKey();
-		final Integer at = yoursAt.get(key);
-		if (at != null && u.isLive() && u.ct - at < YOURS_EVERY)
-		{
-			return;
-		}
-		if (at != null && !u.isLive() && u.ct == at)
-		{
-			return;
-		}
-		yoursAt.put(key, u.ct);
-		if (yoursAt.size() > PartyBoard.MAX_ROOMS * 4)
-		{
-			yoursAt.clear();
-		}
-		yours.accept(SidePanelParty.YOU_ID, u, SidePanelParty.YOU_NAME, System.currentTimeMillis());
-	}
-
-	/**
-	 * T-216: the other players' splats on the rooms' fights, tick by tick: their running total at each tick one landed, on
-	 * the axis whose first tick is {@code start} (your line's: tick 1 is the first). Empty for none.
-	 */
-	static int[][] othersSeries(List<Encounter> rooms, int start)
-	{
-		final java.util.TreeMap<Integer, Integer> byTick = new java.util.TreeMap<>();
-		for (Encounter e : rooms)
-		{
-			for (Fight f : e.getFights())
-			{
-				final int[][] s = f.getOthersSeries();
-				int before = 0;
-				for (int i = 0; i < s[0].length; i++)
-				{
-					byTick.merge(s[0][i] - start + 1, s[1][i] - before, Integer::sum);
-					before = s[1][i];
-				}
-			}
-		}
-		final int[] ticks = new int[byTick.size()];
-		final int[] totals = new int[byTick.size()];
-		int i = 0;
-		int total = 0;
-		for (java.util.Map.Entry<Integer, Integer> e : byTick.entrySet())
-		{
-			total += e.getValue();
-			ticks[i] = Math.max(0, e.getKey());
-			totals[i] = total;
-			i++;
-		}
-		return new int[][]{ticks, totals};
+		return figures == null ? null : new SidePanelParty.Member(v.memberId, v.name, false, figures);
 	}
 
 	/** T-109: the boss rules, from the plugin's own MonsterStatsProvider; null without a plugin or before they load. */

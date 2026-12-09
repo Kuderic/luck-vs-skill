@@ -148,7 +148,6 @@ public class SidePanelPartyLagTest
 			in.partySize = 4;
 			in.partyKey = 5;
 			in.shared = them.length;
-			in.itemNames = SidePanelPartyExamples::itemName;
 			in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, true, you, 0));
 			for (int i = 0; i < them.length; i++)
 			{
@@ -162,9 +161,6 @@ public class SidePanelPartyLagTest
 		{
 			final SidePanelParty.Member m = new SidePanelParty.Member(id, name, you, l.update());
 			m.slot = slot;
-			final int[][] s = SidePanelParty.series(l.view().damage);
-			m.ticks = s[0];
-			m.damage = s[1];
 			return m;
 		}
 	}

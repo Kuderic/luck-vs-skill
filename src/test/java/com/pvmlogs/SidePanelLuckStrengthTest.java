@@ -192,12 +192,4 @@ public class SidePanelLuckStrengthTest
 			}
 		}
 	}
-
-	@Test
-	public void thePartysRollsInTheirStrengths()
-	{
-		final PanelSnapshot.PartyTab after = SidePanelParty.party(SidePanelPartyExamples.toa());
-		assertEquals(SidePanelStyle.LUCK_BRIGHT, after.rows.get(0).luckColour);
-		assertEquals(SidePanelStyle.LUCK_DIM, after.rows.get(2).luckColour);
-	}
 }

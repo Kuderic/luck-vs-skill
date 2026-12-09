@@ -74,14 +74,11 @@ final class SidePanelPartyExamples
 		return u;
 	}
 
-	/** A member: their id, name and figures, and a damage series over {@code ticks} reaching their damage. */
+	/** A member: their id, name and figures ({@code ticks} was their chart's length, before T-247). */
 	static SidePanelParty.Member member(long id, String name, boolean you, int slot, LuckVsSkillUpdate f, int ticks)
 	{
 		final SidePanelParty.Member m = new SidePanelParty.Member(id, name, you, f);
 		m.slot = slot;
-		final int[][] s = series(f.d, ticks, 4 + (int) (id % 2), id);
-		m.ticks = s[0];
-		m.damage = s[1];
 		return m;
 	}
 
@@ -123,7 +120,6 @@ final class SidePanelPartyExamples
 		in.live = live;
 		in.wholeRaid = wholeRaid;
 		in.othersDamage = others;
-		in.itemNames = SidePanelPartyExamples::itemName;
 		return in;
 	}
 
@@ -423,9 +419,6 @@ final class SidePanelPartyExamples
 			v.attacks, 0);
 		final SidePanelParty.Member m = new SidePanelParty.Member(id, name, you, u);
 		m.slot = slot;
-		final int[][] series = SidePanelParty.series(v.damage);
-		m.ticks = series[0];
-		m.damage = series[1];
 		return m;
 	}
 
@@ -509,14 +502,6 @@ final class SidePanelPartyExamples
 	static PanelSnapshot.FightTab toaYourPanels()
 	{
 		return yourPanels(zebak()[0], true);
-	}
-
-	/** Brindle's room message for that room, as it arrives (through JSON). */
-	static LuckVsSkillRoom brindlesMessage()
-	{
-		final SidePanelTimelineExamples.Built b = zebak()[2];
-		final com.google.gson.Gson gson = new com.google.gson.Gson();
-		return gson.fromJson(gson.toJson(SidePanelMemberFight.message(b.room, b.view(), 0, null)), LuckVsSkillRoom.class);
 	}
 
 	/** The ToA room with Brindle's Fight panels from her room message, and pictures for you and Moss Pike. */
@@ -610,15 +595,16 @@ final class SidePanelPartyExamples
 				share = r.dmg[2];
 			}
 		}
-		return rank == 0 ? null : "you " + SidePanelParty.ordinal(rank) + " of " + members + " · " + share;
+		final int r100 = rank % 100;
+		final String suffix = r100 >= 11 && r100 <= 13 ? "th" : rank % 10 == 1 ? "st" : rank % 10 == 2 ? "nd" : rank % 10 == 3
+			? "rd" : "th";
+		return rank == 0 ? null : "you " + rank + suffix + " of " + members + " · " + share;
 	}
 
 	/** T-169: the dev loopback's member: your own figures, under the echo's name, marked as the panel marks it. */
 	static SidePanelParty.Member echoOf(SidePanelParty.Member you, long partyId)
 	{
 		final SidePanelParty.Member echo = new SidePanelParty.Member(partyId, PartyBoard.ECHO_NAME, false, you.figures);
-		echo.ticks = you.ticks;
-		echo.damage = you.damage;
 		echo.echo = true;
 		return echo;
 	}

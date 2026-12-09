@@ -37,10 +37,9 @@ final class PanelSnapshot
 	}
 
 	// ---- T-125: the party (on the Fight tab since T-176) ----
-
 	/**
-	 * The party: the meter's rows (members biggest damage first, {@code others} last), its header, and what the
-	 * Damage over time chart needs. With no one sharing, {@link #sharing} is false and {@link #empty} says why.
+	 * The party's block (T-125; on the Fight tab since T-176): the meter's rows, or the party's line with the members
+	 * listed by name before anyone shares (T-129, T-167). T-247: no chart, no click-in.
 	 */
 	static final class PartyTab
 	{
@@ -52,30 +51,19 @@ final class PanelSnapshot
 		final String partyDps;
 		/** The room/raid switch: null outside a raid. */
 		final Boolean wholeRaid;
-		/** After the room: the {@code dmg · luck · exec} switch shows. */
+		/** After the room: damage, not DPS, in the first column. */
 		final boolean after;
 		final List<PartyRow> rows;
-		/** What {@code others} is, under the meter; null without an others row. */
-		final String othersNote;
-		/** The chart's last tick. */
-		final int ticks;
-		/** The chart's end label: the scope's clock. */
+		/** The scope's clock. */
 		final String clock;
-		/** T-130: the party it's for (RuneLite's party id, 0 out of one): a new party puts the selection back on you. */
+		/** T-130: the party it's for (RuneLite's party id, 0 out of one). */
 		long partyKey;
-		/**
-		 * T-209: the party members in the scope's fight (seen in the scene at it, or sharing for it), by id; null where
-		 * that isn't known (no fight on show, or none fought in a party). For T-208's rows.
-		 */
+		/** T-209: the party members in the scope's fight, by id; null where that isn't known. */
 		java.util.Set<Long> inFight;
-		/**
-		 * T-208: the members not seen in the fight, set apart under the meter ({@code not in this fight: 1}) and named in
-		 * its tooltip; null for none, or where who was in it isn't known.
-		 */
+		/** T-208: the members not seen in the fight ({@code not in this fight: 1}) and their names; null for none. */
 		String away;
 		String awayTip;
 
-		/** T-208: this tab, with the members who weren't in the fight. */
 		PartyTab away(String line, String tip)
 		{
 			this.away = line;
@@ -83,22 +71,19 @@ final class PanelSnapshot
 			return this;
 		}
 
-		/** T-130: this tab, for this party. */
 		PartyTab party(long key)
 		{
 			this.partyKey = key;
 			return this;
 		}
 
-		/** T-209: this tab, with the members in the fight. */
 		PartyTab inFight(java.util.Set<Long> ids)
 		{
 			this.inFight = ids;
 			return this;
 		}
 
-		PartyTab(String where, String partyDps, Boolean wholeRaid, boolean after, List<PartyRow> rows, String othersNote,
-			int ticks, String clock)
+		PartyTab(String where, String partyDps, Boolean wholeRaid, boolean after, List<PartyRow> rows, String clock)
 		{
 			this.sharing = true;
 			this.empty = null;
@@ -107,8 +92,6 @@ final class PanelSnapshot
 			this.wholeRaid = wholeRaid;
 			this.after = after;
 			this.rows = list(rows);
-			this.othersNote = othersNote;
-			this.ticks = Math.max(1, ticks);
 			this.clock = clock;
 		}
 
@@ -120,10 +103,7 @@ final class PanelSnapshot
 			this.partyDps = "";
 			this.wholeRaid = null;
 			this.after = false;
-			// T-167: the party's members who haven't shared, listed under the line.
 			this.rows = list(listed);
-			this.othersNote = null;
-			this.ticks = 1;
 			this.clock = "";
 		}
 
@@ -138,38 +118,15 @@ final class PanelSnapshot
 			return new PartyTab(why, listed);
 		}
 
-		/** The members' ids in order, others as -1: a member drilled into stays while their id is here. */
-		List<Long> ids()
-		{
-			final List<Long> out = new ArrayList<>(rows.size());
-			for (PartyRow r : rows)
-			{
-				out.add(r.id);
-			}
-			return out;
-		}
-
-		/** What decides the tab's components: rows are painted, so only their number, the switches and the note. */
+		/** What decides the block's components: rows are painted, so only their number, the switches and the away line. */
 		String structure()
 		{
-			// T-129: an empty tab's line is its structure: joining a party changes it.
-			return !sharing ? "empty|" + empty + (rows.isEmpty() ? "" : "|listed" + rows.size()) : "rows" + rows.size() + (wholeRaid == null ? "" : wholeRaid ? "|raid" : "|room")
-				+ (after ? "|after" : "") + (othersNote == null ? "" : "|n") + (away == null ? "" : "|away");
+			return !sharing ? "empty|" + empty + (rows.isEmpty() ? "" : "|listed" + rows.size()) : "rows" + rows.size()
+				+ (wholeRaid == null ? "" : wholeRaid ? "|raid" : "|room") + (after ? "|after" : "") + (away == null ? ""
+				: "|away");
 		}
 
-		/** T-128: whether any member has a Discord picture, so the meter keeps a picture's room on every row. */
-		boolean avatars()
-		{
-			for (PartyRow r : rows)
-			{
-				if (r.avatar != null)
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
+		/** A member's row by id; null for none (others and listed rows aren't members). */
 		PartyRow row(long id)
 		{
 			for (PartyRow r : rows)
@@ -183,7 +140,11 @@ final class PanelSnapshot
 		}
 	}
 
-	/** One row of the meter: a member, or others. Values by metric: damage, DPS, share; luck and its seconds; execution. */
+	/**
+	 * A meter row: a sharing member (you among them), or others: the damage no sharing member accounts for, taken as the
+	 * members' not running Luck vs Skill (T-167, T-216), or a party member listed without figures. T-247: each member's
+	 * damage and expected damage (DPS and expected DPS live) and luck.
+	 */
 	static final class PartyRow
 	{
 		static final long OTHERS_ID = -1;
@@ -195,45 +156,66 @@ final class PanelSnapshot
 		final Color colour;
 		/** The bar: this row's damage against the top's, 0 to 1. */
 		final double fill;
+		/** Damage, DPS and share, as written. */
 		final String[] dmg;
-		final String[] luck;
-		final String[] exec;
-		final Color luckColour;
-		/** Damage over time: cumulative damage at each point's tick. */
-		final int[] seriesTicks;
-		final int[] seriesDamage;
-		/** The click-in view; null for others. */
-		final PartyBreakdown breakdown;
-		/**
-		 * T-167: muted after the name, its shorter forms after it, longest first, for a narrow row: {@code about} on others
-		 * taken as members', {@code not running Luck vs Skill} on a member listed without figures. Null for none.
-		 */
+		/** T-167: muted after the name, its shorter forms after it, longest first; null for none. */
 		final String hint;
 		final List<String> hintShort;
-		/** T-167: the row's tooltip: others, and a member listed without figures or taken as others. Null for a member's. */
+		/** T-167: the row's tooltip for others and listed members; null for a member's. */
 		final String tip;
-		/** T-167: a party member listed without figures, as others is: no click, no values. */
+		/** T-167: a party member listed without figures: no values. */
 		final boolean listed;
-		/** T-169: the dev loopback's echo of your own figures: shown, never counted in the Fight tab's line. */
+		/** T-169: the dev loopback's echo of your own figures: shown, never counted. */
 		boolean echo;
-		/**
-		 * T-208: the row's three figures at a glance: luck's percentile for the mini track (NaN for none) and its words
-		 * for the tooltip ({@code top 19% (12 s faster)}); the Skill share, 0 to 1 (-1 for none), as written ({@code 96%});
-		 * whether the fight is still on (live: the marker on the track and the Skill % so far).
-		 */
+		/** T-208: luck's percentile for the mini track (NaN for none) and its words for the tooltip. */
 		double luckP = Double.NaN;
 		String luckWords = "";
-		double skillShare = -1;
-		String skill = "";
+		/** Whether the fight is still on: the first columns are DPS and expected DPS. */
 		boolean live;
+		/** T-216: the row's DPS, as a number for the live sort and as written; 0 and empty for none. */
+		double rate;
+		String rateText = "";
+		/**
+		 * T-247 (Eric, 12-08: "Expected value is important for knowing which player in the party did the most damage
+		 * without luck as a factor"): expected damage and expected DPS, as numbers for the sort and as written; NaN and
+		 * empty for none (others, a sender with no expectation).
+		 */
+		double expected = Double.NaN;
+		double expRate = Double.NaN;
+		String expText = "";
+		String expRateText = "";
+		/** T-216: the members not running Luck vs Skill: estimated from other players' splats, said so on hover. */
+		boolean estimate;
+		/** T-128: their Discord picture; null for none, when the colour swatch stands in. */
+		java.awt.image.BufferedImage avatar;
 
-		/** T-208: this row with its luck and skill at a glance. */
-		PartyRow glance(double luckP, String luckWords, double skillShare, String skill, boolean live)
+		PartyRow(long id, String name, boolean you, boolean left, Color colour, double fill, String[] dmg)
+		{
+			this(id, name, you, left, false, colour, fill, dmg, null, null, null, false);
+		}
+
+		private PartyRow(long id, String name, boolean you, boolean left, boolean others, Color colour, double fill,
+			String[] dmg, String hint, List<String> hintShort, String tip, boolean listed)
+		{
+			this.id = id;
+			this.name = name;
+			this.you = you;
+			this.left = left;
+			this.others = others;
+			this.colour = colour;
+			this.fill = fill;
+			this.dmg = dmg;
+			this.hint = hint;
+			this.hintShort = list(hintShort);
+			this.tip = tip;
+			this.listed = listed;
+		}
+
+		/** T-208: this row with its luck. */
+		PartyRow luck(double luckP, String luckWords, boolean live)
 		{
 			this.luckP = luckP;
 			this.luckWords = luckWords;
-			this.skillShare = skillShare;
-			this.skill = skill;
 			this.live = live;
 			return this;
 		}
@@ -244,26 +226,6 @@ final class PanelSnapshot
 			return this;
 		}
 
-		/**
-		 * T-216 (Orchestrator's answer to Eric: "yes, DPS live, damage after"): the row's DPS, as a number for the live sort
-		 * and as written ({@code 8.4}, {@code ~3.1} for an estimate); 0 and empty for none.
-		 */
-		double rate;
-		String rateText = "";
-		/**
-		 * T-216: luck and Skill so far at each of {@link #metricTicks}' points, 0 to 1, NaN where not known; empty for none
-		 * (members not running Luck vs Skill have neither).
-		 */
-		float[] seriesLuck = new float[0];
-		float[] seriesSkill = new float[0];
-		/** T-216: the ticks of their points (a member's are {@link #seriesTicks}; yours are your updates'). */
-		int[] metricTicks = new int[0];
-		/**
-		 * T-216: the members not running Luck vs Skill, one or a group: their damage and line are estimated from other
-		 * players' splats, drawn solid but lighter, and said so on hover.
-		 */
-		boolean estimate;
-
 		/** T-216: this row with its DPS. */
 		PartyRow rate(double rate, String text)
 		{
@@ -272,48 +234,16 @@ final class PanelSnapshot
 			return this;
 		}
 
-		/** T-216: this row with its luck and Skill over the fight. */
-		PartyRow metrics(int[] ticks, float[] luck, float[] skill)
+		/** T-247: this row with its expected damage and expected DPS. */
+		PartyRow expected(double expected, String text, double rate, String rateText)
 		{
-			this.metricTicks = ticks == null ? new int[0] : ticks;
-			this.seriesLuck = luck == null ? new float[0] : luck;
-			this.seriesSkill = skill == null ? new float[0] : skill;
+			this.expected = expected;
+			this.expText = text;
+			this.expRate = rate;
+			this.expRateText = rateText;
 			return this;
 		}
 
-		/** T-216: whether it has any luck ({@code luck}) or Skill to chart. */
-		boolean charts(SidePanelParty.Metric m)
-		{
-			final float[] v = m == SidePanelParty.Metric.LUCK ? seriesLuck : seriesSkill;
-			for (int i = 0; i < v.length && i < metricTicks.length; i++)
-			{
-				if (!Float.isNaN(v[i]))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
-		/** T-216: the figure on the row's first column: DPS live, damage after. */
-		String first()
-		{
-			return live && !rateText.isEmpty() ? rateText : dmg[0];
-		}
-
-		/** T-216: luck or Skill at {@code tick}, the last point at or before it; NaN for none. */
-		double metricAt(SidePanelParty.Metric m, int tick)
-		{
-			final float[] v = m == SidePanelParty.Metric.LUCK ? seriesLuck : seriesSkill;
-			double out = Double.NaN;
-			for (int i = 0; i < metricTicks.length && i < v.length && metricTicks[i] <= tick; i++)
-			{
-				out = Float.isNaN(v[i]) ? out : v[i];
-			}
-			return out;
-		}
-		/** T-128: their Discord picture; null for none, when the colour swatch stands in. */
-		java.awt.image.BufferedImage avatar;
 		/** T-128: this row with its picture. */
 		PartyRow with(java.awt.image.BufferedImage avatar)
 		{
@@ -321,92 +251,43 @@ final class PanelSnapshot
 			return this;
 		}
 
-		PartyRow(long id, String name, boolean you, boolean left, Color colour, double fill, String[] dmg, String[] luck,
-			String[] exec, Color luckColour, int[] seriesTicks, int[] seriesDamage, PartyBreakdown breakdown)
+		/** T-216: the first column: DPS live, damage after. */
+		String first()
 		{
-			this.id = id;
-			this.name = name;
-			this.you = you;
-			this.left = left;
-			this.others = false;
-			this.colour = colour;
-			this.fill = fill;
-			this.dmg = dmg;
-			this.luck = luck;
-			this.exec = exec;
-			this.luckColour = luckColour;
-			this.seriesTicks = seriesTicks;
-			this.seriesDamage = seriesDamage;
-			this.breakdown = breakdown;
-			this.hint = null;
-			this.hintShort = Collections.emptyList();
-			this.tip = null;
-			this.listed = false;
+			return live && !rateText.isEmpty() ? rateText : dmg[0];
 		}
 
-		private PartyRow(long id, String name, String hint, List<String> hintShort, String tip, boolean listed,
-			double fill, String[] dmg, int[][] series, Color colour)
+		/** T-247: the expected column: expected DPS live, expected damage after. */
+		String exp()
 		{
-			this.id = id;
-			this.name = name;
-			this.you = false;
-			this.left = false;
-			this.others = true;
-			this.colour = colour;
-			this.fill = fill;
-			this.dmg = dmg;
-			this.luck = new String[]{"", ""};
-			this.exec = new String[]{"", ""};
-			this.luckColour = SidePanelStyle.MUTED;
-			this.seriesTicks = series[0];
-			this.seriesDamage = series[1];
-			this.breakdown = null;
-			this.hint = hint;
-			this.hintShort = list(hintShort);
-			this.tip = tip;
-			this.listed = listed;
+			return live ? expRateText : expText;
 		}
 
-		static PartyRow others(double fill, String[] dmg, int[][] series, Color colour)
+		static PartyRow others(double fill, String[] dmg, Color colour)
 		{
-			return new PartyRow(OTHERS_ID, "others", null, null, SidePanelParty.OTHERS_NOTE, false, fill, dmg, series,
-				colour);
-		}
-
-		/**
-		 * T-167: others, taken as the damage of the members not running Luck vs Skill: one by name and picture, or two
-		 * or more as {@code N members} ({@code id} {@link #OTHERS_ID}). Labelled {@code about}, its values muted as others'.
-		 */
-		static PartyRow about(long id, String name, java.awt.image.BufferedImage avatar, String tip, double fill,
-			String[] dmg, int[][] series, Color colour)
-		{
-			final PartyRow r = new PartyRow(id, name, SidePanelParty.ABOUT, Collections.<String>singletonList(""), tip,
-				false, fill, dmg, series, colour);
-			r.avatar = avatar;
-			return r;
+			return new PartyRow(OTHERS_ID, "others", false, false, true, colour, fill, dmg, null, null,
+				SidePanelParty.OTHERS_NOTE, false);
 		}
 
 		/**
 		 * T-216: the members not running Luck vs Skill in the fight: one by their picture and name ({@code id} theirs), or
-		 * two or more as {@code N members} ({@link #OTHERS_ID}); "~" before the figures, what they are on hover. Its line is
-		 * an estimate, drawn lighter.
+		 * two or more as {@code N members} ({@link #OTHERS_ID}); "~" before the figures, what they are on hover.
 		 */
 		static PartyRow estimate(long id, String name, java.awt.image.BufferedImage avatar, String tip, double fill,
-			String[] dmg, int[][] series, Color colour)
+			String[] dmg, Color colour)
 		{
-			final PartyRow r = new PartyRow(id, name, null, Collections.<String>emptyList(), tip, false, fill, dmg, series,
-				colour);
+			final PartyRow r = new PartyRow(id, name, false, false, true, colour, fill, dmg, null, null, tip, false);
 			r.avatar = avatar;
 			r.estimate = true;
 			return r;
 		}
 
-		/** T-167: a party member without figures, by name and picture: no bar, no values, no line on the chart. */
+		/** T-167: a party member without figures, by name and picture: no bar, no values. */
 		static PartyRow listed(long id, String name, java.awt.image.BufferedImage avatar, String hint,
 			List<String> hintShort, String tip)
 		{
-			final PartyRow r = new PartyRow(id, name, hint, hintShort, tip, true, 0, new String[]{"", "", ""},
-				new int[][]{new int[0], new int[0]}, SidePanelParty.OTHERS);
+			final PartyRow r = new PartyRow(id, name, false, false, true, SidePanelParty.OTHERS, 0,
+				new String[]{"", "", ""}, hint, hintShort, tip, true);
 			r.avatar = avatar;
 			return r;
 		}
@@ -415,59 +296,6 @@ final class PanelSnapshot
 		boolean person()
 		{
 			return !others || id != OTHERS_ID;
-		}
-
-		/** The meter's values for {@code m}. */
-		String[] values(SidePanelParty.Metric m)
-		{
-			return m == SidePanelParty.Metric.LUCK ? luck : m == SidePanelParty.Metric.EXEC ? exec : dmg;
-		}
-
-		/** Damage at {@code tick}, read off the series: the last point at or before it. */
-		int damageAt(int tick)
-		{
-			int d = 0;
-			for (int i = 0; i < seriesTicks.length && seriesTicks[i] <= tick; i++)
-			{
-				d = seriesDamage[i];
-			}
-			return d;
-		}
-	}
-
-	/** A member's breakdown: their place, attack rows, and Luck, Execution and damage taken as rows. */
-	static final class PartyBreakdown
-	{
-		final String title;
-		final String place;
-		final List<PartyAttack> attacks;
-		final List<Row> summary;
-
-		PartyBreakdown(String title, String place, List<PartyAttack> attacks, List<Row> summary)
-		{
-			this.title = title;
-			this.place = place;
-			this.attacks = list(attacks);
-			this.summary = list(summary);
-		}
-	}
-
-	/** One attack row: its name, damage and share, a share bar, and two lines of figures. */
-	static final class PartyAttack
-	{
-		final String name;
-		final String right;
-		final double fill;
-		final String line1;
-		final String line2;
-
-		PartyAttack(String name, String right, double fill, String line1, String line2)
-		{
-			this.name = name;
-			this.right = right;
-			this.fill = fill;
-			this.line1 = line1;
-			this.line2 = line2;
 		}
 	}
 
