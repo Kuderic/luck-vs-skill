@@ -68,8 +68,8 @@ class DamageModifiers
 
 	private BossRules.Boss bossFor(int npcId)
 	{
-		final BossRules rules = monsters.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		BossRules rules = monsters.rules();
+		BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
 		return boss == null || boss.damageModifiers == null ? null : boss;
 	}
 
@@ -85,14 +85,14 @@ class DamageModifiers
 	 */
 	BossRules.HitsplatCap hitsplatCap(int npcId)
 	{
-		final BossRules rules = monsters.rules();
+		BossRules rules = monsters.rules();
 		return rules == null ? null : BossRules.hitsplatCap(rules.forNpc(npcId), npcId);
 	}
 
 	/** T-226: whether one of this boss's states opens on a hit of the player's over the max one hitsplat could deal. */
 	boolean opensOnHitOverMax(NPC npc)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		return boss != null && ModifierTracker.opensOnHitOverMax(boss.damageModifiers);
 	}
 
@@ -102,12 +102,12 @@ class DamageModifiers
 	 */
 	void onHitOverMax(NPC npc, int hit, int max)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null || max <= 0 || hit <= max)
 		{
 			return;
 		}
-		final int now = client.getTickCount();
+		int now = client.getTickCount();
 		tracker.onHitOverMax(npc.getIndex(), boss.name, boss.damageModifiers, hit, max, now);
 		spread(npc, boss, now, "opened on npc " + npc.getId());
 	}
@@ -128,7 +128,7 @@ class DamageModifiers
 			{
 				continue;
 			}
-			final boolean open = tracker.openOn(from.getIndex(), s.name, tick);
+			boolean open = tracker.openOn(from.getIndex(), s.name, tick);
 			for (NPC other : client.getTopLevelWorldView().npcs())
 			{
 				if (other == null || other == from || bossFor(other.getId()) != boss)
@@ -153,7 +153,7 @@ class DamageModifiers
 
 	private BossRules.SignalProbe probeOf(NPC target)
 	{
-		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
 		return boss == null ? null : boss.signalProbe;
 	}
 
@@ -166,7 +166,7 @@ class DamageModifiers
 	/** T-226: whether this npc's overhead text and animations are logged in the target's fights (the Hueycoatl's seer). */
 	boolean probesNpc(NPC target, int npcId)
 	{
-		final BossRules.SignalProbe probe = probeOf(target);
+		BossRules.SignalProbe probe = probeOf(target);
 		if (probe == null || probe.npcIds == null)
 		{
 			return false;
@@ -187,7 +187,7 @@ class DamageModifiers
 	 */
 	void probe(NPC target, String what)
 	{
-		final BossRules.SignalProbe probe = probeOf(target);
+		BossRules.SignalProbe probe = probeOf(target);
 		if (probe == null)
 		{
 			return;
@@ -197,7 +197,7 @@ class DamageModifiers
 			probeTarget = target.getIndex();
 			probeLines = 0;
 		}
-		final int limit = probe.linesPerFight > 0 ? probe.linesPerFight : 200;
+		int limit = probe.linesPerFight > 0 ? probe.linesPerFight : 200;
 		if (probeLines >= limit)
 		{
 			return;
@@ -216,7 +216,7 @@ class DamageModifiers
 	/** The boss started an animation. */
 	void onNpcAnimation(NPC npc)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && npc.getAnimation() >= 0)
 		{
 			tracker.onBossAnim(npc.getIndex(), boss.name, boss.damageModifiers, npc.getAnimation(),
@@ -227,7 +227,7 @@ class DamageModifiers
 	/** The boss changed form (the Sire stepping out). */
 	void onNpcChanged(NPC npc)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
 			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
@@ -264,7 +264,7 @@ class DamageModifiers
 	/** The player cast this spell at the npc, landing on {@code landTick}. */
 	void onPlayerCast(NPC npc, Spell spell, int landTick)
 	{
-		final BossRules.Boss boss = npc == null || spell == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null || spell == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
 			tracker.onPlayerSpell(npc.getIndex(), boss.name, boss.damageModifiers, spell.name(), landTick);
@@ -278,17 +278,17 @@ class DamageModifiers
 	 */
 	void onMyHitsplat(NPC npc)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return;
 		}
-		final int now = client.getTickCount();
+		int now = client.getTickCount();
 		noteForm(npc, boss);
 		tracker.onPlayerHit(npc.getIndex(), now);
-		final List<BossRules.ModifierRule> landed = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
+		List<BossRules.ModifierRule> landed = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			null, now, behind(npc), this::inside);
-		final List<String> names = new java.util.ArrayList<>(landed.size());
+		List<String> names = new java.util.ArrayList<>(landed.size());
 		for (BossRules.ModifierRule m : landed)
 		{
 			names.add(m.name);
@@ -305,15 +305,15 @@ class DamageModifiers
 	/** The boss's uptime allowances (T-074); empty for one with none. */
 	List<BossRules.UptimeAllowance> uptimeAllowances(NPC npc)
 	{
-		final BossRules rules = npc == null ? null : monsters.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
+		BossRules rules = npc == null ? null : monsters.rules();
+		BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
 		return boss == null || boss.uptimeAllowances == null ? Collections.emptyList() : boss.uptimeAllowances;
 	}
 
 	/** A damage-over-time splat of this kind landed on the npc (T-087: the Maggot King's burn stacks). */
 	void onBossDot(NPC npc, String kind, int amount)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && boss.damageModifiers.stacks != null)
 		{
 			tracker.onBossDot(npc.getIndex(), boss.name, boss.damageModifiers, kind, amount, client.getTickCount());
@@ -328,7 +328,7 @@ class DamageModifiers
 	 */
 	int magicDefenceChange(NPC npc, CombatCalc.Style style, int delayTicks)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return 0;
@@ -353,7 +353,7 @@ class DamageModifiers
 	{
 		tracker.tick(client.getTickCount());
 		noteHitpoints(target);
-		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss != null)
 		{
 			noteForm(target, boss);
@@ -423,12 +423,12 @@ class DamageModifiers
 	/** T-222: the same, with the chat type it came as ({@code SPAM}, {@code GAMEMESSAGE}) for the log line. */
 	void onGameMessage(NPC target, String message, String type)
 	{
-		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss == null || message == null)
 		{
 			return;
 		}
-		final boolean listens = ModifierTracker.listensForMessages(boss.damageModifiers);
+		boolean listens = ModifierTracker.listensForMessages(boss.damageModifiers);
 		if (boss.signalProbe != null && namesNoPlayer(message))
 		{
 			// T-226: every message with no sender, while the signal is looked for.
@@ -456,7 +456,7 @@ class DamageModifiers
 		{
 			return false;
 		}
-		final String m = message.toLowerCase(java.util.Locale.ROOT);
+		String m = message.toLowerCase(java.util.Locale.ROOT);
 		for (String w : LOGGED_WORDS)
 		{
 			if (m.contains(w))
@@ -477,7 +477,7 @@ class DamageModifiers
 		{
 			return false;
 		}
-		final String m = message.toLowerCase(java.util.Locale.ROOT);
+		String m = message.toLowerCase(java.util.Locale.ROOT);
 		return !(m.contains("received a drop") || m.contains("received a new") || m.contains(" has ")
 			|| m.contains("valuable drop"));
 	}
@@ -488,7 +488,7 @@ class DamageModifiers
 	 */
 	void onOverheadText(NPC npc, String text)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null || text == null || !ModifierTracker.listensForOverheadText(boss.damageModifiers))
 		{
 			return;
@@ -505,7 +505,7 @@ class DamageModifiers
 	/** T-211: whether the fight's target is a boss whose game messages and overhead text are logged. */
 	boolean logsMessages(NPC target)
 	{
-		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
 		return boss != null && (ModifierTracker.listensForMessages(boss.damageModifiers)
 			|| ModifierTracker.listensForOverheadText(boss.damageModifiers)
 			|| ModifierTracker.hasShown(boss.damageModifiers));
@@ -529,12 +529,12 @@ class DamageModifiers
 	// T-152: the fight's target, where its state opens on its hitpoints.
 	private void noteHitpoints(NPC target)
 	{
-		final BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss == null || !ModifierTracker.opensOnHitpoints(boss.damageModifiers))
 		{
 			return;
 		}
-		final int[] hp = hitpoints.apply(target.getIndex());
+		int[] hp = hitpoints.apply(target.getIndex());
 		if (hp != null)
 		{
 			tracker.onHitpoints(target.getIndex(), boss.name, boss.damageModifiers, hp[0], hp[1], client.getTickCount());
@@ -564,19 +564,19 @@ class DamageModifiers
 	 */
 	List<BossRules.ModifierRule> forAttack(NPC npc, CombatCalc.Style style, int delayTicks)
 	{
-		final BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return Collections.emptyList();
 		}
 		noteForm(npc, boss);
-		final int distance = hasMeleeRule(boss.damageModifiers) ? meleeDistance(npc) : NO_DISTANCE;
-		final Engaged engaged = distance == NO_DISTANCE ? null : engaged(npc, distance);
+		int distance = hasMeleeRule(boss.damageModifiers) ? meleeDistance(npc) : NO_DISTANCE;
+		Engaged engaged = distance == NO_DISTANCE ? null : engaged(npc, distance);
 		// The titan moving back is the boss's behaviour: the live figures leave it out (the guardrail), the scoring takes it.
 		final Boolean inMelee = engaged == null ? null : live ? engaged.player || engaged.others > 0 : engaged.any();
-		final ModifierTracker.Situation situation = hasSituationRule(boss.damageModifiers) ? situation(npc, style)
+		ModifierTracker.Situation situation = hasSituationRule(boss.damageModifiers) ? situation(npc, style)
 			: ModifierTracker.Situation.UNKNOWN;
-		final List<BossRules.ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
+		List<BossRules.ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			style == null ? null : style.name(), client.getTickCount(), client.getTickCount() + Math.max(0, delayTicks),
 			behind(npc), this::inside, inMelee, situation);
 		if (situation != ModifierTracker.Situation.UNKNOWN)
@@ -629,14 +629,14 @@ class DamageModifiers
 	 */
 	private ModifierTracker.Situation situation(NPC npc, CombatCalc.Style style)
 	{
-		final int[] hp = hitpoints.apply(npc.getIndex());
-		final double share = hp == null || hp[0] < 0 || hp[1] <= 0 ? -1 : (double) hp[0] / hp[1];
+		int[] hp = hitpoints.apply(npc.getIndex());
+		double share = hp == null || hp[0] < 0 || hp[1] <= 0 ? -1 : (double) hp[0] / hp[1];
 		return new ModifierTracker.Situation(share, tankMagic(npc, style));
 	}
 
 	private Boolean tankMagic(NPC npc, CombatCalc.Style style)
 	{
-		final net.runelite.api.Actor target = npc.getInteracting();
+		net.runelite.api.Actor target = npc.getInteracting();
 		if (!(target instanceof Player))
 		{
 			return null;
@@ -645,7 +645,7 @@ class DamageModifiers
 		{
 			return style == null ? null : style == CombatCalc.Style.MAGIC;
 		}
-		final net.runelite.api.PlayerComposition looks = ((Player) target).getPlayerComposition();
+		net.runelite.api.PlayerComposition looks = ((Player) target).getPlayerComposition();
 		return looks == null ? null : magicWeapon(looks.getEquipmentId(net.runelite.api.kit.KitType.WEAPON));
 	}
 
@@ -656,8 +656,8 @@ class DamageModifiers
 		{
 			return itemId <= 0 ? Boolean.FALSE : null;
 		}
-		final net.runelite.client.game.ItemStats stats = items.getItemStats(itemId);
-		final net.runelite.client.game.ItemEquipmentStats e = stats == null ? null : stats.getEquipment();
+		net.runelite.client.game.ItemStats stats = items.getItemStats(itemId);
+		net.runelite.client.game.ItemEquipmentStats e = stats == null ? null : stats.getEquipment();
 		return e == null ? null : highestIsMagic(e.getAstab(), e.getAslash(), e.getAcrush(), e.getArange(), e.getAmagic());
 	}
 
@@ -675,8 +675,8 @@ class DamageModifiers
 		{
 			return;
 		}
-		final net.runelite.api.Actor target = npc.getInteracting();
-		final String who = !(target instanceof Player) ? "no player" : target == client.getLocalPlayer() ? "you"
+		net.runelite.api.Actor target = npc.getInteracting();
+		String who = !(target instanceof Player) ? "no player" : target == client.getLocalPlayer() ? "you"
 			: "another player";
 		log.accept(situationLine(npc.getName(), who, s, mods) + " at tick " + client.getTickCount());
 	}
@@ -684,13 +684,13 @@ class DamageModifiers
 	/** T-139: whether what applies to this npc from its situation differs from the last time, noting it if so. */
 	static boolean situationChanged(Map<Integer, String> seen, int npcIndex, List<BossRules.ModifierRule> mods)
 	{
-		final String applied = situationApplied(mods);
+		String applied = situationApplied(mods);
 		return !applied.equals(seen.put(npcIndex, applied));
 	}
 
 	static String situationLine(String boss, String who, ModifierTracker.Situation s, List<BossRules.ModifierRule> mods)
 	{
-		final String applied = situationApplied(mods);
+		String applied = situationApplied(mods);
 		return String.format("MOD %s: targeting %s%s, %s: %s", boss, who,
 			s.tankMagic == null ? "" : s.tankMagic ? " (magic)" : " (not magic)",
 			s.hpShare < 0 ? "hitpoints unknown" : String.format("%.0f%% of its hitpoints left", 100 * s.hpShare),
@@ -700,7 +700,7 @@ class DamageModifiers
 	/** The rules a boss's situation turned on (its hitpoints, its tank's style), as the MOD line names them. */
 	static String situationApplied(List<BossRules.ModifierRule> mods)
 	{
-		final StringBuilder applied = new StringBuilder();
+		StringBuilder applied = new StringBuilder();
 		for (BossRules.ModifierRule m : mods)
 		{
 			if (m.hpAtMost != null || m.hpAbove != null || m.tankMagic != null)
@@ -780,10 +780,10 @@ class DamageModifiers
 	// before, to tell it moving back towards the players.
 	private static final class Footprint
 	{
-		final int tick;
-		final int x;
-		final int y;
-		final int gap;
+		int tick;
+		int x;
+		int y;
+		int gap;
 
 		Footprint(int tick, int x, int y, int gap)
 		{
@@ -798,20 +798,20 @@ class DamageModifiers
 
 	private Engaged engaged(NPC npc, int distance)
 	{
-		final WorldArea area = npc.getWorldArea();
-		final Player me = client.getLocalPlayer();
+		WorldArea area = npc.getWorldArea();
+		Player me = client.getLocalPlayer();
 		int others = 0;
 		int gap = Integer.MAX_VALUE;
 		if (area != null)
 		{
 			for (Player p : client.getTopLevelWorldView().players())
 			{
-				final WorldPoint at = p == null ? null : p.getWorldLocation();
+				WorldPoint at = p == null ? null : p.getWorldLocation();
 				if (at == null || at.getPlane() != area.getPlane())
 				{
 					continue;
 				}
-				final int d = meleeDistance(area.getX(), area.getY(), area.getWidth(), area.getHeight(), at.getX(), at.getY());
+				int d = meleeDistance(area.getX(), area.getY(), area.getWidth(), area.getHeight(), at.getX(), at.getY());
 				gap = Math.min(gap, gapOf(d));
 				if (p != me && d == IN_MELEE)
 				{
@@ -822,15 +822,15 @@ class DamageModifiers
 		boolean approaching = false;
 		if (area != null && gap != Integer.MAX_VALUE)
 		{
-			final int tick = client.getTickCount();
-			final Footprint[] seen = footprints.computeIfAbsent(npc.getIndex(), k -> new Footprint[2]);
-			final Footprint now = new Footprint(tick, area.getX(), area.getY(), gap);
+			int tick = client.getTickCount();
+			Footprint[] seen = footprints.computeIfAbsent(npc.getIndex(), k -> new Footprint[2]);
+			Footprint now = new Footprint(tick, area.getX(), area.getY(), gap);
 			if (seen[0] != null && seen[0].tick < tick)
 			{
 				seen[1] = seen[0];
 			}
 			seen[0] = now;
-			final Footprint before = seen[1];
+			Footprint before = seen[1];
 			approaching = before != null && tick - before.tick <= 2
 				&& approaching(before.x, before.y, before.gap, now.x, now.y, now.gap);
 		}
@@ -876,12 +876,12 @@ class DamageModifiers
 	 */
 	String meleeDistanceLine(int npcIndex, int tick)
 	{
-		final MeleeSeen seen = meleeSeen.get(tick);
+		MeleeSeen seen = meleeSeen.get(tick);
 		if (seen == null || seen.npcIndex != npcIndex || seen.style != CombatCalc.Style.RANGED)
 		{
 			return null;
 		}
-		final StringBuilder boosts = new StringBuilder();
+		StringBuilder boosts = new StringBuilder();
 		for (BossRules.ModifierRule m : seen.mods)
 		{
 			if (m.attackRoll != null && m.attackRoll.length == 2
@@ -891,7 +891,7 @@ class DamageModifiers
 					.append(m.attackRoll[0] / Math.max(1, m.attackRoll[1]));
 			}
 		}
-		final String engaged = seen.engaged == null ? ""
+		String engaged = seen.engaged == null ? ""
 			: (seen.engaged.others > 0 ? ", " + seen.engaged.others + " other player(s) in its melee distance" : "")
 			+ (seen.engaged.approaching ? ", it moved back towards the players" : "");
 		return String.format("MOD %s: ranged attack thrown on tick %d, the player %s%s: %s", seen.npcName, tick,
@@ -919,9 +919,9 @@ class DamageModifiers
 	// The player's distance from the npc's footprint, as meleeDistance(...) has it; NO_DISTANCE when either isn't known.
 	private int meleeDistance(NPC npc)
 	{
-		final Player me = client.getLocalPlayer();
-		final WorldPoint at = me == null ? null : me.getWorldLocation();
-		final WorldArea area = npc.getWorldArea();
+		Player me = client.getLocalPlayer();
+		WorldPoint at = me == null ? null : me.getWorldLocation();
+		WorldArea area = npc.getWorldArea();
 		if (at == null || area == null || at.getPlane() != area.getPlane())
 		{
 			return NO_DISTANCE;
@@ -940,8 +940,8 @@ class DamageModifiers
 	 */
 	static int meleeDistance(int x, int y, int width, int height, int px, int py)
 	{
-		final int dx = px < x ? x - px : px > x + width - 1 ? px - (x + width - 1) : 0;
-		final int dy = py < y ? y - py : py > y + height - 1 ? py - (y + height - 1) : 0;
+		int dx = px < x ? x - px : px > x + width - 1 ? px - (x + width - 1) : 0;
+		int dy = py < y ? y - py : py > y + height - 1 ? py - (y + height - 1) : 0;
 		if (dx == 0 && dy == 0)
 		{
 			return 0;
@@ -972,7 +972,7 @@ class DamageModifiers
 	/** Whether an attack going out now at this npc lands with a modifier the live figures must not show. */
 	boolean hiddenApply(NPC npc, CombatCalc.Style style, int delayTicks)
 	{
-		final boolean was = live;
+		boolean was = live;
 		live = false;
 		try
 		{
@@ -994,9 +994,9 @@ class DamageModifiers
 	// Whether the player stands behind the npc: on the far side of the line through its centre square to its facing.
 	private boolean behind(NPC npc)
 	{
-		final Player me = client.getLocalPlayer();
-		final WorldPoint at = me == null ? null : me.getWorldLocation();
-		final WorldArea area = npc.getWorldArea();
+		Player me = client.getLocalPlayer();
+		WorldPoint at = me == null ? null : me.getWorldLocation();
+		WorldArea area = npc.getWorldArea();
 		if (at == null || area == null)
 		{
 			return false;
@@ -1015,11 +1015,11 @@ class DamageModifiers
 	 */
 	static boolean isBehind(int x, int y, int width, int height, int orientation, int px, int py)
 	{
-		final double angle = (orientation & 2047) * 2 * Math.PI / 2048;
-		final double fx = -Math.sin(angle);
-		final double fy = -Math.cos(angle);
-		final double cx = x + (width - 1) / 2.0;
-		final double cy = y + (height - 1) / 2.0;
+		double angle = (orientation & 2047) * 2 * Math.PI / 2048;
+		double fx = -Math.sin(angle);
+		double fy = -Math.cos(angle);
+		double cx = x + (width - 1) / 2.0;
+		double cy = y + (height - 1) / 2.0;
 		return fx * (px - cx) + fy * (py - cy) < 0;
 	}
 
@@ -1033,14 +1033,14 @@ class DamageModifiers
 	 */
 	private boolean inside(int npcId, int range)
 	{
-		final int now = client.getTickCount();
-		final long key = ((long) npcId << 8) | (range & 0xFF);
-		final int[] seen = insideSeen.computeIfAbsent(key, k -> new int[]{NOT_INSIDE, Integer.MIN_VALUE});
+		int now = client.getTickCount();
+		long key = ((long) npcId << 8) | (range & 0xFF);
+		int[] seen = insideSeen.computeIfAbsent(key, k -> new int[]{NOT_INSIDE, Integer.MIN_VALUE});
 		if (seen[1] != now)
 		{
-			final String where = insideNow(npcId, range);
-			final boolean in = where != null;
-			final boolean was = seen[0] != NOT_INSIDE;
+			String where = insideNow(npcId, range);
+			boolean in = where != null;
+			boolean was = seen[0] != NOT_INSIDE;
 			seen[0] = since(seen[0], seen[1], in, now);
 			if (in != was)
 			{
@@ -1080,8 +1080,8 @@ class DamageModifiers
 	// Where the player stands against the npc's footprint if within range of one of this id, for the MOD line; null if not.
 	private String insideNow(int npcId, int range)
 	{
-		final Player me = client.getLocalPlayer();
-		final WorldPoint at = me == null ? null : me.getWorldLocation();
+		Player me = client.getLocalPlayer();
+		WorldPoint at = me == null ? null : me.getWorldLocation();
 		if (at == null || client.getTopLevelWorldView() == null)
 		{
 			return null;
@@ -1092,7 +1092,7 @@ class DamageModifiers
 			{
 				continue;
 			}
-			final WorldArea area = npc.getWorldArea();
+			WorldArea area = npc.getWorldArea();
 			if (area != null && withinRange(area.getX(), area.getY(), area.getWidth(), area.getHeight(), area.getPlane(),
 				at.getX(), at.getY(), at.getPlane(), range))
 			{
@@ -1105,8 +1105,8 @@ class DamageModifiers
 	// The player's tile and the npc's footprint, for the MOD line when the player has stepped out.
 	private String describeOutside(int npcId)
 	{
-		final Player me = client.getLocalPlayer();
-		final WorldPoint at = me == null ? null : me.getWorldLocation();
+		Player me = client.getLocalPlayer();
+		WorldPoint at = me == null ? null : me.getWorldLocation();
 		if (at == null || client.getTopLevelWorldView() == null)
 		{
 			return "you not placed";
@@ -1134,8 +1134,8 @@ class DamageModifiers
 		{
 			return false;
 		}
-		final int dx = Math.max(0, Math.max(x - px, px - (x + width - 1)));
-		final int dy = Math.max(0, Math.max(y - py, py - (y + height - 1)));
+		int dx = Math.max(0, Math.max(x - px, px - (x + width - 1)));
+		int dy = Math.max(0, Math.max(y - py, py - (y + height - 1)));
 		return Math.max(dx, dy) <= range;
 	}
 }

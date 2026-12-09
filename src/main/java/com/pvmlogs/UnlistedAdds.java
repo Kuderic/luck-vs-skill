@@ -103,8 +103,8 @@ final class UnlistedAdds
 	/** Whether the add's name holds the boss's, case aside: "Obor's ..." of Obor. */
 	static boolean byName(String addName, String bossName)
 	{
-		final String add = normal(addName);
-		final String boss = normal(bossName);
+		String add = normal(addName);
+		String boss = normal(bossName);
 		return boss.length() >= 3 && !add.equals(boss) && add.contains(boss);
 	}
 
@@ -219,7 +219,7 @@ final class UnlistedAdds
 	/** The log line, once a fight per add id. */
 	static String line(String addName, int addId, String bossName, boolean byName, Spawn spawn, int addHp, int bossHp)
 	{
-		final StringBuilder b = new StringBuilder(String.format("UNLISTED ADD %s (npc %d) of %s: ", addName, addId, bossName));
+		StringBuilder b = new StringBuilder(String.format("UNLISTED ADD %s (npc %d) of %s: ", addName, addId, bossName));
 		if (byName)
 		{
 			b.append("name");

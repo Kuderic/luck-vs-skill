@@ -15,7 +15,7 @@ final class DrainValue
 	/** {@code damage} as seconds over {@code scoredTicks}; NaN where there is no rate or nothing is known. */
 	static double seconds(double damage, int scoredTicks, double expected, int other)
 	{
-		final double rate = expected + Math.max(0, other);
+		double rate = expected + Math.max(0, other);
 		if (Double.isNaN(damage) || scoredTicks <= 0 || expected <= 0 || rate <= 0)
 		{
 			return Double.NaN;

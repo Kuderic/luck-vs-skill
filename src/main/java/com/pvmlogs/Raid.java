@@ -88,7 +88,7 @@ class Raid
 	/** {@link #getDotDamage()} by kind (T-062). */
 	java.util.Map<String, Integer> getDotDamageByKind()
 	{
-		final java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+		java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
 		for (Encounter encounter : encounters)
 		{
 			DotKinds.addAll(total, encounter.getDotDamageByKind());
@@ -99,7 +99,7 @@ class Raid
 	/** The scored fights' DoT by kind across the rooms (T-062). */
 	java.util.Map<String, Integer> getScoredDotDamageByKind()
 	{
-		final java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+		java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
 		for (Encounter encounter : encounters)
 		{
 			DotKinds.addAll(total, encounter.getScoredDotDamageByKind());
@@ -142,7 +142,7 @@ class Raid
 	/** {@link #getDotTaken()} by kind (T-062). */
 	java.util.Map<String, Integer> getDotTakenByKind()
 	{
-		final java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+		java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
 		for (Encounter encounter : encounters)
 		{
 			DotKinds.addAll(total, encounter.getDotTakenByKind());
@@ -201,7 +201,7 @@ class Raid
 		boolean any = false;
 		for (Encounter encounter : encounters)
 		{
-			final int room = encounter.getDamageTakenAvoidable();
+			int room = encounter.getDamageTakenAvoidable();
 			if (room >= 0)
 			{
 				total += room;
@@ -218,7 +218,7 @@ class Raid
 		boolean any = false;
 		for (Encounter encounter : encounters)
 		{
-			final double room = encounter.getAvoidableEatingTicks();
+			double room = encounter.getAvoidableEatingTicks();
 			if (room >= 0)
 			{
 				total += room;
@@ -231,7 +231,7 @@ class Raid
 	/** HP taken by attack across the rooms (T-041). */
 	java.util.Map<String, Integer> getDamageTakenByAttack()
 	{
-		final java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+		java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
 		for (Encounter encounter : encounters)
 		{
 			encounter.getDamageTakenByAttack().forEach((name, hp) -> total.merge(name, hp, Integer::sum));
@@ -295,7 +295,7 @@ class Raid
 
 	double accuracy()
 	{
-		final int targets = getTargets();
+		int targets = getTargets();
 		return targets == 0 ? 0 : (double) getHits() / targets;
 	}
 
@@ -320,7 +320,7 @@ class Raid
 			{
 				continue;
 			}
-			final double variance = encounter.sumExpectedDamageVariance();
+			double variance = encounter.sumExpectedDamageVariance();
 			if (variance < 0)
 			{
 				return -1;
@@ -540,7 +540,7 @@ class Raid
 		boolean any = false;
 		for (Encounter encounter : encounters)
 		{
-			final double room = which == 0 ? encounter.getDrainValueDamage() : which == 1
+			double room = which == 0 ? encounter.getDrainValueDamage() : which == 1
 				? encounter.getDrainValueExpected() : encounter.getSpecLuckDamage();
 			if (!Double.isNaN(room))
 			{
@@ -588,7 +588,7 @@ class Raid
 
 	double ticksLostShare()
 	{
-		final int ticks = getCombatTicks();
+		int ticks = getCombatTicks();
 		return ticks <= 0 ? -1 : (double) getTicksLost() / ticks;
 	}
 

@@ -50,7 +50,7 @@ final class StatsCheck
 	/** A warning for a fight whose landed attacks are too far from expected to be luck, or null. */
 	static String accuracyVerdict(int landed, double sumExpected, double sumVariance, int attacks)
 	{
-		final double z = zScore(landed, sumExpected, sumVariance, attacks);
+		double z = zScore(landed, sumExpected, sumVariance, attacks);
 		if (Double.isNaN(z) || Math.abs(z) < Z_LIMIT)
 		{
 			return null;

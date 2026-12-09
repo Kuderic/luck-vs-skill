@@ -53,7 +53,7 @@ final class DrainEvent
 	static DrainEvent drain(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
 		DrainRule.State before, DrainRule.State after, boolean floored)
 	{
-		final DrainEvent e = new DrainEvent();
+		DrainEvent e = new DrainEvent();
 		e.kind = KIND_DRAIN;
 		e.weapon = weapon;
 		e.own = own;
@@ -69,7 +69,7 @@ final class DrainEvent
 	static DrainEvent skip(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
 		DrainRule.State at, String reason)
 	{
-		final DrainEvent e = drain(weapon, own, thrownTick, landedTick, hit, landed, at, at, false);
+		DrainEvent e = drain(weapon, own, thrownTick, landedTick, hit, landed, at, at, false);
 		e.kind = KIND_SKIP;
 		e.skip = reason;
 		return e;
@@ -77,7 +77,7 @@ final class DrainEvent
 
 	static DrainEvent reset(String reason, int tick, DrainRule.State before, DrainRule.State after)
 	{
-		final DrainEvent e = drain(reason, false, tick, tick, 0, false, before, after, false);
+		DrainEvent e = drain(reason, false, tick, tick, 0, false, before, after, false);
 		e.kind = KIND_RESET;
 		return e;
 	}
@@ -89,7 +89,7 @@ final class DrainEvent
 	 */
 	static DrainEvent regen(int tick, DrainRule.State before, DrainRule.State after)
 	{
-		final DrainEvent e = drain(null, false, tick, tick, 1, false, before, after, false);
+		DrainEvent e = drain(null, false, tick, tick, 1, false, before, after, false);
 		e.kind = KIND_REGEN;
 		return e;
 	}

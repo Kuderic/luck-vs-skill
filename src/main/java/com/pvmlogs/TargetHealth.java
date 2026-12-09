@@ -114,7 +114,7 @@ class TargetHealth
 
 	private Entry entry(int index, int npcId, int tick)
 	{
-		final Entry e = byIndex.computeIfAbsent(index, i -> new Entry());
+		Entry e = byIndex.computeIfAbsent(index, i -> new Entry());
 		if (e.npcId != 0 && e.npcId != npcId)
 		{
 			transformed(index, e, npcId, tick);
@@ -128,7 +128,7 @@ class TargetHealth
 	/** The npc on this index now wears another id; a rule may say the damage so far was healed back. */
 	private void transformed(int index, Entry e, int toId, int tick)
 	{
-		final BossRules.Boss boss = rules.forNpc(e.npcId);
+		BossRules.Boss boss = rules.forNpc(e.npcId);
 		if (!BossRules.restoresOnLeaving(boss, e.npcId, toId))
 		{
 			return;
@@ -168,7 +168,7 @@ class TargetHealth
 		{
 			return Collections.emptyList();
 		}
-		final List<String> out = new ArrayList<>(notes);
+		List<String> out = new ArrayList<>(notes);
 		notes.clear();
 		return out;
 	}
@@ -190,7 +190,7 @@ class TargetHealth
 	{
 		if (maxHp > 0)
 		{
-			final Entry e = entry(index, npcId, tick);
+			Entry e = entry(index, npcId, tick);
 			e.tableMaxHp = maxHp;
 			e.raidScaled = raidScaled;
 			e.fullMayBeShort = mayBeShort;
@@ -255,18 +255,18 @@ class TargetHealth
 	 */
 	int regenerate(int index, int tick)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return 0;
 		}
 		if (e.settleDue)
 		{
-			final int before = e.regenerated;
+			int before = e.regenerated;
 			settleGap(index, e, tick);
 			return e.regenerated - before;
 		}
-		final int max = fullHp(e);
+		int max = fullHp(e);
 		if (max <= 0 || max - e.damage + e.healed >= max)
 		{
 			e.nextRegenTick = Integer.MIN_VALUE;
@@ -330,7 +330,7 @@ class TargetHealth
 		{
 			return;
 		}
-		final int gained = hp - (e.hudHp + (e.healed - e.healedAtHud));
+		int gained = hp - (e.hudHp + (e.healed - e.healedAtHud));
 		if (gained > 0 && gained <= MAX_REGEN_STEP)
 		{
 			credit(e, gained, e.hudTick, tick);
@@ -346,8 +346,8 @@ class TargetHealth
 	private void settleGap(int index, Entry e, int tick)
 	{
 		e.settleDue = false;
-		final int max = fullHp(e);
-		final int owedBefore = e.regenerated;
+		int max = fullHp(e);
+		int owedBefore = e.regenerated;
 		if (e.regenSeen && e.nextRegenTick != Integer.MIN_VALUE)
 		{
 			while (tick >= e.nextRegenTick && max - e.damage + e.healed < max)
@@ -357,8 +357,8 @@ class TargetHealth
 				e.nextRegenTick += REGEN_TICKS;
 			}
 		}
-		final int counted = (e.damage - e.gapDamage) - (e.healed - e.gapHealed);
-		final int gained = e.hudHp - (e.gapHp - counted);
+		int counted = (e.damage - e.gapDamage) - (e.healed - e.gapHealed);
+		int gained = e.hudHp - (e.gapHp - counted);
 		if (notes.size() < MAX_NOTES)
 		{
 			notes.add(String.format("HP SETTLED: npc index %d's bar %d on tick %d against %d on tick %d, %d counted since: %d of "
@@ -394,8 +394,8 @@ class TargetHealth
 		int missed = 0;
 		if (!e.regenSeen && e.belowFullSince != Integer.MIN_VALUE)
 		{
-			final int fromK = Math.max(1, (tick - lastRead + REGEN_TICKS - 1) / REGEN_TICKS);
-			final int toK = (tick - e.belowFullSince) / REGEN_TICKS;
+			int fromK = Math.max(1, (tick - lastRead + REGEN_TICKS - 1) / REGEN_TICKS);
+			int toK = (tick - e.belowFullSince) / REGEN_TICKS;
 			missed = Math.max(0, toK - fromK + 1);
 		}
 		e.healed += gained + missed;
@@ -407,7 +407,7 @@ class TargetHealth
 	/** T-161: of {@link #healed}, what the count gave back for regeneration. */
 	int regenerated(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? 0 : e.regenerated;
 	}
 
@@ -420,7 +420,7 @@ class TargetHealth
 	 */
 	int boundByRatio(int index, int npcId, int ratio, int scale, int extra, int tick)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		// A full figure that may be short (the Tombs, without the boss bar) makes the bar's share of it too little. T-153:
 		// with the boss bar too: what a Tombs boss's count holds isn't always what its overhead bar shows (Kephri's shield
 		// splats take her first bar's 400 and aren't hitpoints), and the boss bar is read a tick later anyway.
@@ -429,13 +429,13 @@ class TargetHealth
 		{
 			return 0;
 		}
-		final int most = mostLeftForRatio(ratio, scale, fullHp(e));
-		final int counted = countedRemaining(index);
+		int most = mostLeftForRatio(ratio, scale, fullHp(e));
+		int counted = countedRemaining(index);
 		if (most < 0 || counted < 0 || counted <= most + Math.max(0, extra))
 		{
 			return 0;
 		}
-		final int added = counted - most - Math.max(0, extra);
+		int added = counted - most - Math.max(0, extra);
 		entry(index, npcId, tick);
 		e.damage += added;
 		e.unseen += added;
@@ -445,7 +445,7 @@ class TargetHealth
 	/** T-146: what only its overhead bar showed this npc had taken ({@link #boundByRatio}). */
 	int unseenDamage(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? 0 : e.unseen;
 	}
 
@@ -486,7 +486,7 @@ class TargetHealth
 		{
 			return;
 		}
-		final Entry e = entry(index, npcId, tick);
+		Entry e = entry(index, npcId, tick);
 		if (regenerates)
 		{
 			regainedByBar(e, npcId, hp, base, tick);
@@ -502,7 +502,7 @@ class TargetHealth
 		else if (!regenerates && refilledToFull(e.hudMax, e.hudHp, e.hudId, npcId, hp, base,
 			(e.damage - e.damageAtHud) - (e.healed - e.healedAtHud)))
 		{
-			final int restored = hp - e.hudHp;
+			int restored = hp - e.hudHp;
 			e.healed += restored;
 			if (notes.size() < MAX_NOTES)
 			{
@@ -540,8 +540,8 @@ class TargetHealth
 	 */
 	private void restoredByBar(int index, Entry e, int npcId, int hp, int tick)
 	{
-		final int counted = (e.damage - e.damageAtHud) - (e.healed - e.healedAtHud);
-		final int restored = hp - (e.hudHp - counted);
+		int counted = (e.damage - e.damageAtHud) - (e.healed - e.healedAtHud);
+		int restored = hp - (e.hudHp - counted);
 		// Past the bar's tolerance: a splat counted a tick before the bar shows it isn't a heal.
 		if (restored <= barTolerance(e.hudMax))
 		{
@@ -562,7 +562,7 @@ class TargetHealth
 			e.pools = new HashMap<>();
 		}
 		e.pools.put(e.hudMax, new int[]{e.damage, e.healed, e.unseen});
-		final int[] back = e.pools.remove(toBase);
+		int[] back = e.pools.remove(toBase);
 		e.damage = back == null ? 0 : back[0];
 		e.healed = back == null ? 0 : back[1];
 		e.unseen = back == null ? 0 : back[2];
@@ -590,21 +590,21 @@ class TargetHealth
 	 */
 	int trustedMaxHp(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null || e.hudMax <= 0 && e.fullMayBeShort ? -1 : fullHp(e);
 	}
 
 	/** Full hitpoints: the bar's if it has ever been read for this npc, otherwise the table's, otherwise -1. */
 	int maxHp(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? -1 : fullHp(e);
 	}
 
 	/** What is left, or -1 when nothing knows. Never below zero. */
 	int remaining(int index, int tick)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return -1;
@@ -613,7 +613,7 @@ class TargetHealth
 		{
 			return e.hudHp;
 		}
-		final int max = fullHp(e);
+		int max = fullHp(e);
 		if (max <= 0)
 		{
 			return -1;
@@ -624,12 +624,12 @@ class TargetHealth
 	/** What is left by the count alone, never the bar's reading; -1 when no full hitpoints are known. */
 	int countedRemaining(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return -1;
 		}
-		final int max = fullHp(e);
+		int max = fullHp(e);
 		return max <= 0 ? -1 : Math.max(0, Math.min(max, max - e.damage + e.healed));
 	}
 
@@ -663,21 +663,21 @@ class TargetHealth
 	 */
 	int capRemaining(int index, int tick)
 	{
-		final int left = remaining(index, tick);
-		final Entry e = byIndex.get(index);
+		int left = remaining(index, tick);
+		Entry e = byIndex.get(index);
 		if (left < 0 || e == null || hudFresh(e, tick))
 		{
 			return left;
 		}
-		final BossRules.Boss boss = rules.forNpc(e.npcId);
-		final int margin = boss == null ? 0 : Math.max(0, boss.countedHpMargin);
+		BossRules.Boss boss = rules.forNpc(e.npcId);
+		int margin = boss == null ? 0 : Math.max(0, boss.countedHpMargin);
 		return margin == 0 ? left : Math.min(fullHp(e), left + margin);
 	}
 
 	/** Which source {@link #remaining} answered from: "bar", "counted" or "unknown". */
 	String source(int index, int tick)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return "unknown";
@@ -692,7 +692,7 @@ class TargetHealth
 	/** Which source {@link #maxHp} answered from: "bar", "table", "raid-scaled" (T-146) or "unknown". */
 	String maxSource(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return "unknown";
@@ -707,7 +707,7 @@ class TargetHealth
 		int bestTick = Integer.MIN_VALUE;
 		for (Map.Entry<Integer, Entry> m : byIndex.entrySet())
 		{
-			final Entry e = m.getValue();
+			Entry e = m.getValue();
 			if (e.ids.contains(npcId) && (best < 0 || e.lastTouchedTick > bestTick))
 			{
 				best = m.getKey();
@@ -720,40 +720,40 @@ class TargetHealth
 	/** Full hitpoints the bar has shown for an npc wearing this id, or -1. Picks between a boss's versions. */
 	int observedMaxForId(int npcId)
 	{
-		final int index = latestIndexFor(npcId);
+		int index = latestIndexFor(npcId);
 		return index < 0 ? -1 : byIndex.get(index).hudMax;
 	}
 
 	/** What the latest target wearing this id has left, or -1. Drives stats that move with hitpoints. */
 	int remainingForId(int npcId, int tick)
 	{
-		final int index = latestIndexFor(npcId);
+		int index = latestIndexFor(npcId);
 		return index < 0 ? -1 : remaining(index, tick);
 	}
 
 	int damageCounted(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? 0 : e.damage;
 	}
 
 	int healed(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? 0 : e.healed;
 	}
 
 	/** The full hitpoints the bar last showed for this npc, or -1 if it has never named it. */
 	int lastHudMax(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? -1 : e.hudMax;
 	}
 
 	/** The last bar reading for this npc, or -1 if the bar has never named it. */
 	int lastHudHp(int index)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		return e == null ? -1 : e.hudHp;
 	}
 
@@ -764,12 +764,12 @@ class TargetHealth
 	 */
 	int unseenFall(int index, int npcId, int hp, int base)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null || e.hudHp < 0 || e.hudMax != base || e.hudId != npcId || hp < 0)
 		{
 			return 0;
 		}
-		final int expected = e.hudHp - (e.damage - e.damageAtHud) + (e.healed - e.healedAtHud);
+		int expected = e.hudHp - (e.damage - e.damageAtHud) + (e.healed - e.healedAtHud);
 		return Math.max(0, expected - hp);
 	}
 
@@ -777,7 +777,7 @@ class TargetHealth
 	/** The same target back under another index (T-088): what was counted on it goes with it. */
 	void move(int fromIndex, int toIndex)
 	{
-		final Entry e = byIndex.remove(fromIndex);
+		Entry e = byIndex.remove(fromIndex);
 		if (e != null)
 		{
 			byIndex.put(toIndex, e);
@@ -827,7 +827,7 @@ class TargetHealth
 	 */
 	void park(int index, int world, int raid, int extra)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return;
@@ -846,7 +846,7 @@ class TargetHealth
 	 */
 	Parked unpark(int index, int npcId, int world, int raid)
 	{
-		final Parked p = parked.remove(index);
+		Parked p = parked.remove(index);
 		if (p == null || p.world != world || p.raid != raid || !wornBy(p.entry, npcId))
 		{
 			return null;
@@ -892,7 +892,7 @@ class TargetHealth
 	 */
 	boolean parkGone(int index, int world, int raid, int extra)
 	{
-		final Entry e = byIndex.get(index);
+		Entry e = byIndex.get(index);
 		if (e == null)
 		{
 			return false;

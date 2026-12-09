@@ -361,7 +361,7 @@ class BossRules
 			int below = 0;
 			for (int p : percents)
 			{
-				final int threshold = (int) ((long) full * p / 100);
+				int threshold = (int) ((long) full * p / 100);
 				if (threshold < left)
 				{
 					below = Math.max(below, threshold);
@@ -946,7 +946,7 @@ class BossRules
 	{
 		this.byId = byId;
 		this.portedFrom = portedFrom;
-		final Set<Integer> varbits = new HashSet<>();
+		Set<Integer> varbits = new HashSet<>();
 		for (Boss b : byId.values())
 		{
 			if (b.defenceDrain != null && b.defenceDrain.resetOnVarbit != null)
@@ -1007,7 +1007,7 @@ class BossRules
 	/** Parses one rules file, refusing a schema newer than this code understands. Null if unusable. */
 	static RulesFile read(Gson gson, Reader reader)
 	{
-		final RulesFile file = gson.fromJson(reader, RulesFile.class);
+		RulesFile file = gson.fromJson(reader, RulesFile.class);
 		if (file == null || file.bosses == null)
 		{
 			return null;
@@ -1024,7 +1024,7 @@ class BossRules
 	/** Later files replace earlier ones boss by boss, matched on name. */
 	static BossRules merge(RulesFile base, RulesFile overlay)
 	{
-		final Map<String, Boss> byName = new LinkedHashMap<>();
+		Map<String, Boss> byName = new LinkedHashMap<>();
 		for (RulesFile f : new RulesFile[]{base, overlay})
 		{
 			if (f == null)
@@ -1039,7 +1039,7 @@ class BossRules
 				}
 			}
 		}
-		final Map<Integer, Boss> byId = new HashMap<>();
+		Map<Integer, Boss> byId = new HashMap<>();
 		for (Boss b : byName.values())
 		{
 			for (int id : b.npcIds)
@@ -1047,7 +1047,7 @@ class BossRules
 				byId.put(id, b);
 			}
 		}
-		final PortedFrom from = base != null ? base.portedFrom : overlay != null ? overlay.portedFrom : null;
+		PortedFrom from = base != null ? base.portedFrom : overlay != null ? overlay.portedFrom : null;
 		return new BossRules(byId, from);
 	}
 
@@ -1154,7 +1154,7 @@ class BossRules
 	 */
 	static AttacksOnPlayer attacksFor(Boss boss, int observedMaxHp)
 	{
-		final Variant variant = choose(boss, observedMaxHp);
+		Variant variant = choose(boss, observedMaxHp);
 		return variant == null ? null : variant.attacksOnPlayer;
 	}
 
@@ -1186,7 +1186,7 @@ class BossRules
 		{
 			return -1;
 		}
-		final int hp = currentHp < 0 || currentHp > maxHp ? maxHp : currentHp;
+		int hp = currentHp < 0 || currentHp > maxHp ? maxHp : currentHp;
 		// lerp(curr, srcStart = max, srcEnd = 0, dstStart = range[0], dstEnd = range[1])
 		final double value = ((double) (hp - maxHp) * (range[1] - range[0])) / (0 - maxHp) + range[0];
 		return (int) value; // truncates towards zero, as Math.trunc

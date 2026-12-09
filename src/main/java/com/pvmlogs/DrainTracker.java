@@ -93,7 +93,7 @@ final class DrainTracker
 		/** The same stats on another actor or form: its events and regeneration go with it. */
 		Tracked moved(int index, int id, String newName, DrainRule.Target newTarget, DrainRule.State newState)
 		{
-			final Tracked t = new Tracked(index, id, newName == null ? name : newName, newTarget, newState, events,
+			Tracked t = new Tracked(index, id, newName == null ? name : newName, newTarget, newState, events,
 				originIndex, firsts);
 			t.nextRegenTick = nextRegenTick;
 			return t;
@@ -239,7 +239,7 @@ final class DrainTracker
 	{
 		for (int i = 0; i < pending.size(); i++)
 		{
-			final Throw t = pending.get(i);
+			Throw t = pending.get(i);
 			if (t.npcIndex == npcIndex && t.dueTick == tick)
 			{
 				t.splats.add(Math.max(0, amount));
@@ -348,14 +348,14 @@ final class DrainTracker
 	{
 		for (Iterator<Seen> it = seen.iterator(); it.hasNext(); )
 		{
-			final Seen t = it.next();
+			Seen t = it.next();
 			if (t.resolvedTick == Integer.MIN_VALUE)
 			{
 				if (now < t.dueTick || now == t.dueTick && t.splats.isEmpty())
 				{
 					continue;
 				}
-				final int[] outcome = seenOutcome(t.weapon, t.splats);
+				int[] outcome = seenOutcome(t.weapon, t.splats);
 				if (outcome == null)
 				{
 					it.remove();
@@ -390,12 +390,12 @@ final class DrainTracker
 		tickSeen(now);
 		for (Iterator<Throw> it = pending.iterator(); it.hasNext(); )
 		{
-			final Throw t = it.next();
+			Throw t = it.next();
 			if (now < t.dueTick)
 			{
 				continue;
 			}
-			final boolean twoGlaives = t.weapon == SpecialWeapon.TONALZTICS_OF_RALOS;
+			boolean twoGlaives = t.weapon == SpecialWeapon.TONALZTICS_OF_RALOS;
 			if (now == t.dueTick && (twoGlaives ? t.splats.size() < 2 : t.splats.isEmpty()))
 			{
 				// RuneLite waits the tick out too: the splats can be late to arrive.
@@ -411,20 +411,20 @@ final class DrainTracker
 			}
 			if (t.splats.isEmpty() || twoGlaives && t.splats.size() < 2)
 			{
-				final Tracked tracked = ensure(t.npcIndex, t.npcId, t.name, t.target);
+				Tracked tracked = ensure(t.npcIndex, t.npcId, t.name, t.target);
 				record(tracked, DrainEvent.skip(t.weapon.name(), true, t.thrownTick, t.dueTick, 0, false, tracked.state,
 					NO_SPLAT));
 				log.accept(skipLine(t.weapon, true, t.name, t.npcId, t.npcIndex, NO_SPLAT + " on tick " + t.dueTick));
 				continue;
 			}
-			final int hit;
+			int hit;
 			if (twoGlaives)
 			{
 				hit = (t.splats.get(0) > 0 ? 1 : 0) + (t.splats.get(1) > 0 ? 1 : 0);
 			}
 			else
 			{
-				final boolean delayed = t.weapon.getHitDelay(1) > 1;
+				boolean delayed = t.weapon.getHitDelay(1) > 1;
 				hit = t.splats.get(delayed ? 0 : t.splats.size() - 1);
 			}
 			apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, true, t.thrownTick, now, hit, hit > 0);
@@ -451,14 +451,14 @@ final class DrainTracker
 				continue;
 			}
 			t.nextRegenTick += t.target.regenTicks;
-			final DrainRule.State before = t.state;
-			final DrainRule.State after = DrainRule.regenerate(before, t.target);
+			DrainRule.State before = t.state;
+			DrainRule.State after = DrainRule.regenerate(before, t.target);
 			if (after.equals(before))
 			{
 				continue;
 			}
 			t.state = after;
-			final DrainEvent last = t.events.isEmpty() ? null : t.events.get(t.events.size() - 1);
+			DrainEvent last = t.events.isEmpty() ? null : t.events.get(t.events.size() - 1);
 			if (last != null && last.isRegen())
 			{
 				last.extendRegen(now, after);
@@ -490,7 +490,7 @@ final class DrainTracker
 		// T-147: the counter wins: a seen special of the same weapon on the same npc, waiting, is this one.
 		for (Iterator<Seen> it = seen.iterator(); it.hasNext(); )
 		{
-			final Seen t = it.next();
+			Seen t = it.next();
 			if (t.npcIndex == npcIndex && t.weapon == weapon && tick - t.thrownTick <= t.dueTick - t.thrownTick
 				+ PARTY_GRACE_TICKS + 1)
 			{
@@ -506,7 +506,7 @@ final class DrainTracker
 	/** The target's stats come back to its base: a new phase, Sotetseg's maze. */
 	void reset(int npcIndex, int tick, String reason)
 	{
-		final Tracked t = targets.get(npcIndex);
+		Tracked t = targets.get(npcIndex);
 		if (t != null)
 		{
 			reset(t, tick, reason, t.npcId, t.name, t.target);
@@ -521,7 +521,7 @@ final class DrainTracker
 	 */
 	void changed(int npcIndex, int tick, int npcId, String name, DrainRule.Target target, boolean restores)
 	{
-		final Tracked t = targets.get(npcIndex);
+		Tracked t = targets.get(npcIndex);
 		if (t == null || target == null)
 		{
 			return;
@@ -536,8 +536,8 @@ final class DrainTracker
 
 	private void reset(Tracked t, int tick, String reason, int npcId, String name, DrainRule.Target target)
 	{
-		final DrainRule.State before = t.state;
-		final Tracked now = t.moved(t.npcIndex, npcId, name, target, DrainRule.State.of(target));
+		DrainRule.State before = t.state;
+		Tracked now = t.moved(t.npcIndex, npcId, name, target, DrainRule.State.of(target));
 		targets.put(t.npcIndex, now);
 		if (!t.drained())
 		{
@@ -591,13 +591,13 @@ final class DrainTracker
 	 */
 	void adopt(String key, int npcIndex, int npcId, String name, DrainRule.Target target, int tick, boolean restores)
 	{
-		final Tracked old = carried.remove(key);
+		Tracked old = carried.remove(key);
 		carriedTick.remove(key);
 		if (old == null || target == null || targets.containsKey(npcIndex))
 		{
 			return;
 		}
-		final Tracked t = old.moved(npcIndex, npcId, name, target, restores ? DrainRule.State.of(target)
+		Tracked t = old.moved(npcIndex, npcId, name, target, restores ? DrainRule.State.of(target)
 			: within(old.state, old.target, target));
 		targets.put(npcIndex, t);
 		if (restores)
@@ -616,7 +616,7 @@ final class DrainTracker
 	 */
 	void move(int fromIndex, int toIndex)
 	{
-		final Tracked old = targets.remove(fromIndex);
+		Tracked old = targets.remove(fromIndex);
 		if (old == null || fromIndex == toIndex)
 		{
 			if (old != null)
@@ -635,7 +635,7 @@ final class DrainTracker
 	{
 		for (Iterator<Map.Entry<String, Integer>> it = carriedTick.entrySet().iterator(); it.hasNext(); )
 		{
-			final Map.Entry<String, Integer> e = it.next();
+			Map.Entry<String, Integer> e = it.next();
 			if (now - e.getValue() > CARRY_TICKS)
 			{
 				it.remove();
@@ -653,8 +653,8 @@ final class DrainTracker
 	private void apply(Tracked t, SpecialWeapon weapon, boolean own, boolean seen, int thrownTick, int landedTick,
 		int hit, boolean landed)
 	{
-		final DrainRule.State before = t.state;
-		final DrainRule.Result r = DrainRule.apply(before, weapon, hit, landed, t.target);
+		DrainRule.State before = t.state;
+		DrainRule.Result r = DrainRule.apply(before, weapon, hit, landed, t.target);
 		if (r.changed(before))
 		{
 			t.state = r.after;
@@ -677,7 +677,7 @@ final class DrainTracker
 				seen ? " by a player outside the party " : " by party "));
 			return;
 		}
-		final String reason = t.target.immune ? IMMUNE : r.floored ? AT_FLOOR : NO_EFFECT;
+		String reason = t.target.immune ? IMMUNE : r.floored ? AT_FLOOR : NO_EFFECT;
 		record(t, seen(DrainEvent.skip(weapon.name(), own, thrownTick, landedTick, hit, landed, before, reason), seen));
 		log.accept(skipLine(weapon, own, t.name, t.npcId, t.npcIndex, reason + " (hit " + hit + ")"));
 	}
@@ -737,12 +737,12 @@ final class DrainTracker
 	 */
 	String reachedBefore(int npcIndex, List<SpecialWeapon> weapons, int thrownTick, int landedTick)
 	{
-		final Tracked t = find(npcIndex);
+		Tracked t = find(npcIndex);
 		if (t != null)
 		{
 			for (SpecialWeapon w : weapons)
 			{
-				final DrainEvent e = t.firsts.get(w.name());
+				DrainEvent e = t.firsts.get(w.name());
 				if (e != null && !(e.own && e.thrownTick == thrownTick)
 					&& (e.landedTick < landedTick || e.landedTick == landedTick && !e.own))
 				{
@@ -791,7 +791,7 @@ final class DrainTracker
 	 */
 	void forget(int npcIndex, String carryKey, int tick)
 	{
-		final Tracked gone = targets.remove(npcIndex);
+		Tracked gone = targets.remove(npcIndex);
 		if (carryKey != null && gone != null && gone.drained())
 		{
 			carried.put(carryKey, gone);
@@ -799,7 +799,7 @@ final class DrainTracker
 		}
 		for (Iterator<Throw> it = pending.iterator(); it.hasNext(); )
 		{
-			final Throw t = it.next();
+			Throw t = it.next();
 			if (t.npcIndex == npcIndex)
 			{
 				it.remove();
@@ -836,12 +836,12 @@ final class DrainTracker
 	 */
 	DrainRecord record(int npcIndex, int fromTick)
 	{
-		final Tracked t = find(npcIndex);
+		Tracked t = find(npcIndex);
 		if (t == null)
 		{
 			return null;
 		}
-		final DrainRecord r = new DrainRecord();
+		DrainRecord r = new DrainRecord();
 		r.immune = t.target.immune;
 		r.defenceBase = t.target.defence;
 		r.defenceFloor = t.target.defenceFloor;
@@ -866,7 +866,7 @@ final class DrainTracker
 			}
 			if (e.own)
 			{
-				final int[] counts = r.specs.computeIfAbsent(e.weapon, w -> new int[2]);
+				int[] counts = r.specs.computeIfAbsent(e.weapon, w -> new int[2]);
 				counts[0]++;
 				if (e.landed)
 				{
@@ -884,7 +884,7 @@ final class DrainTracker
 		r.defenceStart = start == null ? r.defenceEnd : start.defence;
 		r.magicStart = start == null ? r.magicEnd : start.magic;
 		r.magicDefenceStart = start == null ? r.magicDefenceEnd : start.magicDefence;
-		final List<DrainEvent> before = new ArrayList<>();
+		List<DrainEvent> before = new ArrayList<>();
 		for (DrainEvent e : t.events)
 		{
 			if (e.thrownTick < fromTick && e.landedTick < fromTick)
@@ -915,15 +915,15 @@ final class DrainTracker
 	{
 		r.stats = new ArrayList<>(3);
 		r.sources = new ArrayList<>(2);
-		final Map<String, DrainRecord.SourceDrain> bySource = new LinkedHashMap<>();
-		final boolean[] moved = new boolean[3];
-		final boolean[] drainedAtStart = {r.defenceStart < target.defence, r.magicStart < target.magic,
+		Map<String, DrainRecord.SourceDrain> bySource = new LinkedHashMap<>();
+		boolean[] moved = new boolean[3];
+		boolean[] drainedAtStart = {r.defenceStart < target.defence, r.magicStart < target.magic,
 			r.magicDefenceStart < target.magicDefence};
 		for (DrainEvent e : carriedIn(before))
 		{
-			final DrainRecord.SourceDrain d = bySource.computeIfAbsent(DrainRecord.sourceKey(e.weapon, e.own, e.seen), k ->
+			DrainRecord.SourceDrain d = bySource.computeIfAbsent(DrainRecord.sourceKey(e.weapon, e.own, e.seen), k ->
 			{
-				final DrainRecord.SourceDrain n = new DrainRecord.SourceDrain();
+				DrainRecord.SourceDrain n = new DrainRecord.SourceDrain();
 				n.weapon = e.weapon;
 				n.own = e.own;
 				n.seen = e.seen;
@@ -942,9 +942,9 @@ final class DrainTracker
 			{
 				continue;
 			}
-			final DrainRecord.SourceDrain d = bySource.computeIfAbsent(DrainRecord.sourceKey(e.weapon, e.own, e.seen), k ->
+			DrainRecord.SourceDrain d = bySource.computeIfAbsent(DrainRecord.sourceKey(e.weapon, e.own, e.seen), k ->
 			{
-				final DrainRecord.SourceDrain n = new DrainRecord.SourceDrain();
+				DrainRecord.SourceDrain n = new DrainRecord.SourceDrain();
 				n.weapon = e.weapon;
 				n.own = e.own;
 				n.seen = e.seen;
@@ -985,7 +985,7 @@ final class DrainTracker
 	// The events before a fight since the target's stats were last put back: the drains it can still be carrying.
 	private static List<DrainEvent> carriedIn(List<DrainEvent> before)
 	{
-		final List<DrainEvent> out = new ArrayList<>();
+		List<DrainEvent> out = new ArrayList<>();
 		for (DrainEvent e : before)
 		{
 			if (e.isReset())
@@ -1021,7 +1021,7 @@ final class DrainTracker
 
 	private static DrainRecord.StatDrain stat(String name, int base, int floor, int start, int end, int regenTicks)
 	{
-		final DrainRecord.StatDrain d = new DrainRecord.StatDrain();
+		DrainRecord.StatDrain d = new DrainRecord.StatDrain();
 		d.stat = name;
 		d.base = base;
 		d.floor = floor;
@@ -1034,7 +1034,7 @@ final class DrainTracker
 	// The stats tracked on this index, or on the actor that has since replaced it.
 	private Tracked find(int npcIndex)
 	{
-		final Tracked t = targets.get(npcIndex);
+		Tracked t = targets.get(npcIndex);
 		if (t != null)
 		{
 			return t;
@@ -1064,7 +1064,7 @@ final class DrainTracker
 	static String drainLine(Tracked t, SpecialWeapon weapon, boolean own, int thrownTick, int landedTick, int hit,
 		boolean landed, DrainRule.State before, DrainRule.Result r)
 	{
-		final DrainRule.State after = r.after;
+		DrainRule.State after = r.after;
 		// T-141: the magic defence as the Eye of ayak's reduction, which meets whatever bonus the target has then.
 		return String.format("DRAIN %s by %s on %s (npc %d, index %d): thrown %d, landed %d, hit %d (%s): defence %d -> %d"
 				+ " of %d (floor %d), magic %d -> %d of %d, magic defence %+d, reduced by %d -> %d%s",

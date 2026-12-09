@@ -88,7 +88,7 @@ final class RoomDamage
 			{
 				return false;
 			}
-			final Source x = (Source) o;
+			Source x = (Source) o;
 			return label.equals(x.label) && damage == x.damage && java.util.Objects.equals(tip, x.tip);
 		}
 
@@ -113,8 +113,8 @@ final class RoomDamage
 	 */
 	static List<Source> split(List<Fight> fights, BossRules rules)
 	{
-		final Map<String, Integer> byLabel = new LinkedHashMap<>();
-		final Map<String, String> tips = new LinkedHashMap<>();
+		Map<String, Integer> byLabel = new LinkedHashMap<>();
+		Map<String, String> tips = new LinkedHashMap<>();
 		int unsplit = 0;
 		boolean named = false;
 		for (Fight f : fights)
@@ -123,18 +123,18 @@ final class RoomDamage
 			{
 				continue;
 			}
-			final Map<String, Integer> by = f.getRoomDamageBySource();
+			Map<String, Integer> by = f.getRoomDamageBySource();
 			if (by == null || by.isEmpty())
 			{
 				unsplit += f.getRoomDamage();
 				continue;
 			}
-			final BossRules.Boss boss = rules == null ? null : rules.forNpc(f.getTargetId());
+			BossRules.Boss boss = rules == null ? null : rules.forNpc(f.getTargetId());
 			for (Map.Entry<String, Integer> e : by.entrySet())
 			{
-				final BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null
+				BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null
 					: rule(boss == null ? null : boss.roomDamage, e.getKey());
-				final String label = rule == null ? OTHER_LABEL : rule.label != null ? rule.label : rule.name;
+				String label = rule == null ? OTHER_LABEL : rule.label != null ? rule.label : rule.name;
 				named |= rule != null;
 				byLabel.merge(label, Math.max(0, e.getValue()), Integer::sum);
 				if (rule != null && rule.tip != null)
@@ -147,7 +147,7 @@ final class RoomDamage
 		{
 			return null;
 		}
-		final List<Source> out = new ArrayList<>();
+		List<Source> out = new ArrayList<>();
 		for (Map.Entry<String, Integer> e : byLabel.entrySet())
 		{
 			if (e.getValue() > 0)
@@ -170,10 +170,10 @@ final class RoomDamage
 		{
 			return "";
 		}
-		final List<String> parts = new ArrayList<>();
+		List<String> parts = new ArrayList<>();
 		for (Map.Entry<String, Integer> e : bySource.entrySet())
 		{
-			final BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null : rule(rules, e.getKey());
+			BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null : rule(rules, e.getKey());
 			parts.add((rule == null ? OTHER.equals(e.getKey()) ? OTHER : e.getKey()
 				: rule.label != null ? rule.label : rule.name) + " " + e.getValue());
 		}
@@ -216,17 +216,17 @@ final class RoomDamage
 			{
 				continue;
 			}
-			final boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
-			final boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
+			boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
+			boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
 			if (!inRange && !cappedKill)
 			{
 				continue;
 			}
 			if (r.afterBossAnim != null)
 			{
-				final int since = ticksSince.applyAsInt(r.afterBossAnim);
-				final int lo = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[0] : 0;
-				final int hi = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[1] : 0;
+				int since = ticksSince.applyAsInt(r.afterBossAnim);
+				int lo = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[0] : 0;
+				int hi = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[1] : 0;
 				if (since < lo || since > hi)
 				{
 					continue;
@@ -263,15 +263,15 @@ final class RoomDamage
 		{
 			return null;
 		}
-		final List<String> names = new ArrayList<>();
+		List<String> names = new ArrayList<>();
 		for (BossRules.RoomDamageRule r : rules)
 		{
 			if (r.amounts == null || r.amounts.length != 2 || r.state != null && !open.test(r.state))
 			{
 				continue;
 			}
-			final boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
-			final boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
+			boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
+			boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
 			if (inRange || cappedKill)
 			{
 				names.add(r.name);
@@ -281,7 +281,7 @@ final class RoomDamage
 		{
 			return null;
 		}
-		final String joined = String.join(" or ", names);
+		String joined = String.join(" or ", names);
 		// All he had left: it killed him, capped at those hitpoints or not (a smaller one below the range was).
 		return amount == left ? joined + ", the killing splat at the " + left + " left" : joined;
 	}
