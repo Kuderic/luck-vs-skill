@@ -249,13 +249,12 @@ public class ToaHitpointsAndFightsTest
 		assertFalse(PvmPerformancePlugin.coreDamagePassedOn(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 3));
 		assertFalse(PvmPerformancePlugin.coreDamagePassedOn(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 0));
 		assertFalse(PvmPerformancePlugin.coreDamagePassedOn(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 210));
-		// In the fight: no weapon damage, a landing all the same, and RECONCILE's own term.
+		// In the fight: no weapon damage, and a landing all the same.
 		final Fight fight = new Fight("Elidinis' Warden", NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 35621, 6030, 0L, null, 0);
 		fight.recordDamageDealt(0, 1L, PvmPerformancePlugin.countsLanding(true, fight.isScored()));
 		fight.recordPassedOn(210);
 		assertEquals(0, fight.getDamageDealt());
 		assertEquals(1, fight.getHits());
-		assertEquals(210, fight.getPassedOn());
 	}
 
 	// ---- 4. things that aren't monsters, and unscored fights ----

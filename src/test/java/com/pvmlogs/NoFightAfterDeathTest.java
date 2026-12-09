@@ -87,7 +87,6 @@ public class NoFightAfterDeathTest
 		run.add(demon);
 		assertEquals(PlayerDeath.Outcome.RUN_ENDS, PlayerDeath.outcome(false, run, true));
 		// The fight then ends on the target's death, which is a kill whoever died beside it.
-		fight.markPlayerDied();
 		fight.end(true, 5L);
 		assertTrue(fight.isTargetDied());
 		assertTrue(LedgerHistory.isKill(room));

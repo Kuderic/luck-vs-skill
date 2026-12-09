@@ -28,15 +28,10 @@ public class SidePanelDefenceDrainTest
 		{
 			f.recordAttackMade(false, 0.92);
 			f.recordExpected(40, 0.55, 12, 140);
-			f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 		}
 		for (int i = 0; i < 90; i++)
 		{
 			f.recordTickSpent();
-		}
-		if (record != null)
-		{
-			f.recordDrain(record);
 		}
 		if (!Double.isNaN(value))
 		{

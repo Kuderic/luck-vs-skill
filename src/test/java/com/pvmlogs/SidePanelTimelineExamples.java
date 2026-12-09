@@ -95,7 +95,6 @@ final class SidePanelTimelineExamples
 			clock[0] = t;
 			if (in(t, mechanics))
 			{
-				f.recordTickMechanic(true);
 				cooldown = 0;
 				continue;
 			}
@@ -121,7 +120,6 @@ final class SidePanelTimelineExamples
 				line.markLatestSpecial();
 			}
 			f.recordExpected(49, 0.55, special ? specExpected / specs : tentacleExpected / normal, variancePerAttack);
-			f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 			final int amount;
 			if (special)
 			{
@@ -212,7 +210,6 @@ final class SidePanelTimelineExamples
 					line.markLatestSpecial();
 				}
 				f.recordExpected(st.maxHit, st.accuracy, st.expected, st.expected * st.expected / 3);
-				f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 				if (amount > 0)
 				{
 					f.recordDamageDealt(amount, 0L, true);

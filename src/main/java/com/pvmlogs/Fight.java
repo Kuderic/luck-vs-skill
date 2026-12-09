@@ -68,10 +68,6 @@ class Fight
 	private int healed;
 	// Other players' hits on the target, which take its health down and are nobody's business here beyond that.
 	private int othersDamage;
-	// T-216: othersDamage as it grew, a point a tick a splat landed on (game tick, running total). Not saved.
-	private transient int[] othersTicks;
-	private transient int[] othersTotals;
-	private transient int othersPoints;
 	// T-106: the room's damage on the target, a mechanic's or its own (Araxxor's Ruptura explosions and enraged cleave):
 	// shown as another player's with no other player there. Takes its health down like others' damage and isn't the
 	// player's; not another player's either, so the solo tests stay solo. 0 on a fight saved before, whose room damage
@@ -84,13 +80,6 @@ class Fight
 	// rather than "solo" or "group". Being in a party isn't fighting together: "kills like this" still go by othersDamage
 	// (LedgerHistory.Like). False on a fight saved before.
 	private boolean inParty;
-	// Splats of a type this plugin does not know, counted against the target's health and logged by type so they can be
-	// identified. Never the player's.
-	private int unclassifiedDamage;
-	// The player's damage that landed on something other than hitpoints - a shield, an armour, a totem's charge, a
-	// warden's poise - by kind. Still in damage dealt, since it is the attack's outcome and the expected side scores it;
-	// kept out of the target's health. Null until there is any, which is what a fight from an older history reads as.
-	private java.util.Map<String, Integer> notHitpoints;
 	// Why this fight's expected side should not be trusted, or null: the target's stats carried a warning, or the attacks
 	// that landed were too far from the expected count to be luck. See StatsCheck.
 	private String statsWarning;
@@ -127,12 +116,6 @@ class Fight
 	private int damageTakenAvoidable;
 	private java.util.Map<String, Integer> damageTakenByAttack;
 	private double avoidableEatingTicks;
-	private int eatLineHp;
-	private String eatLineSource;
-	// The target's defence drains over the fight (T-049): its Defence and Magic at the start and the end, its base and
-	// floor, the player's specials thrown and landed per weapon, the party's drains, and each drain. Set as the fight
-	// ends; null on a fight saved before T-049 and where nothing was known of the target's stats.
-	private DrainRecord drainRecord;
 	// One attempt per attack thrown, and a hit for each attack that landed anything. accuracy = hits / attempts.
 	private int attempts;
 	private int hits;
@@ -148,16 +131,11 @@ class Fight
 	// alive and a fresh one came, a hop, a logout). Null when it closed on the kill, and on a fight saved before T-100,
 	// which only ever closed on one. A boundary either way, so History rebuilds the same rooms as were shown live.
 	private String roomEnd;
-	// T-100: the player died while this fight was open, or it was the room's last when they did. False in an older
-	// history file.
-	private boolean playerDied;
 	// T-110, R1: the build, weapons, setup, context and mechanic windows, as one nested object an upload could copy. Null
 	// in an older history file, and on a fight that never got to its first attack.
 	private FightContext context;
 	private long endMillis;
-	// T-088: trips away from this target the player came back from, and their time, which the kill's time leaves out.
-	// Saved, so History can say a kill was resumed; 0 in an older history file, which is right for those.
-	private int trips;
+	// T-088: the time away from this target on trips the player came back from, which the kill's time leaves out.
 	private long awayMillis;
 
 	// Sampled once per attack rather than snapshotted once for the fight: with a spec weapon swapped in partway the mean
@@ -226,19 +204,11 @@ class Fight
 	// T-191: of those, the stall a strategy calls for (Cerberus held above 400 hp until her 7th or 14th attack), moved out
 	// of the lost ticks once the fight has ended, never while it runs. Additive: a fight saved before has none.
 	private int ticksStall;
-	// T-211: how long a boss state shown where the time went was open, by what it's shown as (the Alchemical Hydra's
-	// "shield", from each phase's start to her weakening): shown, not counted in anything. Additive: null before.
-	private java.util.Map<String, Integer> shownTicks;
 	private int combatTicks;
 	private boolean attacking;
 	// This session's attack-by-attack and tick-by-tick record (T-035), fed from the methods below where each counts, so
 	// its sums are the fight's. Transient: never saved, null for a fight read from history or with recording off.
 	private transient FightTimeline timeline;
-	// T-153: see recordPassedOn.
-	private transient int passedOn;
-	// T-219: see recordOthersCore. For RECONCILE only.
-	private transient int othersPassedOn;
-	private transient int othersOnTheCore;
 	// T-213: the tick the fight's first throw is known on, booked or not: see noteThrowKnown. Never saved: a saved fight
 	// is over.
 	private transient int firstThrowTick = Integer.MIN_VALUE;
@@ -260,6 +230,20 @@ class Fight
 		this.maxHp = maxHp;
 		this.startMillis = now;
 		this.lastActivityMillis = now;
+	}
+
+	/**
+	 * A fight on a monster, not a boss (T-089): grouped under the monster's
+	 * name, so every fight on its kind fought back to back is one room. Not for a
+	 * fight already in a group.
+	 */
+	void groupAsMonster()
+	{
+		if (groupName == null)
+		{
+			groupName = targetName;
+			monsterRoom = true;
+		}
 	}
 
 	/**
@@ -285,26 +269,6 @@ class Fight
 	void setEncounterLabel(String label)
 	{
 		this.encounterLabel = label;
-	}
-
-	/**
-	 * A fight on a monster, not a boss (T-089): grouped under the monster's
-	 * name, so every fight on its kind fought back to back is one room. Not for a
-	 * fight already in a group.
-	 */
-	void groupAsMonster()
-	{
-		if (groupName == null)
-		{
-			groupName = targetName;
-			monsterRoom = true;
-		}
-	}
-
-	/** A monster of this fight's kind died to the player's damage while it was open (T-089). */
-	void recordKill()
-	{
-		kills++;
 	}
 
 	/**
@@ -396,30 +360,6 @@ class Fight
 			: java.util.Collections.unmodifiableMap(dotTakenByKind);
 	}
 
-	/** One of the player's splats that landed on something other than hitpoints. See notHitpoints. */
-	void recordNotHitpoints(String kind, int amount)
-	{
-		if (notHitpoints == null)
-		{
-			notHitpoints = new java.util.LinkedHashMap<>();
-		}
-		notHitpoints.merge(kind, Math.max(0, amount), Integer::sum);
-	}
-
-	/** All of the player's damage that landed on something other than hitpoints. */
-	int notHitpointsTotal()
-	{
-		int total = 0;
-		if (notHitpoints != null)
-		{
-			for (int v : notHitpoints.values())
-			{
-				total += v;
-			}
-		}
-		return total;
-	}
-
 	/** A heal splat on the target. */
 	void recordHeal(int amount)
 	{
@@ -436,46 +376,6 @@ class Fight
 	void recordOthersDamage(int amount)
 	{
 		othersDamage += Math.max(0, amount);
-	}
-
-	/**
-	 * T-216 (Eric: "Party dps timeline should display the other 1 member even if they don't have luck vs skill"): another
-	 * player's hit on the target on game tick {@code tick}, also kept as a series, the running total at each tick a splat
-	 * landed, so the party chart can draw the members not running Luck vs Skill as they dealt it. Never saved: the total
-	 * is what history keeps.
-	 */
-	void recordOthersDamage(int amount, int tick)
-	{
-		recordOthersDamage(amount);
-		if (amount <= 0)
-		{
-			return;
-		}
-		if (othersTicks == null)
-		{
-			othersTicks = new int[16];
-			othersTotals = new int[16];
-		}
-		if (othersPoints > 0 && othersTicks[othersPoints - 1] == tick)
-		{
-			othersTotals[othersPoints - 1] = othersDamage;
-			return;
-		}
-		if (othersPoints == othersTicks.length)
-		{
-			othersTicks = java.util.Arrays.copyOf(othersTicks, othersPoints * 2);
-			othersTotals = java.util.Arrays.copyOf(othersTotals, othersPoints * 2);
-		}
-		othersTicks[othersPoints] = tick;
-		othersTotals[othersPoints] = othersDamage;
-		othersPoints++;
-	}
-
-	/** T-216: the others' series, {game ticks, running total}; empty for none (no splat, or a fight from history). */
-	int[][] getOthersSeries()
-	{
-		return new int[][]{othersTicks == null ? new int[0] : java.util.Arrays.copyOf(othersTicks, othersPoints),
-			othersTotals == null ? new int[0] : java.util.Arrays.copyOf(othersTotals, othersPoints)};
 	}
 
 	/** The room's damage on the target (T-106). See roomDamage. */
@@ -506,40 +406,18 @@ class Fight
 	 */
 	void recordPassedOn(int amount)
 	{
-		passedOn += Math.max(0, amount);
-		// T-172: and saved, as phase 2's third part: what the core did to her, not scored again.
+		// T-172: saved, as phase 2's third part: what the core did to her, not scored again.
 		wardensP2().passedOn += Math.max(0, amount);
-	}
-
-	int getPassedOn()
-	{
-		return passedOn;
 	}
 
 	/**
 	 * T-219: another player's core damage, passed on to the Warden five times over (wiki, Core), as their splat on her shows
 	 * it (Eric's 11-11 duo: 25 of 25 such splats multiples of 5, only while her core was out). Their hit on the core, a
-	 * fifth of it, is what goes into others' damage, the units the player's own core hits count in (T-172); the passed-on
-	 * total is RECONCILE's term beside the player's own, and neither is scored.
+	 * fifth of it, is what goes into others' damage, the units the player's own core hits count in (T-172). Not scored.
 	 */
-	void recordOthersCore(int passedOnAmount, int tick)
+	void recordOthersCore(int passedOnAmount)
 	{
-		final int d = Math.max(0, passedOnAmount);
-		othersPassedOn += d;
-		othersOnTheCore += d / 5;
-		recordOthersDamage(d / 5, tick);
-	}
-
-	/** T-219: others' core damage passed on to the Warden, five times over. For RECONCILE only; not saved. */
-	int getOthersPassedOn()
-	{
-		return othersPassedOn;
-	}
-
-	/** T-219: of others' damage, their hits on the core (a fifth of what it passed on), not on her hitpoints. */
-	int getOthersOnTheCore()
-	{
-		return othersOnTheCore;
+		recordOthersDamage(Math.max(0, passedOnAmount) / 5);
 	}
 
 	/** T-172: the Wardens' phase 2 in its parts, or null for any other fight (and a record saved before T-172). */
@@ -585,12 +463,6 @@ class Fight
 		part.expected += mean;
 		part.variance += Math.max(0, variance);
 		part.attacks++;
-	}
-
-	/** A splat of a type not known here. See unclassifiedDamage. */
-	void recordUnclassifiedDamage(int amount)
-	{
-		unclassifiedDamage += Math.max(0, amount);
 	}
 
 	/**
@@ -715,37 +587,6 @@ class Fight
 		return context;
 	}
 
-	/** The player died during this fight, or it was the room's last when they did (T-100). */
-	void markPlayerDied()
-	{
-		playerDied = true;
-	}
-
-	/**
-	 * What the hits on the player came to (T-041), recorded once, as the fight
-	 * ends. Readable only once it has.
-	 *
-	 * @param rulesVersion the attack rules' version; 0 records nothing
-	 * @param avoidable    the avoidable part of the damage taken, rounded to whole hitpoints here
-	 * @param byAttack     HP taken by attack
-	 * @param eatingTicks  the eating ticks the avoidable hits cost, to 1 decimal
-	 * @param line         the eating line the replay used, with where it came from
-	 */
-	void recordAvoidable(int rulesVersion, double avoidable, java.util.Map<String, Integer> byAttack, double eatingTicks,
-		int line, String lineSource)
-	{
-		if (rulesVersion <= 0)
-		{
-			return;
-		}
-		attackRulesVersion = rulesVersion;
-		damageTakenAvoidable = (int) Math.round(Math.max(0, avoidable));
-		damageTakenByAttack = byAttack == null ? null : new java.util.LinkedHashMap<>(byAttack);
-		avoidableEatingTicks = Math.round(Math.max(0, eatingTicks) * 10) / 10.0;
-		eatLineHp = line;
-		eatLineSource = lineSource;
-	}
-
 	/** Whether this fight's avoidable figures can be read: it has ended, at a boss with attack rules (T-041). */
 	boolean hasAvoidable()
 	{
@@ -777,115 +618,6 @@ class Fight
 		return hasAvoidable() ? avoidableEatingTicks : -1;
 	}
 
-	/** The eating line the replay used, or -1 (unknown) while the fight runs or with no attack rules. */
-	int getEatLineHp()
-	{
-		return hasAvoidable() ? eatLineHp : -1;
-	}
-
-	/** Where the eating line came from, or null when unknown (not recorded since T-239). */
-	String getEatLineSource()
-	{
-		return hasAvoidable() ? eatLineSource : null;
-	}
-
-	/** The target's drains over the fight (T-049), recorded once as it ends. Null records nothing. */
-	void recordDrain(DrainRecord record)
-	{
-		drainRecord = record;
-		fillDrainValues();
-	}
-
-	// T-141: DrainLuck's values per stat and per source, as they stand; into the record once it is in. Not saved on their
-	// own: the record keeps them.
-	private transient java.util.Map<String, Double> drainValueByStat;
-	private transient java.util.Map<String, java.util.Map<String, Double>> drainValueBySource;
-	private transient Integer magicDefenceBonusAtStart;
-	private transient Integer magicDefenceBonusAtEnd;
-
-	/**
-	 * T-141: what the drains added per stat ({@code stat -> value}) and per source ({@code source key -> stat -> value}),
-	 * as made, and the magic defence bonus the first and last attacks met; set again after every attack, so a shot still
-	 * landing after the fight closed (T-021) reaches the record too.
-	 */
-	void recordDrainValues(java.util.Map<String, Double> byStat, java.util.Map<String, java.util.Map<String, Double>> bySource,
-		Integer bonusAtStart, Integer bonusAtEnd)
-	{
-		drainValueByStat = byStat;
-		drainValueBySource = bySource;
-		magicDefenceBonusAtStart = bonusAtStart;
-		magicDefenceBonusAtEnd = bonusAtEnd;
-		fillDrainValues();
-	}
-
-	private void fillDrainValues()
-	{
-		if (drainRecord != null && (drainValueByStat != null || drainValueBySource != null))
-		{
-			drainRecord.fillValues(drainValueByStat, drainValueBySource, magicDefenceBonusAtStart, magicDefenceBonusAtEnd);
-		}
-	}
-
-	/** The fight's drain record (T-049), or null: saved before T-049, or nothing known of the target. */
-	DrainRecord getDrainRecord()
-	{
-		return drainRecord;
-	}
-
-	/** The target's Defence when the fight opened, after any drains before it; -1 unknown (T-049). */
-	int getDefenceStart()
-	{
-		return drainRecord == null ? -1 : drainRecord.defenceStart;
-	}
-
-	/** Its Defence as the fight ended; -1 unknown. */
-	int getDefenceEnd()
-	{
-		return drainRecord == null ? -1 : drainRecord.defenceEnd;
-	}
-
-	/** Its Magic when the fight opened; -1 unknown. */
-	int getMagicStart()
-	{
-		return drainRecord == null ? -1 : drainRecord.magicStart;
-	}
-
-	/** Its Magic as the fight ended; -1 unknown. */
-	int getMagicEnd()
-	{
-		return drainRecord == null ? -1 : drainRecord.magicEnd;
-	}
-
-	/** Its undrained Defence, as the raid scaled it; -1 unknown. */
-	int getDefenceBase()
-	{
-		return drainRecord == null ? -1 : drainRecord.defenceBase;
-	}
-
-	/** The lowest its Defence could be drained to: its base where it is immune; -1 unknown. */
-	int getDefenceFloor()
-	{
-		return drainRecord == null ? -1 : drainRecord.defenceFloor;
-	}
-
-	/** The player's own draining specials thrown at it; -1 unknown. */
-	int getOwnDrainSpecsThrown()
-	{
-		return drainRecord == null ? -1 : drainRecord.ownThrown();
-	}
-
-	/** Of those, the ones that landed; -1 unknown. */
-	int getOwnDrainSpecsLanded()
-	{
-		return drainRecord == null ? -1 : drainRecord.ownLanded();
-	}
-
-	/** Party members' drains on it; -1 unknown. */
-	int getPartyDrains()
-	{
-		return drainRecord == null ? -1 : drainRecord.partyDrains;
-	}
-
 	void end(boolean died, long now)
 	{
 		ended = true;
@@ -908,20 +640,7 @@ class Fight
 	void resumeAfterTrip(int index, long away)
 	{
 		targetIndex = index;
-		trips++;
 		awayMillis += Math.max(0, away);
-	}
-
-	/** Times the player left on a trip and came back to finish this target (T-088); 0 for one fought in one go. */
-	int getTrips()
-	{
-		return trips;
-	}
-
-	/** How long those trips took in all, left out of the kill's time (T-088). */
-	long getAwayMillis()
-	{
-		return awayMillis;
 	}
 
 	double durationSeconds()
@@ -1083,16 +802,6 @@ class Fight
 			Math.max(0, thrallDamage) + Math.max(0, cannonDamage) + Math.max(0, dotDamage) + Math.max(0, reflectDamage));
 	}
 
-	/**
-	 * The share of fights with these same attacks that would have dealt less
-	 * (T-028): Φ of the player's damage against the expected, over the spread.
-	 * -1 when the spread is unknown.
-	 */
-	double luckPercentile()
-	{
-		return DamageMoments.percentile(damageDealt, getSumExpectedAverageHit(), damageVariance());
-	}
-
 	/** Mean expected max hit over the attacks made, or -1 if never sampled. */
 	double expectedMaxHit()
 	{
@@ -1109,38 +818,6 @@ class Fight
 	double expectedAverageHit()
 	{
 		return expectedTargetSamples == 0 ? -1 : sumExpectedAverageHit / expectedTargetSamples;
-	}
-
-	// The prayer-dependent half of an attack. Apart from recordAttackMade because a projectile's prayer is only known when
-	// it resolves, and the flag and the efficiency pair have to come from the same reading.
-	void recordAttackResolved(boolean prayed, boolean switched, double actualSetup, double idealSetup)
-	{
-		recordAttackResolved(prayed, switched, actualSetup, idealSetup, 0, 0);
-	}
-
-	/**
-	 * As above, with what this attack lost to a missing boost and to a missed
-	 * switch, in expected damage. Counted only where the setup pair is, so the
-	 * parts and the whole are summed over the same attacks.
-	 */
-	void recordAttackResolved(boolean prayed, boolean switched, double actualSetup, double idealSetup,
-		double boostCost, double switchCost)
-	{
-		if (prayed)
-		{
-			attacksPrayed++;
-		}
-		if (switched)
-		{
-			attacksSwitched++;
-		}
-		if (actualSetup >= 0 && idealSetup > 0)
-		{
-			sumActualSetup += actualSetup;
-			sumIdealSetup += idealSetup;
-			sumBoostCost += Math.max(0, boostCost);
-			sumSwitchCost += Math.max(0, switchCost);
-		}
 	}
 
 	/**
@@ -1269,36 +946,22 @@ class Fight
 		}
 	}
 
-	/**
-	 * What the attacks were set up to deal as a share of what they would have
-	 * with the intended prayer and full boost. -1 until an attack has been made
-	 * against a target with stats.
-	 */
-	double efficiency()
-	{
-		return sumIdealSetup <= 0 ? -1 : sumActualSetup / sumIdealSetup;
-	}
-
 	/** The mean share of the full boost the attacks held, or -1 when none was read (a fight saved before T-010). */
 	double boostShare()
 	{
 		return boostSamples == 0 ? -1 : sumBoostShare / boostSamples;
 	}
 
-	/**
-	 * What the missing boost cost, as a share of the damage the attacks would
-	 * have been set up to deal. With switchCostShare and the prayer's part it
-	 * makes up 1 - efficiency. -1 when nothing was comparable.
-	 */
-	double boostCostShare()
+	/** Every tick off cooldown with no attack, whatever the reason. */
+	int getTicksLost()
 	{
-		return sumIdealSetup <= 0 ? -1 : sumBoostCost / sumIdealSetup;
+		return ticksLostEating + ticksLostOther;
 	}
 
-	/** What the missed switches cost, on the same terms as boostCostShare. */
-	double switchCostShare()
+	/** A monster of this fight's kind died to the player's damage while it was open (T-089). */
+	void recordKill()
 	{
-		return sumIdealSetup <= 0 ? -1 : sumSwitchCost / sumIdealSetup;
+		kills++;
 	}
 
 	/**
@@ -1345,93 +1008,6 @@ class Fight
 		}
 	}
 
-	/**
-	 * An idle tick a boss's mechanic excused (T-074): counted as a combat tick
-	 * and not as lost, so uptime leaves it out. Ignored before the first attack.
-	 */
-	void recordTickMechanic(boolean roomEngaged)
-	{
-		if (!attacking && !roomEngaged)
-		{
-			return;
-		}
-		ticksMechanics++;
-		combatTicks++;
-		if (timeline != null)
-		{
-			timeline.tickMechanic();
-		}
-	}
-
-	/**
-	 * T-191: the fight is over, and these idle ticks it counted as lost were a strategy's stall: they move to the
-	 * mechanics ticks, as the stall's, and the timeline draws them so. Never more than were lost.
-	 *
-	 * @param countedTicks the ticks the idle ticks were counted on
-	 * @return how many moved
-	 */
-	int excuseStall(java.util.List<Integer> countedTicks)
-	{
-		final int n = Math.min(ticksLostOther, countedTicks == null ? 0 : countedTicks.size());
-		if (n <= 0)
-		{
-			return 0;
-		}
-		ticksLostOther -= n;
-		ticksMechanics += n;
-		ticksStall += n;
-		if (timeline != null)
-		{
-			for (int i = 0; i < n; i++)
-			{
-				timeline.excuseLost(countedTicks.get(i));
-			}
-		}
-		return n;
-	}
-
-	/** T-211: the fight is over, and the boss's shown states were open this long, by what each is shown as. */
-	void recordShownTicks(java.util.Map<String, Integer> ticks)
-	{
-		if (ticks == null || ticks.isEmpty())
-		{
-			return;
-		}
-		if (shownTicks == null)
-		{
-			shownTicks = new java.util.TreeMap<>();
-		}
-		for (java.util.Map.Entry<String, Integer> e : ticks.entrySet())
-		{
-			if (e.getKey() != null && e.getValue() != null && e.getValue() >= 0)
-			{
-				shownTicks.merge(e.getKey(), e.getValue(), Integer::sum);
-			}
-		}
-	}
-
-	/**
-	 * T-211: the ticks a boss state shown as {@code as} ("shield") was open in this fight, for Where the time went; 0 for
-	 * none. Shown only: it is in none of the fight's other figures.
-	 */
-	int getShownTicks(String as)
-	{
-		return shownTicks == null || as == null ? 0 : shownTicks.getOrDefault(as, 0);
-	}
-
-	/** T-211: what the fight's shown states are called, sorted; empty for none. */
-	java.util.Set<String> getShownStates()
-	{
-		return shownTicks == null ? java.util.Collections.emptySet()
-			: java.util.Collections.unmodifiableSet(shownTicks.keySet());
-	}
-
-	/** Every tick off cooldown with no attack, whatever the reason. */
-	int getTicksLost()
-	{
-		return ticksLostEating + ticksLostOther;
-	}
-
 	/** A tick that passed while the weapon was still on cooldown. */
 	void recordTickSpent()
 	{
@@ -1449,15 +1025,6 @@ class Fight
 				timeline.tickSpent();
 			}
 		}
-	}
-
-	/**
-	 * Ticks lost as a share of those since the first attack, so a long fight and
-	 * a short one compare. -1 before the first attack.
-	 */
-	double ticksLostShare()
-	{
-		return combatTicks <= 0 ? -1 : (double) getTicksLost() / combatTicks;
 	}
 
 	int getCombatTicks()

@@ -512,7 +512,6 @@ final class DrainLuckOld
 		e.sentExpected = expected;
 		e.sentVariance = variance;
 		fight.recordSpecOutcomes(expected, variance, o.drainValueDamage(), o.drainValueExpected());
-		fight.recordDrainValues(e.valueByStat, e.valueBySource, e.bonusAtStart, e.bonusAtEnd);
 	}
 
 	// ---- T-141: the value per stat and per source ----

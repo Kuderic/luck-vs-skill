@@ -1,6 +1,5 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -227,20 +226,14 @@ public class SidePanelPartyBoardTest
 	}
 
 	@Test
-	public void othersSplatsAreRecordedTickByTickAndNeverSaved()
+	public void othersSplatsAddUp()
 	{
 		final Fight f = new Fight("Yama", NpcIds.GOBLIN, 1, 900, 0L, null, 0);
-		f.recordOthersDamage(30, 1_000);
-		f.recordOthersDamage(12, 1_000);
-		f.recordOthersDamage(0, 1_002);
-		f.recordOthersDamage(25, 1_004);
+		f.recordOthersDamage(30);
+		f.recordOthersDamage(12);
+		f.recordOthersDamage(0);
+		f.recordOthersDamage(25);
 		assertEquals(67, f.getOthersDamage());
-		final int[][] s = f.getOthersSeries();
-		assertArrayEquals(new int[]{1_000, 1_004}, s[0]);
-		assertArrayEquals(new int[]{42, 67}, s[1]);
-		// The total is saved; the series isn't.
-		final String json = new com.google.gson.Gson().toJson(f);
-		assertFalse(json, json.contains("othersTicks") || json.contains("othersTotals"));
 	}
 
 	// ---- helpers ----

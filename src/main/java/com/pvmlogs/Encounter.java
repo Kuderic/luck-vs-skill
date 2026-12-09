@@ -85,23 +85,6 @@ class Encounter
 		return total;
 	}
 
-	/**
-	 * Ends a run of monsters (T-089) at its last attack, rather than when the
-	 * pause ran out or the player left, so the room's time is its fighting. Its
-	 * last fight with anything thrown in it - the history keeps only those -
-	 * carries the boundary, as the fight a boss's kill closes on does. Before
-	 * any attack, at {@code now}.
-	 */
-	void endMonsterRoom(long now)
-	{
-		end(lastAttackMillis > 0 ? Math.min(now, lastAttackMillis) : now);
-		final Fight last = lastAttempted();
-		if (last != null)
-		{
-			last.closeRoom();
-		}
-	}
-
 	/** The room's latest fight with anything thrown in it, or null: the one a monster's kill is credited to (T-089). */
 	Fight lastAttempted()
 	{
@@ -158,6 +141,23 @@ class Encounter
 	boolean isEnded()
 	{
 		return endMillis > 0;
+	}
+
+	/**
+	 * Ends a run of monsters (T-089) at its last attack, rather than when the
+	 * pause ran out or the player left, so the room's time is its fighting. Its
+	 * last fight with anything thrown in it - the history keeps only those -
+	 * carries the boundary, as the fight a boss's kill closes on does. Before
+	 * any attack, at {@code now}.
+	 */
+	void endMonsterRoom(long now)
+	{
+		end(lastAttackMillis > 0 ? Math.min(now, lastAttackMillis) : now);
+		final Fight last = lastAttempted();
+		if (last != null)
+		{
+			last.closeRoom();
+		}
 	}
 
 	/**
@@ -661,115 +661,6 @@ class Encounter
 		return total;
 	}
 
-	/** The first fight's drain record that exists, for the room's starting Defence (T-049), or null. */
-	private DrainRecord firstDrainRecord()
-	{
-		for (Fight fight : fights)
-		{
-			if (fight.getDrainRecord() != null)
-			{
-				return fight.getDrainRecord();
-			}
-		}
-		return null;
-	}
-
-	/** The last fight's drain record that exists, or null. */
-	private DrainRecord lastDrainRecord()
-	{
-		for (int i = fights.size() - 1; i >= 0; i--)
-		{
-			if (fights.get(i).getDrainRecord() != null)
-			{
-				return fights.get(i).getDrainRecord();
-			}
-		}
-		return null;
-	}
-
-	/** The target's Defence when the room's first recorded fight opened (T-049); -1 unknown. */
-	int getDefenceStart()
-	{
-		final DrainRecord r = firstDrainRecord();
-		return r == null ? -1 : r.defenceStart;
-	}
-
-	/** Its Defence as the room's last recorded fight ended; -1 unknown. */
-	int getDefenceEnd()
-	{
-		final DrainRecord r = lastDrainRecord();
-		return r == null ? -1 : r.defenceEnd;
-	}
-
-	/** The target's Magic when the room's first recorded fight opened; -1 unknown. */
-	int getMagicStart()
-	{
-		final DrainRecord r = firstDrainRecord();
-		return r == null ? -1 : r.magicStart;
-	}
-
-	/** Its Magic as the room's last recorded fight ended; -1 unknown. */
-	int getMagicEnd()
-	{
-		final DrainRecord r = lastDrainRecord();
-		return r == null ? -1 : r.magicEnd;
-	}
-
-	/** The player's own draining specials thrown across the room; -1 unknown. */
-	int getOwnDrainSpecsThrown()
-	{
-		return sumDrain(true, false);
-	}
-
-	/** Of those, the ones that landed; -1 unknown. */
-	int getOwnDrainSpecsLanded()
-	{
-		return sumDrain(false, false);
-	}
-
-	/** Party members' drains across the room; -1 unknown. */
-	int getPartyDrains()
-	{
-		return sumDrain(false, true);
-	}
-
-	private int sumDrain(boolean thrown, boolean party)
-	{
-		int total = 0;
-		boolean any = false;
-		for (Fight fight : fights)
-		{
-			final DrainRecord r = fight.getDrainRecord();
-			if (r != null)
-			{
-				any = true;
-				total += party ? r.partyDrains : thrown ? r.ownThrown() : r.ownLanded();
-			}
-		}
-		return any ? total : -1;
-	}
-
-	/** The player's own draining specials per weapon across the room: {thrown, landed} (T-049). */
-	java.util.Map<String, int[]> getOwnDrainSpecs()
-	{
-		final java.util.Map<String, int[]> total = new java.util.LinkedHashMap<>();
-		for (Fight fight : fights)
-		{
-			final DrainRecord r = fight.getDrainRecord();
-			if (r == null)
-			{
-				continue;
-			}
-			for (java.util.Map.Entry<String, int[]> e : r.specs.entrySet())
-			{
-				final int[] sum = total.computeIfAbsent(e.getKey(), w -> new int[2]);
-				sum[0] += e.getValue()[0];
-				sum[1] += e.getValue()[1];
-			}
-		}
-		return total;
-	}
-
 	/**
 	 * The avoidable part of the damage taken (T-041), over the fights that have
 	 * ended at a boss with attack rules, or -1 with none: a fight still running
@@ -1045,21 +936,6 @@ class Encounter
 		return total;
 	}
 
-	double efficiency()
-	{
-		double actual = 0;
-		double ideal = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				actual += fight.getSumActualSetup();
-				ideal += fight.getSumIdealSetup();
-			}
-		}
-		return ideal <= 0 ? -1 : actual / ideal;
-	}
-
 	/** See {@code Fight.boostShare}: over every scored fight's attacks, or -1 if none was read. */
 	double boostShare()
 	{
@@ -1074,18 +950,6 @@ class Encounter
 			}
 		}
 		return samples == 0 ? -1 : sum / samples;
-	}
-
-	/** See {@code Fight.boostCostShare}. */
-	double boostCostShare()
-	{
-		return costShare(true);
-	}
-
-	/** See {@code Fight.switchCostShare}. */
-	double switchCostShare()
-	{
-		return costShare(false);
 	}
 
 	private double costShare(boolean boost)
@@ -1110,17 +974,6 @@ class Encounter
 		for (Fight fight : fights)
 		{
 			total += fight.getTicksMechanics();
-		}
-		return total;
-	}
-
-	/** T-211: the ticks a boss state shown as {@code as} ("shield") was open, over the room's fights; shown, not counted. */
-	int getShownTicks(String as)
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			total += fight.getShownTicks(as);
 		}
 		return total;
 	}
@@ -1181,12 +1034,6 @@ class Encounter
 			}
 		}
 		return total;
-	}
-
-	double ticksLostShare()
-	{
-		final int ticks = getCombatTicks();
-		return ticks <= 0 ? -1 : (double) getTicksLost() / ticks;
 	}
 
 	long durationMillis()

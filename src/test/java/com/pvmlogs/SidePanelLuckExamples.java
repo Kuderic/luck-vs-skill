@@ -74,7 +74,6 @@ final class SidePanelLuckExamples
 		{
 			f.recordAttackMade(false, 0.99);
 			f.recordExpected(42, 0.84, 24, 160);
-			f.recordAttackResolved(true, true, 0.99, 1.0, 0.012, 0);
 		}
 		for (int i = 0; i < lost; i++)
 		{

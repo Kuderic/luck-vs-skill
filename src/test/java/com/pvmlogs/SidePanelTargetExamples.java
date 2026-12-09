@@ -73,7 +73,6 @@ final class SidePanelTargetExamples
 						line.markLatestSpecial();
 					}
 					f.recordExpected(st.maxHit, st.accuracy, st.expected, st.expected * st.expected / 3);
-					f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 					if (amount > 0)
 					{
 						f.recordDamageDealt(amount, 0L, true);

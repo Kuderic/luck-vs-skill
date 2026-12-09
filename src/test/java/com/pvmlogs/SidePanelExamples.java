@@ -358,7 +358,6 @@ final class SidePanelExamples
 		for (int i = 0; i < attacks; i++)
 		{
 			f.recordAttackMade(true, 1.0);
-			f.recordAttackResolved(true, true, 10, 10);
 			f.recordDamageDealt(9 + i % 7, at(15, 0), true);
 			f.recordExpected(30, 0.8, 11, 100);
 			f.recordTickSpent(true);

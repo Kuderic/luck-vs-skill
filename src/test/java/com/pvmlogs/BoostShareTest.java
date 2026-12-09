@@ -89,10 +89,6 @@ public class BoostShareTest
 		final Fight old = new Gson().fromJson(saved, Fight.class);
 		assertEquals(5, old.getAttacksPotted());
 		assertEquals(-1, old.boostShare(), 1e-9);
-		assertEquals(0.98, old.efficiency(), 1e-9);
-		// No cost was recorded, so none is claimed.
-		assertEquals(0.0, old.boostCostShare(), 1e-9);
-		assertEquals(0.0, old.switchCostShare(), 1e-9);
 	}
 
 	@Test
@@ -100,73 +96,25 @@ public class BoostShareTest
 	{
 		final Fight f = fight();
 		f.recordAttackMade(false, 0.9);
-		f.recordAttackResolved(true, false, 9.8, 10.0, 0.15, 0.05);
 		final Gson gson = new Gson();
 		final Fight back = gson.fromJson(gson.toJson(f), Fight.class);
 		assertEquals(0.9, back.boostShare(), 1e-9);
-		assertEquals(0.015, back.boostCostShare(), 1e-9);
-		assertEquals(0.005, back.switchCostShare(), 1e-9);
 	}
 
 	@Test
-	public void theCostsAreSharesOfTheIdealSoTheyAddUpToTheEfficiencyGap()
-	{
-		// Ideal 10 a hit; the attack lost 0.15 to the boost and 0.05 to a switch, and the other 0.05 to the prayer.
-		final Fight f = fight();
-		f.recordAttackMade(false, 0.9);
-		f.recordAttackResolved(false, false, 9.75, 10.0, 0.15, 0.05);
-		assertEquals(0.975, f.efficiency(), 1e-9);
-		assertEquals(0.015, f.boostCostShare(), 1e-9);
-		assertEquals(0.005, f.switchCostShare(), 1e-9);
-		final double prayer = 1 - f.efficiency() - f.boostCostShare() - f.switchCostShare();
-		assertEquals(0.005, prayer, 1e-9);
-	}
-
-	@Test
-	public void costsAreCountedOnlyWhereTheSetupPairIs()
-	{
-		// An attack against a target with no stats has no ideal; pricing its boost against nothing would inflate the share.
-		final Fight f = fight();
-		f.recordAttackMade(false, 0.5);
-		f.recordAttackResolved(false, false, -1, -1, 3.0, 2.0);
-		f.recordAttackMade(false, 0.5);
-		f.recordAttackResolved(false, true, 9.0, 10.0, 1.0, 0);
-		assertEquals(0.1, f.boostCostShare(), 1e-9);
-		assertEquals(0.0, f.switchCostShare(), 1e-9);
-	}
-
-	@Test
-	public void roomsRaidsAndTheSessionAddUpTheSameWay()
+	public void roomsAndRaidsAddUpTheSameWay()
 	{
 		final Fight a = fight();
 		a.recordAttackMade(false, 1.0);
-		a.recordAttackResolved(true, true, 10.0, 10.0, 0, 0);
 		final Fight b = fight();
 		b.recordAttackMade(false, 0.5);
-		b.recordAttackResolved(true, false, 8.0, 10.0, 1.0, 0.5);
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		room.add(a);
 		room.add(b);
 		assertEquals(0.75, room.boostShare(), 1e-9);
-		assertEquals(0.05, room.boostCostShare(), 1e-9);
-		assertEquals(0.025, room.switchCostShare(), 1e-9);
 
 		final Raid raid = new Raid("Tombs of Amascut", 1, 0L);
 		raid.add(room);
 		assertEquals(0.75, raid.boostShare(), 1e-9);
-		assertEquals(0.05, raid.boostCostShare(), 1e-9);
-		assertEquals(0.025, raid.switchCostShare(), 1e-9);
-
-		final SessionTotals session = new SessionTotals(0L);
-		session.recordAttackMade(false, 1.0);
-		session.recordAttackResolved(true, true, 10.0, 10.0, 0, 0);
-		session.recordAttackMade(false, 0.5);
-		session.recordAttackResolved(true, false, 8.0, 10.0, 1.0, 0.5);
-		assertEquals(0.75, session.boostShare(), 1e-9);
-		assertEquals(0.05, session.boostCostShare(), 1e-9);
-		assertEquals(0.025, session.switchCostShare(), 1e-9);
-		session.reset(0L);
-		assertEquals(-1, session.boostShare(), 1e-9);
-		assertEquals(-1, session.boostCostShare(), 1e-9);
 	}
 }

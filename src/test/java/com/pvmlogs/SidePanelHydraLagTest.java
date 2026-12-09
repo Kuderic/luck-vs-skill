@@ -66,7 +66,6 @@ public class SidePanelHydraLagTest
 				// The shield phases: the Hydra can't be hurt, the ticks the rules excuse.
 				if (tick >= 92 && tick < 96)
 				{
-					fight.recordTickMechanic(true);
 					continue;
 				}
 				if (cooldown > 0)
@@ -81,7 +80,6 @@ public class SidePanelHydraLagTest
 				line.describeLatest(fast ? "Toxic blowpipe" : "Dragon hunter crossbow", fast ? ItemID.TOXIC_BLOWPIPE
 					: ItemID.DRAGON_HUNTER_CROSSBOW, null, FightTimeline.Style.RANGED, tick);
 				fight.recordExpected(fast ? 24 : 49, 0.79, fast ? 9.6 : 21.4, fast ? 64 : 230);
-				fight.recordAttackResolved(true, tick < 184, 0.98, 1.0, 0, tick < 184 ? 0 : 0.14);
 				if (attacks % 6 != 0)
 				{
 					fight.recordDamageDealt(fast ? 11 : 26, now, true);

@@ -449,7 +449,6 @@ public final class ReadmePictures
 				final int maxHit = special ? 48 : TENTACLE_MAX;
 				final double chance = special ? 0.85 : accuracy;
 				fight.recordExpected(maxHit, chance, chance * maxHit / 2.0, maxHit * maxHit / 12.0);
-				fight.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 				if (!special && accuracy > TENTACLE_FULL)
 				{
 					// What the drain added to this swing's expectation.
@@ -474,7 +473,6 @@ public final class ReadmePictures
 			line.markLatestSpecial();
 			fight.recordExpected(HAMMER_MAX, HAMMER_ACCURACY, HAMMER_ACCURACY * HAMMER_MAX / 2.0,
 				HAMMER_MAX * HAMMER_MAX / 12.0);
-			fight.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 			if (lands)
 			{
 				final int hit = 18 + rng.nextInt(HAMMER_MAX - 17);
@@ -516,7 +514,6 @@ public final class ReadmePictures
 				r.magicDefenceStart = -1;
 				r.magicDefenceEnd = -1;
 				r.specs.put("DRAGON_WARHAMMER", new int[]{hammers.length, specsLanded});
-				fight.recordDrain(r);
 				// The first hammer missed, so the drain came one swing late: worse than the average outcome by about
 				// what the drain adds over two swings. That share of Luck is the specs' (T-050).
 				final double shift = 2 * (TENTACLE_DRAINED - TENTACLE_FULL) * TENTACLE_MAX / 2.0;

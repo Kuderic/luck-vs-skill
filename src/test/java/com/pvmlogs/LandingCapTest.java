@@ -90,6 +90,12 @@ public class LandingCapTest
 		fight.recordDamageDealt(26, 2, true);
 		final String line = PvmPerformancePlugin.luckLine(fight);
 		assertTrue(line, line.contains("z unknown, percentile unknown"));
-		assertEquals(-1, fight.luckPercentile(), 0);
+		assertEquals(-1, percentile(fight), 0);
+	}
+
+	/** The luck percentile as the panel works it out from a fight's figures (T-245: no longer on {@code Fight}). */
+	private static double percentile(Fight f)
+	{
+		return DamageMoments.percentile(f.getDamageDealt(), f.getSumExpectedAverageHit(), f.damageVariance());
 	}
 }

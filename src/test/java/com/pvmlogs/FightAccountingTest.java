@@ -20,7 +20,6 @@ public class FightAccountingTest
 	{
 		final Fight f = fight(npcId);
 		f.recordAttackMade(true);
-		f.recordAttackResolved(true, true, 10, 10);
 		f.recordDamageDealt(damage, 0L, damage > 0);
 		return f;
 	}
@@ -34,7 +33,6 @@ public class FightAccountingTest
 		f.recordTickSpent();
 		assertEquals(0, f.getTicksLost());
 		assertEquals(0, f.getCombatTicks());
-		assertEquals(-1, f.ticksLostShare(), 0.0001);
 	}
 
 	@Test
@@ -53,7 +51,6 @@ public class FightAccountingTest
 		next.recordTickSpent(true);
 		assertEquals(2, next.getCombatTicks());
 		assertEquals(1, next.getTicksLost());
-		assertEquals(0.5, next.ticksLostShare(), 0.0001);
 	}
 
 	@Test
@@ -76,7 +73,6 @@ public class FightAccountingTest
 		f.recordTickSpent();
 		assertEquals(0, f.getTicksLost());
 		assertEquals(3, f.getCombatTicks());
-		assertEquals(0.0, f.ticksLostShare(), 0.0001);
 	}
 
 	@Test
@@ -87,7 +83,6 @@ public class FightAccountingTest
 		f.recordTickLost(false);
 		assertEquals(1, f.getTicksLostEating());
 		assertEquals(2, f.getTicksLost());
-		assertEquals(2.0 / 3.0, f.ticksLostShare(), 0.0001);
 	}
 
 	@Test
@@ -121,8 +116,6 @@ public class FightAccountingTest
 		assertEquals(2, room.getAttempts());
 		assertEquals(25.0, room.averageHit(), 0.0001);
 		assertEquals(1.0, room.accuracy(), 0.0001);
-		// Both attacks were prayed and potted, so nothing was given away.
-		assertEquals(1.0, room.efficiency(), 0.0001);
 	}
 
 	@Test
@@ -159,29 +152,4 @@ public class FightAccountingTest
 		assertEquals("Great Olm (hands) - acid", labelled.encounterName());
 	}
 
-	@Test
-	public void efficiencyCanNeverExceedWhatWasAvailable()
-	{
-		// An ice barrage read 107%. The ratio is the setup used against the best one available, and the setup used is
-		// always one of the available ones, so anything over 100% means an input to the "ideal" was under-reading - the
-		// boost, in that case, since an imbued heart is not one of the two the model recognised by name.
-		final Fight f = fight(NpcIds.GOBLIN);
-		f.recordAttackMade(false);
-		// What the booking now passes: the ideal is never below the actual.
-		final double actual = 7.81;
-		final double best = 7.31;
-		f.recordAttackResolved(false, true, actual, Math.max(best, actual));
-		assertEquals(1.0, f.efficiency(), 1e-9);
-		assertTrue(f.efficiency() <= 1.0);
-	}
-
-	@Test
-	public void aSetupShortOfTheIdealStillReadsShort()
-	{
-		// And the clamp must not flatter anyone: a real shortfall is untouched.
-		final Fight f = fight(NpcIds.GOBLIN);
-		f.recordAttackMade(false);
-		f.recordAttackResolved(false, true, 7.5, Math.max(10.0, 7.5));
-		assertEquals(0.75, f.efficiency(), 1e-9);
-	}
 }

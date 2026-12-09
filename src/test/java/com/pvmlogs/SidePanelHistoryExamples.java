@@ -48,7 +48,6 @@ final class SidePanelHistoryExamples
 			{
 				f.recordExpected(40, 0.55, 12);
 			}
-			f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 		}
 		for (int i = 0; i < lost; i++)
 		{
@@ -109,7 +108,6 @@ final class SidePanelHistoryExamples
 		{
 			f.recordAttackMade(false, 0.9);
 			f.recordExpected(45, 0.6, 14, 180);
-			f.recordAttackResolved(true, true, 0.97, 1.0, 0.01, 0);
 			for (int k = 0; k < 3; k++)
 			{
 				f.recordTickSpent();

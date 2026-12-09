@@ -38,10 +38,9 @@ public class WardensDamageTest
 	}
 
 	@Test
-	public void othersCoreDamageCountsAtAFifthWithItsOwnReconcileTerm()
+	public void othersCoreDamageCountsAtAFifth()
 	{
 		final Fight p2 = fight("Elidinis' Warden", 11753);
-		int tick = 7373;
 		int passed = 0;
 		for (int amount : PARTNER_CORE)
 		{
@@ -49,19 +48,13 @@ public class WardensDamageTest
 			// of 5, at least 5.
 			if (PvmPerformancePlugin.coreDamagePassedOn(EXPOSED, amount))
 			{
-				p2.recordOthersCore(amount, tick++);
+				p2.recordOthersCore(amount);
 				passed += amount;
 			}
 		}
 		assertEquals(5245, passed);
-		assertEquals(5245, p2.getOthersPassedOn());
 		// On the board: the partner's core hits at face value, 1,049, the units Eric's 1,259 count in.
 		assertEquals(1049, p2.getOthersDamage());
-		assertEquals(1049, p2.getOthersOnTheCore());
-		// The party chart's line has them as they came.
-		final int[][] series = p2.getOthersSeries();
-		assertEquals(25, series[0].length);
-		assertEquals(1049, series[1][24]);
 		// And the board's "others" figure is what's left after members' own figures: all of it here.
 		assertEquals(1049, SidePanelParty.others(p2.getOthersDamage(), Collections.emptyList()));
 	}

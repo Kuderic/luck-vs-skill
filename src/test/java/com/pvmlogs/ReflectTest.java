@@ -163,11 +163,6 @@ public class ReflectTest
 		final Raid raid = new Raid("Tombs of Amascut", 1, 0L);
 		raid.add(room);
 		assertEquals(15, raid.getReflectDamage());
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordReflectDamage(10);
-		assertEquals(10, trip.getReflectDamage());
-		trip.reset(0L);
-		assertEquals(0, trip.getReflectDamage());
 	}
 
 	@Test

@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
@@ -67,21 +66,6 @@ public class DotKindsTest
 		f.recordDotTaken(0, HitsplatID.POISON, 1L);
 		assertTrue(f.getDotDamageByKind().isEmpty());
 		assertTrue(f.getDotTakenByKind().isEmpty());
-	}
-
-	@Test
-	public void theTripRecordsByKind()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordDotDamage(10, HitsplatID.BURN);
-		trip.recordDotDamage(20, HitsplatID.BURN);
-		trip.recordDotTaken(5, HitsplatID.VENOM);
-		assertEquals(map("burn", 30), trip.getDotDamageByKind());
-		assertEquals(30, trip.getDotDamage());
-		assertEquals(map("venom", 5), trip.getDotTakenByKind());
-		trip.reset(1L);
-		assertTrue(trip.getDotDamageByKind().isEmpty());
-		assertTrue(trip.getDotTakenByKind().isEmpty());
 	}
 
 	// ---- sums ----
@@ -166,19 +150,6 @@ public class DotKindsTest
 		assertTrue(DotKinds.split(null, 0, DotKinds.REMAINDER).isEmpty());
 		// Kinds over the total (not expected) leave no negative remainder.
 		assertEquals(map("burn", 5), DotKinds.split(map("burn", 5), 3, DotKinds.REMAINDER));
-	}
-
-	// ---- the debug line ----
-
-	@Test
-	public void theDebugLineNamesTheSplit()
-	{
-		assertEquals("DOT Zulrah: dealt burn 10, venom 14; taken poison 9, venom 6", DotKinds.debugLine(zulrah()));
-		assertEquals("DOT Vardorvis: dealt other 40; taken other 27", DotKinds.debugLine(oldKill()));
-		final Fight onlyTaken = new Fight("Vardorvis", 12223, 1, 700, 0L, null, 0);
-		onlyTaken.recordDotTaken(7, HitsplatID.BLEED, 1L);
-		assertEquals("DOT Vardorvis: dealt none; taken bleed 7", DotKinds.debugLine(onlyTaken));
-		assertNull(DotKinds.debugLine(new Fight("Vardorvis", 12223, 1, 700, 0L, null, 0)));
 	}
 
 	// ---- helpers ----

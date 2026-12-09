@@ -157,10 +157,6 @@ public class DrainsPerStatTest
 		assertNull(r.stats);
 		assertNull(r.stat(DrainRecord.StatDrain.DEFENCE));
 		assertEquals(1, r.ownLanded());
-		final Fight f = fight();
-		f.recordDrain(r);
-		f.recordDrainValues(java.util.Collections.singletonMap(DrainRecord.StatDrain.DEFENCE, 12.0), null, null, null);
-		assertEquals(191, f.getDefenceEnd());
 	}
 
 	// ---- T-144: drains carried into a later fight stay with the special that made them ----

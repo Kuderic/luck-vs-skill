@@ -54,7 +54,6 @@ final class SidePanelWardensExamples
 		{
 			final int hit = i < 6 ? 16 : 17;
 			p2.recordAttackMade(true, 1.0);
-			p2.recordAttackResolved(true, true, 10, 10);
 			p2.recordDamageDealt(hit, SidePanelExamples.at(16, 2), true);
 			p2.recordExpected(19, 1.0, 923.4 / 55, 388.5 / 55);
 			p2.recordTickSpent(true);
@@ -72,7 +71,6 @@ final class SidePanelWardensExamples
 		{
 			final int hit = i < 21 ? 48 : 70;
 			p2.recordAttackMade(true, 1.0);
-			p2.recordAttackResolved(true, true, 10, 10);
 			// The passed-on splat on her lands the attack, but deals no weapon damage of its own (T-153).
 			p2.recordDamageDealt(0, SidePanelExamples.at(16, 3), true);
 			if (withParts)
@@ -111,7 +109,6 @@ final class SidePanelWardensExamples
 	private static void attack(Fight f, int hit, double mean, double variance, int i)
 	{
 		f.recordAttackMade(true, 1.0);
-		f.recordAttackResolved(true, true, 10, 10);
 		f.recordDamageDealt(i % 7 == 0 ? 0 : hit + i % 5 - 2, SidePanelExamples.at(16, 0), i % 7 != 0);
 		f.recordExpected(45, 0.85, mean, variance);
 		f.recordTickSpent(true);

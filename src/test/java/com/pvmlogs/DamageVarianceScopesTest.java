@@ -24,11 +24,11 @@ public class DamageVarianceScopesTest
 		f.recordExpected(40, 0.7, 14, 160);
 		f.recordDamageDealt(20, 1L, true);
 		assertEquals(310, f.damageVariance(), 1e-9);
-		assertEquals(DamageMoments.phi((20 - 28) / Math.sqrt(310)), f.luckPercentile(), 1e-12);
+		assertEquals(DamageMoments.phi((20 - 28) / Math.sqrt(310)), percentile(f), 1e-12);
 		// An attack with no figure leaves the whole fight's spread unknown.
 		f.recordExpected(40, 0.7, 14);
 		assertEquals(-1, f.damageVariance(), 0);
-		assertEquals(-1, f.luckPercentile(), 0);
+		assertEquals(-1, percentile(f), 0);
 		// So does a fight with nothing scored.
 		assertEquals(-1, fight("Goblin", NpcIds.GOBLIN).damageVariance(), 0);
 	}
@@ -67,20 +67,6 @@ public class DamageVarianceScopesTest
 	}
 
 	@Test
-	public void theTripSumsLikeAFight()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		assertEquals(-1, trip.damageVariance(), 0);
-		trip.recordExpected(0.7, 14, 150);
-		trip.recordExpected(0.7, 14, 160);
-		assertEquals(310, trip.damageVariance(), 1e-9);
-		assertEquals(310, trip.getSumExpectedDamageVariance(), 1e-9);
-		trip.reset(1L);
-		assertEquals(-1, trip.damageVariance(), 0);
-		assertEquals(0, trip.getSumExpectedDamageVariance(), 0);
-	}
-
-	@Test
 	public void aFightSavedBeforeT028LoadsWithItsSpreadUnknown()
 	{
 		// history.json as an older build wrote it: none of T-028's fields.
@@ -90,7 +76,7 @@ public class DamageVarianceScopesTest
 		assertEquals(700, loaded.getDamageDealt());
 		assertEquals(680.5, loaded.getSumExpectedAverageHit(), 0);
 		assertEquals(-1, loaded.damageVariance(), 0);
-		assertEquals(-1, loaded.luckPercentile(), 0);
+		assertEquals(-1, percentile(loaded), 0);
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		room.add(loaded);
 		assertEquals(-1, room.sumExpectedDamageVariance(), 0);
@@ -107,5 +93,11 @@ public class DamageVarianceScopesTest
 		assertTrue(line, line.endsWith(": A 40, E 50.0, sd 10.0, z -1.00, percentile 15.9%"));
 		f.recordExpected(40, 0.7, 50);
 		assertTrue(PvmPerformancePlugin.luckLine(f), PvmPerformancePlugin.luckLine(f).endsWith("sd unknown, z unknown, percentile unknown"));
+	}
+
+	/** The luck percentile as the panel works it out from a fight's figures (T-245: no longer on {@code Fight}). */
+	private static double percentile(Fight f)
+	{
+		return DamageMoments.percentile(f.getDamageDealt(), f.getSumExpectedAverageHit(), f.damageVariance());
 	}
 }
