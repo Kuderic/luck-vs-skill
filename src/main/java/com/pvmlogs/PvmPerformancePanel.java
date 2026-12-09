@@ -462,7 +462,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		final List<PartyBoard.View> views = board.view(id ->
 		{
-			final PartyMember m = memberById(party, id);
+			final PartyMember m = member(party, id);
 			return m == null ? null : m.getDisplayName();
 		});
 		in.shared = views.size();
@@ -474,7 +474,7 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				onBoard.add(v.memberId);
 			}
-			final PartyMember me = localMember(party);
+			final PartyMember me = member(party, Long.MIN_VALUE);
 			final List<Unshared> all = new ArrayList<>(partyMembers.size());
 			for (PartyMember m : partyMembers)
 			{
@@ -518,7 +518,7 @@ class PvmPerformancePanel extends PluginPanel
 		// The player's own row has an id of its own: the dev loopback's echo is a member with the player's party id.
 		final Member you = new Member(YOU_ID, YOU_NAME, true,
 			raidScope ? sum(mine) : mine.get(0));
-		final PartyMember me = localMember(party);
+		final PartyMember me = member(party, Long.MIN_VALUE);
 		you.avatar = me == null ? null : me.getAvatar();
 		in.members.add(you);
 		// The party's: the room on show by its name, sent since it started; or their raid's rooms summed.
@@ -540,7 +540,7 @@ class PvmPerformancePanel extends PluginPanel
 			m.slot = partySlots.getOrDefault(v.memberId, 0);
 			// T-169: the loopback's echo of your own figures: shown, never counted.
 			m.echo = echo(v.memberId, v.name, me == null ? Long.MIN_VALUE : me.getMemberId());
-			final PartyMember pm = memberById(party, v.memberId);
+			final PartyMember pm = member(party, v.memberId);
 			m.avatar = pm == null ? null : pm.getAvatar();
 			in.members.add(m);
 			present.add(v.memberId);
@@ -577,7 +577,7 @@ class PvmPerformancePanel extends PluginPanel
 		final PartyService party = instance(plugin, PartyService.class);
 		if (party == null || !party.isInParty())
 		{
-			return partyState(false, 0, Collections.<Long>emptyList());
+			return Collections.emptyList();
 		}
 		final List<PartyMember> members = copy(party.getMembers());
 		if (members == null)
@@ -606,14 +606,20 @@ class PvmPerformancePanel extends PluginPanel
 		return Arrays.asList(avatar == null ? 0 : System.identityHashCode(avatar), name == null ? 0 : name.hashCode());
 	}
 
-	/** T-167: the party key with each member's {@link #look}, so a picture or name arriving later rebuilds the tab. */
+	/**
+	 * T-129: the party key: whether in one, which, and who's in it; T-167: with each member's {@link #look}, so a picture
+	 * or name arriving later rebuilds the tab. Equal while none of those changed.
+	 */
 	static List<Object> partyState(boolean inParty, long partyId, List<Long> members, List<Object> looks)
 	{
-		final List<Object> out = new ArrayList<>(partyState(inParty, partyId, members));
-		if (inParty)
+		if (!inParty)
 		{
-			out.add(new ArrayList<>(looks));
+			return Collections.emptyList();
 		}
+		final List<Object> out = new ArrayList<>(members.size() + 2);
+		out.add(partyId);
+		out.addAll(members);
+		out.add(new ArrayList<>(looks));
 		return out;
 	}
 
@@ -640,24 +646,11 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** T-130 review: PartyService's lookups walk the same list: null on a clash, and the next tick builds again. */
-	private PartyMember memberById(PartyService party, long id)
+	private PartyMember member(PartyService party, long id)
 	{
 		try
 		{
-			return party == null ? null : party.getMemberById(id);
-		}
-		catch (ConcurrentModificationException e)
-		{
-			dirty = true;
-			return null;
-		}
-	}
-
-	private PartyMember localMember(PartyService party)
-	{
-		try
-		{
-			return party == null ? null : party.getLocalMember();
+			return party == null ? null : id == Long.MIN_VALUE ? party.getLocalMember() : party.getMemberById(id);
 		}
 		catch (ConcurrentModificationException e)
 		{
@@ -672,18 +665,6 @@ class PvmPerformancePanel extends PluginPanel
 		return Collections.<Object>singletonList(new Object());
 	}
 
-	/** T-129: the party key: whether in one, which, and who's in it; equal while none of those changed. */
-	static List<Object> partyState(boolean inParty, long partyId, List<Long> members)
-	{
-		if (!inParty)
-		{
-			return Collections.emptyList();
-		}
-		final List<Object> out = new ArrayList<>(members.size() + 1);
-		out.add(partyId);
-		out.addAll(members);
-		return out;
-	}
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
 	private static Member member(PartyBoard.View v, boolean raidScope, String scope, long since)

@@ -18,7 +18,7 @@ public class SidePanelPartyJoiningTest
 {
 	private static List<Object> state(boolean in, long party, Long... members)
 	{
-		return PvmPerformancePanel.partyState(in, party, Arrays.asList(members));
+		return PvmPerformancePanel.partyState(in, party, Arrays.asList(members), Arrays.asList());
 	}
 
 	/** The Party tab rebuilds on the next tick when its shape differs; out of a fight, even a same-shape tick waits. */
