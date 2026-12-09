@@ -1,9 +1,12 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.awt.image.BufferedImage;
 
 /**
  * Everything the side panel shows for one update, worked out and written (T-033). T-248: built by
@@ -51,7 +54,7 @@ final class PanelSnapshot
 		/** T-130: the party it's for (RuneLite's party id, 0 out of one). */
 		long partyKey;
 		/** T-209: the party members in the scope's fight, by id; null where that isn't known. */
-		java.util.Set<Long> inFight;
+		Set<Long> inFight;
 		/** T-208: the members not seen in the fight ({@code not in this fight: 1}) and their names; null for none. */
 		String away;
 		String awayTip;
@@ -69,7 +72,7 @@ final class PanelSnapshot
 			return this;
 		}
 
-		PartyTab inFight(java.util.Set<Long> ids)
+		PartyTab inFight(Set<Long> ids)
 		{
 			this.inFight = ids;
 			return this;
@@ -179,7 +182,7 @@ final class PanelSnapshot
 		/** T-216: the members not running Luck vs Skill: estimated from other players' splats, said so on hover. */
 		boolean estimate;
 		/** T-128: their Discord picture; null for none, when the colour swatch stands in. */
-		java.awt.image.BufferedImage avatar;
+		BufferedImage avatar;
 
 		PartyRow(long id, String name, boolean you, boolean left, Color colour, double fill, String[] dmg)
 		{
@@ -237,7 +240,7 @@ final class PanelSnapshot
 		}
 
 		/** T-128: this row with its picture. */
-		PartyRow with(java.awt.image.BufferedImage avatar)
+		PartyRow with(BufferedImage avatar)
 		{
 			this.avatar = avatar;
 			return this;
@@ -265,7 +268,7 @@ final class PanelSnapshot
 		 * T-216: the members not running Luck vs Skill in the fight: one by their picture and name ({@code id} theirs), or
 		 * two or more as {@code N members} ({@link #OTHERS_ID}); "~" before the figures, what they are on hover.
 		 */
-		static PartyRow estimate(long id, String name, java.awt.image.BufferedImage avatar, String tip, double fill,
+		static PartyRow estimate(long id, String name, BufferedImage avatar, String tip, double fill,
 			String[] dmg, Color colour)
 		{
 			final PartyRow r = new PartyRow(id, name, false, false, true, colour, fill, dmg, null, null, tip, false);
@@ -275,7 +278,7 @@ final class PanelSnapshot
 		}
 
 		/** T-167: a party member without figures, by name and picture: no bar, no values. */
-		static PartyRow listed(long id, String name, java.awt.image.BufferedImage avatar, String hint,
+		static PartyRow listed(long id, String name, BufferedImage avatar, String hint,
 			List<String> hintShort, String tip)
 		{
 			final PartyRow r = new PartyRow(id, name, false, false, true, SidePanelParty.OTHERS, 0,
@@ -300,28 +303,28 @@ final class PanelSnapshot
 	/** One piece of text with its colour and type role. */
 	static final class Text
 	{
-		static final Text NONE = new Text("", SidePanelStyle.VALUE, SidePanelStyle.Type.SMALL);
+		static final Text NONE = new Text("", VALUE, Type.SMALL);
 
 		final String text;
 		final Color colour;
-		final SidePanelStyle.Type type;
+		final Type type;
 
-		Text(String text, Color colour, SidePanelStyle.Type type)
+		Text(String text, Color colour, Type type)
 		{
 			// T-201: only what the panel's fonts can draw (a minus sign as a hyphen, an arrow as "to").
-			this.text = text == null ? "" : SidePanelStyle.drawable(text);
+			this.text = text == null ? "" : drawable(text);
 			this.colour = colour;
 			this.type = type;
 		}
 
 		static Text small(String text, Color colour)
 		{
-			return new Text(text, colour, SidePanelStyle.Type.SMALL);
+			return new Text(text, colour, Type.SMALL);
 		}
 
 		static Text title(String text, Color colour)
 		{
-			return new Text(text, colour, SidePanelStyle.Type.TITLE);
+			return new Text(text, colour, Type.TITLE);
 		}
 
 		@Override

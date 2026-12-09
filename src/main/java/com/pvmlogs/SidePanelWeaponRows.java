@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelModel.*;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,12 +23,12 @@ final class SidePanelWeaponRows
 	private Object scope;
 	private int settledCount;
 	private FightTimeline.Attack lastSettled;
-	private final Map<String, SidePanelModel.WeaponRow> settled = new LinkedHashMap<>();
+	private final Map<String, WeaponRow> settled = new LinkedHashMap<>();
 	/** Attacks added up on the last build, for tests: the tail, plus any newly settled. */
 	private int added;
 
 	/** The rows for {@code view} of the scope {@code scopeKey}: grouped by name shown, in the order first thrown. */
-	List<SidePanelModel.WeaponRow> rows(Object scopeKey, FightTimeline.View view)
+	List<WeaponRow> rows(Object scopeKey, FightTimeline.View view)
 	{
 		added = 0;
 		if (view == null)
@@ -53,8 +54,8 @@ final class SidePanelWeaponRows
 			settledCount++;
 			added++;
 		}
-		final Map<String, SidePanelModel.WeaponRow> rows = new LinkedHashMap<>();
-		for (Map.Entry<String, SidePanelModel.WeaponRow> e : settled.entrySet())
+		final Map<String, WeaponRow> rows = new LinkedHashMap<>();
+		for (Map.Entry<String, WeaponRow> e : settled.entrySet())
 		{
 			rows.put(e.getKey(), copy(e.getValue()));
 		}
@@ -116,9 +117,9 @@ final class SidePanelWeaponRows
 	}
 
 	/** The view's attacks grouped by the name shown and whether it was the special, in the order first thrown. */
-	static List<SidePanelModel.WeaponRow> rows(FightTimeline.View view)
+	static List<WeaponRow> rows(FightTimeline.View view)
 	{
-		final Map<String, SidePanelModel.WeaponRow> byKey = new LinkedHashMap<>();
+		final Map<String, WeaponRow> byKey = new LinkedHashMap<>();
 		final int landed = view == null ? -1 : lastLanded(view);
 		for (int i = 0; view != null && i < view.attacks.size(); i++)
 		{
@@ -201,20 +202,20 @@ final class SidePanelWeaponRows
 	}
 
 	/** One attack into its row with no ticks: for rows read without their view. */
-	static void add(Map<String, SidePanelModel.WeaponRow> rows, FightTimeline.Attack a)
+	static void add(Map<String, WeaponRow> rows, FightTimeline.Attack a)
 	{
 		add(rows, a, 0);
 	}
 
 	/** One attack into its row, as {@link SidePanelModel#weaponRows} adds it, with the ticks spent on it (T-085). */
-	static void add(Map<String, SidePanelModel.WeaponRow> rows, FightTimeline.Attack a, int ticks)
+	static void add(Map<String, WeaponRow> rows, FightTimeline.Attack a, int ticks)
 	{
 		final String label = LedgerRows.attackLabel(a.key);
 		final String name = label == null ? a.key : label;
 		// Grouped by the name shown, not the key booked (T-071): a kill saved before casts were named by the spell alone
 		// has "Kodai wand (Ice Barrage)" and "Harmonised nightmare staff (Ice Barrage)", one row of Ice Barrage.
-		final SidePanelModel.WeaponRow w = rows.computeIfAbsent(a.special ? name + " (special)" : name,
-			k -> new SidePanelModel.WeaponRow());
+		final WeaponRow w = rows.computeIfAbsent(a.special ? name + " (special)" : name,
+			k -> new WeaponRow());
 		w.name = name;
 		w.special = a.special;
 		w.attacks++;
@@ -251,9 +252,9 @@ final class SidePanelWeaponRows
 		}
 	}
 
-	private static SidePanelModel.WeaponRow copy(SidePanelModel.WeaponRow r)
+	private static WeaponRow copy(WeaponRow r)
 	{
-		final SidePanelModel.WeaponRow c = new SidePanelModel.WeaponRow();
+		final WeaponRow c = new WeaponRow();
 		c.name = r.name;
 		c.special = r.special;
 		c.attacks = r.attacks;

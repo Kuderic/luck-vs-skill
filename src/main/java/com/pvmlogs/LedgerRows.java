@@ -123,212 +123,99 @@ final class LedgerRows
 		}
 	}
 
-	/** T-218, T-248: the scope's figures read once, so the panel builds from them on Swing's thread. */
+	/** T-218, T-248: a scope's figures read once, so the panel builds from them on Swing's thread. */
 	static Scope frozen(Scope s)
 	{
-		if (s == null)
+		return s == null || s instanceof Values ? s : new Values(s.combatTicks(), s.scoredCombatTicks(), s.damage(),
+			s.expectedDamage(), s.thrallDamage(), s.reflectDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(),
+			s.healed(), s.attacksMade(), s.specLuckDamage());
+	}
+
+	static Scope of(Encounter r)
+	{
+		// T-204: the cannon's too, as the thrall's.
+		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
+			r.getThrallDamage(), r.getReflectDamage(), r.getScoredThrallDamage() + r.getScoredCannonDamage()
+			+ r.getScoredDotDamage() + r.getScoredReflectDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
+			r.getHealed(), r.getAttacksMade(), r.getSpecLuckDamage());
+	}
+
+	static Scope of(Raid r)
+	{
+		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
+			r.getThrallDamage(), r.getReflectDamage(), r.getScoredOtherDamage(), r.sumExpectedDamageVariance(),
+			r.getDotDamage(), r.getHealed(), r.getAttacksMade(), r.getSpecLuckDamage());
+	}
+
+	/** A scope's figures as values, read when it's made: nothing in it changes as the fight goes on. */
+	private static final class Values implements Scope
+	{
+		private final double[] v;
+
+		Values(double... v)
 		{
-			return null;
+			this.v = v;
 		}
-		final double[] v = {s.combatTicks(), s.scoredCombatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(),
-			s.reflectDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(), s.healed(), s.attacksMade(),
-			s.specLuckDamage()};
-		return new Scope()
+
+		public int combatTicks()
 		{
-			public int combatTicks()
-			{
-				return (int) v[0];
-			}
+			return (int) v[0];
+		}
 
-			public int scoredCombatTicks()
-			{
-				return (int) v[1];
-			}
-
-			public int damage()
-			{
-				return (int) v[2];
-			}
-
-			public double expectedDamage()
-			{
-				return v[3];
-			}
-
-			public int thrallDamage()
-			{
-				return (int) v[4];
-			}
-
-			public int reflectDamage()
-			{
-				return (int) v[5];
-			}
-
-			public int scoredOtherDamage()
-			{
-				return (int) v[6];
-			}
-
-			public double damageVariance()
-			{
-				return v[7];
-			}
-
-			public int dotDamage()
-			{
-				return (int) v[8];
-			}
-
-			public int healed()
-			{
-				return (int) v[9];
-			}
-
-			public int attacksMade()
-			{
-				return (int) v[10];
-			}
-
-			public double specLuckDamage()
-			{
-				return v[11];
-			}
-		};
-	}
-
-	static Scope of(Encounter room)
-	{
-		return new Scope()
+		public int scoredCombatTicks()
 		{
-			public int combatTicks()
-			{
-				return room.getCombatTicks();
-			}
+			return (int) v[1];
+		}
 
-			public int scoredCombatTicks()
-			{
-				return room.getScoredCombatTicks();
-			}
-
-			public int damage()
-			{
-				return room.getDamageDealt();
-			}
-
-			public double expectedDamage()
-			{
-				return room.sumExpectedAverageHit();
-			}
-
-			public int thrallDamage()
-			{
-				return room.getThrallDamage();
-			}
-
-			public int reflectDamage()
-			{
-				return room.getReflectDamage();
-			}
-
-			public int scoredOtherDamage()
-			{
-				// T-204: the cannon's too, as the thrall's.
-				return room.getScoredThrallDamage() + room.getScoredCannonDamage() + room.getScoredDotDamage()
-					+ room.getScoredReflectDamage();
-			}
-
-			public double damageVariance()
-			{
-				return room.sumExpectedDamageVariance();
-			}
-
-			public int dotDamage()
-			{
-				return room.getDotDamage();
-			}
-
-			public int healed()
-			{
-				return room.getHealed();
-			}
-
-			public int attacksMade()
-			{
-				return room.getAttacksMade();
-			}
-
-			public double specLuckDamage()
-			{
-				return room.getSpecLuckDamage();
-			}
-		};
-	}
-
-	static Scope of(Raid raid)
-	{
-		return new Scope()
+		public int damage()
 		{
-			public int combatTicks()
-			{
-				return raid.getCombatTicks();
-			}
+			return (int) v[2];
+		}
 
-			public int scoredCombatTicks()
-			{
-				return raid.getScoredCombatTicks();
-			}
+		public double expectedDamage()
+		{
+			return v[3];
+		}
 
-			public int damage()
-			{
-				return raid.getDamageDealt();
-			}
+		public int thrallDamage()
+		{
+			return (int) v[4];
+		}
 
-			public double expectedDamage()
-			{
-				return raid.sumExpectedAverageHit();
-			}
+		public int reflectDamage()
+		{
+			return (int) v[5];
+		}
 
-			public int thrallDamage()
-			{
-				return raid.getThrallDamage();
-			}
+		public int scoredOtherDamage()
+		{
+			return (int) v[6];
+		}
 
-			public int reflectDamage()
-			{
-				return raid.getReflectDamage();
-			}
+		public double damageVariance()
+		{
+			return v[7];
+		}
 
-			public int scoredOtherDamage()
-			{
-				return raid.getScoredOtherDamage();
-			}
+		public int dotDamage()
+		{
+			return (int) v[8];
+		}
 
-			public double damageVariance()
-			{
-				return raid.sumExpectedDamageVariance();
-			}
+		public int healed()
+		{
+			return (int) v[9];
+		}
 
-			public int dotDamage()
-			{
-				return raid.getDotDamage();
-			}
+		public int attacksMade()
+		{
+			return (int) v[10];
+		}
 
-			public int healed()
-			{
-				return raid.getHealed();
-			}
-
-			public int attacksMade()
-			{
-				return raid.getAttacksMade();
-			}
-
-			public double specLuckDamage()
-			{
-				return raid.getSpecLuckDamage();
-			}
-		};
+		public double specLuckDamage()
+		{
+			return v[11];
+		}
 	}
 
 	/**

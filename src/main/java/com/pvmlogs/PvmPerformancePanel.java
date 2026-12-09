@@ -1,5 +1,10 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelParty.*;
+import static com.pvmlogs.SidePanelModel.*;
+import static com.pvmlogs.SidePanelFold.*;
+import static com.pvmlogs.LedgerRows.*;
+import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,6 +16,17 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.PluginPanel;
+import java.util.Collections;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
+import java.util.function.Consumer;
+import java.awt.image.BufferedImage;
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import net.runelite.client.party.PartyService;
+import net.runelite.client.party.PartyMember;
+import java.util.ConcurrentModificationException;
 
 /**
  * The side panel (T-033, {@code claude/specs/side-panel-design.md}): the Fight tab (T-238: one tab). The plugin calls
@@ -28,9 +44,6 @@ class PvmPerformancePanel extends PluginPanel
 	 * the tick an attack of the player's is booked, at most every {@link SidePanelCadence#BOOKING_GAP_TICKS}.
 	 */
 	static final int UPDATE_TICKS = 5;
-	/** T-199, T-205: the keys that say Damage and Party have been opened once on this build. */
-	static final String DAMAGE_REOPENED = "damage.reopened";
-	static final String PARTY_REOPENED = "party.reopened";
 
 	private final PvmPerformancePlugin plugin;
 	private final PvmPerformanceConfig config;
@@ -65,7 +78,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * Damage and Party open once on this build, even where an earlier one saved them folded; after that their folds are
 	 * remembered as usual.
 	 */
-	static void reopenOnce(SidePanelFold.Folds stored)
+	static void reopenOnce(Folds stored)
 	{
 		for (String id : new String[]{"damage", SidePanelPartySection.PARTY})
 		{
@@ -98,15 +111,15 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			SidePanelBossIcons.setSource(icons);
 		}
-		setBackground(SidePanelStyle.PANEL);
+		setBackground(PANEL);
 		setLayout(new BorderLayout());
 		// The text settings before anything is built (T-053), so nothing is built twice.
 		SidePanelStyle.setText(config != null && config.panelLargerText(), config != null && config.panelSmoothFont());
-		final SidePanelFold.Folds stored = configManager == null ? new SidePanelFold.MemoryFolds()
+		final Folds stored = configManager == null ? new MemoryFolds()
 			: new ConfigFolds(configManager);
 		reopenOnce(stored);
 		// A fold updates at once (T-046): an opened section shows this tick's figures, not those of up to 3 s ago.
-		final SidePanelFold.Folds folds = new SidePanelFold.Folds()
+		final Folds folds = new Folds()
 		{
 			@Override
 			public boolean isFolded(String id)
@@ -127,7 +140,7 @@ class PvmPerformancePanel extends PluginPanel
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
-		scroll.getViewport().setBackground(SidePanelStyle.PANEL);
+		scroll.getViewport().setBackground(PANEL);
 		add(scroll, BorderLayout.CENTER);
 		// Until the first snapshot arrives: the empty state, so the tab is never blank.
 		apply(new PanelSnapshot(SidePanelModel.fight(new SidePanelModel.Input())));
@@ -231,12 +244,12 @@ class PvmPerformancePanel extends PluginPanel
 		lastShape = shape;
 		cadence.built(ticks);
 		// T-218: the read and its copy here; the build on Swing's thread, off the game's.
-		final SidePanelModel.Input in = SidePanelModel.ready(read(fight, display, room, raid, whole, pre));
+		final SidePanelModel.Input in = ready(read(fight, display, room, raid, whole, pre));
 		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
 		// too); out of one, an empty party, so the party's block goes.
 		// A read that clashed with a member coming or going (rare) keeps what's shown, and reads again next tick.
 		final SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
-			? readParty(fight, display, room, raid, whole, pre, false)
+			? readParty(fight, display, room, raid, whole, pre)
 			: partyClashed ? null : new SidePanelParty.Input();
 		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
 			: SidePanelParty.party(partyIn))));
@@ -271,7 +284,7 @@ class PvmPerformancePanel extends PluginPanel
 		key.add(fight == null ? null : plugin.getStatsWarning(fight));
 		if (!pre)
 		{
-			final LedgerRows.Scope s = whole ? LedgerRows.of(raid) : room == null ? null : LedgerRows.of(room);
+			final Scope s = whole ? of(raid) : room == null ? null : of(room);
 			if (s != null)
 			{
 				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(), s.dotDamage(),
@@ -286,7 +299,7 @@ class PvmPerformancePanel extends PluginPanel
 	static int samples(Encounter room)
 	{
 		int n = 0;
-		for (Fight f : room == null ? java.util.Collections.<Fight>emptyList() : room.getFights())
+		for (Fight f : room == null ? Collections.<Fight>emptyList() : room.getFights())
 		{
 			n += f.getExpectedTargetSamples();
 		}
@@ -300,23 +313,23 @@ class PvmPerformancePanel extends PluginPanel
 		in.wholeRaid = raid == null ? null : whole;
 		if (fight == null)
 		{
-			in.kind = SidePanelModel.Kind.EMPTY;
+			in.kind = Kind.EMPTY;
 			return in;
 		}
 		if (pre)
 		{
-			in.kind = SidePanelModel.Kind.PRE_ATTACK;
+			in.kind = Kind.PRE_ATTACK;
 			in.name = fight.encounterName();
 			in.raidType = raid == null ? null : raid.getType();
 			in.maxHp = fight.getMaxHp();
-			in.version = version(java.util.Collections.singletonList(fight), in.maxHp);
+			in.version = version(Collections.singletonList(fight), in.maxHp);
 			in.warning = plugin.getStatsWarning(fight);
 			return in;
 		}
 		if (whole)
 		{
-			in.kind = SidePanelModel.Kind.RAID;
-			SidePanelModel.fillRaid(in, raid);
+			in.kind = Kind.RAID;
+			fillRaid(in, raid);
 			charts(in, raid, FightTimeline.raid(raid, plugin.getTimelines()));
 			// As the overlay's raid view: over when the fight on show and its room are (T-070).
 			in.ended = LoadoutOverlay.isOver(fight, display);
@@ -325,11 +338,11 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		if (room == null)
 		{
-			in.kind = SidePanelModel.Kind.EMPTY;
+			in.kind = Kind.EMPTY;
 			return in;
 		}
-		in.kind = SidePanelModel.Kind.ROOM;
-		SidePanelModel.fillRoom(in, room);
+		in.kind = Kind.ROOM;
+		fillRoom(in, room);
 		in.version = version(room.getFights(), in.maxHp);
 		charts(in, room, FightTimeline.room(room, plugin.getTimelines()));
 		if (in.view != null && in.bossOnly != null)
@@ -374,8 +387,8 @@ class PvmPerformancePanel extends PluginPanel
 	/** RuneLite's item images and spell sprites, delivered on Swing's thread; none without a plugin. */
 	private static SidePanelIcons icons(PvmPerformancePlugin plugin)
 	{
-		final net.runelite.client.game.ItemManager items = instance(plugin, net.runelite.client.game.ItemManager.class);
-		final net.runelite.client.game.SpriteManager sprites = instance(plugin, net.runelite.client.game.SpriteManager.class);
+		final ItemManager items = instance(plugin, ItemManager.class);
+		final SpriteManager sprites = instance(plugin, SpriteManager.class);
 		if (items == null || sprites == null)
 		{
 			return SidePanelIcons.NONE;
@@ -383,7 +396,7 @@ class PvmPerformancePanel extends PluginPanel
 		return new SidePanelIcons()
 		{
 			@Override
-			public void item(int itemId, java.util.function.Consumer<java.awt.image.BufferedImage> done)
+			public void item(int itemId, Consumer<BufferedImage> done)
 			{
 				final net.runelite.client.util.AsyncBufferedImage image = items.getImage(itemId);
 				image.onLoaded(() -> SwingUtilities.invokeLater(() -> done.accept(image)));
@@ -391,7 +404,7 @@ class PvmPerformancePanel extends PluginPanel
 			}
 
 			@Override
-			public void sprite(int spriteId, java.util.function.Consumer<java.awt.image.BufferedImage> done)
+			public void sprite(int spriteId, Consumer<BufferedImage> done)
 			{
 				sprites.getSpriteAsync(spriteId, 0, img -> SwingUtilities.invokeLater(() -> done.accept(img)));
 			}
@@ -401,43 +414,43 @@ class PvmPerformancePanel extends PluginPanel
 	/** The boss version's name for these fights at this full HP, from the boss rules; null where they don't say. */
 	private String version(List<Fight> fights, int maxHp)
 	{
-		return monsterStats == null ? null : SidePanelModel.versionName(monsterStats.rules(), fights, maxHp);
+		return monsterStats == null ? null : versionName(monsterStats.rules(), fights, maxHp);
 	}
 
 	// ---- T-125: the party (on the Fight tab since T-176) ----
 
 	/** Each member's colour, by the order they were first seen, kept while the board has anyone on it. Client thread. */
-	private final java.util.Map<Long, Integer> partySlots = new java.util.HashMap<>();
+	private final Map<Long, Integer> partySlots = new java.util.HashMap<>();
 	/** The members seen on the scope on show, so one who leaves stays as a muted row. Client thread. */
-	private final java.util.Map<Long, SidePanelParty.Member> partySeen = new java.util.LinkedHashMap<>();
+	private final Map<Long, Member> partySeen = new java.util.LinkedHashMap<>();
 	private Object partySeenScope;
 
-	/**
-	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
-	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
-	 * {@code light}: the Fight tab's line only, without attack rows or series. Client thread.
-	 */
 	/** T-209: the party members in any of these rooms' fights; null when none was fought in a party. */
-	private java.util.Set<Long> inFight(List<Encounter> rooms)
+	private Set<Long> inFight(List<Encounter> rooms)
 	{
-		java.util.Set<Long> all = null;
+		Set<Long> all = null;
 		for (Encounter r : rooms)
 		{
-			final java.util.Set<Long> seen = plugin.partyInFight(r);
+			final Set<Long> seen = plugin.partyInFight(r);
 			if (seen != null)
 			{
-				all = all == null ? new java.util.HashSet<>() : all;
+				all = all == null ? new HashSet<>() : all;
 				all.addAll(seen);
 			}
 		}
 		return all;
 	}
 
+	/**
+	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
+	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
+	 * Client thread.
+	 */
 	private SidePanelParty.Input readParty(Fight fight, Encounter display, Encounter room, Raid raid, boolean whole,
-		boolean pre, boolean light)
+		boolean pre)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		final net.runelite.client.party.PartyService party = instance(plugin, net.runelite.client.party.PartyService.class);
+		final PartyService party = instance(plugin, PartyService.class);
 		in.inParty = party != null && party.isInParty();
 		// T-129, T-130: the party's size, and which party it is.
 		in.partySize = in.inParty ? party.getMembers().size() : 0;
@@ -449,25 +462,25 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		final List<PartyBoard.View> views = board.view(id ->
 		{
-			final net.runelite.client.party.PartyMember m = memberById(party, id);
+			final PartyMember m = memberById(party, id);
 			return m == null ? null : m.getDisplayName();
 		});
 		in.shared = views.size();
-		if (!light && in.inParty && partyMembers != null)
+		if (in.inParty && partyMembers != null)
 		{
 			// T-167: the members who haven't shared, from this tick's read for the party key (no read of its own).
-			final java.util.Set<Long> onBoard = new java.util.HashSet<>();
+			final Set<Long> onBoard = new HashSet<>();
 			for (PartyBoard.View v : views)
 			{
 				onBoard.add(v.memberId);
 			}
-			final net.runelite.client.party.PartyMember me = localMember(party);
-			final List<SidePanelParty.Unshared> all = new ArrayList<>(partyMembers.size());
-			for (net.runelite.client.party.PartyMember m : partyMembers)
+			final PartyMember me = localMember(party);
+			final List<Unshared> all = new ArrayList<>(partyMembers.size());
+			for (PartyMember m : partyMembers)
 			{
-				all.add(new SidePanelParty.Unshared(m.getMemberId(), m.getDisplayName(), m.getAvatar()));
+				all.add(new Unshared(m.getMemberId(), m.getDisplayName(), m.getAvatar()));
 			}
-			in.unshared.addAll(SidePanelParty.unshared(all, me == null ? Long.MIN_VALUE : me.getMemberId(), onBoard));
+			in.unshared.addAll(unshared(all, me == null ? Long.MIN_VALUE : me.getMemberId(), onBoard));
 		}
 		if (views.isEmpty())
 		{
@@ -483,10 +496,10 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			return in;
 		}
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(raidScope ? LedgerRows.of(raid) : LedgerRows.of(room));
+		final Numbers n = new Numbers(raidScope ? of(raid) : of(room));
 		in.seconds = n.clock;
 		in.live = raidScope ? !LoadoutOverlay.isOver(fight, display) : !roomEnded(room, fight);
-		final List<Encounter> rooms = raidScope ? raid.getEncounters() : java.util.Collections.singletonList(room);
+		final List<Encounter> rooms = raidScope ? raid.getEncounters() : Collections.singletonList(room);
 		in.scope = raidScope ? raid.getName() : room.getName();
 		// T-209: who of the party was in the fight, for others' split (and T-208's rows): over the raid, any room of it.
 		in.inFight = inFight(rooms);
@@ -495,18 +508,17 @@ class PvmPerformancePanel extends PluginPanel
 		for (Encounter e : rooms)
 		{
 			final boolean running = in.live && e == rooms.get(rooms.size() - 1);
-			mine.add(PartyShare.build(running ? LuckVsSkillUpdate.LIVE : LuckVsSkillUpdate.ROOM_END, e, light
-				? java.util.Collections.<FightTimeline.Attack>emptyList() : FightTimeline.room(e, plugin.getTimelines()).attacks,
-				0));
+			mine.add(PartyShare.build(running ? LuckVsSkillUpdate.LIVE : LuckVsSkillUpdate.ROOM_END, e,
+				FightTimeline.room(e, plugin.getTimelines()).attacks, 0));
 			for (Fight f : e.getFights())
 			{
 				in.othersDamage += f.getOthersDamage();
 			}
 		}
 		// The player's own row has an id of its own: the dev loopback's echo is a member with the player's party id.
-		final SidePanelParty.Member you = new SidePanelParty.Member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, true,
-			raidScope ? SidePanelParty.sum(mine) : mine.get(0));
-		final net.runelite.client.party.PartyMember me = localMember(party);
+		final Member you = new Member(YOU_ID, YOU_NAME, true,
+			raidScope ? sum(mine) : mine.get(0));
+		final PartyMember me = localMember(party);
 		you.avatar = me == null ? null : me.getAvatar();
 		in.members.add(you);
 		// The party's: the room on show by its name, sent since it started; or their raid's rooms summed.
@@ -517,25 +529,25 @@ class PvmPerformancePanel extends PluginPanel
 			partySeen.clear();
 			partySeenScope = scopeKey;
 		}
-		final java.util.Set<Long> present = new java.util.HashSet<>();
+		final Set<Long> present = new HashSet<>();
 		for (PartyBoard.View v : views)
 		{
-			final SidePanelParty.Member m = member(v, raidScope, in.scope, since);
+			final Member m = member(v, raidScope, in.scope, since);
 			if (m == null)
 			{
 				continue;
 			}
 			m.slot = partySlots.getOrDefault(v.memberId, 0);
 			// T-169: the loopback's echo of your own figures: shown, never counted.
-			m.echo = SidePanelParty.echo(v.memberId, v.name, me == null ? Long.MIN_VALUE : me.getMemberId());
-			final net.runelite.client.party.PartyMember pm = memberById(party, v.memberId);
+			m.echo = echo(v.memberId, v.name, me == null ? Long.MIN_VALUE : me.getMemberId());
+			final PartyMember pm = memberById(party, v.memberId);
 			m.avatar = pm == null ? null : pm.getAvatar();
 			in.members.add(m);
 			present.add(v.memberId);
 			partySeen.put(v.memberId, m);
 		}
 		// One who left the party with the scope still on show stays, muted, with their last figures.
-		for (SidePanelParty.Member gone : partySeen.values())
+		for (Member gone : partySeen.values())
 		{
 			if (!present.contains(gone.id))
 			{
@@ -550,7 +562,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * T-167: the party's members as the last party key read them (the Fight tab's, each tick it shows), for its list of
 	 * members who haven't shared; null out of a party, or after a read that clashed. Client thread.
 	 */
-	private List<net.runelite.client.party.PartyMember> partyMembers;
+	private List<PartyMember> partyMembers;
 	/** T-176: this tick's read of the members clashed with one coming or going: the party's block stays as it was. */
 	private boolean partyClashed;
 
@@ -562,12 +574,12 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		partyMembers = null;
 		partyClashed = false;
-		final net.runelite.client.party.PartyService party = instance(plugin, net.runelite.client.party.PartyService.class);
+		final PartyService party = instance(plugin, PartyService.class);
 		if (party == null || !party.isInParty())
 		{
-			return partyState(false, 0, java.util.Collections.<Long>emptyList());
+			return partyState(false, 0, Collections.<Long>emptyList());
 		}
-		final List<net.runelite.client.party.PartyMember> members = copy(party.getMembers());
+		final List<PartyMember> members = copy(party.getMembers());
 		if (members == null)
 		{
 			// A member came or went mid-read: a change, so the tab builds now and reads them again next tick.
@@ -577,7 +589,7 @@ class PvmPerformancePanel extends PluginPanel
 		partyMembers = members;
 		final List<Long> ids = new ArrayList<>(members.size());
 		final List<Object> looks = new ArrayList<>(members.size() * 2);
-		for (net.runelite.client.party.PartyMember m : members)
+		for (PartyMember m : members)
 		{
 			ids.add(m.getMemberId());
 			looks.add(look(m.getAvatar(), m.getDisplayName()));
@@ -589,7 +601,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * T-167: a member's picture and name in the party key, without holding either: the picture's identity, the name's
 	 * hash (the key is never written anywhere, but a name needn't sit in it).
 	 */
-	static List<Integer> look(java.awt.image.BufferedImage avatar, String name)
+	static List<Integer> look(BufferedImage avatar, String name)
 	{
 		return Arrays.asList(avatar == null ? 0 : System.identityHashCode(avatar), name == null ? 0 : name.hashCode());
 	}
@@ -621,33 +633,33 @@ class PvmPerformancePanel extends PluginPanel
 			}
 			return out;
 		}
-		catch (java.util.ConcurrentModificationException e)
+		catch (ConcurrentModificationException e)
 		{
 			return null;
 		}
 	}
 
 	/** T-130 review: PartyService's lookups walk the same list: null on a clash, and the next tick builds again. */
-	private net.runelite.client.party.PartyMember memberById(net.runelite.client.party.PartyService party, long id)
+	private PartyMember memberById(PartyService party, long id)
 	{
 		try
 		{
 			return party == null ? null : party.getMemberById(id);
 		}
-		catch (java.util.ConcurrentModificationException e)
+		catch (ConcurrentModificationException e)
 		{
 			dirty = true;
 			return null;
 		}
 	}
 
-	private net.runelite.client.party.PartyMember localMember(net.runelite.client.party.PartyService party)
+	private PartyMember localMember(PartyService party)
 	{
 		try
 		{
 			return party == null ? null : party.getLocalMember();
 		}
-		catch (java.util.ConcurrentModificationException e)
+		catch (ConcurrentModificationException e)
 		{
 			dirty = true;
 			return null;
@@ -657,7 +669,7 @@ class PvmPerformancePanel extends PluginPanel
 	/** T-130 review: a party key equal to no other, so the tick that hit a member list mid-change builds. */
 	static List<Object> changing()
 	{
-		return java.util.Collections.<Object>singletonList(new Object());
+		return Collections.<Object>singletonList(new Object());
 	}
 
 	/** T-129: the party key: whether in one, which, and who's in it; equal while none of those changed. */
@@ -665,7 +677,7 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		if (!inParty)
 		{
-			return java.util.Collections.emptyList();
+			return Collections.emptyList();
 		}
 		final List<Object> out = new ArrayList<>(members.size() + 1);
 		out.add(partyId);
@@ -674,7 +686,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
-	private static SidePanelParty.Member member(PartyBoard.View v, boolean raidScope, String scope, long since)
+	private static Member member(PartyBoard.View v, boolean raidScope, String scope, long since)
 	{
 		final LuckVsSkillUpdate figures;
 		if (raidScope)
@@ -684,14 +696,14 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				rooms.add(v.live);
 			}
-			figures = rooms.isEmpty() ? null : SidePanelParty.sum(rooms);
+			figures = rooms.isEmpty() ? null : sum(rooms);
 		}
 		else
 		{
 			figures = v.updatedMillis < since ? null : v.live != null && scope.equals(v.live.r) ? v.live
 				: v.lastRoom != null && scope.equals(v.lastRoom.r) ? v.lastRoom : null;
 		}
-		return figures == null ? null : new SidePanelParty.Member(v.memberId, v.name, false, figures);
+		return figures == null ? null : new Member(v.memberId, v.name, false, figures);
 	}
 
 	/**
@@ -798,7 +810,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** Folded sections, kept in the settings group under hidden keys (spec section 7). */
-	private static final class ConfigFolds implements SidePanelFold.Folds
+	private static final class ConfigFolds implements Folds
 	{
 		private final ConfigManager configManager;
 

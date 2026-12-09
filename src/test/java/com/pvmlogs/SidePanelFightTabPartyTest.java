@@ -60,7 +60,7 @@ public class SidePanelFightTabPartyTest
 		final List<String> ids = sections(p.fightTab());
 		assertEquals("|party", p.partySection().placement());
 		assertTrue(ids.toString(), ids.indexOf(SidePanelPartySection.PARTY) < ids.indexOf("damage"));
-		assertFalse(ids.toString(), ids.contains(SidePanelPartySection.PARTY_CHART));
+		assertFalse(ids.toString(), ids.contains("partyChart"));
 		// Your own panels below, as solo: their sections after the party's are the solo tab's, in its order.
 		final SidePanelFight solo = SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in)), false,
 			false).fightTab();
@@ -102,13 +102,13 @@ public class SidePanelFightTabPartyTest
 		stored.setFolded(SidePanelPartySection.PARTY, true);
 		PvmPerformancePanel.reopenOnce(stored);
 		assertFalse(stored.isFolded(SidePanelPartySection.PARTY));
-		assertTrue(stored.isFolded(PvmPerformancePanel.PARTY_REOPENED));
+		assertTrue(stored.isFolded("party.reopened"));
 		// Folded again by hand: the next start leaves it folded.
 		stored.setFolded(SidePanelPartySection.PARTY, true);
 		PvmPerformancePanel.reopenOnce(stored);
 		assertTrue(stored.isFolded(SidePanelPartySection.PARTY));
 		// Damage's own once is a key of its own.
-		assertTrue(stored.isFolded(PvmPerformancePanel.DAMAGE_REOPENED));
+		assertTrue(stored.isFolded("damage.reopened"));
 	}
 
 	private static <T> List<T> all(Container c, Class<T> type)

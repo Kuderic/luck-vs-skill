@@ -1,5 +1,8 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelParty.*;
+import static com.pvmlogs.PanelSnapshot.*;
+import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -13,6 +16,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.LongConsumer;
 import javax.swing.JComponent;
+import java.util.Objects;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.awt.Rectangle;
+import java.util.Map;
+import java.util.HashMap;
+import java.awt.image.BufferedImage;
+import java.awt.RenderingHints;
 
 /**
  * T-125: the party's meter (on the Fight tab since T-176). One row a member, a bar behind each filled to its share of
@@ -40,10 +51,10 @@ final class SidePanelPartyMeter extends JComponent
 	/** Left of the name: past the bar's edge. */
 	static final int NAME_X = 6;
 
-	private List<PanelSnapshot.PartyRow> rows = Collections.emptyList();
+	private List<PartyRow> rows = Collections.emptyList();
 	/** T-208: the rows in the order shown: the members by the switch's figure, the group and listed rows after. */
-	private List<PanelSnapshot.PartyRow> shown = Collections.emptyList();
-	private SidePanelParty.Metric metric = SidePanelParty.Metric.DMG;
+	private List<PartyRow> shown = Collections.emptyList();
+	private Metric metric = Metric.DMG;
 	/** T-216: your DPS as the card has it (T-200), and T-247 its expected DPS, live; null for none. */
 	private String yourDps;
 	private String yourExp;
@@ -78,7 +89,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** New figures: a repaint; a layout only when the number of rows changed (the tab rebuilds for that anyway). */
-	void set(List<PanelSnapshot.PartyRow> rows)
+	void set(List<PartyRow> rows)
 	{
 		final boolean count = rows.size() != this.rows.size();
 		final boolean header = header(rows) != header(this.rows);
@@ -94,7 +105,7 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: your DPS and expected DPS on your row live, the card's (T-200); null for the model's. A repaint. */
 	void setYours(String dps, String exp)
 	{
-		if (!java.util.Objects.equals(dps, yourDps) || !java.util.Objects.equals(exp, yourExp))
+		if (!Objects.equals(dps, yourDps) || !Objects.equals(exp, yourExp))
 		{
 			yourDps = dps;
 			yourExp = exp;
@@ -106,7 +117,7 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: whether the rows are the fight's live ones: the first column is DPS. */
 	private boolean live()
 	{
-		for (PanelSnapshot.PartyRow r : rows)
+		for (PartyRow r : rows)
 		{
 			if (r.live)
 			{
@@ -117,13 +128,13 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-216: the first column's figure on a row: DPS live (yours the card's), damage after. */
-	String first(PanelSnapshot.PartyRow r)
+	String first(PartyRow r)
 	{
 		return r.you && r.live && yourDps != null ? yourDps : r.first();
 	}
 
 	/** T-247: the expected column's figure: expected DPS live (yours the card's), expected damage after. */
-	String exp(PanelSnapshot.PartyRow r)
+	String exp(PartyRow r)
 	{
 		return r.you && r.live && yourExp != null ? yourExp : r.exp();
 	}
@@ -135,14 +146,14 @@ final class SidePanelPartyMeter extends JComponent
 	String[] headerWords()
 	{
 		final boolean live = live();
-		return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.EXP.word(live),
-			SidePanelParty.Metric.LUCK.word(live)};
+		return new String[]{Metric.DMG.word(live), Metric.EXP.word(live),
+			Metric.LUCK.word(live)};
 	}
 
 	/** T-216: a header over the rows wherever there's a member's figures: not over members listed alone. */
-	static boolean header(List<PanelSnapshot.PartyRow> rows)
+	static boolean header(List<PartyRow> rows)
 	{
-		for (PanelSnapshot.PartyRow r : rows)
+		for (PartyRow r : rows)
 		{
 			if (!r.listed)
 			{
@@ -154,7 +165,7 @@ final class SidePanelPartyMeter extends JComponent
 
 	static int headerHeight()
 	{
-		return SidePanelStyle.Type.SMALL.lineHeight() + 4;
+		return Type.SMALL.lineHeight() + 4;
 	}
 
 	private int top()
@@ -166,7 +177,7 @@ final class SidePanelPartyMeter extends JComponent
 	 * T-208: the rows in the order shown. The members by {@code m}'s figure, highest first (damage; T-247 expected damage;
 	 * luck's percentile), those without one after them, you first among equals; then the group, others and listed rows.
 	 */
-	static List<PanelSnapshot.PartyRow> order(List<PanelSnapshot.PartyRow> rows, SidePanelParty.Metric m)
+	static List<PartyRow> order(List<PartyRow> rows, Metric m)
 	{
 		return order(rows, m, Double.NaN);
 	}
@@ -185,26 +196,26 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-216: as {@link #order(List, SidePanelParty.Metric)}, live by DPS with yours at {@code yourRate} (NaN: the row's). */
-	static List<PanelSnapshot.PartyRow> order(List<PanelSnapshot.PartyRow> rows, SidePanelParty.Metric m, double yourRate)
+	static List<PartyRow> order(List<PartyRow> rows, Metric m, double yourRate)
 	{
-		final List<PanelSnapshot.PartyRow> members = new java.util.ArrayList<>();
-		final List<PanelSnapshot.PartyRow> rest = new java.util.ArrayList<>();
-		for (PanelSnapshot.PartyRow r : rows)
+		final List<PartyRow> members = new ArrayList<>();
+		final List<PartyRow> rest = new ArrayList<>();
+		for (PartyRow r : rows)
 		{
 			(r.others ? rest : members).add(r);
 		}
-		if (m == SidePanelParty.Metric.DMG && !members.isEmpty() && members.get(0).live)
+		if (m == Metric.DMG && !members.isEmpty() && members.get(0).live)
 		{
 			// T-216: live, by DPS, as the column shows.
-			members.sort(java.util.Comparator.comparingDouble((PanelSnapshot.PartyRow r) -> -(r.you && !Double.isNaN(
+			members.sort(Comparator.comparingDouble((PartyRow r) -> -(r.you && !Double.isNaN(
 				yourRate) ? yourRate : r.rate)));
 		}
-		else if (m != SidePanelParty.Metric.DMG)
+		else if (m != Metric.DMG)
 		{
 			// A stable sort: equals keep the damage order the model gave them. T-247: expected live by expected DPS.
-			members.sort(java.util.Comparator.comparingDouble((PanelSnapshot.PartyRow r) ->
+			members.sort(Comparator.comparingDouble((PartyRow r) ->
 			{
-				final double v = m == SidePanelParty.Metric.LUCK ? r.luckP : r.live ? r.expRate : r.expected;
+				final double v = m == Metric.LUCK ? r.luckP : r.live ? r.expRate : r.expected;
 				return Double.isNaN(v) || v < 0 ? Double.POSITIVE_INFINITY : -v;
 			}));
 		}
@@ -213,12 +224,12 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-208: the rows as shown, for tests. */
-	List<PanelSnapshot.PartyRow> shown()
+	List<PartyRow> shown()
 	{
 		return shown;
 	}
 
-	void setMetric(SidePanelParty.Metric metric)
+	void setMetric(Metric metric)
 	{
 		if (this.metric != metric)
 		{
@@ -228,14 +239,14 @@ final class SidePanelPartyMeter extends JComponent
 		}
 	}
 
-	SidePanelParty.Metric metric()
+	Metric metric()
 	{
 		return metric;
 	}
 
 	static int rowHeight()
 	{
-		return SidePanelStyle.Type.BODY.lineHeight() + 5;
+		return Type.BODY.lineHeight() + 5;
 	}
 
 	private int rowAt(int y)
@@ -263,20 +274,20 @@ final class SidePanelPartyMeter extends JComponent
 		{
 			return null;
 		}
-		final PanelSnapshot.PartyRow r = shown.get(i);
+		final PartyRow r = shown.get(i);
 		if (r.others)
 		{
 			// T-167: others, others taken as members', or a member listed without figures: each says what it is.
-			return SidePanelStyle.tip(r.tip != null ? r.tip : SidePanelParty.OTHERS_NOTE);
+			return tip(r.tip != null ? r.tip : OTHERS_NOTE);
 		}
-		return SidePanelStyle.tip(rowTip(r, r.you && r.live ? yourDps : null));
+		return tip(rowTip(r, r.you && r.live ? yourDps : null));
 	}
 
 	/**
 	 * T-208, T-216: what a member's row doesn't show: both figures, damage and DPS, its share, T-247 the expected of
 	 * each, luck in words; {@code dps} yours from the card, null for the row's.
 	 */
-	static String rowTip(PanelSnapshot.PartyRow r, String dps)
+	static String rowTip(PartyRow r, String dps)
 	{
 		final StringBuilder b = new StringBuilder();
 		b.append(r.you ? "You" : r.name).append(": ").append(r.dmg[0]).append(" damage, ").append(r.dmg[2])
@@ -296,7 +307,7 @@ final class SidePanelPartyMeter extends JComponent
 	@Override
 	public Dimension getPreferredSize()
 	{
-		return new Dimension(SidePanelStyle.CONTENT_WIDTH - 2 * SidePanelStyle.CARD_PAD_H, top() + rows.size()
+		return new Dimension(CONTENT_WIDTH - 2 * CARD_PAD_H, top() + rows.size()
 			* rowHeight());
 	}
 
@@ -325,15 +336,15 @@ final class SidePanelPartyMeter extends JComponent
 			return;
 		}
 		final Graphics2D g = (Graphics2D) g0.create();
-		SidePanelStyle.textHints(g);
+		textHints(g);
 		lastTracks.clear();
 		final int w = getWidth();
 		final int rh = rowHeight();
-		final Font body = SidePanelStyle.Type.BODY.font();
-		final Font bold = SidePanelStyle.Type.TITLE.font();
-		final Font small = SidePanelStyle.Type.SMALL.font();
-		final FontMetrics fb = SidePanelStyle.metrics(g, body);
-		final FontMetrics fs = SidePanelStyle.metrics(g, small);
+		final Font body = Type.BODY.font();
+		final Font bold = Type.TITLE.font();
+		final Font small = Type.SMALL.font();
+		final FontMetrics fb = metrics(g, body);
+		final FontMetrics fs = metrics(g, small);
 		// T-208: figures on the right of each member's row: damage, T-247 expected damage and luck's mini track (T-238:
 		// no skill), each column as wide as its widest; the group and others rows have their damage in the first column
 		// alone.
@@ -341,7 +352,7 @@ final class SidePanelPartyMeter extends JComponent
 		int expW = 0;
 		final boolean header = header(rows);
 		final String[] words = headerWords();
-		for (PanelSnapshot.PartyRow r : shown)
+		for (PartyRow r : shown)
 		{
 			// T-216: the estimate rows' "~" figures are right-aligned in the column but don't widen it: their names take
 			// what their own figure leaves.
@@ -379,20 +390,20 @@ final class SidePanelPartyMeter extends JComponent
 				final int ww = fs.stringWidth(words[c]);
 				final int x = Math.min(w - ww - PILL_PAD, centre[c] - ww / 2);
 				final boolean picked = c == metric.ordinal();
-				final java.awt.Rectangle box = new java.awt.Rectangle(x - PILL_PAD, 0, ww + 2 * PILL_PAD, headerHeight() - 2);
+				final Rectangle box = new Rectangle(x - PILL_PAD, 0, ww + 2 * PILL_PAD, headerHeight() - 2);
 				if (picked)
 				{
-					g.setColor(SidePanelStyle.SEGMENT_ON);
+					g.setColor(SEGMENT_ON);
 					g.fillRoundRect(box.x, box.y, box.width, box.height, 6, 6);
 				}
-				g.setColor(picked ? SidePanelStyle.VALUE : SidePanelStyle.SECONDARY);
+				g.setColor(picked ? VALUE : SECONDARY);
 				g.drawString(words[c], x, (headerHeight() - 2 + fs.getAscent() - fs.getDescent()) / 2);
 				headerBoxes.add(box);
 			}
 		}
 		for (int i = 0; i < shown.size(); i++)
 		{
-			final PanelSnapshot.PartyRow r = shown.get(i);
+			final PartyRow r = shown.get(i);
 			final int y = top + i * rh;
 			final boolean muted = r.others && !r.person() || r.left;
 			// The bar behind the row: the member's colour dimmed under the text, a solid edge on the left.
@@ -402,12 +413,12 @@ final class SidePanelPartyMeter extends JComponent
 			g.fillRect(0, y + 1, 2, rh - 2);
 			if (i == hover && !r.others)
 			{
-				g.setColor(SidePanelStyle.alpha(SidePanelStyle.VALUE, 0.45));
+				g.setColor(SidePanelStyle.alpha(VALUE, 0.45));
 				g.drawRect(0, y + 1, w - 1, rh - 3);
 			}
 			g.setFont(r.you ? bold : body);
-			final FontMetrics fn = SidePanelStyle.metrics(g, r.you ? bold : body);
-			g.setColor(muted ? SidePanelStyle.MUTED : r.you ? SidePanelStyle.VALUE : SidePanelStyle.BODY);
+			final FontMetrics fn = metrics(g, r.you ? bold : body);
+			g.setColor(muted ? MUTED : r.you ? VALUE : BODY);
 			final String name = r.name + (r.left ? " (left)" : "");
 			// T-167: a listed member's row has no values: the name and its hint take the row. T-208: the group's row has its
 			// damage alone, in the damage column, so its name has the same room as a member's.
@@ -424,7 +435,7 @@ final class SidePanelPartyMeter extends JComponent
 				final String hint = fit(r.hint, r.hintShort, fs, room - (x0 - nameX));
 				if (!hint.isEmpty())
 				{
-					g.setColor(SidePanelStyle.MUTED);
+					g.setColor(MUTED);
 					g.drawString(hint, x0, y + smallBase);
 				}
 				lastHints.put(r.id, hint);
@@ -438,7 +449,7 @@ final class SidePanelPartyMeter extends JComponent
 				continue;
 			}
 			g.setFont(small);
-			g.setColor(muted || r.others ? SidePanelStyle.MUTED : SidePanelStyle.VALUE);
+			g.setColor(muted || r.others ? MUTED : VALUE);
 			final String first = first(r);
 			g.drawString(first, dmgRight - fs.stringWidth(first), y + smallBase);
 			lastFirsts.put(r.id, first);
@@ -448,15 +459,15 @@ final class SidePanelPartyMeter extends JComponent
 			}
 			// T-247: the expected figure, a step quieter than the damage beside it.
 			final String exp = exp(r);
-			g.setColor(muted ? SidePanelStyle.MUTED : SidePanelStyle.BODY);
+			g.setColor(muted ? MUTED : BODY);
 			g.drawString(exp, expRight - fs.stringWidth(exp), y + smallBase);
 			lastExps.put(r.id, exp);
 			// Luck: the mini track in its three strengths, the marker where luck sits.
 			if (!Double.isNaN(r.luckP))
 			{
 				miniTrack(g, trackX, y + rh / 2 - 2, trackW, r.luckP, r.live ? SidePanelModel.luckInk(r.luckP)
-					: SidePanelStyle.VALUE, r.left);
-				lastTracks.put(r.id, new java.awt.Rectangle(trackX, y + rh / 2 - 2, trackW, 4));
+					: VALUE, r.left);
+				lastTracks.put(r.id, new Rectangle(trackX, y + rh / 2 - 2, trackW, 4));
 			}
 		}
 		g.dispose();
@@ -465,12 +476,12 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: the room either side of the header's picked word. */
 	static final int PILL_PAD = 3;
 	/** T-216: the header's words' boxes and each row's first figure at the last paint, for tests. */
-	private final List<java.awt.Rectangle> headerBoxes = new java.util.ArrayList<>();
-	private final java.util.Map<Long, String> lastFirsts = new java.util.HashMap<>();
+	private final List<Rectangle> headerBoxes = new ArrayList<>();
+	private final Map<Long, String> lastFirsts = new HashMap<>();
 
-	List<java.awt.Rectangle> headerBoxes()
+	List<Rectangle> headerBoxes()
 	{
-		return new java.util.ArrayList<>(headerBoxes);
+		return new ArrayList<>(headerBoxes);
 	}
 
 	String lastFirst(long id)
@@ -479,7 +490,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-247: each row's expected figure at the last paint, for tests. */
-	private final java.util.Map<Long, String> lastExps = new java.util.HashMap<>();
+	private final Map<Long, String> lastExps = new HashMap<>();
 
 	String lastExp(long id)
 	{
@@ -494,11 +505,11 @@ final class SidePanelPartyMeter extends JComponent
 		final int a = x + w / 4;
 		final int b = x + w * 3 / 4;
 		final float alpha = muted ? 0.5f : 1f;
-		g.setColor(SidePanelStyle.alpha(SidePanelStyle.LUCK_TRACK_DIM, alpha));
+		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_DIM, alpha));
 		g.fillRect(x, y, a - x, 4);
-		g.setColor(SidePanelStyle.alpha(SidePanelStyle.LUCK_TRACK_NORMAL, alpha));
+		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_NORMAL, alpha));
 		g.fillRect(a, y, b - a, 4);
-		g.setColor(SidePanelStyle.alpha(SidePanelStyle.LUCK_TRACK_BRIGHT, alpha));
+		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_BRIGHT, alpha));
 		g.fillRect(b, y, x + w - b, 4);
 		final int mx = x + (int) Math.round(Math.max(0, Math.min(1, p)) * (w - 2));
 		g.setColor(marker);
@@ -506,9 +517,9 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-208: each member's row's luck track at the last paint, by id, for tests. */
-	private final java.util.Map<Long, java.awt.Rectangle> lastTracks = new java.util.HashMap<>();
+	private final Map<Long, Rectangle> lastTracks = new HashMap<>();
 
-	java.awt.Rectangle lastTrack(long id)
+	Rectangle lastTrack(long id)
 	{
 		return lastTracks.get(id);
 	}
@@ -521,7 +532,7 @@ final class SidePanelPartyMeter extends JComponent
 
 	private boolean anyPicture()
 	{
-		for (PanelSnapshot.PartyRow r : rows)
+		for (PartyRow r : rows)
 		{
 			if (r.avatar != null)
 			{
@@ -532,15 +543,15 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-128: pictures scaled to the size drawn at, once per picture and size (the Discord plugin's are 256 px or so). */
-	private final java.util.Map<java.awt.image.BufferedImage, java.awt.image.BufferedImage> scaled =
+	private final Map<BufferedImage, BufferedImage> scaled =
 		new java.util.WeakHashMap<>();
 	private int scaledFor;
 
 	/** The member's picture in a circle, or their colour as a round swatch without one. */
-	private void picture(Graphics2D g, PanelSnapshot.PartyRow r, int x, int y, int size)
+	private void picture(Graphics2D g, PartyRow r, int x, int y, int size)
 	{
 		final Graphics2D c = (Graphics2D) g.create();
-		c.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+		c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		if (r.avatar == null)
 		{
 			c.setColor(r.left ? SidePanelStyle.alpha(r.colour, 0.5) : r.colour);
@@ -555,7 +566,7 @@ final class SidePanelPartyMeter extends JComponent
 			scaled.clear();
 			scaledFor = px;
 		}
-		final java.awt.image.BufferedImage img = scaled.computeIfAbsent(r.avatar, a -> scale(a, px));
+		final BufferedImage img = scaled.computeIfAbsent(r.avatar, a -> scale(a, px));
 		c.setClip(new java.awt.geom.Ellipse2D.Double(x, y, size, size));
 		c.drawImage(img, x, y, size, size, null);
 		c.setClip(null);
@@ -563,21 +574,21 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** A picture scaled to {@code px} square, smoothly. */
-	static java.awt.image.BufferedImage scale(java.awt.image.BufferedImage src, int px)
+	static BufferedImage scale(BufferedImage src, int px)
 	{
-		final java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(px, px,
-			java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		final BufferedImage out = new BufferedImage(px, px,
+			BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = out.createGraphics();
-		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
-			java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-		g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+			RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 		g.drawImage(src, 0, 0, px, px, null);
 		g.dispose();
 		return out;
 	}
 
 	/** T-167: the hint each row drew at the last paint, by id, for the fit tests; empty where none fitted. */
-	private final java.util.Map<Long, String> lastHints = new java.util.HashMap<>();
+	private final Map<Long, String> lastHints = new HashMap<>();
 
 	String lastHint(long id)
 	{

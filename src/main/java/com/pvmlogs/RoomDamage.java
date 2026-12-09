@@ -1,9 +1,6 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -25,9 +22,6 @@ final class RoomDamage
 {
 	/** T-131: the source of room damage no rule names, in {@code Fight.roomDamageBySource}. */
 	static final String OTHER = "other";
-	/** T-131: the label for room damage no rule names, beside named sources; alone it's T-109's {@code room dmg}. */
-	static final String OTHER_LABEL = "other room dmg";
-	static final String TOTAL_LABEL = "room dmg";
 
 	private RoomDamage()
 	{
@@ -65,117 +59,6 @@ final class RoomDamage
 			}
 		}
 		return capped;
-	}
-
-	/** T-131: one of Details' room-damage rows: its label, the damage and its tooltip (null for the generic one). */
-	static final class Source
-	{
-		final String label;
-		final int damage;
-		final String tip;
-
-		Source(String label, int damage, String tip)
-		{
-			this.label = label;
-			this.damage = damage;
-			this.tip = tip;
-		}
-
-		@Override
-		public boolean equals(Object o)
-		{
-			if (!(o instanceof Source))
-			{
-				return false;
-			}
-			Source x = (Source) o;
-			return label.equals(x.label) && damage == x.damage && java.util.Objects.equals(tip, x.tip);
-		}
-
-		@Override
-		public int hashCode()
-		{
-			return java.util.Objects.hash(label, damage, tip);
-		}
-
-		@Override
-		public String toString()
-		{
-			return label + " " + damage;
-		}
-	}
-
-	/**
-	 * T-131: the room damage over these fights by source, as Details' rows: each rule's by its label (from the rules of
-	 * the fight's own boss), summed by label, largest first; damage no rule names under {@link #OTHER_LABEL}. A fight
-	 * saved before T-131, with its total and no split, adds its total to a {@link #TOTAL_LABEL} row. Null when nothing
-	 * is split (old kills alone, or room damage no rule names alone): Details then shows T-109's one total.
-	 */
-	static List<Source> split(List<Fight> fights, BossRules rules)
-	{
-		Map<String, Integer> byLabel = new LinkedHashMap<>();
-		Map<String, String> tips = new LinkedHashMap<>();
-		int unsplit = 0;
-		boolean named = false;
-		for (Fight f : fights)
-		{
-			if (f.getRoomDamage() <= 0)
-			{
-				continue;
-			}
-			Map<String, Integer> by = f.getRoomDamageBySource();
-			if (by == null || by.isEmpty())
-			{
-				unsplit += f.getRoomDamage();
-				continue;
-			}
-			BossRules.Boss boss = rules == null ? null : rules.forNpc(f.getTargetId());
-			for (Map.Entry<String, Integer> e : by.entrySet())
-			{
-				BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null
-					: rule(boss == null ? null : boss.roomDamage, e.getKey());
-				String label = rule == null ? OTHER_LABEL : rule.label != null ? rule.label : rule.name;
-				named |= rule != null;
-				byLabel.merge(label, Math.max(0, e.getValue()), Integer::sum);
-				if (rule != null && rule.tip != null)
-				{
-					tips.putIfAbsent(label, rule.tip);
-				}
-			}
-		}
-		if (!named)
-		{
-			return null;
-		}
-		List<Source> out = new ArrayList<>();
-		for (Map.Entry<String, Integer> e : byLabel.entrySet())
-		{
-			if (e.getValue() > 0)
-			{
-				out.add(new Source(e.getKey(), e.getValue(), tips.get(e.getKey())));
-			}
-		}
-		if (unsplit > 0)
-		{
-			out.add(new Source(TOTAL_LABEL, unsplit, null));
-		}
-		out.sort((a, b) -> a.damage != b.damage ? Integer.compare(b.damage, a.damage) : a.label.compareTo(b.label));
-		return out;
-	}
-
-	private static BossRules.RoomDamageRule rule(List<BossRules.RoomDamageRule> rules, String name)
-	{
-		if (rules != null && name != null)
-		{
-			for (BossRules.RoomDamageRule r : rules)
-			{
-				if (name.equals(r.name))
-				{
-					return r;
-				}
-			}
-		}
-		return null;
 	}
 
 	/**
