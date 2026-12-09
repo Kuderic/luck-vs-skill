@@ -403,10 +403,10 @@ public class CombatCalcRewriteTest
 		{
 			walk(GameData.file(file), itemNames, npcNames, items, npcs, seen);
 		}
-		// The items CombatCalc names by id in its own code.
+		// The items CombatCalc named by id in its own code before the rewrite (the oracle's source, which doesn't change).
 		final java.util.regex.Matcher named = java.util.regex.Pattern.compile("ItemID\\.([A-Z0-9_]+)").matcher(
 			new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
-				"src/main/java/com/pvmlogs/CombatCalc.java")), StandardCharsets.UTF_8));
+				"src/test/java/com/pvmlogs/CombatCalcOld.java")), StandardCharsets.UTF_8));
 		while (named.find())
 		{
 			final int id = ItemID.class.getField(named.group(1)).getInt(null);
