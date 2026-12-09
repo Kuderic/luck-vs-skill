@@ -90,7 +90,7 @@ class CompareTest(unittest.TestCase):
         f = fight(100, "Vardorvis", 12223, 700, 690.5, 61.2, expected=(0.612, 9.4))
         flagged, text = run(log(SLIM_BUILD, f), log(FULL_BUILD, f))
         self.assertEqual(0, flagged, text)
-        self.assertIn("1 fights paired (1 kills): 1 match, 0 flagged", text)
+        self.assertIn("1 fights paired (1 kills): 1 match, 0 explained, 0 flagged", text)
         self.assertIn("expected vs lines: 1 paired, 0 flagged", text)
         self.assertIn("all within the bands", text)
         self.assertIn("build def5678", text)
@@ -166,6 +166,34 @@ class CompareTest(unittest.TestCase):
         s = oc.parse(log(SLIM_BUILD, fight(103, "Vardorvis", 12223, 700, 1000.0, 50.0)))
         self.assertEqual(0, len(oc.pair_fights(s.fights, f.fights)[0]))
 
+
+    def test_specials_averaged_by_the_full_edition_are_explained_not_flagged(self):
+        slim = log(SLIM_BUILD, fight(100, "Yama", 14176, 461, 487.2, 38.6))
+        full = log(FULL_BUILD, fight(100, "Yama", 14176, 461, 471.9, 45.4)
+                   + ["[200] SPEC LUCK Yama: 22 attacks, 2 of them my draining specials, 3 states; expected 487.2 as "
+                      "made, 471.9 averaged over the specials (spec luck +15.3, +1.7 s); drain value +44.8 as made"])
+        flagged, text = run(slim, full)
+        self.assertEqual(0, flagged, text)
+        self.assertIn("0 match, 1 explained, 0 flagged", text)
+        self.assertIn("487.2 as made", text)
+
+    def test_specials_averaged_still_flag_an_expected_beyond_the_band_as_made(self):
+        slim = log(SLIM_BUILD, fight(100, "Yama", 14176, 461, 500.0, 38.6))
+        full = log(FULL_BUILD, fight(100, "Yama", 14176, 461, 471.9, 45.4)
+                   + ["[200] SPEC LUCK Yama: 22 attacks, 2 of them my draining specials, 3 states; expected 487.2 as "
+                      "made, 471.9 averaged over the specials (spec luck +15.3, +1.7 s)"])
+        flagged, text = run(slim, full)
+        self.assertEqual(1, flagged, text)
+        self.assertIn("expected 500.0 vs 487.2 as made (2.6%)", text)
+
+    def test_a_spec_luck_line_with_nothing_averaged_changes_nothing(self):
+        slim = log(SLIM_BUILD, fight(100, "Yama", 14176, 461, 428.5, 56.0))
+        full = log(FULL_BUILD, fight(100, "Yama", 14176, 461, 428.5, 50.0)
+                   + ["[200] SPEC LUCK Yama: 20 attacks, 0 of them my draining specials, 1 states; expected 428.5 as "
+                      "made, 428.5 averaged over the specials (spec luck -0.0, -0.0 s)"])
+        flagged, text = run(slim, full)
+        self.assertEqual(1, flagged, text)
+        self.assertIn("percentile 56.0% vs 50.0%", text)
 
 class MainTest(unittest.TestCase):
     def test_exit_status(self):

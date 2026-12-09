@@ -14,6 +14,9 @@ and its `fight START` tick (within 2 ticks), in order. For each pair it compares
 and an average hit more than 2% apart is flagged.
 
 Fights only the full edition logged (non-boss monsters: edition D opens no fight for them) are listed apart, by name.
+When the full edition averaged a fight's expected over the player's draining specials (its `SPEC LUCK` line's "as
+made" and "averaged" differ), the slim edition's expected is compared with the "as made" figure and the percentile isn't
+compared: edition D dropped that averaging on purpose (T-254). Such fights are listed apart as explained, not flagged.
 `--apart` names bosses whose rules edition D drops on purpose: their fights are reported, but not counted as failures.
 Exit status 0 when nothing is flagged, 1 when something is, 2 when a log can't be read.
 
@@ -38,6 +41,7 @@ END = re.compile(r"^fight END (.*) \(npc (-?\d+)\) (.*?): attempts=")
 LUCK = re.compile(
     r"^LUCK (.*) \(npc (-?\d+)\)( \(unscored\))?: A (-?\d+), E (-?[\d.]+), sd (\S+), z (\S+), percentile ([\d.]+%|unknown)")
 EXPECTED_VS = re.compile(r"^expected vs (.*?) \(npc (-?\d+)[,)].*?, acc (-?[\d.]+), avg (-?[\d.]+)")
+SPEC_LUCK = re.compile(r"^SPEC LUCK (.*?): \d+ attacks, .*?; expected (-?[\d.]+) as made, (-?[\d.]+) averaged")
 KILL_WORDS = ("died", "loot", "beaten", "kill")
 
 
@@ -62,6 +66,11 @@ class FightRecord:
     percentile: float = None
     scored: bool = True
     order: int = 0
+    as_made: float = None
+
+    def specs_averaged(self):
+        """True when the full edition's expected was averaged over draining specials (dropped in edition D, T-254)."""
+        return self.as_made is not None and self.expected is not None and abs(self.as_made - self.expected) >= 0.05
 
     def is_kill(self):
         return any(w in self.reason for w in KILL_WORDS)
@@ -120,6 +129,13 @@ def parse(lines, path="(lines)"):
                     fight.scored = k.group(3) is None
                     break
             continue
+        sl = SPEC_LUCK.match(text)
+        if sl:
+            for fight in reversed(log.fights):
+                if fight.name == sl.group(1) and fight.actual is not None and fight.as_made is None:
+                    fight.as_made = float(sl.group(2))
+                    break
+            continue
         x = EXPECTED_VS.match(text)
         if x:
             log.expected.append(ExpectedLine(tick, int(x.group(2)), x.group(1), float(x.group(3)), float(x.group(4))))
@@ -173,9 +189,13 @@ def judge(slim, full, expected_band=EXPECTED_BAND, luck_band=LUCK_BAND):
         return why
     if slim.actual != full.actual:
         why.append("actual %d vs %d" % (slim.actual, full.actual))
-    d = relative(slim.expected, full.expected)
+    averaged = full.specs_averaged()
+    target = full.as_made if averaged else full.expected
+    d = relative(slim.expected, target)
     if d is not None and d > expected_band:
-        why.append("expected %.1f vs %.1f (%.1f%%)" % (slim.expected, full.expected, 100 * d))
+        why.append("expected %.1f vs %.1f%s (%.1f%%)" % (slim.expected, target, " as made" if averaged else "", 100 * d))
+    if averaged:
+        return why
     if (slim.percentile is None) != (full.percentile is None):
         why.append("percentile %s vs %s" % (fmt_pct(slim.percentile), fmt_pct(full.percentile)))
     elif slim.percentile is not None and abs(slim.percentile - full.percentile) > luck_band:
@@ -218,7 +238,7 @@ def report(slim, full, apart=(), out=None):
     p("  slim: %s (%s)" % (slim.path, slim.build))
     p("  full: %s (%s)" % (full.path, full.build))
     p("  bands: expected within %.0f%%, percentile within %.0f points, actual equal" % (100 * EXPECTED_BAND, LUCK_BAND))
-    flagged, apart_rows, ok = [], [], []
+    flagged, apart_rows, ok, explained = [], [], [], []
     for s, f in pairs:
         why = judge(s, f)
         row = (s, f, why)
@@ -226,12 +246,14 @@ def report(slim, full, apart=(), out=None):
             apart_rows.append(row)
         elif why:
             flagged.append(row)
+        elif f.specs_averaged():
+            explained.append((s, f, ["full averaged over your specials: %.1f as made" % f.as_made]))
         else:
             ok.append(row)
     kills = sum(1 for s, f in pairs if f.is_kill())
     p("")
-    p("%d fights paired (%d kills): %d match, %d flagged, %d apart" % (len(pairs), kills, len(ok), len(flagged),
-                                                                       len(apart_rows)))
+    p("%d fights paired (%d kills): %d match, %d explained, %d flagged, %d apart"
+      % (len(pairs), kills, len(ok), len(explained), len(flagged), len(apart_rows)))
 
     def table(title, rows):
         if not rows:
@@ -246,6 +268,8 @@ def report(slim, full, apart=(), out=None):
 
     table("FLAGGED (slim/full):", flagged)
     table("Apart (--apart, rules edition D drops on purpose):", apart_rows)
+    table("Explained (the full edition averages expected over your draining specials; edition D doesn't, T-254; "
+          "expected compared as made, percentile not compared):", explained)
     table("Matching (slim/full):", ok)
 
     if full_only:
