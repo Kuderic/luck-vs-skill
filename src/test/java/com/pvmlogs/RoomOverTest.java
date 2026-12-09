@@ -1,12 +1,8 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
@@ -270,35 +266,4 @@ public class RoomOverTest
 
 	// ---- the history's averages count rooms, not adds ----
 
-	@Test
-	public void theAveragesCountRoomsNotAdds()
-	{
-		// Newest first, as the plugin keeps history: two Sire kills, each with a respiratory system dead before it.
-		final List<Fight> history = new ArrayList<>();
-		for (int kill = 0; kill < 2; kill++)
-		{
-			final Fight lung = fight("Respiratory system", NpcID.ABYSSALSIRE_LUNG, 2);
-			lung.end(true, 10L);
-			final Fight sire = fight("Abyssal Sire", NpcID.ABYSSALSIRE_SIRE_PUPPET, 1);
-			sire.end(true, 20L);
-			sire.closeRoom();
-			history.add(0, lung);
-			history.add(0, sire);
-		}
-		final List<Encounter> rooms = LedgerHistory.rooms(history, "Abyssal Sire");
-		assertEquals(2, rooms.size());
-		for (Encounter room : rooms)
-		{
-			assertEquals(2, room.getFights().size());
-			assertTrue(room.isKilled());
-			assertTrue(LedgerHistory.counts(room, Collections.emptySet()));
-		}
-		// A room whose only death was an add is no kill, and doesn't count.
-		final Fight lung = fight("Respiratory system", NpcID.ABYSSALSIRE_LUNG, 2);
-		lung.end(true, 10L);
-		final Encounter addOnly = new Encounter("Abyssal Sire", null, 0L);
-		addOnly.add(lung);
-		assertFalse(addOnly.isKilled());
-		assertFalse(LedgerHistory.counts(addOnly, Collections.emptySet()));
-	}
 }

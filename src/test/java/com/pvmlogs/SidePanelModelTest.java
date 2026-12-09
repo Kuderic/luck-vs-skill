@@ -71,7 +71,5 @@ public class SidePanelModelTest
 	}
 
 
-	// ---- luck removed: the same kills LedgerHistory takes your average from ----
-
 	// ---- T-038: eating as its own stretch of the time budget ----
 }

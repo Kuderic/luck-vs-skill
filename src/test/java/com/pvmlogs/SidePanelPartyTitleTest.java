@@ -110,8 +110,6 @@ public class SidePanelPartyTitleTest
 		final Fight older = gson.fromJson(gson.toJson(b.fight).replace("\"inParty\":true,", "")
 			.replace(",\"inParty\":true", ""), Fight.class);
 		assertFalse(older.isInParty());
-		// "Kills like this" still pool by others' damage: a solo kill in a party is still solo.
-		assertTrue(LedgerHistory.Like.of(b.room).solo);
 	}
 
 	/**
@@ -155,7 +153,6 @@ public class SidePanelPartyTitleTest
 		b.fight.recordOthersDamage(40);
 		final SidePanelModel.Input group = roomInput(b.room, b.view());
 		assertTrue(SidePanelModel.fight(group).card.sub.contains("group"));
-		assertFalse(LedgerHistory.Like.of(b.room).solo);
 	}
 
 	// ---- helpers ----

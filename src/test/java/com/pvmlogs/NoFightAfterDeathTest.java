@@ -60,7 +60,6 @@ public class NoFightAfterDeathTest
 		room.closeWithoutKill(1L, "died");
 		final Fight next = new Fight("Vardorvis", NpcID.VARDORVIS, 50000, 700, 2L, null, 0);
 		assertFalse(PvmPerformancePlugin.switchesWithinRoom(room, next, NpcID.VARDORVIS));
-		assertFalse(LedgerHistory.isKill(room));
 		// A second death in the new life is one again.
 		assertTrue(death.died(DEATH + 500));
 		assertFalse(death.opensFights(DEATH + 500));
@@ -82,7 +81,6 @@ public class NoFightAfterDeathTest
 		// The fight then ends on the target's death, which is a kill whoever died beside it.
 		fight.end(true, 5L);
 		assertTrue(fight.isTargetDied());
-		assertTrue(LedgerHistory.isKill(room));
 	}
 
 	@Test

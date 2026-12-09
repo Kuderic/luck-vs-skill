@@ -174,8 +174,6 @@ public class AraxxorTest
 		assertTrue(room.isKilled());
 		assertTrue(room.getFights().get(6).isClosedRoom());
 		assertTrue(room.getFights().get(6).isTargetDied());
-		// History rebuilds it as one room too.
-		assertEquals(1, LedgerHistory.rooms(run.history, NAME).size());
 	}
 
 	@Test

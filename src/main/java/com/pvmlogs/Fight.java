@@ -67,8 +67,7 @@ class Fight
 	private int roomDamage;
 	private java.util.Map<String, Integer> roomDamageBySource;
 	// T-132: the player was in a RuneLite party at some tick of this fight, so the side panel's label reads "party"
-	// rather than "solo" or "group". Being in a party isn't fighting together: "kills like this" still go by othersDamage
-	// (LedgerHistory.Like). False on a fight saved before.
+	// rather than "solo" or "group". Being in a party isn't fighting together. False on a fight saved before.
 	private boolean inParty;
 	// Why this fight's expected side should not be trusted, or null: the target's stats carried a warning, or the attacks
 	// that landed were too far from the expected count to be luck. See StatsCheck.
