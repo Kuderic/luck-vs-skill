@@ -127,9 +127,8 @@ final class LedgerRows
 
 	static Scope of(Encounter r)
 	{
-		// T-204: the cannon's too, as the thrall's.
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
-			r.getThrallDamage(), r.getReflectDamage(), r.getScoredThrallDamage() + r.getScoredCannonDamage()
+			r.getThrallDamage(), r.getReflectDamage(), r.getScoredThrallDamage()
 			+ r.getScoredDotDamage() + r.getScoredReflectDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
 			r.getHealed(), r.getAttacksMade());
 	}
