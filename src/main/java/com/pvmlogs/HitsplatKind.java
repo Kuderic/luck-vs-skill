@@ -164,23 +164,6 @@ enum HitsplatKind
 		}
 	}
 
-	/** The kind of a splat on the local player, as the TAKEN line names it. */
-	String takenName()
-	{
-		switch (this)
-		{
-			case HIT_TAKEN:
-				return "hit";
-			case DAMAGE_OVER_TIME:
-				return "dot";
-			case HEAL:
-				return "heal";
-			case NO_HEALTH_EFFECT:
-				return "no hp";
-			default:
-				return "unknown";
-		}
-	}
 
 	/** Shield, armour, charge, uncharge and poise, in every variant: see the class notes. */
 	static boolean notHitpoints(int type)

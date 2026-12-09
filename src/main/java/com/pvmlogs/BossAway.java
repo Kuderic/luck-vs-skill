@@ -193,48 +193,7 @@ final class BossAway
 		return (double) ratio / scale > (double) remaining / maxHp + 1.0 / scale + 0.1;
 	}
 
-	/**
-	 * The idle ticks the run back to a boss is allowed (T-097): running covers
-	 * 2 tiles a tick, so ⌈max(0, distance − reach) / 2⌉, plus the margin.
-	 *
-	 * @param distance tiles from the player to the nearest tile of the boss
-	 * @param reach    the attack's reach in tiles
-	 */
-	static int chaseAllowance(int distance, int reach, int margin)
-	{
-		return (Math.max(0, distance - reach) + 1) / 2 + Math.max(0, margin);
-	}
 
-	/** One run back to a boss come back into view (T-097): its allowance, and the idle ticks it has excused and lost. */
-	static final class Chase
-	{
-		final int tick;
-		final int distance;
-		final int reach;
-		final int allowance;
-		int excused;
-		int lost;
-
-		Chase(int tick, int distance, int reach, int allowance)
-		{
-			this.tick = tick;
-			this.distance = distance;
-			this.reach = reach;
-			this.allowance = allowance;
-		}
-
-		/** An idle tick on the way: excused while the allowance lasts. */
-		boolean excuse()
-		{
-			if (excused < allowance)
-			{
-				excused++;
-				return true;
-			}
-			lost++;
-			return false;
-		}
-	}
 
 	/** What the OUT OF VIEW line says about why. */
 	String why(GameState stateAtDespawn, int lastLoadingTick)

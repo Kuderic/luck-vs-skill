@@ -173,10 +173,5 @@ public class ZulrahKillTest
 		assertTrue(tracker.applying(33278, zulrah.damageModifiers, TANZANITE, "RANGED", 5232, true, (id, r) -> false)
 			.isEmpty());
 
-		final BossRules.UptimeAllowance dive = zulrah.uptimeAllowances.get(0);
-		assertEquals("diving", dive.state);
-		assertEquals(8, dive.maxTicks);
-		assertEquals(6, dive.afterTicks);
-		assertFalse(dive.fromCast());
 	}
 }

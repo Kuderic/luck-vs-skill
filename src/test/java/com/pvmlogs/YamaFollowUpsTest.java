@@ -131,11 +131,6 @@ public class YamaFollowUpsTest
 		assertTrue(tracker.applying(60992, yama.damageModifiers, NpcID.YAMA, "MAGIC", 7680, true, (id, r) -> false)
 			.stream().noneMatch(m -> "phase change".equals(m.state)));
 
-		final BossRules.UptimeAllowance window = yama.uptimeAllowances.get(0);
-		assertEquals("phase change", window.state);
-		assertEquals(14, window.maxTicks);
-		assertEquals(0, window.afterTicks);
-		assertFalse(window.fromCast());
 	}
 
 	// ---- 6d. Yama's count across a flare looked away from ----

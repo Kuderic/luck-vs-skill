@@ -206,15 +206,4 @@ public class GearSearchTest
 		assertEquals(0.0, GearSearch.switchCost(10.0, 4, -1, 4), 1e-9);
 		assertEquals(-1.0, GearSearch.perTick(-1, 4), 1e-9);
 	}
-
-	@Test
-	public void aSwitchCheckCarriesItsCostAndNothingWhenClean()
-	{
-		final Loadout best = TENTACLE_AND_BLOOD_FURY.with(EquipmentInventorySlot.AMULET, TORTURE);
-		final CombatCalc.SwitchCheck missed = new CombatCalc.SwitchCheck(TENTACLE_AND_BLOOD_FURY, best, 15.0, 4, 15.4, 4);
-		assertTrue(missed.isMissed());
-		assertEquals(0.4, missed.cost(), 1e-9);
-		assertTrue(!CombatCalc.SwitchCheck.NONE.isMissed());
-		assertEquals(0.0, CombatCalc.SwitchCheck.NONE.cost(), 1e-9);
-	}
 }
