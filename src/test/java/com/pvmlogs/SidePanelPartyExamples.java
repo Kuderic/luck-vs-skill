@@ -472,7 +472,6 @@ final class SidePanelPartyExamples
 			played("Zebak", 3, BOWFA, "Bow of faerdhinen", 4, 49, 1_990, 2_310, 52, 0, null, 0, 0, 19)};
 		for (SidePanelTimelineExamples.Built x : b)
 		{
-			x.fight.recordKill();
 			x.fight.end(true, 1_000L + 129_000L);
 		}
 		return b;

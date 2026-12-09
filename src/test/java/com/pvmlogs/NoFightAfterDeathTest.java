@@ -79,13 +79,6 @@ public class NoFightAfterDeathTest
 		assertEquals(PlayerDeath.Outcome.ROOM_ENDS, PlayerDeath.outcome(false, room, false));
 		assertEquals(PlayerDeath.Outcome.RAID_GOES_ON, PlayerDeath.outcome(true, room, true));
 		assertEquals(PlayerDeath.Outcome.NO_ROOM, PlayerDeath.outcome(false, null, true));
-		// A run of monsters ends at the death, its kills kept, whatever its last target did.
-		final Encounter run = new Encounter("Abyssal demon", null, 0L);
-		final Fight demon = new Fight("Abyssal demon", 415, 1, 150, 0L, null, 0);
-		demon.groupAsMonster();
-		demon.recordAttackMade(false);
-		run.add(demon);
-		assertEquals(PlayerDeath.Outcome.RUN_ENDS, PlayerDeath.outcome(false, run, true));
 		// The fight then ends on the target's death, which is a kill whoever died beside it.
 		fight.end(true, 5L);
 		assertTrue(fight.isTargetDied());

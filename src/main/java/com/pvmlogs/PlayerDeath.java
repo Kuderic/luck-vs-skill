@@ -23,8 +23,6 @@ final class PlayerDeath
 	{
 		/** A boss's room ends there, without its kill; the next attempt opens a new one. */
 		ROOM_ENDS,
-		/** A run of monsters (T-089) ends there, at its last attack, its kills kept. */
-		RUN_ENDS,
 		/**
 		 * In a raid the room goes on, since the team can still kill the boss: the
 		 * death is marked and the player's ticks count as nothing until they
@@ -58,11 +56,7 @@ final class PlayerDeath
 		{
 			return Outcome.NO_ROOM;
 		}
-		if (targetDead && !room.isMonsterRoom())
-		{
-			return Outcome.KILL_STANDS;
-		}
-		return room.isMonsterRoom() ? Outcome.RUN_ENDS : Outcome.ROOM_ENDS;
+		return targetDead ? Outcome.KILL_STANDS : Outcome.ROOM_ENDS;
 	}
 
 	/**

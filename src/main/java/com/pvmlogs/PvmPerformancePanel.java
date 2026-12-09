@@ -276,7 +276,7 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(), s.dotDamage(),
 					s.reflectDamage(), s.attacksMade(), s.healed(),
-					room == null ? 0 : room.getFights().size(), room == null || whole ? 0 : room.getKills()));
+					room == null ? 0 : room.getFights().size()));
 			}
 		}
 		return key;

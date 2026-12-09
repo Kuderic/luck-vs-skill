@@ -126,10 +126,6 @@ final class LedgerHistory
 	 */
 	static boolean counts(Encounter room, Set<Fight> exclude)
 	{
-		if (room.isMonsterRoom())
-		{
-			return false;
-		}
 		boolean scored = false;
 		for (Fight fight : room.getFights())
 		{
@@ -164,7 +160,7 @@ final class LedgerHistory
 			// A room that ended without its kill (T-100: the player died, or the boss left alive) closes on a fight too.
 			killed |= fight.isClosedRoomOnKill() || (fight.getGroupName() == null && fight.isTargetDied());
 		}
-		return killed && (!room.isMonsterRoom() || room.getKills() > 0);
+		return killed;
 	}
 
 	/** Linear between the two nearest ranks. */

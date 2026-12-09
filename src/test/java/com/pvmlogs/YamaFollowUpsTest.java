@@ -133,13 +133,12 @@ public class YamaFollowUpsTest
 	{
 		// KC 353 of the 18:00 log: a flare killed by a cast that booked nothing ended "looked away before attacking" with
 		// nothing aimed at ([1980], [2407]), and Yama's count started again each time: his kill reconciled 124 of 2500.
-		assertTrue(PvmPerformancePlugin.keepsCountsOnLookAway(false, true, true, false));
+		assertTrue(PvmPerformancePlugin.keepsCountsOnLookAway(false, true, true));
 		// Aimed at another of the room's targets: kept, as before (T-021).
-		assertTrue(PvmPerformancePlugin.keepsCountsOnLookAway(true, false, false, false));
-		// A boss standing alone, a room already over, or a monster run: wiped, as before.
-		assertFalse(PvmPerformancePlugin.keepsCountsOnLookAway(false, true, false, false));
-		assertFalse(PvmPerformancePlugin.keepsCountsOnLookAway(false, false, true, false));
-		assertFalse(PvmPerformancePlugin.keepsCountsOnLookAway(false, true, true, true));
+		assertTrue(PvmPerformancePlugin.keepsCountsOnLookAway(true, false, false));
+		// A boss standing alone, or a room already over: wiped, as before.
+		assertFalse(PvmPerformancePlugin.keepsCountsOnLookAway(false, true, false));
+		assertFalse(PvmPerformancePlugin.keepsCountsOnLookAway(false, false, true));
 	}
 
 	// ---- 6a. The Judge's casts ----
