@@ -11,48 +11,21 @@ import java.util.Map;
 import net.runelite.api.Skill;
 
 /**
- * The player's own damage, counted from the experience it paid, so a hitsplat
- * can be checked against it before it is believed.
+ * The player's own attacks, read from the experience they paid, so an attack the plugin didn't see go out can still
+ * be booked (T-021, T-136, T-229). Since T-255 it judges no splat: the thrall, recoil and vengeance check is gone
+ * (master keeps it).
  *
- * <p>The drop lands on the tick the attack goes out - measured from the fake
- * drops, cast on 550 and dropped on 550 with its hitsplat on 553 (commit
- * 8cfe357) - so an attack's damage is known before any of it arrives. Each
- * tick's drops become one award; the hitsplats that follow spend it. A hitsplat
- * with damage on it and nothing left to spend is not the player's: a thrall's,
- * which pays nothing, or a recoil's.
+ * <p>The drop lands on the tick the attack goes out - measured from the fake drops, cast on 550 and dropped on 550
+ * with its hitsplat on 553 (commit 8cfe357) - so an attack's damage is known before any of it arrives. Each tick's
+ * drops become one award; the hitsplats that follow spend it.
  *
- * <p>It checks itself, one attack at a time. Once an attack's damage has all
- * landed, the splats it got are compared with what its drops decode to - but
- * only when every one of them could only have been the player's (too big for a
- * thrall, or no thrall out). An attack whose drops decode to nothing at all
- * fails too: that is the commonest sign of a wrong multiplier. While too many
- * fail, the ledger is reported untrusted and its evidence ignored.
- *
- * <p>And it calibrates itself from the same clean attacks. The game's PvM bonus
- * is a fortieth step, so experience over damage, pooled until rounding can no
- * longer move it half a step, says the multiplier outright. A changed
- * multiplier re-decodes the attacks still landing and re-runs the checks, so a
- * wrong starting figure costs a few attacks rather than the fight. The
- * Vardorvis log (claude/status/vardorvis-log-review.md, bug 3) started at
- * x1.700 against a true x1.55 and never left it: drops that decode to nothing
- * were never spent, so nothing reached the calibration and no check ever ran.
+ * <p>It calibrates itself from the attacks whose splats were certainly the player's. The game's PvM bonus is a
+ * fortieth step, so experience over damage, pooled until rounding can no longer move it half a step, says the
+ * multiplier outright. A changed multiplier re-decodes the attacks still landing. The Vardorvis log
+ * (claude/status/vardorvis-log-review.md, bug 3) started at x1.700 against a true x1.55.
  */
 class XpLedger
 {
-	enum Coverage
-	{
-		/** One attack's remaining damage is exactly this splat. */
-		EXACT,
-		/** Some attack still has at least this much to land, but not this exactly. */
-		PARTIAL,
-		/** Nothing the player threw has this much left to land. */
-		UNCOVERED,
-		/** A recent attack paid drops that decode to nothing, so this cannot be judged. */
-		UNKNOWN,
-		/** A zero: pays nothing whoever threw it, so experience says nothing. */
-		NO_INFO
-	}
-
 	static final Skill[] SKILLS = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC,
 		Skill.HITPOINTS};
 	private static final int ATTACK = 0;
@@ -65,33 +38,22 @@ class XpLedger
 	// How long after its drop an attack's damage may still be arriving: a skeletal thrall's longest delay is three, a
 	// long-range cast's five, and the client sees each a tick late.
 	static final int WINDOW_TICKS = 8;
-	// The rolling self-check.
-	private static final int TRUST_SAMPLES = 12;
-	private static final int TRUST_MIN_SAMPLES = 2;
 	// An attack is used for calibrating once it dealt this much: below it, a point of rounding is a large share.
 	static final int CALIBRATION_MIN_DAMAGE = 10;
 	/**
-	 * Clean attacks a target's multiplier is re-fitted from, at the least
-	 * (T-092): two, as it has always been. The thrall attribution needs the
-	 * ledger trusted early: Vardorvis replays require it within five clean hits
-	 * and before the thrall's first splat, and three or five attacks push it
-	 * past both (VardorvisReplayTest, MoreVardorvisReplayTest). What went wrong
-	 * at Araxxor was not the count but what was counted: one of the araxyte's two
-	 * attacks was paid at Araxxor's bonus. That is {@link Award#mixed}'s to stop.
+	 * Clean attacks a target's multiplier is re-fitted from, at the least (T-092): two, as it has always been. What
+	 * went wrong at Araxxor was not the count but what was counted: one of the araxyte's two attacks was paid at
+	 * Araxxor's bonus. That is {@link Award#mixed}'s to stop.
 	 */
 	static final int CALIBRATION_MIN_ATTACKS = 2;
 	// A drop reads up to 1.1 under or 1 over its exact value. Pooled, that error over the damage must stay under half the
 	// game's fortieth step, or the snap could land on the neighbouring one.
 	private static final double DROP_ERROR = 1.1;
 	private static final double HALF_STEP = 0.5 / 40;
-	// The clean attacks kept so a changed multiplier can re-run their checks.
-	private static final int SETTLED_KEPT = 12;
 
 	private final int[] open = new int[SKILLS.length];
 	private final boolean[] reported = new boolean[SKILLS.length];
 	private final Deque<Award> awards = new ArrayDeque<>();
-	private final Deque<Award> settled = new ArrayDeque<>();
-	private final Deque<Boolean> checks = new ArrayDeque<>();
 	// Per target id: the multiplier the drops say, once they have said it clearly.
 	private final Map<Integer, Double> calibrated = new HashMap<>();
 	// Per target id: experience over rate, damage, the error bound on the first, and how many attacks went in.
@@ -174,20 +136,6 @@ class XpLedger
 			return gains[MAGIC] - perPoint * highest * multiplier;
 		}
 
-		/** Whether what landed is what the drops say, at the current multiplier. */
-		boolean matches()
-		{
-			return decoded() && landed >= lowest && landed <= highest;
-		}
-
-		@Override
-		public String toString()
-		{
-			return decoded()
-				? String.format("tick %d: %d-%d (left %d-%d, x%.3f)", tick, lowest, highest, remainingLow, remainingHigh,
-				multiplier)
-				: String.format("tick %d: undecodable (x%.3f)", tick, multiplier);
-		}
 	}
 
 	/** One skill's gain, from StatChanged or a fake drop, on the tick it arrived. */
@@ -511,53 +459,27 @@ class XpLedger
 		return rest;
 	}
 
-	/** Settles awards whose damage can no longer be arriving: checks them, and calibrates from the clean ones. */
-	List<String> expire(int tick)
+	/** Settles awards whose damage can no longer be arriving, and calibrates from the clean ones. */
+	void expire(int tick)
 	{
-		final List<String> notes = new ArrayList<>();
 		while (!awards.isEmpty() && tick - awards.peekFirst().tick > WINDOW_TICKS)
 		{
-			settle(awards.pollFirst(), notes);
-		}
-		return notes;
-	}
-
-	private void settle(Award a, List<String> notes)
-	{
-		// Nothing landed (a splash, a target that died first), or something that landed could have been the thrall's:
-		// either way this attack proves nothing about the experience.
-		if (a.splats == 0 || !a.allCertain || a.mixed)
-		{
-			return;
-		}
-		final boolean ok = a.matches();
-		noteCheck(ok);
-		if (!ok)
-		{
-			notes.add(String.format("xp check FAILED: award %s, but %d landed", a, a.landed));
-		}
-		if (a.landed < CALIBRATION_MIN_DAMAGE || a.calibrationGain <= 0)
-		{
-			return;
-		}
-		settled.addLast(a);
-		while (settled.size() > SETTLED_KEPT)
-		{
-			settled.pollFirst();
-		}
-		final String note = calibrate(a);
-		if (note != null)
-		{
-			notes.add(note);
+			final Award a = awards.pollFirst();
+			// Nothing landed (a splash, a target that died first), or something that landed could have been a thrall's:
+			// either way this attack proves nothing about the experience.
+			if (a.splats > 0 && a.allCertain && !a.mixed && a.landed >= CALIBRATION_MIN_DAMAGE && a.calibrationGain > 0)
+			{
+				calibrate(a);
+			}
 		}
 	}
 
 	/**
 	 * Learns a target's multiplier from damage that was certainly the player's,
 	 * pooled until the drops' rounding cannot reach half a step. Once it moves,
-	 * the attacks still landing are re-read and the checks re-run under it.
+	 * the attacks still landing are re-read under it.
 	 */
-	private String calibrate(Award a)
+	private void calibrate(Award a)
 	{
 		final double[] s = calibrationSums.computeIfAbsent(a.targetId, k -> new double[4]);
 		s[0] += a.calibrationGain / a.calibrationRate;
@@ -566,20 +488,16 @@ class XpLedger
 		s[3] += 1;
 		if (s[3] < CALIBRATION_MIN_ATTACKS || s[2] / s[1] >= HALF_STEP)
 		{
-			return null;
+			return;
 		}
 		final double estimate = s[0] / s[1];
 		final double snapped = 1.0 + Math.max(0, Math.round((estimate - 1.0) * 40)) / 40.0;
-		final Double was = calibrated.get(a.targetId);
-		final double inUse = was != null ? was : a.multiplier;
-		calibrated.put(a.targetId, snapped);
-		if (Math.abs(snapped - inUse) < 1e-9)
+		final Double was = calibrated.put(a.targetId, snapped);
+		if (Math.abs(snapped - (was != null ? was : a.multiplier)) < 1e-9)
 		{
 			// Confirmed rather than corrected: nothing to re-read.
-			return null;
+			return;
 		}
-		// Everything still landing for this target is re-read at the new figure, and the checks start again from the
-		// clean attacks kept: failures that were only the old figure's fault go with it.
 		for (Award open : awards)
 		{
 			if (open.targetId == a.targetId)
@@ -587,50 +505,6 @@ class XpLedger
 				open.decode(snapped);
 			}
 		}
-		checks.clear();
-		int passed = 0;
-		for (Award past : settled)
-		{
-			if (past.targetId == a.targetId)
-			{
-				past.decode(snapped);
-			}
-			final boolean ok = past.matches();
-			passed += ok ? 1 : 0;
-			noteCheck(ok);
-		}
-		return String.format("xp multiplier for npc %d calibrated to x%.3f (was x%.3f) from %d attacks, %.0f damage; "
-				+ "re-checked %d of %d clean attacks", a.targetId, snapped, inUse, (int) s[3], s[1], passed,
-			settled.size());
-	}
-
-	/** Whether this splat fits what the player's recent attacks have left to land. */
-	Coverage coverage(int amount, int tick)
-	{
-		if (amount <= 0)
-		{
-			return Coverage.NO_INFO;
-		}
-		int sumHigh = 0;
-		boolean exact = false;
-		for (Award a : awards)
-		{
-			if (!eligible(a, tick))
-			{
-				continue;
-			}
-			if (!a.decoded())
-			{
-				return Coverage.UNKNOWN;
-			}
-			sumHigh += a.remainingHigh;
-			exact |= amount >= a.remainingLow && amount <= a.remainingHigh && a.remainingHigh > 0;
-		}
-		if (exact)
-		{
-			return Coverage.EXACT;
-		}
-		return amount <= sumHigh ? Coverage.PARTIAL : Coverage.UNCOVERED;
 	}
 
 	/**
@@ -714,8 +588,8 @@ class XpLedger
 
 	/**
 	 * Spends a splat the player is taken to have dealt. {@code certain} says it
-	 * could only have been theirs, which is what the checks and the calibration
-	 * may learn from. A zero carries no damage and pays nothing, so it is left out.
+	 * could only have been theirs, which is what the calibration may learn from.
+	 * A zero carries no damage and pays nothing, so it is left out.
 	 */
 	void spend(int amount, int tick, boolean certain)
 	{
@@ -818,12 +692,6 @@ class XpLedger
 			home.remainingHigh = Math.max(0, home.remainingHigh - left);
 			home.remainingLow = Math.max(0, home.remainingLow - left);
 		}
-		else if (certain)
-		{
-			// Damage that could only be the player's, and no drop at all to have paid for it: a place that pays no
-			// experience, or drops that stopped arriving. Fails at once, so trust earned elsewhere does not linger.
-			noteCheck(false);
-		}
 	}
 
 	private int take(Award a, int amount, boolean certain)
@@ -848,40 +716,6 @@ class XpLedger
 		return a.tick < tick && tick - a.tick <= WINDOW_TICKS && (!a.decoded() || a.remainingHigh > 0);
 	}
 
-	/** Whether recent attacks that could only be the player's have matched what the experience said. */
-	boolean trusted()
-	{
-		if (checks.size() < TRUST_MIN_SAMPLES)
-		{
-			return false;
-		}
-		int failed = 0;
-		for (boolean ok : checks)
-		{
-			failed += ok ? 0 : 1;
-		}
-		return failed * 4 <= checks.size();
-	}
-
-	String trustSummary()
-	{
-		int ok = 0;
-		for (boolean c : checks)
-		{
-			ok += c ? 1 : 0;
-		}
-		return ok + "/" + checks.size() + (trusted() ? " trusted" : " NOT trusted");
-	}
-
-	private void noteCheck(boolean ok)
-	{
-		checks.addLast(ok);
-		while (checks.size() > TRUST_SAMPLES)
-		{
-			checks.pollFirst();
-		}
-	}
-
 	double multiplierFor(int targetId, double formulaMultiplier)
 	{
 		final Double c = calibrated.get(targetId);
@@ -890,11 +724,6 @@ class XpLedger
 			return c;
 		}
 		return formulaMultiplier > 0 ? formulaMultiplier : 1.0;
-	}
-
-	List<Award> openAwards()
-	{
-		return new ArrayList<>(awards);
 	}
 
 	/**

@@ -74,7 +74,7 @@ public class PartyMasterMessageTest
 			fight.recordDamageDealt(i % 4 == 0 ? 0 : 25, 1_000L + i, i % 4 != 0);
 			fight.recordTickSpent(true);
 		}
-		fight.recordThrallDamage(40);
+		fight.recordDotDamage(40);
 		fight.end(true, 2_000L);
 		final String json = new Gson().toJson(PartyShare.build(LuckVsSkillUpdate.ROOM_END, room, null, 3));
 		System.out.println("T-247 slim's room end: " + json);

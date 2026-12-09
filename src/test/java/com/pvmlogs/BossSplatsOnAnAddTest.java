@@ -89,22 +89,6 @@ public class BossSplatsOnAnAddTest
 	}
 
 	@Test
-	public void aThrallSplatOnAraxxorWhileOnAnAraxyteIsHisFights()
-	{
-		// The 21:40 log's [2234]: a 1 on Araxxor judged the thrall's went to the Mirrorback's fight (thrallDamage=1).
-		final Room r = new Room();
-		final JsonObject addBefore = saved(r.add);
-		final Fight fight = r.bookedFor(BOSS, ARAXXOR);
-		assertSame(r.boss, fight);
-		fight.recordThrallDamage(1);
-		r.health.damage(BOSS, ARAXXOR, 1, 2234);
-		assertEquals(1, r.boss.getThrallDamage());
-		assertEquals(0, r.add.getThrallDamage());
-		assertEquals(addBefore, saved(r.add));
-		assertEquals(228, r.health.remaining(BOSS, 2234));
-	}
-
-	@Test
 	public void theBurnOnAraxxorWhileOnAnAraxyte()
 	{
 		// The 21:20 log's [1308] and [1312]: the 2s of his burn every 4 ticks, from [1300] and [1304] on him, went on.

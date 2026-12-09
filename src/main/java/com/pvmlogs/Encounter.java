@@ -377,28 +377,6 @@ class Encounter
 		return true;
 	}
 
-	/** Our thrall's damage across the room's fights, which damage dealt leaves out. */
-	int getThrallDamage()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			total += fight.getThrallDamage();
-		}
-		return total;
-	}
-
-	/** Recoil and vengeance across the room's fights, which damage dealt leaves out (T-017 Part B). */
-	int getReflectDamage()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			total += fight.getReflectDamage();
-		}
-		return total;
-	}
-
 	/** Burn, poison, venom and bleed across the room's fights, which damage dealt leaves out. */
 	int getDotDamage()
 	{
@@ -421,21 +399,7 @@ class Encounter
 		return total;
 	}
 
-	/** Thrall damage on the scored fights only (T-025), for luck's other damage, as damage dealt is scored-only. */
-	int getScoredThrallDamage()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.getThrallDamage();
-			}
-		}
-		return total;
-	}
-
-	/** DoT on the scored fights only (T-025); see {@link #getScoredThrallDamage()}. */
+	/** DoT on the scored fights only (T-025), for luck's other damage, as damage dealt is scored-only. */
 	int getScoredDotDamage()
 	{
 		int total = 0;
@@ -444,20 +408,6 @@ class Encounter
 			if (fight.isScored())
 			{
 				total += fight.getDotDamage();
-			}
-		}
-		return total;
-	}
-
-	/** Recoil and vengeance on the scored fights only (T-025); see {@link #getScoredThrallDamage()}. */
-	int getScoredReflectDamage()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.getReflectDamage();
 			}
 		}
 		return total;

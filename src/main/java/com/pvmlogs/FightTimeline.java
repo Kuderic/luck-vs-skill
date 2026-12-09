@@ -133,7 +133,6 @@ final class FightTimeline
 	private boolean pendingLanded;
 	private boolean pending;
 	private final Map<Integer, int[]> waiting = new java.util.HashMap<>();
-	private Attack lastCredited;
 
 	FightTimeline(IntSupplier clock)
 	{
@@ -219,25 +218,6 @@ final class FightTimeline
 		pendingLanded = landed;
 		totalDamage += amount;
 		add(DAMAGE, clock.getAsInt(), amount);
-	}
-
-	/** {@link Fight#revokeDamageDealt}: what was actually taken back, from the attack it was last credited to. */
-	void revoked(int amount, boolean hit)
-	{
-		revokedTimed(amount, hit);
-	}
-
-	private void revokedTimed(int amount, boolean hit)
-	{
-		flushPending();
-		final Attack attack = lastCredited != null ? lastCredited : latest();
-		if (attack != null)
-		{
-			attack.damage -= amount;
-			attack.hits = Math.max(0, attack.hits - (hit ? 1 : 0));
-		}
-		totalDamage -= amount;
-		add(DAMAGE, clock.getAsInt(), -amount);
 	}
 
 	/** {@link Fight#recordTickLost}, when it counts. */
@@ -450,7 +430,6 @@ final class FightTimeline
 		attack.damage += amount;
 		attack.hits += hits;
 		attack.biggest = Math.max(attack.biggest, amount);
-		lastCredited = attack;
 	}
 
 	/**

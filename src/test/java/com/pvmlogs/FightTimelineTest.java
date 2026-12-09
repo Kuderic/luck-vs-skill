@@ -66,19 +66,16 @@ public class FightTimelineTest
 		now = 105;
 		fight.recordTickLost(false, false);
 
-		// A special: burning claws, three splats over two ticks, the last one re-judged as the thrall's.
+		// A special: burning claws, two splats over two ticks.
 		now = 106;
 		attack(fight, line, 105, "Burning claws");
 		line.markLatestSpecial();
 		fight.recordExpected(88, 0.6, 30.0, 400);
 		fight.recordDamageDealt(12, 0L, true);
 		line.attributeSplat(105);
+		now = 107;
 		fight.recordDamageDealt(12, 0L, false);
 		line.attributeSplat(105);
-		now = 107;
-		fight.recordDamageDealt(3, 0L, false);
-		line.attributeSplat(105);
-		fight.revokeDamageDealt(3, false);
 		final FightTimeline.Attack special = line.latest();
 		assertTrue(special.special);
 		assertEquals("Burning claws (special)", special.rowKey());

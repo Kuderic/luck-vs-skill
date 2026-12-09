@@ -3,13 +3,8 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
@@ -127,30 +122,6 @@ public class ZulrahKillTest
 		assertTrue(EncounterGroup.lootIsTheKill(TANZANITE));
 		room.end(1L);
 		assertTrue(room.isEnded());
-	}
-
-	@Test
-	public void aRecoilOnAOneHitpointSnakelingIsARecoil()
-	{
-		// [5226]: a 13 taken, and the snakeling that threw it shows a 1 on [5227]. Recoil is 10% plus 1, so 2, capped at the
-		// snakeling's one hitpoint. Before, it matched nothing and joined Zulrah's attack as a target with 16 expected.
-		final Map<Integer, List<Integer>> hits = new HashMap<>();
-		hits.put(5226, Collections.singletonList(13));
-		final Reflect r = new Reflect();
-		assertNull(new Reflect().claim(5227, 1, t -> hits.get(t), true));
-		final Reflect.Match m = r.claim(5227, 1, t -> hits.get(t), true, 1);
-		assertNotNull(m);
-		assertEquals(Reflect.Source.RECOIL, m.source);
-		assertEquals(13, m.hit);
-		// [5148]-[5149]: a 6 taken recoils its 1 exactly, capped or not.
-		hits.put(5148, Collections.singletonList(6));
-		assertNotNull(new Reflect().claim(5149, 1, t -> hits.get(t), true, 1));
-		// On something with more left, a 1 is not a 13's recoil.
-		assertNull(new Reflect().claim(5227, 1, t -> hits.get(t), true, 400));
-		assertTrue(Reflect.fits(2, 1, 1));
-		assertFalse(Reflect.fits(2, 1, 5));
-		assertFalse(Reflect.fits(1, 2, 2));
-		assertTrue(Reflect.fits(3, 3, -1));
 	}
 
 	@Test

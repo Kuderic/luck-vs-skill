@@ -205,16 +205,6 @@ public class AttackSplatsTest
 	}
 
 	@Test
-	public void aSplatTakenBackFreesItsPlace()
-	{
-		final AttackSplats.Burst scythe = burst(AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 2, null), false);
-		scythe.give(101);
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, scythe.stateOn(101));
-		scythe.takeBack();
-		assertEquals(AttackSplats.State.ROOM_THIS_TICK, scythe.stateOn(101));
-	}
-
-	@Test
 	public void eitherSideOfASwitchTheLargerCountIsKept()
 	{
 		// Claws specced, then the tentacle back in hand before the splats land: the claws' four still count.

@@ -471,10 +471,6 @@ public final class ReadmePictures
 		private void damage(int amount, boolean thrall)
 		{
 			final int dealt = Math.min(amount, hp);
-			if (thrall)
-			{
-				fight.recordThrallDamage(dealt);
-			}
 			hp -= dealt;
 		}
 

@@ -1,8 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import java.util.Arrays;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
 
@@ -56,26 +54,5 @@ public class SplashedSpecialThrallSplatTest
 		tracker.notOwnSplat(YAMA, 16118, 3);
 		tracker.tick(16118);
 		assertEquals(20, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
-	}
-
-	@Test
-	public void theSplashCheckSaysWhatLandedInsteadOfIt()
-	{
-		final SplashCheck check = new SplashCheck();
-		check.watch("Soul Rend", YAMA, 16972);
-		// Before its window, and another npc's: not in it.
-		check.splat(YAMA, 16974, 9, 17, "others'");
-		check.splat(YAMA + 1, 16976, 40, 16, "mine");
-		check.splat(YAMA, 16976, 52, 17, "others'");
-		check.splat(YAMA, 16977, 3, 16, "mine");
-		check.thrall(YAMA, 16977, 3);
-		assertTrue(check.due(16979).isEmpty());
-		assertEquals(Arrays.asList("SPLASH CHECK Soul Rend thrown 16972: others' 52 (type 17) at +4; thrall 3 (type 16) at "
-			+ "+5; none of mine"), check.due(16980));
-		assertTrue(check.due(16981).isEmpty());
-		// One of mine in its window is named, and "none of mine" isn't said.
-		check.watch("Soul Rend", YAMA, 100);
-		check.splat(YAMA, 105, 20, 16, "mine");
-		assertEquals(Arrays.asList("SPLASH CHECK Soul Rend thrown 100: mine 20 (type 16) at +5"), check.due(108));
 	}
 }

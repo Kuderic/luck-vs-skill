@@ -15,8 +15,6 @@ public class ThrallsDataTest
 		for (int id : GameIds.all(NpcID.class))
 		{
 			assertEquals("npc " + id, ThrallsOld.isThrall(id), Thralls.isThrall(id));
-			assertEquals("npc " + id, ThrallsOld.maxHit(id), Thralls.maxHit(id));
-			assertEquals("npc " + id, ThrallsOld.firesProjectile(id), Thralls.firesProjectile(id));
 		}
 		for (int id : GameIds.all(SpotanimID.class))
 		{
