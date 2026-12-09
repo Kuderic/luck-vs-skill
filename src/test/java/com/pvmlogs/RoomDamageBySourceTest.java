@@ -217,8 +217,8 @@ public class RoomDamageBySourceTest
 		assertEquals(90, old.getRoomDamage());
 		// History's picked kill reads the saved split (T-202: the Trip tab shows it; the Fight tab has no Details).
 		final List<Fight> history = new ArrayList<>(Collections.singletonList(back));
-		final Encounter rebuilt = SidePanelHistory.allRooms(history).get(0);
-		final SidePanelModel.Input in = SidePanelHistory.savedKill(history, rebuilt, -1, SidePanelHistoryExamples.NOW,
+		final Encounter rebuilt = SavedRooms.allRooms(history).get(0);
+		final SidePanelModel.Input in = SavedRooms.savedKill(history, rebuilt, -1, SidePanelHistoryExamples.NOW,
 			SidePanelExamples.ZONE, null, null);
 		SidePanelModel.fillRoomDamageSources(in, Collections.singletonList(rebuilt), rules);
 		assertEquals(Arrays.asList(EXPLOSIONS + " 80", HIMSELF + " 10"), split(in));

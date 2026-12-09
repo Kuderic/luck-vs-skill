@@ -56,7 +56,7 @@ public class SidePanelFightOrderTest
 		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
 		kill.fight.end(true, SidePanelExamples.at(15, 31));
 		final List<Fight> history = java.util.Collections.singletonList(kill.fight);
-		final SidePanelModel.Input in = SidePanelHistory.savedKill(history, SidePanelHistory.allRooms(history).get(0), -1,
+		final SidePanelModel.Input in = SavedRooms.savedKill(history, SavedRooms.allRooms(history).get(0), -1,
 			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null, kill.view());
 		final List<String> order = order(in);
 		assertEquals(order.indexOf("card") + 1, order.indexOf("damage"));

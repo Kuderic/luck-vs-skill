@@ -16,8 +16,7 @@ import java.util.Map;
  * <p>One nested object on {@link Fight}, so a history.json saved before has
  * none (null) and loads as it always did, and a later upload copies this
  * object and nothing else of the fight. Nothing here names the account: no
- * account hash, no name, no world number. The install id lives in its own
- * file ({@link InstallId}), not here.
+ * account hash, no name, no world number.
  *
  * <p>Filled from events the plugin already handles: the fight's start, its
  * first attack, its bookings and its end, and the game's kill messages. No

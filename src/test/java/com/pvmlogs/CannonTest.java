@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.Arrays;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -244,12 +243,6 @@ public class CannonTest
 		final Fight back = gson.fromJson(gson.toJson(f), Fight.class);
 		assertEquals(23, back.getCannonDamage());
 		assertEquals(5, back.getThrallDamage());
-		// A fight's row without its scope's four columns (level, raid, raidRun, room).
-		final String[] cells = PvmPerformancePlugin.csvRow(back).trim().split(",", -1);
-		final java.util.List<String> header = Arrays.asList(PvmPerformancePlugin.CSV_HEADER.trim().split(",", -1));
-		assertEquals(header.size() - 4, cells.length);
-		assertEquals("23", cells[header.indexOf("cannonDamage") - 4]);
-		assertEquals("5", cells[header.indexOf("thrallDamage") - 4]);
 		// In the room's and the trip's other damage, as the thrall's.
 		final Encounter room = new Encounter("Drake", null, 1000L);
 		room.add(back);

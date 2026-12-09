@@ -91,8 +91,8 @@ final class SidePanelRunExamples
 		b.fight.end(true, START + RUN_MILLIS);
 		b.fight.closeRoom();
 		final List<Fight> history = Collections.singletonList(b.fight);
-		final Encounter room = SidePanelHistory.allRooms(history).get(0);
-		return SidePanelHistory.savedKill(history, room, -1, SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null,
+		final Encounter room = SavedRooms.allRooms(history).get(0);
+		return SavedRooms.savedKill(history, room, -1, SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null,
 			b.view());
 	}
 

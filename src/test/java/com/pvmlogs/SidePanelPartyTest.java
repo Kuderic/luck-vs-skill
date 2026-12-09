@@ -343,7 +343,7 @@ public class SidePanelPartyTest
 			}
 		}
 		// What the history and the CSV are written from never sees a party name.
-		for (String file : new String[]{"Fight.java", "Encounter.java", "LedgerHistory.java", "HistoryBudget.java"})
+		for (String file : new String[]{"Fight.java", "Encounter.java", "LedgerHistory.java"})
 		{
 			final String s = new String(Files.readAllBytes(src.resolve(file)), StandardCharsets.UTF_8);
 			assertFalse(file, s.contains("PartyBoard") || s.contains("SidePanelParty") || s.contains("PartyMember")

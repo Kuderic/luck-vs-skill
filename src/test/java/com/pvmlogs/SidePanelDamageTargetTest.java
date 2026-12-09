@@ -178,14 +178,14 @@ public class SidePanelDamageTargetTest
 		final List<Fight> history = SidePanelTargetExamples.fights(r);
 		java.util.Collections.reverse(history);
 		final Encounter[] parts = SidePanelModel.parts(r.room);
-		final SidePanelModel.Input in = SidePanelHistory.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
+		final SidePanelModel.Input in = SavedRooms.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
 			SidePanelExamples.ZONE, null, FightTimeline.room(r.room, r.store), new FightTimeline.View[]{
 				FightTimeline.room(parts[0], r.store), FightTimeline.room(parts[1], r.store)});
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		assertNotNull(t.byTarget);
 		assertTrue(row(t.byTarget.get(ADDS), "Zaryte crossbow").tooltip.contains("<br>8 attacks"));
 		// Before its sides' views have come: the rows hold no attacks yet, as a kill's before its own view comes.
-		final SidePanelModel.Input waiting = SidePanelHistory.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
+		final SidePanelModel.Input waiting = SavedRooms.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
 			SidePanelExamples.ZONE, null, FightTimeline.room(r.room, r.store));
 		assertNotNull(SidePanelModel.fight(waiting).byTarget);
 	}

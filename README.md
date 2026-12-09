@@ -168,8 +168,6 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
 
-**History repair (T-138, one-off):** with RuneLite closed, `.\gradlew.bat historyRepair` lists the Yama kills saved split before T-136 and changes nothing; add `-Papply` to stitch them, after a backup beside `history.json` (`-ParaxxorSolo` also marks the Araxxor kills saved before T-106 solo).
-
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
 **README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg: converted to full-colour RGB before an even-pixel crop inside the panel's edge, then scaled to the panel's 242 px at 100% (Lanczos). The animation is an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) with a GIF beside it, each frame kept only while the panel shows it. Every frame is checked for names before it's committed, since the repo is public.
