@@ -4,4 +4,5 @@
 # to 180,000 by release (about 171k by the hub's bot, whose automatic review stops at 200k).
 # On master it is only shown, never enforced: master's count on 5d1123b was 531,397.
 # T-242 (end of wave 2): slim's count 353,231, rounded up to the next 1,000.
-354,000
+# T-249 part 1: slim's count 258,960 at e0a557c, rounded up to the next 1,000.
+259,000
