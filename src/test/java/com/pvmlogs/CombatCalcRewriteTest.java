@@ -535,8 +535,7 @@ public class CombatCalcRewriteTest
 		throws Exception
 	{
 		final TargetHealth health = new TargetHealth();
-		final DebugLog debug = new DebugLog(client, null);
-		final MonsterStatsProvider monsters = new MonsterStatsProvider(null, GSON, null, client, debug, health, null);
+		final MonsterStatsProvider monsters = new MonsterStatsProvider(null, GSON, null, client, health, null);
 		monsters.publish(new MonsterStatsProvider.Parsed(parsed.versionsById, parsed.byName, rules));
 		final PartyHitpoints party = new PartyHitpoints(client, null)
 		{
@@ -546,9 +545,9 @@ public class CombatCalcRewriteTest
 				return client.getRealSkillLevel(Skill.HITPOINTS);
 			}
 		};
-		final DefenceDrain drain = new DefenceDrain(client, monsters, party, null, debug);
+		final DefenceDrain drain = new DefenceDrain(client, monsters, party, null);
 		final T calc = (T) type.getDeclaredConstructors()[0].newInstance(client, null, monsters,
-			new GearBonusCalc(client), null, null, drain, party, health, new DamageModifiers(client, monsters, debug, null));
+			new GearBonusCalc(client), null, null, drain, party, health, new DamageModifiers(client, monsters, null));
 		final Field stats = type.getDeclaredField("itemStats");
 		stats.setAccessible(true);
 		stats.set(calc, (java.util.function.IntFunction<ItemStats>) itemStats::get);

@@ -63,18 +63,15 @@ class DefenceDrain
 	private SpecialWeapon thrownWeapon;
 	private int thrownTick = Integer.MIN_VALUE;
 	private int hitpointsXpTick = Integer.MIN_VALUE;
-	private final DebugLog debug;
 
 	@Inject
-	DefenceDrain(Client client, MonsterStatsProvider monsters, PartyHitpoints partyHitpoints, PartyService party,
-		DebugLog debug)
+	DefenceDrain(Client client, MonsterStatsProvider monsters, PartyHitpoints partyHitpoints, PartyService party)
 	{
 		this.client = client;
 		this.monsters = monsters;
 		this.partyHitpoints = partyHitpoints;
 		this.party = party;
-		this.debug = debug;
-		this.tracker = new DrainTracker(line -> debug.log("%s", line));
+		this.tracker = new DrainTracker();
 	}
 
 	/**
@@ -82,7 +79,7 @@ class DefenceDrain
 	 * certain to land as the first of
 	 * its kind to reach it in the kill (Tekton's first warhammer or elder maul: OSRS Wiki, <i>Tekton</i>). Anyone's
 	 * special counts as the first: one by a party member or a player outside the party (T-147) before it puts the
-	 * player's at its roll. Logged when the rule applies; false where it doesn't.
+	 * player's at its roll. False where the rule doesn't apply.
 	 */
 	boolean firstSpecialCertain(int npcIndex, int npcId, String name, SpecialWeapon weapon, int thrownTick,
 		int landedTick)
@@ -92,14 +89,7 @@ class DefenceDrain
 		{
 			return false;
 		}
-		String before = tracker.reachedBefore(npcIndex, weapons, thrownTick, landedTick);
-		if (debug != null)
-		{
-			debug.log("  FIRST %s on %s (npc %d, index %d), landing %d: %s", weapon.getName(), name, npcId, npcIndex,
-				landedTick, before == null ? "the first to reach it, certain to land (wiki, Tekton)"
-					: "not the first, " + before + "; at its roll");
-		}
-		return before == null;
+		return tracker.reachedBefore(npcIndex, weapons, thrownTick, landedTick) == null;
 	}
 
 	/** T-149: the specials whose first to reach this boss in a kill always lands, from its rules; empty for most. */
@@ -438,14 +428,16 @@ class DefenceDrain
 		return tracker.tracked(npcIndex);
 	}
 
-	/** The fight's drain record (see {@link DrainTracker#record}), starting it from its base if nothing was thrown. */
-	DrainRecord recordFor(NPC npc, int npcIndex, int fromTick)
+	/**
+	 * Starts tracking the fight's target from its base if nothing was thrown at it. T-244: the drain record this returned
+	 * is gone (nothing read it); {@code fromTick} is kept for the plugin's two calls.
+	 */
+	void recordFor(NPC npc, int npcIndex, int fromTick)
 	{
 		if (npc != null && npc.getIndex() == npcIndex)
 		{
 			tracker.track(npcIndex, npc.getId(), npc.getName(), targetFor(npc));
 		}
-		return tracker.record(npcIndex, fromTick);
 	}
 
 	/** Levels of Defence taken off this npc, 0 where nothing is tracked. */

@@ -3,9 +3,7 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
 
@@ -21,8 +19,7 @@ public class SplashedSpecialThrallSplatTest
 	private static final DrainRule.Target TARGET = new DrainRule.Target(225, 250, 0, 250, 250, 250, 145, 0, false,
 		true, false, false, 100);
 
-	private final List<String> lines = new ArrayList<>();
-	private final DrainTracker tracker = new DrainTracker(lines::add);
+	private final DrainTracker tracker = new DrainTracker();
 
 	@Test
 	public void aSplashedSpecialWithAThrallSplatAtItsLandingTickDrainsNothing()
@@ -38,7 +35,6 @@ public class SplashedSpecialThrallSplatTest
 		assertFalse(e.landed);
 		assertEquals(0, e.hit);
 		assertEquals(0, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
-		assertTrue(lines.get(0), lines.get(0).contains("hit 0 (missed)"));
 	}
 
 	@Test

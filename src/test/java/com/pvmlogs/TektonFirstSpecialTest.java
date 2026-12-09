@@ -25,7 +25,7 @@ public class TektonFirstSpecialTest
 	private static final int TEKTON_ID = 7541;
 	private static final int SLOT = 300;
 
-	private final DrainTracker tracker = new DrainTracker(null);
+	private final DrainTracker tracker = new DrainTracker();
 
 	/** Tekton for a party of 3: Defence 209, back a level every 15 ticks, a missed hammer still takes 5%. */
 	private static DrainRule.Target tekton()
@@ -92,7 +92,7 @@ public class TektonFirstSpecialTest
 		// A message on his landing tick landed before it.
 		assertNotNull(tracker.reachedBefore(TEKTON, FIRSTS, 99, 100));
 		// One that came after his landing can't be seen then: his is taken as the first.
-		assertNull(new DrainTracker(null).reachedBefore(TEKTON, FIRSTS, 99, 100));
+		assertNull(new DrainTracker().reachedBefore(TEKTON, FIRSTS, 99, 100));
 	}
 
 	@Test
@@ -127,7 +127,7 @@ public class TektonFirstSpecialTest
 		assertEquals("my " + SpecialWeapon.ELDER_MAUL.getName() + " reached it on tick 12",
 			tracker.reachedBefore(TEKTON, FIRSTS, 20, 21));
 		// A party member's maul first puts his hammer at its roll.
-		final DrainTracker other = new DrainTracker(null);
+		final DrainTracker other = new DrainTracker();
 		other.partyDrain(10, SpecialWeapon.ELDER_MAUL, 30, TEKTON, TEKTON_ID, "Tekton", tekton());
 		assertNotNull(other.reachedBefore(TEKTON, FIRSTS, 20, 21));
 	}
@@ -190,7 +190,7 @@ public class TektonFirstSpecialTest
 	@Test
 	public void aCertainHammersDrainIsCertain()
 	{
-		final DrainTracker t = new DrainTracker(null);
+		final DrainTracker t = new DrainTracker();
 		final DrainLuck luck = new DrainLuck(t::tracked, (npcId, base, s) -> figuresAt(s), (e, v) -> { });
 		final Fight f = new Fight("Tekton", NPC, INDEX, 1000, 0L, null, 0);
 		final DrainRule.Target target = new DrainRule.Target(200, 100, 0, 200, 200, 100, 0, 0, false, false, false,

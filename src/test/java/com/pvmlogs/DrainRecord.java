@@ -8,7 +8,8 @@ import java.util.Map;
 /**
  * A fight's defence drains (T-049): the target's Defence and Magic at the start and the end, its base and floor, the
  * player's own specials thrown and landed per weapon, the party's drains, and every drain on the way. T-244: the
- * per-stat and per-source values (T-141) are gone with the Defence card.
+ * per-stat and per-source values (T-141) are gone with the Defence card, and the plugin no longer keeps the rest: this
+ * is the tests' copy, built by {@link DrainRecords}.
  */
 final class DrainRecord
 {

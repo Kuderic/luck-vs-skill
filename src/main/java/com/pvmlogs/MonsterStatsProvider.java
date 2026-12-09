@@ -50,7 +50,6 @@ class MonsterStatsProvider
 	private final Gson gson;
 	private final ScheduledExecutorService executor;
 	private final Client client;
-	private final DebugLog debug;
 	private final TargetHealth health;
 	// RuneLite's own hitpoints table, as a hint between versions before the boss health bar has been read.
 	private final NPCManager npcManager;
@@ -69,14 +68,13 @@ class MonsterStatsProvider
 
 	@Inject
 	MonsterStatsProvider(OkHttpClient httpClient, Gson gson, ScheduledExecutorService executor,
-		Client client, DebugLog debug, TargetHealth health, NPCManager npcManager)
+		Client client, TargetHealth health, NPCManager npcManager)
 	{
 		this.npcManager = npcManager;
 		this.httpClient = httpClient;
 		this.gson = gson;
 		this.executor = executor;
 		this.client = client;
-		this.debug = debug;
 		this.health = health;
 	}
 
@@ -235,10 +233,6 @@ class MonsterStatsProvider
 		final String notScored = EncounterGroup.notScored(npcId);
 		if (notScored != null)
 		{
-			if (debug.isOn() && d.logged.add(npcId))
-			{
-				debug.log("NOT SCORED npc %d: %s - nothing will be expected against it (T-227)", npcId, notScored);
-			}
 			return null;
 		}
 		// A boss that changes id with its phases says which version each id is (T-020: the Abyssal Sire). The data lists
@@ -281,24 +275,6 @@ class MonsterStatsProvider
 			if (named != null)
 			{
 				d.byUnknownId.put(npcId, named);
-			}
-			if (debug.isOn() && d.logged.add(npcId))
-			{
-				// Both halves are worth a line. A miss means no accuracy and no expected damage against this target at all; a
-				// name match means the figures came from an entry recorded under another id, which is right for a monster that
-				// walks and fights under several ids and wrong for one whose forms differ.
-				// T-172: the Wardens' core is her part, not a target of its own: the attacks on it are scored as the attack on
-				// her core (WardensPhase2). Its name comes tagged ("<col=00ffff>Core</col>").
-				final String shown = name == null ? null : Text.removeTags(name);
-				debug.log(named == null && WardensPhase2.isCore(npcId)
-						? "monster stats for npc %d ('%s'): none of its own - the Wardens' core, expected as the attack on her "
-							+ "core (T-172)"
-						: named == null
-						? "NO MONSTER STATS for npc %d ('%s'): no id, no alias and no name match - nothing will be expected "
-							+ "against this target"
-						: "monster stats for npc %d ('%s') resolved by NAME, not by id: %d of its %d entries have its combat "
-							+ "level %d",
-					npcId, shown, named == null ? 0 : named.size(), all == null ? 0 : all.size(), level);
 			}
 		}
 		return named == null || named.isEmpty() ? null : pickVersion(d, npcId, named, true);
@@ -382,13 +358,6 @@ class MonsterStatsProvider
 			hint = known == null ? -1 : known;
 		}
 		Choice choice = choose(versions, d.rules.forNpc(npcId), observed, hint, byName);
-		if (versions.size() > 1 && d.versionLogged.add(((long) npcId << 32) | Math.max(0, observed)))
-		{
-			debug.log("monster stats for npc %d: %d %s, using '%s' (%d hp) - %s%s", npcId, versions.size(),
-				byName ? "monsters of its name and combat level" : "versions under this id", choice.stats.getVersion(),
-				choice.stats.getHitpoints(), choice.reason,
-				choice.stats.getVersionNote() == null ? "" : "; " + choice.stats.getVersionNote());
-		}
 		return choice;
 	}
 
@@ -722,10 +691,6 @@ class MonsterStatsProvider
 		 * walks and fights and the source lists one: Tekton appears in game as 7542 as well as the 7540 and 7543 listed.
 		 */
 		final Map<Integer, List<MonsterStats>> byUnknownId = new java.util.concurrent.ConcurrentHashMap<>();
-		/** (id, observed full hitpoints) pairs whose choice of version has been logged, so it is said once per reading. */
-		final Set<Long> versionLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
-		/** Ids already reported to the debug log, so an unknown monster says so once rather than on every attack. */
-		final Set<Integer> logged = java.util.concurrent.ConcurrentHashMap.newKeySet();
 		/** T-157: ids whose version note the expected figures have shown to matter; a new snapshot starts empty. */
 		final Set<Integer> materialVersions = java.util.concurrent.ConcurrentHashMap.newKeySet();
 

@@ -204,22 +204,15 @@ public class TargetHealthTest
 		h.damage(INDEX, SIRE_P1_DISORIENTED, 40, 2);
 		// Within phase one nothing is restored.
 		assertEquals(325, h.remaining(INDEX, 3));
-		assertTrue(h.drainNotes().isEmpty());
-		// The id changes on a tick with no splat: the plugin says so, and the count is full again before the next attack.
+		// The id changes on a tick with no splat: the count is full again before the next attack.
 		h.noteId(INDEX, SIRE_P2, 10);
 		assertEquals(425, h.remaining(INDEX, 10));
-		final java.util.List<String> notes = h.drainNotes();
-		assertEquals(1, notes.size());
-		assertTrue(notes.get(0), notes.get(0).startsWith("HP RESTORED: npc index " + INDEX + " went 5888 -> 5889 on tick 10"));
-		assertTrue(notes.get(0), notes.get(0).contains("heals back the 100 taken"));
-		assertTrue(h.drainNotes().isEmpty());
 		// Later phases keep their damage.
 		h.damage(INDEX, SIRE_P2, 200, 11);
 		h.noteId(INDEX, SIRE_P3, 20);
 		h.damage(INDEX, SIRE_P3, 100, 21);
 		h.noteId(INDEX, SIRE_P3_STAGE_2, 30);
 		assertEquals(125, h.remaining(INDEX, 30));
-		assertTrue(h.drainNotes().isEmpty());
 	}
 
 	@Test
@@ -230,7 +223,6 @@ public class TargetHealthTest
 		h.damage(INDEX, VARDORVIS, 100, 1);
 		h.noteId(INDEX, 12224, 2);
 		assertEquals(600, h.remaining(INDEX, 2));
-		assertTrue(h.drainNotes().isEmpty());
 		// And without rules at all, the Sire is just another id change.
 		final TargetHealth bare = new TargetHealth();
 		bare.setTableMaxHp(INDEX, SIRE_P1, 425, 0);

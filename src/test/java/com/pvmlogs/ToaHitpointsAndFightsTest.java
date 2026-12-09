@@ -106,7 +106,6 @@ public class ToaHitpointsAndFightsTest
 		health.damage(index, NpcID.TOA_KEPHRI_BOSS_ENRAGE, 210, 31389);
 		// RECONCILE at the kill: 210 against 210, where before it read 325 against 210 (+115).
 		assertEquals(210, health.damageCounted(index) - health.healed(index));
-		assertTrue(health.drainNotes().get(0).startsWith("HP POOL"));
 	}
 
 	@Test

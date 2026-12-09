@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
@@ -24,8 +23,7 @@ public class HueycoatlBraziersTest
 	private static final int TAIL = 65102;
 	private static final ModifierTracker.InsideCheck NOWHERE = (id, range) -> false;
 
-	private final List<String> lines = new ArrayList<>();
-	private final ModifierTracker tracker = new ModifierTracker(lines::add);
+	private final ModifierTracker tracker = new ModifierTracker();
 
 	private static BossRules.DamageModifierRules rules()
 	{
@@ -119,11 +117,4 @@ public class HueycoatlBraziersTest
 		assertEquals(Collections.emptyList(), on(HEAD, 14009, 501));
 	}
 
-	@Test
-	public void namesNoPlayerLeavesOutDropsAndBroadcasts()
-	{
-		assertTrue(DamageModifiers.namesNoPlayer("An invented message with no name in it."));
-		assertTrue(!DamageModifiers.namesNoPlayer("Someone has lit a brazier."));
-		assertTrue(!DamageModifiers.namesNoPlayer("Someone received a drop: Tome of earth"));
-	}
 }

@@ -49,7 +49,7 @@ public class PathfinderRefitTest
 	{
 		final BossRules.Boss boss = RULES.forNpc(LEVI);
 		assertNotNull(boss);
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		return tracker.applying(1, boss.damageModifiers, LEVI, style, 500, false,
 			(id, range) -> id == PATHFINDER && range == 1);
 	}
@@ -159,7 +159,7 @@ public class PathfinderRefitTest
 	public void outsideTakesNothing()
 	{
 		final BossRules.Boss boss = RULES.forNpc(LEVI);
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		assertTrue(tracker.applying(1, boss.damageModifiers, LEVI, "RANGED", 500, false, (id, range) -> false).isEmpty());
 	}
 

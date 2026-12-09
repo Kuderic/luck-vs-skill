@@ -79,7 +79,7 @@ public class MonsterDataReloadTest
 		final Client client = client();
 		final TargetHealth health = new TargetHealth();
 		final MonsterStatsProvider provider = new MonsterStatsProvider(null, GSON, null, client,
-			new DebugLog(client, null), health, null);
+			health, null);
 		final BossRules rules = BossRules.load(GSON, null);
 		health.setTableMaxHp(INDEX, VARDORVIS, 700, 0);
 		health.damage(INDEX, VARDORVIS, 350, 0);
@@ -110,7 +110,7 @@ public class MonsterDataReloadTest
 	{
 		final Client client = client();
 		final MonsterStatsProvider provider = new MonsterStatsProvider(null, GSON, null, client,
-			new DebugLog(client, null), new TargetHealth(), null);
+			new TargetHealth(), null);
 		assertEquals(0, provider.rules().size());
 		final BossRules rules = BossRules.load(GSON, null);
 		provider.publish(MonsterStatsProvider.parse(GSON, new StringReader(fixture()), rules));

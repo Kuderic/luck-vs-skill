@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -160,14 +159,11 @@ public class ZulrahKillTest
 		final BossRules.Boss zulrah = RULES.forNpc(SERPENTINE);
 		assertNotNull(zulrah.damageModifiers);
 		assertTrue(RULES.forNpc(TANZANITE) == zulrah);
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
+		final ModifierTracker tracker = new ModifierTracker();
 		// The log's [5231] sink and [5234] emerge, the form changing to Tanzanite on the emerge.
 		tracker.onBossAnim(33278, "Zulrah", zulrah.damageModifiers, 5072, 5231);
-		assertEquals("MOD Zulrah: diving on at tick 5231 (anim 5072)", lines.get(0));
 		assertTrue(tracker.isOpen(33278, "diving", 5233));
 		tracker.onBossAnim(33278, "Zulrah", zulrah.damageModifiers, 5073, 5234);
-		assertEquals("MOD Zulrah: diving off at tick 5234 (anim 5073, after 3 ticks)", lines.get(1));
 		assertFalse(tracker.isOpen(33278, "diving", 5234));
 		// No damage modifier rides on it.
 		assertTrue(tracker.applying(33278, zulrah.damageModifiers, TANZANITE, "RANGED", 5232, true, (id, r) -> false)

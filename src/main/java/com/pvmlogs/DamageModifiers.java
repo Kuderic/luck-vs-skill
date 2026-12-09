@@ -4,7 +4,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -30,22 +29,17 @@ class DamageModifiers
 	private final Client client;
 	private final MonsterStatsProvider monsters;
 	private final ModifierTracker tracker;
-	private final Consumer<String> log;
 	private final net.runelite.client.game.ItemManager items;
 	// T-135: the target's hitpoints, from the plugin's TargetHealth: {left, full} for an npc index, or null.
 	private java.util.function.IntFunction<int[]> hitpoints = index -> null;
-	// T-135: the last situation's line logged for each boss, so a MOD line comes only when it changes.
-	private final Map<Integer, String> situationSeen = new HashMap<>();
 
 	@Inject
-	DamageModifiers(Client client, MonsterStatsProvider monsters, DebugLog debug,
-		net.runelite.client.game.ItemManager items)
+	DamageModifiers(Client client, MonsterStatsProvider monsters, net.runelite.client.game.ItemManager items)
 	{
 		this.client = client;
 		this.monsters = monsters;
 		this.items = items;
-		this.log = line -> debug.log("%s", line);
-		this.tracker = new ModifierTracker(log);
+		this.tracker = new ModifierTracker();
 		this.tracker.setPresence(this::present);
 	}
 
@@ -225,7 +219,6 @@ class DamageModifiers
 		}
 		int now = client.getTickCount();
 		noteForm(npc, boss);
-		tracker.onPlayerHit(npc.getIndex(), now);
 		List<BossRules.ModifierRule> landed = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			null, now, behind(npc), this::inside);
 		List<String> names = new java.util.ArrayList<>(landed.size());
@@ -336,23 +329,15 @@ class DamageModifiers
 	}
 
 	/**
-	 * T-215: the words that make a chat message worth logging in a fight with a boss that has a shown state (the Hydra):
-	 * what could tell of a vent's spray or the boss's defences. Never a message from a player.
-	 */
-	static final String[] LOGGED_WORDS = {"hydra", "chemical", "vent", "defence", "defense", "neutrali", "weaken", "spray",
-		"liquid"};
-
-	/**
 	 * T-211: a chat message with no sender (a game message or SPAM, tags removed) during a fight with {@code target}: for
-	 * a boss whose states listen for one, it's handed to them. T-215: it's logged with the tick only when it has one of
-	 * {@link #LOGGED_WORDS} or a state's own text in it, and isn't a drop or broadcast naming a player.
+	 * a boss whose states listen for one, it's handed to them.
 	 */
 	void onGameMessage(NPC target, String message)
 	{
 		onGameMessage(target, message, null);
 	}
 
-	/** T-222: the same, with the chat type it came as ({@code SPAM}, {@code GAMEMESSAGE}) for the log line. */
+	/** T-222: the same, with the chat type it came as ({@code SPAM}, {@code GAMEMESSAGE}); T-244: no longer read. */
 	void onGameMessage(NPC target, String message, String type)
 	{
 		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
@@ -360,53 +345,10 @@ class DamageModifiers
 		{
 			return;
 		}
-		boolean listens = ModifierTracker.listensForMessages(boss.damageModifiers);
-		if (!listens && !ModifierTracker.hasShown(boss.damageModifiers))
-		{
-			return;
-		}
-		if (worthLogging(message))
-		{
-			log.accept(String.format("GAME MESSAGE tick %d (%s, npc %d%s): %s", client.getTickCount(), boss.name,
-				target.getId(), type == null ? "" : ", " + type, message));
-		}
-		if (listens)
+		if (ModifierTracker.listensForMessages(boss.damageModifiers))
 		{
 			tracker.onGameMessage(target.getIndex(), boss.name, boss.damageModifiers, message, client.getTickCount());
 		}
-	}
-
-	/** T-215: has one of {@link #LOGGED_WORDS}, and names no player (a drop or a broadcast: "… received a drop: …"). */
-	static boolean worthLogging(String message)
-	{
-		if (!namesNoPlayer(message))
-		{
-			return false;
-		}
-		String m = message.toLowerCase(java.util.Locale.ROOT);
-		for (String w : LOGGED_WORDS)
-		{
-			if (m.contains(w))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * T-226: not a drop or broadcast, whose kind names a player ("… received a drop: …", "… has …"): what
-	 * {@link #worthLogging} and the probe leave out.
-	 */
-	static boolean namesNoPlayer(String message)
-	{
-		if (message == null)
-		{
-			return false;
-		}
-		String m = message.toLowerCase(java.util.Locale.ROOT);
-		return !(m.contains("received a drop") || m.contains("received a new") || m.contains(" has ")
-			|| m.contains("valuable drop"));
 	}
 
 	/**
@@ -462,7 +404,6 @@ class DamageModifiers
 	{
 		tracker.clear();
 		insideSeen.clear();
-		situationSeen.clear();
 		meleeSeen.clear();
 		footprints.clear();
 	}
@@ -488,10 +429,6 @@ class DamageModifiers
 		List<BossRules.ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			style == null ? null : style.name(), client.getTickCount(), client.getTickCount() + Math.max(0, delayTicks),
 			behind(npc), this::inside, inMelee, situation);
-		if (situation != ModifierTracker.Situation.UNKNOWN)
-		{
-			noteSituation(npc, situation, mods);
-		}
 		if (distance != NO_DISTANCE)
 		{
 			meleeSeen.put(client.getTickCount(), new MeleeSeen(npc.getIndex(), npc.getName(), distance, style, mods,
@@ -574,58 +511,6 @@ class DamageModifiers
 	static boolean highestIsMagic(int stab, int slash, int crush, int ranged, int magic)
 	{
 		return magic > 0 && magic > Math.max(Math.max(stab, slash), Math.max(crush, ranged));
-	}
-
-	// T-135: a MOD line when the boss's situation changes what applies (who tanks, with what; its phase). T-139: only
-	// when what applies changes, not each time its hitpoints do: the share stays in the line, as of the change.
-	private void noteSituation(NPC npc, ModifierTracker.Situation s, List<BossRules.ModifierRule> mods)
-	{
-		if (!situationChanged(situationSeen, npc.getIndex(), mods))
-		{
-			return;
-		}
-		net.runelite.api.Actor target = npc.getInteracting();
-		String who = !(target instanceof Player) ? "no player" : target == client.getLocalPlayer() ? "you"
-			: "another player";
-		log.accept(situationLine(npc.getName(), who, s, mods) + " at tick " + client.getTickCount());
-	}
-
-	/** T-139: whether what applies to this npc from its situation differs from the last time, noting it if so. */
-	static boolean situationChanged(Map<Integer, String> seen, int npcIndex, List<BossRules.ModifierRule> mods)
-	{
-		String applied = situationApplied(mods);
-		return !applied.equals(seen.put(npcIndex, applied));
-	}
-
-	static String situationLine(String boss, String who, ModifierTracker.Situation s, List<BossRules.ModifierRule> mods)
-	{
-		String applied = situationApplied(mods);
-		return String.format("MOD %s: targeting %s%s, %s: %s", boss, who,
-			s.tankMagic == null ? "" : s.tankMagic ? " (magic)" : " (not magic)",
-			s.hpShare < 0 ? "hitpoints unknown" : String.format("%.0f%% of its hitpoints left", 100 * s.hpShare),
-			applied);
-	}
-
-	/** The rules a boss's situation turned on (its hitpoints, its tank's style), as the MOD line names them. */
-	static String situationApplied(List<BossRules.ModifierRule> mods)
-	{
-		StringBuilder applied = new StringBuilder();
-		for (BossRules.ModifierRule m : mods)
-		{
-			if (m.hpAtMost != null || m.hpAbove != null || m.tankMagic != null)
-			{
-				applied.append(applied.length() == 0 ? "" : ", ").append(m.name);
-				if (m.magicDefenceChange != null)
-				{
-					applied.append(String.format(" (magic defence %+d)", m.magicDefenceChange));
-				}
-				if (m.version != null)
-				{
-					applied.append(" (the ").append(m.version).append(" version's stats)");
-				}
-			}
-		}
-		return applied.length() == 0 ? "none" : applied.toString();
 	}
 
 	// What the player's melee distance from a boss with an outOfMelee rule was on each recent tick, and the modifiers it
@@ -847,12 +732,6 @@ class DamageModifiers
 		}
 	}
 
-	/** The modifiers' names an attack at this npc goes out with now, for the ATTACK line. */
-	String describe(NPC npc, CombatCalc.Style style, int delayTicks)
-	{
-		return ModifierTracker.names(forAttack(npc, style, delayTicks));
-	}
-
 	// Whether the player stands behind the npc: on the far side of the line through its centre square to its facing.
 	private boolean behind(NPC npc)
 	{
@@ -900,15 +779,7 @@ class DamageModifiers
 		int[] seen = insideSeen.computeIfAbsent(key, k -> new int[]{NOT_INSIDE, Integer.MIN_VALUE});
 		if (seen[1] != now)
 		{
-			String where = insideNow(npcId, range);
-			boolean in = where != null;
-			boolean was = seen[0] != NOT_INSIDE;
-			seen[0] = since(seen[0], seen[1], in, now);
-			if (in != was)
-			{
-				log.accept(String.format("MOD %s npc %d (range %d) at tick %d: %s", in ? "inside" : "outside", npcId, range,
-					now, in ? where : describeOutside(npcId)));
-			}
+			seen[0] = since(seen[0], seen[1], insideNow(npcId, range), now);
 			seen[1] = now;
 		}
 		return dwelt(seen[0], now);
@@ -939,14 +810,14 @@ class DamageModifiers
 	/** Per npc id and range: the tick the player has been inside since (or NOT_INSIDE), and the tick last asked. */
 	private final Map<Long, int[]> insideSeen = new HashMap<>();
 
-	// Where the player stands against the npc's footprint if within range of one of this id, for the MOD line; null if not.
-	private String insideNow(int npcId, int range)
+	// Whether the player stands within range of the footprint of an npc of this id.
+	private boolean insideNow(int npcId, int range)
 	{
 		Player me = client.getLocalPlayer();
 		WorldPoint at = me == null ? null : me.getWorldLocation();
 		if (at == null || client.getTopLevelWorldView() == null)
 		{
-			return null;
+			return false;
 		}
 		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
@@ -958,35 +829,10 @@ class DamageModifiers
 			if (area != null && withinRange(area.getX(), area.getY(), area.getWidth(), area.getHeight(), area.getPlane(),
 				at.getX(), at.getY(), at.getPlane(), range))
 			{
-				return tiles(at, area);
+				return true;
 			}
 		}
-		return null;
-	}
-
-	// The player's tile and the npc's footprint, for the MOD line when the player has stepped out.
-	private String describeOutside(int npcId)
-	{
-		Player me = client.getLocalPlayer();
-		WorldPoint at = me == null ? null : me.getWorldLocation();
-		if (at == null || client.getTopLevelWorldView() == null)
-		{
-			return "you not placed";
-		}
-		for (NPC npc : client.getTopLevelWorldView().npcs())
-		{
-			if (npc != null && npc.getId() == npcId && npc.getWorldArea() != null)
-			{
-				return tiles(at, npc.getWorldArea());
-			}
-		}
-		return String.format("you at %d,%d, none in the scene", at.getX(), at.getY());
-	}
-
-	private static String tiles(WorldPoint at, WorldArea area)
-	{
-		return String.format("you at %d,%d, it at %d,%d size %dx%d", at.getX(), at.getY(), area.getX(), area.getY(),
-			area.getWidth(), area.getHeight());
+		return false;
 	}
 
 	/** Whether a tile is within {@code range} tiles (Chebyshev) of an area on the same plane. */

@@ -7,10 +7,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.List;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
@@ -113,11 +111,9 @@ public class YamaFollowUpsTest
 	{
 		final BossRules.Boss yama = RULES.forNpc(NpcID.YAMA);
 		assertNotNull(yama.damageModifiers);
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
+		final ModifierTracker tracker = new ModifierTracker();
 		// Kill 1's first: 12147 on [7672], Eric's first throw at the Judge on 7689.
 		tracker.onBossAnim(60992, "Yama", yama.damageModifiers, 12147, 7672);
-		assertTrue(lines.get(0), lines.get(0).startsWith("MOD Yama: phase change on at tick 7672"));
 		assertTrue(tracker.isOpen(60992, "phase change", 7689));
 		assertFalse(tracker.isOpen(60992, "phase change", 7690));
 		// No damage modifier rides on it.

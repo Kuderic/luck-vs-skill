@@ -5,9 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import org.junit.Test;
 
 /**
@@ -130,8 +128,7 @@ public class WardensDamageTest
 	@Test
 	public void enragedStaysShutOnAReturnFromHerUntargetableForm()
 	{
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
+		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = RULES.forNpc(P3_WARDEN).damageModifiers;
 		final String name = "The Wardens, phase 3";
 		tracker.onNpcId(42537, name, rules, P3_WARDEN, 7617);
@@ -144,19 +141,12 @@ public class WardensDamageTest
 			tracker.onNpcId(42537, name, rules, P3_WARDEN, t + 17);
 			t += 70;
 		}
-		for (String l : lines)
-		{
-			assertFalse(l, l.contains("enraged on") || l.contains("enraged off"));
-		}
 		assertFalse(tracker.isOpen(42537, "enraged", t));
 		// The heal at [8001] opens it, and from then a return logs it on.
 		tracker.onHitpoints(42537, name, rules, 205, 4010, 8000);
 		tracker.onHitpoints(42537, name, rules, 984, 4010, 8001);
-		assertTrue(lines.toString(), lines.get(lines.size() - 1).startsWith(
-			"MOD The Wardens, phase 3: enraged on at tick 8001 (healed 19% to 984 of 4010 hitpoints"));
 		assertTrue(tracker.isOpen(42537, "enraged", 8002));
 		tracker.onNpcId(42537, name, rules, P3_AWAY, 8050);
 		tracker.onNpcId(42537, name, rules, P3_WARDEN, 8067);
-		assertEquals("MOD The Wardens, phase 3: enraged on at tick 8067 (npc 11762)", lines.get(lines.size() - 1));
 	}
 }

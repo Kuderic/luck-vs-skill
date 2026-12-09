@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 
 /**
@@ -179,12 +178,6 @@ final class DrainTracker
 	private final Map<String, Tracked> carried = new HashMap<>();
 	private final Map<String, Integer> carriedTick = new HashMap<>();
 	private final List<Throw> pending = new ArrayList<>(4);
-	private final Consumer<String> log;
-
-	DrainTracker(Consumer<String> log)
-	{
-		this.log = log == null ? line -> { } : log;
-	}
 
 	/**
 	 * The player's own special went out on {@code thrownTick}, aimed at this target,
@@ -198,17 +191,14 @@ final class DrainTracker
 	{
 		if (!DrainRule.drains(weapon))
 		{
-			log.accept(skipLine(weapon, true, name, npcId, npcIndex, NOT_MODELLED));
 			return;
 		}
 		if (npcIndex < 0)
 		{
-			log.accept(skipLine(weapon, true, "nothing", -1, -1, "no npc target"));
 			return;
 		}
 		if (target == null)
 		{
-			log.accept(skipLine(weapon, true, name, npcId, npcIndex, "no stats for the target"));
 			return;
 		}
 		if (weapon == SpecialWeapon.ELDER_MAUL)
@@ -295,8 +285,6 @@ final class DrainTracker
 			return;
 		}
 		seen.add(new Seen(thrownTick, weapon, playerSlot, npcIndex, npcId, name, dueTick, target));
-		log.accept(String.format("SEEN %s special by player slot %d (outside the party) at %s (npc %d, index %d): thrown"
-			+ " %d, its splat due %d", weapon.getName(), playerSlot, name, npcId, npcIndex, thrownTick, dueTick));
 	}
 
 	/** T-147: another player's splat on an npc (others', {@code isOthers()}): a candidate for a seen special due then. */
@@ -358,19 +346,11 @@ final class DrainTracker
 				if (outcome == null)
 				{
 					it.remove();
-					log.accept(String.format("SEEN %s by player slot %d on %s (npc %d, index %d): not drained, %s on tick %d",
-						t.weapon.getName(), t.playerSlot, t.name, t.npcId, t.npcIndex, t.splats.isEmpty()
-							? "no others' splat" : t.splats.size() + " others' splats " + t.splats + " that don't say which",
-						t.dueTick));
 					continue;
 				}
 				t.hit = outcome[0];
 				t.landed = outcome[1] == 1;
 				t.resolvedTick = now;
-				log.accept(String.format("SEEN %s by player slot %d on %s (npc %d, index %d): splat %d on tick %d of %s (%s);"
-						+ " drains in %d ticks unless a party member's counter sends it", t.weapon.getName(), t.playerSlot,
-					t.name, t.npcId, t.npcIndex, t.hit, t.dueTick, t.splats, t.landed ? "landed" : "missed",
-					PARTY_GRACE_TICKS));
 				continue;
 			}
 			if (now - t.resolvedTick < PARTY_GRACE_TICKS)
@@ -413,7 +393,6 @@ final class DrainTracker
 				Tracked tracked = ensure(t.npcIndex, t.npcId, t.name, t.target);
 				record(tracked, DrainEvent.skip(t.weapon.name(), true, t.thrownTick, t.dueTick, 0, false, tracked.state,
 					NO_SPLAT));
-				log.accept(skipLine(t.weapon, true, t.name, t.npcId, t.npcIndex, NO_SPLAT + " on tick " + t.dueTick));
 				continue;
 			}
 			int hit;
@@ -466,9 +445,6 @@ final class DrainTracker
 			{
 				record(t, DrainEvent.regen(now, before, after));
 			}
-			log.accept(String.format("DRAIN REGEN %s (npc %d, index %d): tick %d, defence %d -> %d of %d, magic %d -> %d"
-					+ " of %d (every %d ticks)", t.name, t.npcId, t.npcIndex, now, before.defence, after.defence,
-				t.target.defence, before.magic, after.magic, t.target.magic, t.target.regenTicks));
 		}
 	}
 
@@ -478,12 +454,10 @@ final class DrainTracker
 	{
 		if (!DrainRule.drains(weapon))
 		{
-			log.accept(skipLine(weapon, false, name, npcId, npcIndex, NOT_MODELLED));
 			return;
 		}
 		if (target == null)
 		{
-			log.accept(skipLine(weapon, false, name, npcId, npcIndex, "no stats for the target"));
 			return;
 		}
 		// T-147: the counter wins: a seen special of the same weapon on the same npc, waiting, is this one.
@@ -494,8 +468,6 @@ final class DrainTracker
 				+ PARTY_GRACE_TICKS + 1)
 			{
 				it.remove();
-				log.accept(String.format("SEEN %s by player slot %d on %s (npc %d, index %d): a party member's counter sent"
-					+ " it, so it's theirs", weapon.getName(), t.playerSlot, name, npcId, npcIndex));
 				break;
 			}
 		}
@@ -543,8 +515,6 @@ final class DrainTracker
 			return;
 		}
 		record(now, DrainEvent.reset(reason, tick, before, now.state));
-		log.accept(String.format("DRAIN RESET %s (npc %d, index %d): %s; defence %d -> %d, magic %d -> %d", now.name,
-			npcId, now.npcIndex, reason, before.defence, now.state.defence, before.magic, now.state.magic));
 	}
 
 	// Drained levels carried onto a form with other levels: none above its base, none below its floors. T-141: the Eye of
@@ -603,9 +573,6 @@ final class DrainTracker
 		{
 			record(t, DrainEvent.reset("became npc " + npcId, tick, old.state, t.state));
 		}
-		log.accept(String.format("DRAIN CARRY %s: index %d (npc %d) -> index %d (npc %d)%s; defence %d -> %d, magic %d"
-				+ " -> %d", t.name, old.npcIndex, old.npcId, npcIndex, npcId, restores ? ", restored" : "",
-			old.state.defence, t.state.defence, old.state.magic, t.state.magic));
 	}
 
 	/**
@@ -625,8 +592,6 @@ final class DrainTracker
 			return;
 		}
 		targets.put(toIndex, old.moved(toIndex, old.npcId, old.name, old.target, old.state));
-		log.accept(String.format("DRAIN CARRY %s: index %d -> index %d (back after a trip); defence %d, magic %d", old.name,
-			fromIndex, toIndex, old.state.defence, old.state.magic));
 	}
 
 	/** Drops waiting stats no actor took up in time. */
@@ -663,8 +628,6 @@ final class DrainTracker
 			}
 			record(t, seen(DrainEvent.drain(weapon.name(), own, thrownTick, landedTick, hit, landed, before, r.after,
 				r.floored), seen));
-			log.accept(drainLine(t, weapon, own, thrownTick, landedTick, hit, landed, before, r).replaceFirst(" by party ",
-				seen ? " by a player outside the party " : " by party "));
 			return;
 		}
 		if (!landed && !r.floored)
@@ -672,13 +635,10 @@ final class DrainTracker
 			// A miss: nothing taken, but it was thrown and it counts.
 			record(t, seen(DrainEvent.drain(weapon.name(), own, thrownTick, landedTick, hit, false, before, before, false),
 				seen));
-			log.accept(drainLine(t, weapon, own, thrownTick, landedTick, hit, false, before, r).replaceFirst(" by party ",
-				seen ? " by a player outside the party " : " by party "));
 			return;
 		}
 		String reason = t.target.immune ? IMMUNE : r.floored ? AT_FLOOR : NO_EFFECT;
 		record(t, seen(DrainEvent.skip(weapon.name(), own, thrownTick, landedTick, hit, landed, before, reason), seen));
-		log.accept(skipLine(weapon, own, t.name, t.npcId, t.npcIndex, reason + " (hit " + hit + ")"));
 	}
 
 	private static DrainEvent seen(DrainEvent e, boolean seen)
@@ -802,7 +762,6 @@ final class DrainTracker
 			if (t.npcIndex == npcIndex)
 			{
 				it.remove();
-				log.accept(skipLine(t.weapon, true, t.name, t.npcId, t.npcIndex, TARGET_GONE));
 			}
 		}
 	}
@@ -828,66 +787,9 @@ final class DrainTracker
 		return pending.size();
 	}
 
-	/**
-	 * A fight's record: its target's stats when the fight opened (before the first
-	 * event on or after {@code fromTick}) and now, its base and floors, and the
-	 * events since. Null where nothing is known of the target.
-	 */
-	DrainRecord record(int npcIndex, int fromTick)
-	{
-		Tracked t = find(npcIndex);
-		if (t == null)
-		{
-			return null;
-		}
-		DrainRecord r = new DrainRecord();
-		r.immune = t.target.immune;
-		r.defenceBase = t.target.defence;
-		r.defenceFloor = t.target.defenceFloor;
-		r.magicBase = t.target.magic;
-		r.magicFloor = t.target.magicFloor;
-		r.magicDefenceBase = t.target.magicDefence;
-		DrainRule.State start = null;
-		for (DrainEvent e : t.events)
-		{
-			if (e.thrownTick < fromTick && e.landedTick < fromTick)
-			{
-				continue;
-			}
-			if (start == null)
-			{
-				start = new DrainRule.State(e.defenceBefore, e.magicBefore, e.magicDefenceBefore, 0, 0, 0);
-			}
-			r.events.add(e);
-			if (e.isReset() || e.isRegen())
-			{
-				continue;
-			}
-			if (e.own)
-			{
-				int[] counts = r.specs.computeIfAbsent(e.weapon, w -> new int[2]);
-				counts[0]++;
-				if (e.landed)
-				{
-					counts[1]++;
-				}
-			}
-			else
-			{
-				r.partyDrains++;
-			}
-		}
-		r.defenceEnd = t.state.defence;
-		r.magicEnd = t.state.magic;
-		r.magicDefenceEnd = t.state.magicDefence;
-		r.defenceStart = start == null ? r.defenceEnd : start.defence;
-		r.magicStart = start == null ? r.magicEnd : start.magic;
-		r.magicDefenceStart = start == null ? r.magicDefenceEnd : start.magicDefence;
-		return r;
-	}
-
-	// The stats tracked on this index, or on the actor that has since replaced it.
-	private Tracked find(int npcIndex)
+	// The stats tracked on this index, or on the actor that has since replaced it. Package-private for the tests' record
+	// (T-244: DrainRecords).
+	Tracked find(int npcIndex)
 	{
 		Tracked t = targets.get(npcIndex);
 		if (t != null)
@@ -911,28 +813,4 @@ final class DrainTracker
 		return null;
 	}
 
-	private static String who(boolean own)
-	{
-		return own ? "me" : "party";
-	}
-
-	static String drainLine(Tracked t, SpecialWeapon weapon, boolean own, int thrownTick, int landedTick, int hit,
-		boolean landed, DrainRule.State before, DrainRule.Result r)
-	{
-		DrainRule.State after = r.after;
-		// T-141: the magic defence as the Eye of ayak's reduction, which meets whatever bonus the target has then.
-		return String.format("DRAIN %s by %s on %s (npc %d, index %d): thrown %d, landed %d, hit %d (%s): defence %d -> %d"
-				+ " of %d (floor %d), magic %d -> %d of %d, magic defence %+d, reduced by %d -> %d%s",
-			weapon.getName(), who(own), t.name, t.npcId, t.npcIndex, thrownTick, landedTick, hit,
-			landed ? "landed" : "missed", before.defence, after.defence, t.target.defence, t.target.defenceFloor,
-			before.magic, after.magic, t.target.magic, t.target.magicDefence,
-			DrainRule.magicDefenceReduction(before, t.target), DrainRule.magicDefenceReduction(after, t.target),
-			r.floored ? ", floored" : "");
-	}
-
-	static String skipLine(SpecialWeapon weapon, boolean own, String name, int npcId, int npcIndex, String reason)
-	{
-		return String.format("DRAIN SKIP %s by %s on %s (npc %d, index %d): %s",
-			weapon == null ? "unknown" : weapon.getName(), who(own), name, npcId, npcIndex, reason);
-	}
 }

@@ -1,14 +1,8 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
@@ -109,45 +103,6 @@ public class MarkFallbackTest
 			}
 		}
 		assertEquals("Mark of Darkness", XpLedger.CAST_NAMES[XpLedger.MARK]);
-	}
-
-	/**
-	 * #157 printed {@code MOD Yama} on every attack, its hitpoint share changing. Now once per change of what applies:
-	 * the 18:30 log's [108]-[115] stretch (98%, 97%, ... with -30 throughout) prints once, then phase 3 once.
-	 */
-	@Test
-	public void theModLineOnlyOnAChange()
-	{
-		final BossRules.ModifierRule notMagic = rule("tank not using magic", -30, null);
-		final BossRules.ModifierRule phase3 = rule("phase 3", null, "Phase 3");
-		final Map<Integer, String> seen = new HashMap<>();
-		final List<String> printed = new ArrayList<>();
-		final double[] shares = {1.0, 0.98, 0.97, 0.95, 0.90, 0.62, 0.40};
-		for (double share : shares)
-		{
-			if (DamageModifiers.situationChanged(seen, 51034, Collections.singletonList(notMagic)))
-			{
-				printed.add(DamageModifiers.situationLine("Yama", "you", new ModifierTracker.Situation(share, false),
-					Collections.singletonList(notMagic)));
-			}
-		}
-		assertEquals(1, printed.size());
-		assertEquals("MOD Yama: targeting you (not magic), 100% of its hitpoints left: tank not using magic"
-			+ " (magic defence -30)", printed.get(0));
-		for (double share : new double[] {0.33, 0.30, 0.20})
-		{
-			if (DamageModifiers.situationChanged(seen, 51034, Collections.singletonList(phase3)))
-			{
-				printed.add(DamageModifiers.situationLine("Yama", "you", new ModifierTracker.Situation(share, true),
-					Collections.singletonList(phase3)));
-			}
-		}
-		assertEquals(2, printed.size());
-		assertTrue(printed.get(1), printed.get(1).contains("33% of its hitpoints left: phase 3"));
-		// No player targeted: nothing applies, which is a change too; another npc keeps its own.
-		assertTrue(DamageModifiers.situationChanged(seen, 51034, Collections.emptyList()));
-		assertFalse(DamageModifiers.situationChanged(seen, 51034, Collections.emptyList()));
-		assertTrue(DamageModifiers.situationChanged(seen, 9999, Collections.emptyList()));
 	}
 
 	/**

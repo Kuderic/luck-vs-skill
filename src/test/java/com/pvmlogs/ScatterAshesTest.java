@@ -23,7 +23,7 @@ public class ScatterAshesTest
 
 	private static List<BossRules.ModifierRule> specialMods(int npcId, String style)
 	{
-		final List<BossRules.ModifierRule> mods = new ModifierTracker(null).applying(INDEX, RULES.forNpc(npcId).damageModifiers,
+		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(INDEX, RULES.forNpc(npcId).damageModifiers,
 			npcId, style, 100, 100, false, (id, range) -> false);
 		return ModifierTracker.forSpecials(mods);
 	}

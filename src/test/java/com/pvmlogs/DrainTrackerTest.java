@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.util.ArrayList;
 import java.util.List;
 import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
@@ -22,8 +21,7 @@ public class DrainTrackerTest
 	private static final int OTHER = 9;
 	private static final int BOSS_ID = 12345;
 
-	private final List<String> lines = new ArrayList<>();
-	private final DrainTracker tracker = new DrainTracker(lines::add);
+	private final DrainTracker tracker = new DrainTracker();
 
 	private static DrainRule.Target boss()
 	{
@@ -44,8 +42,6 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 101, 34);
 		tracker.tick(101);
 		assertEquals(140, bossState().state.defence);
-		assertTrue(lines.get(0), lines.get(0).startsWith("DRAIN Dragon Warhammer by me on Boss (npc 12345, index 7): "
-			+ "thrown 100, landed 101, hit 34 (landed): defence 200 -> 140 of 200 (floor 0)"));
 	}
 
 	/** A missed hammer with the thrall's splat on the same tick: the hammer's 0 is last, so it missed. */
@@ -57,7 +53,6 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 101, 0);
 		tracker.tick(101);
 		assertEquals(200, bossState().state.defence);
-		assertTrue(lines.get(0), lines.get(0).contains("hit 0 (missed)"));
 		assertFalse(bossState().events.get(0).landed);
 	}
 
@@ -93,8 +88,6 @@ public class DrainTrackerTest
 		assertEquals(0, tracker.pendingCount());
 		assertEquals(200, bossState().state.defence);
 		assertEquals(DrainTracker.NO_SPLAT, bossState().events.get(0).skip);
-		assertTrue(lines.get(0), lines.get(0).startsWith("DRAIN SKIP Bandos Godsword by me on Boss (npc 12345, index 7): "
-			+ "no matching splat on tick 101"));
 	}
 
 	/**
@@ -116,11 +109,9 @@ public class DrainTrackerTest
 		assertFalse(e.landed);
 		assertEquals(0, e.hit);
 		assertEquals(0, DrainRule.magicDefenceReduction(bossState().state, yama));
-		assertTrue(lines.get(0), lines.get(0).startsWith("DRAIN Eye of Ayak by me on Yama (npc 12345, index 7): "
-			+ "thrown 1572, landed 1578, hit 0 (missed)"));
 		// The record counts it thrown, not landed.
-		assertEquals(1, tracker.record(BOSS, 0).specs.get("EYE_OF_AYAK")[0]);
-		assertEquals(0, tracker.record(BOSS, 0).specs.get("EYE_OF_AYAK")[1]);
+		assertEquals(1, DrainRecords.of(tracker, BOSS, 0).specs.get("EYE_OF_AYAK")[0]);
+		assertEquals(0, DrainRecords.of(tracker, BOSS, 0).specs.get("EYE_OF_AYAK")[1]);
 	}
 
 	/** T-143: a Soul Rend that paid hitpoints experience but whose splat wasn't matched is still a skip: it was not a miss. */
@@ -195,11 +186,8 @@ public class DrainTrackerTest
 	{
 		tracker.ownThrow(100, SpecialWeapon.BULWARK, BOSS, BOSS_ID, "Boss", 101, boss(), false);
 		assertEquals(0, tracker.pendingCount());
-		assertTrue(lines.get(0), lines.get(0).endsWith(DrainTracker.NOT_MODELLED));
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, -1, -1, null, 101, null, false);
-		assertTrue(lines.get(1), lines.get(1).endsWith("no npc target"));
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, BOSS, BOSS_ID, "Boss", 101, null, false);
-		assertTrue(lines.get(2), lines.get(2).endsWith("no stats for the target"));
 		assertNull(bossState());
 	}
 
@@ -230,7 +218,6 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 104, 40);
 		tracker.tick(104);
 		assertEquals(98, bossState().state.defence);
-		assertTrue(lines.get(0), lines.get(0).contains("by party"));
 	}
 
 	/** The player's own special comes back as a party message: by member or by player id, it is dropped. */
@@ -251,7 +238,6 @@ public class DrainTrackerTest
 		tracker.reset(BOSS, 150, "varbit 6447 = 2");
 		assertEquals(200, bossState().state.defence);
 		assertTrue(bossState().events.get(1).isReset());
-		assertTrue(lines.get(1), lines.get(1).startsWith("DRAIN RESET Sotetseg"));
 		// Nothing to restore: no event.
 		tracker.reset(BOSS, 160, "again");
 		assertEquals(2, bossState().events.size());
@@ -266,7 +252,6 @@ public class DrainTrackerTest
 		tracker.forget(BOSS);
 		assertNull(bossState());
 		assertEquals(0, tracker.pendingCount());
-		assertTrue(lines.get(1), lines.get(1).endsWith(DrainTracker.TARGET_GONE));
 	}
 
 	/**
@@ -284,7 +269,7 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 107, 31);
 		tracker.tick(107);
 		tracker.partyDrain(110, SpecialWeapon.BANDOS_GODSWORD, 20, BOSS, BOSS_ID, "Boss", boss());
-		final DrainRecord r = tracker.record(BOSS, 95);
+		final DrainRecord r = DrainRecords.of(tracker, BOSS, 95);
 		assertNotNull(r);
 		assertEquals(140, r.defenceStart);
 		assertEquals(78, r.defenceEnd);
@@ -296,9 +281,9 @@ public class DrainTrackerTest
 		assertEquals(1, ownLanded(r));
 		assertEquals(1, r.partyDrains);
 		assertEquals(3, r.events.size());
-		assertNull(tracker.record(OTHER, 0));
+		assertNull(DrainRecords.of(tracker, OTHER, 0));
 		// Nothing thrown during it: the record starts and ends where the target stands.
-		final DrainRecord quiet = tracker.record(BOSS, 200);
+		final DrainRecord quiet = DrainRecords.of(tracker, BOSS, 200);
 		assertEquals(78, quiet.defenceStart);
 		assertEquals(78, quiet.defenceEnd);
 		assertEquals(0, ownThrown(quiet));
@@ -310,7 +295,7 @@ public class DrainTrackerTest
 	{
 		assertNull(tracker.track(BOSS, BOSS_ID, "Boss", null));
 		assertNotNull(tracker.track(BOSS, BOSS_ID, "Boss", boss()));
-		final DrainRecord r = tracker.record(BOSS, 0);
+		final DrainRecord r = DrainRecords.of(tracker, BOSS, 0);
 		assertEquals(200, r.defenceStart);
 		assertEquals(200, r.defenceEnd);
 	}
@@ -337,7 +322,6 @@ public class DrainTrackerTest
 		tracker.tick(102);
 		assertEquals(0, tracker.pendingCount());
 		assertEquals(200, bossState().state.defence);
-		assertTrue(lines.get(0), lines.get(0).endsWith("no matching splat on tick 101"));
 	}
 
 	private static DrainRule.Target regenerating(int every)
@@ -366,11 +350,9 @@ public class DrainTrackerTest
 		assertEquals(111, events.get(1).thrownTick);
 		assertEquals(121, events.get(1).landedTick);
 		assertEquals(142, events.get(1).defenceAfter);
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
-			"DRAIN REGEN Boss (npc 12345, index 7): tick 121, defence 141 -> 142 of 200"));
 		// Regeneration is not a special: the record counts one thrown.
-		assertEquals(1, ownThrown(tracker.record(BOSS, 0)));
-		assertEquals(142, tracker.record(BOSS, 0).defenceEnd);
+		assertEquals(1, ownThrown(DrainRecords.of(tracker, BOSS, 0)));
+		assertEquals(142, DrainRecords.of(tracker, BOSS, 0).defenceEnd);
 	}
 
 	/** Back at its base, regeneration stops changing anything; the Eye of ayak's bonus never comes back. */
@@ -405,8 +387,6 @@ public class DrainTrackerTest
 		assertEquals(235, bossState().target.defence);
 		tracker.changed(BOSS, 130, BOSS_ID + 2, "Boss", boss(), true);
 		assertEquals(200, bossState().state.defence);
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
-			"DRAIN RESET Boss (npc 12347, index 7): became npc 12347; defence 175 -> 200"));
 		// The drain and the reset: a form change that carries the drains is not an event.
 		assertEquals(2, bossState().events.size());
 	}
@@ -425,13 +405,12 @@ public class DrainTrackerTest
 		assertEquals(140, tracker.tracked(OTHER).state.defence);
 		assertFalse(tracker.hasCarried());
 		// The fight opened on the first actor still finds them.
-		assertEquals(140, tracker.record(BOSS, 0).defenceEnd);
-		assertEquals(1, ownThrown(tracker.record(BOSS, 0)));
+		assertEquals(140, DrainRecords.of(tracker, BOSS, 0).defenceEnd);
+		assertEquals(1, ownThrown(DrainRecords.of(tracker, BOSS, 0)));
 		// Her last phase, on yet another actor.
 		tracker.forget(OTHER, "Kephri", 150);
 		tracker.adopt("Kephri", 11, BOSS_ID + 2, "Kephri", boss(), 151, true);
 		assertEquals(200, tracker.tracked(11).state.defence);
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).contains("-> index 11 (npc 12347), restored"));
 	}
 
 	/** Waiting drains go after a few ticks, so a later kill of the same boss starts from its base. */

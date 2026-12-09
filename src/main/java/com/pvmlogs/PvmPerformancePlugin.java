@@ -2891,7 +2891,6 @@ public class PvmPerformancePlugin extends Plugin
 			row[EXP_CAP] = rowCap(capLeft(shown.getTargetIndex()), combatCalc.figuresCap(shownId));
 			expectedByTick.put(client.getTickCount(), row);
 			rowIndexByTick.put(client.getTickCount(), shown.getTargetIndex());
-			modifiersByTick.put(client.getTickCount(), combatCalc.describeBossModifiers(shownId));
 			if (targetNpc != null && targetNpc.getId() == shownId && damageModifiers.opensOnHitOverMax(targetNpc))
 			{
 				splatMaxByTick.put(client.getTickCount(), new int[]{shownId, combatCalc.largestHitsplatMax(shownId)});
@@ -3690,7 +3689,6 @@ public class PvmPerformancePlugin extends Plugin
 		if (raidType == null)
 		{
 			health.regenerate(index, tick);
-			health.drainNotes();
 		}
 		final int ratio = npc.getHealthRatio();
 		final int scale = npc.getHealthScale();
@@ -6530,7 +6528,7 @@ public class PvmPerformancePlugin extends Plugin
 		targetLiveId = npc.getId();
 		targetNpc = npc;
 		combatCalc.setTarget(npc);
-		// A new fight: the version notes and the slayer read start again.
+		// A new fight: the slayer read starts again.
 		combatCalc.startFight();
 		labelOlmPhase(current);
 		labelNightmareTotem(current, npc.getId());
@@ -7187,7 +7185,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			health.noteId(index, liveId, client.getTickCount());
 		}
-		health.drainNotes();
 		final boolean named = !disabled && target != null && target.getIndex() == index
 			&& healthBarNames(barNpc, compositionId, liveId);
 		// The bar names an id, not an npc. With adds of the target's id about, it may be showing one of them: then it is
