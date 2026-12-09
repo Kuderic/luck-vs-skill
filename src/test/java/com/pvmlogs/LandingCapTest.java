@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.util.MissingFormatArgumentException;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
@@ -92,34 +91,5 @@ public class LandingCapTest
 		final String line = PvmPerformancePlugin.luckLine(fight);
 		assertTrue(line, line.contains("z unknown, percentile unknown"));
 		assertEquals(-1, fight.luckPercentile(), 0);
-	}
-
-	@Test
-	public void theIdealBelowActualLineFormats()
-	{
-		// It had three arguments for four placeholders, so it never printed: "BAD LOG FORMAT" at [515].
-		try
-		{
-			String.format(PvmPerformancePlugin.IDEAL_BELOW_ACTUAL, 13671, 25.0, 26.0);
-			throw new AssertionError("three arguments should not format");
-		}
-		catch (MissingFormatArgumentException expected)
-		{
-			// as it was
-		}
-		final String line = String.format(PvmPerformancePlugin.IDEAL_BELOW_ACTUAL, 13671, 13.64, 26.0, true);
-		assertTrue(line, line.startsWith("IDEAL BELOW ACTUAL on npc 13671: ideal 13.64, actual 26.00 (prayed=true)"));
-	}
-
-	@Test
-	public void theClampAtTheLastBitIsNotLogged()
-	{
-		// [515]: the guaranteed max with 26 left, the actual walked over the 29 worn and the ideal over the Book of the
-		// Dead's 31: 26.00000000000001 against 26.0. The same number.
-		assertFalse(PvmPerformancePlugin.idealBelowActual(26.0, 26.00000000000001));
-		assertFalse(PvmPerformancePlugin.idealBelowActual(26.0, 26.0));
-		// A real shortfall still is, and an unknown ideal is not.
-		assertTrue(PvmPerformancePlugin.idealBelowActual(13.64, 26.0));
-		assertFalse(PvmPerformancePlugin.idealBelowActual(-1, 26.0));
 	}
 }

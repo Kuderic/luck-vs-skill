@@ -115,7 +115,7 @@ class Fight
 	// T-076: the part of hitsTaken that were 0s (a miss, or a hit the prayer blocked). 0 on a fight from before T-076,
 	// whose hitsTaken stays its one number.
 	private int missedHitsTaken;
-	// The part of damageTaken taken with no protection prayer up (DamageTaken.PROTECTION), by the server's varbits.
+	// The part of damageTaken taken with no protection prayer up, by the server's varbits (not recorded since T-239).
 	private int damageTakenUnprotected;
 	// What the hits on the player were, at a boss whose rules describe its attacks (T-041, boss-rules.json schema 3): the
 	// rules' version, the avoidable part of the damage taken (off prayer, only what the prayer would have stopped), HP by
@@ -783,7 +783,7 @@ class Fight
 		return hasAvoidable() ? eatLineHp : -1;
 	}
 
-	/** Where the line came from ({@link AvoidableEating#LINE_THIS_KILL} and the others), or null when unknown. */
+	/** Where the eating line came from, or null when unknown (not recorded since T-239). */
 	String getEatLineSource()
 	{
 		return hasAvoidable() ? eatLineSource : null;

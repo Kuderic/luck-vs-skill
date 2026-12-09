@@ -5,18 +5,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.runelite.api.coords.WorldPoint;
 
 /**
  * The plugin's room and fight lifecycle (T-089), driven event by event the way
- * {@code PvmPerformancePlugin} drives it: startFight's switch, openEncounterFor's
- * rooms and the run set aside, closeOnDespawn's and the loot's kills, and
- * trackMonsterRoom's pause and leaving. Each decision is the plugin's own static
- * rule ({@link PvmPerformancePlugin#keepsCountsOnSwitch},
+ * {@code PvmPerformancePlugin} drives it: startFight's switch (a boss's only,
+ * T-239), openEncounterFor's rooms, and closeOnDespawn's and the loot's kills.
+ * Each decision is the plugin's own static rule
+ * ({@link PvmPerformancePlugin#keepsCountsOnSwitch},
  * {@link PvmPerformancePlugin#roomGoesOnAtDeath},
  * {@link PvmPerformancePlugin#opensRoom}, {@link PvmPerformancePlugin#lootEndsFight},
- * {@link MonsterRooms}, {@link Encounter}); only the glue between them is
- * written again here, as the plugin needs a client.
+ * {@link PvmPerformancePlugin#isMonster}, {@link Encounter}); only the glue
+ * between them is written again here, as the plugin needs a client.
  *
  * <p>The counts each target has left are kept as the plugin's
  * {@code damageByIndex}: kept on a switch that keeps counts, the dead one's
@@ -31,9 +30,7 @@ final class MonsterRunReplay
 	final List<Fight> history = new ArrayList<>();
 	final Map<Integer, Integer> damageByIndex = new HashMap<>();
 	final Map<Integer, String> names = new HashMap<>();
-	final MonsterRooms monsterRooms = new MonsterRooms();
 	Encounter room;
-	Encounter setAside;
 	Fight open;
 	long now;
 	boolean inRaid;
@@ -42,8 +39,6 @@ final class MonsterRunReplay
 	/** Fights opened on a monster the player's damage had already reached, and what they had taken by then. */
 	int startedHurt;
 	int hpCarried;
-	WorldPoint at = new WorldPoint(1700, 10100, 0);
-	WorldPoint was = at;
 
 	/** The clock moves to {@code millis}. */
 	MonsterRunReplay at(long millis)
@@ -52,15 +47,18 @@ final class MonsterRunReplay
 		return this;
 	}
 
-	/** A fight opens on this NPC: the player attacked or targeted it (startFight). */
+	/** A fight opens on this NPC: the player attacked or targeted it (startFight). None on a monster (T-239). */
 	MonsterRunReplay fight(String name, int npcId, int index, int maxHp)
 	{
 		tick();
 		names.put(index, name);
-		final boolean monster = MonsterRooms.isMonster(name, npcId, inRaid, RULES);
+		if (PvmPerformancePlugin.isMonster(name, npcId, inRaid, RULES))
+		{
+			return this;
+		}
 		if (open != null && !open.isEnded())
 		{
-			finish(false, PvmPerformancePlugin.keepsCountsOnSwitch(room, open, npcId, monster));
+			finish(false, PvmPerformancePlugin.keepsCountsOnSwitch(room, open, npcId));
 		}
 		if (damageByIndex.getOrDefault(index, 0) > 0)
 		{
@@ -68,15 +66,11 @@ final class MonsterRunReplay
 			hpCarried += damageByIndex.get(index);
 		}
 		open = new Fight(name, npcId, index, maxHp, now, null, 0);
-		if (monster)
-		{
-			open.groupAsMonster();
-		}
 		openEncounterFor(open);
 		return this;
 	}
 
-	/** openEncounterFor, with its run set aside and taken up again. */
+	/** openEncounterFor. */
 	private void openEncounterFor(Fight fight)
 	{
 		if (!PvmPerformancePlugin.opensRoom(room, fight))
@@ -84,30 +78,7 @@ final class MonsterRunReplay
 			room.add(fight);
 			return;
 		}
-		if (MonsterRooms.resumesRun(setAside, fight))
-		{
-			end(room);
-			room = setAside;
-			setAside = null;
-			room.add(fight);
-			return;
-		}
-		if (!fight.isMonsterRoom())
-		{
-			end(setAside);
-			setAside = null;
-		}
-		if (room != null)
-		{
-			if (setAside == null && MonsterRooms.setsRunAside(room, fight))
-			{
-				setAside = room;
-			}
-			else
-			{
-				end(room);
-			}
-		}
+		end(room);
 		room = new Encounter(fight.encounterName(), null, now);
 		rooms.add(room);
 		room.add(fight);
@@ -156,18 +127,12 @@ final class MonsterRunReplay
 	private void damage(int index, int amount)
 	{
 		damageByIndex.merge(index, amount, Integer::sum);
-		if (amount > 0 && runOf(names.get(index)) != null)
-		{
-			monsterRooms.hit(index);
-		}
 	}
 
 	/** The NPC despawns dead (closeOnDespawn). */
 	MonsterRunReplay dies(int index)
 	{
 		tick();
-		credit(index);
-		monsterRooms.forget(index);
 		if (open == null || open.isEnded() || open.getTargetIndex() != index)
 		{
 			damageByIndex.remove(index);
@@ -182,7 +147,6 @@ final class MonsterRunReplay
 	MonsterRunReplay despawns(int index)
 	{
 		tick();
-		monsterRooms.forget(index);
 		if (open != null && !open.isEnded() && open.getTargetIndex() == index)
 		{
 			finish(false, false);
@@ -224,10 +188,9 @@ final class MonsterRunReplay
 	MonsterRunReplay loot(int npcId, int index)
 	{
 		tick();
-		credit(index);
 		if (PvmPerformancePlugin.lootEndsFight(open, npcId, index))
 		{
-			finish(true, open.isMonsterRoom() && PvmPerformancePlugin.roomGoesOnAtDeath(room, open, npcId));
+			finish(true, false);
 		}
 		if (room != null && room.closesOnLootFrom(npcId))
 		{
@@ -236,74 +199,6 @@ final class MonsterRunReplay
 			held.get(held.size() - 1).closeRoom();
 		}
 		return this;
-	}
-
-	/** Time passes with nothing attacked (trackMonsterRoom's pause). */
-	MonsterRunReplay waits(long millis)
-	{
-		now += millis;
-		return checkRoom();
-	}
-
-	/** The player teleports away (trackMonsterRoom's leaving). */
-	MonsterRunReplay teleports()
-	{
-		was = at;
-		at = new WorldPoint(3200, 3200, 0);
-		return checkRoom();
-	}
-
-	private MonsterRunReplay checkRoom()
-	{
-		final boolean left = MonsterRooms.leftArea(was, at);
-		was = at;
-		if (setAside != null && (left || MonsterRooms.pauseEnds(setAside, now)))
-		{
-			end(setAside);
-			setAside = null;
-		}
-		if (room == null || room.isEnded() || !room.isMonsterRoom() || !room.isEngaged())
-		{
-			return this;
-		}
-		if (MonsterRooms.pauseEnds(room, now) || left)
-		{
-			if (open != null && !open.isEnded() && room.getFights().contains(open))
-			{
-				open.end(false, Math.max(open.getStartMillis(), Math.min(now, room.getLastAttackMillis())));
-				keep(open);
-				damageByIndex.clear();
-			}
-			end(room);
-		}
-		return this;
-	}
-
-	private Encounter runOf(String name)
-	{
-		for (Encounter r : new Encounter[]{room, setAside})
-		{
-			if (r != null && !r.isEnded() && r.isMonsterRoom() && MonsterRooms.sameKind(r.getFights().get(0), name))
-			{
-				return r;
-			}
-		}
-		return null;
-	}
-
-	private void credit(int index)
-	{
-		final Encounter run = runOf(names.get(index));
-		if (run == null || !monsterRooms.takeKill(index))
-		{
-			return;
-		}
-		final Fight onto = open != null && !open.isEnded() && open.getAttempts() > 0 && run.getFights().contains(open)
-			? open : run.lastAttempted();
-		if (onto != null)
-		{
-			onto.recordKill();
-		}
 	}
 
 	private void finish(boolean died, boolean keepCounts)
@@ -335,14 +230,7 @@ final class MonsterRunReplay
 		{
 			return;
 		}
-		if (r.isMonsterRoom())
-		{
-			r.endMonsterRoom(now);
-		}
-		else
-		{
-			r.end(now);
-		}
+		r.end(now);
 	}
 
 	private void tick()

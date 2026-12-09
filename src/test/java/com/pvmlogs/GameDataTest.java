@@ -10,7 +10,7 @@ import org.junit.Test;
 public class GameDataTest
 {
 	private static final String[] FILES = {"animations.json", "boosts.json", "boss-colours.json", "boss-icons.json",
-		"casts.json", "darts.json", "encounter-groups.json", "food.json", "gear-sets.json", "npc-aliases.json",
+		"casts.json", "darts.json", "encounter-groups.json", "gear-sets.json", "npc-aliases.json",
 		"prayers.json", "raid-scaling.json", "slayer-tasks.json", "specials.json", "spells.json", "thralls.json",
 		"weapon-categories.json", "weapons.json"};
 

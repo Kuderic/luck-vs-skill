@@ -77,7 +77,7 @@ public class RaidTrashTest
 		// Why no "other" for them: the Olm's head is in no group and no rule, and not a boss by name either, so a monster
 		// test can't tell it from a puzzle monster.
 		assertEquals(null, EncounterGroup.of(NpcID.OLM_HEAD));
-		assertTrue(MonsterRooms.isMonster("Great Olm", NpcID.OLM_HEAD, false, RULES));
+		assertTrue(PvmPerformancePlugin.isMonster("Great Olm", NpcID.OLM_HEAD, false, RULES));
 	}
 
 }

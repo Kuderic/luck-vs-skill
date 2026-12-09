@@ -136,19 +136,6 @@ public class YamaFollowUpsTest
 		assertEquals(14, window.maxTicks);
 		assertEquals(0, window.afterTicks);
 		assertFalse(window.fromCast());
-		// The window's 15 idle ticks (the most of the 12): 14 excused, one still lost.
-		final MechanicAllowances mechanics = new MechanicAllowances(null);
-		int excused = 0;
-		for (int t = 7672; t <= 7692; t++)
-		{
-			final int tick = t;
-			mechanics.observe(tick, yama.uptimeAllowances, state -> tick < 7690 ? new int[]{7672, 7690} : null);
-			if (tick - 2 >= 7675 && tick - 2 <= 7689)
-			{
-				excused += mechanics.excuse(tick - 2) != null ? 1 : 0;
-			}
-		}
-		assertEquals(14, excused);
 	}
 
 	// ---- 6d. Yama's count across a flare looked away from ----

@@ -71,8 +71,7 @@ final class PartyShare
 	}
 
 	/**
-	 * The update for a room: {@link LuckVsSkillUpdate#LIVE} while it runs (with
-	 * Execution as it stands, without avoidable eating), {@link
+	 * The update for a room: {@link LuckVsSkillUpdate#LIVE} while it runs, {@link
 	 * LuckVsSkillUpdate#ROOM_END} as it ends. {@code attacks} are its fights'
 	 * timeline attacks, empty with Charts off.
 	 */
@@ -96,25 +95,10 @@ final class PartyShare
 		u.kill = kind == LuckVsSkillUpdate.ROOM_END && room.isKilled();
 		u.p = LuckVsSkillUpdate.wire(n.percentile);
 		u.ls = u.p < 0 || Double.isNaN(n.luck) ? 0 : LuckVsSkillUpdate.wire(n.luck);
-		u.x = LuckVsSkillUpdate.wire(kind == LuckVsSkillUpdate.LIVE ? n.executionLive : n.execution);
-		u.u = LuckVsSkillUpdate.wire(n.uptime);
-		u.il = Math.max(0, scope.ticksLost());
-		u.bd = LuckVsSkillUpdate.wire(n.boostDamage);
-		u.gd = LuckVsSkillUpdate.wire(n.gearDamage);
-		u.pd = LuckVsSkillUpdate.wire(n.prayerDamage);
-		u.bs = share(n.boostShare);
-		u.gs = share(n.gearShare);
-		u.ps = share(n.prayerShare);
-		u.tk = Math.max(0, scope.damageTaken());
-		u.th = Math.max(0, room.getHitsTaken());
+		// T-239: Execution, uptime, idle ticks, the setup's costs and shares and the damage taken are no longer worked
+		// out: left as the update's unknowns (-1, or 0 for the counts).
 		u.w = rows(attacks);
 		return u;
-	}
-
-	// A share is 0 to 1; anything else (a scope with no attack it was read for) is unknown.
-	private static double share(double value)
-	{
-		return value >= 0 && value <= 1 ? LuckVsSkillUpdate.wire(value) : -1;
 	}
 
 	/**

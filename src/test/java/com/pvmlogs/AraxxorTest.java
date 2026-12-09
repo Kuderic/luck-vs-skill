@@ -103,7 +103,7 @@ public class AraxxorTest
 		// His corpse despawning with a fight open on an araxyte left alive is not that araxyte's kill.
 		assertFalse(EncounterGroup.otherFallEndsFight(NpcID.ARAXXOR_DEAD, NpcID.ARAXXOR_MINION_VENOM));
 		// A boss, not a run of monsters (T-089).
-		assertFalse(MonsterRooms.isMonster("Acidic Araxyte", NpcID.ARAXXOR_MINION_VENOM, false, rules));
+		assertFalse(PvmPerformancePlugin.isMonster("Acidic Araxyte", NpcID.ARAXXOR_MINION_VENOM, false, rules));
 	}
 
 	// ---- the kill ----
