@@ -91,7 +91,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		if (damage != null)
 		{
-			rows.set(d == null ? Collections.<Source>emptyList() : d.rows, t.byTarget == null ? null
+			rows.set(d == null ? Collections.emptyList() : d.rows, t.byTarget == null ? null
 				: t.byTarget.get(target).empty, t.healed);
 			if (targets != null)
 			{
@@ -111,7 +111,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	/** The folded Damage's line: its share bar, and the header's figure. */
 	private void summary(Sources d)
 	{
-		final List<Source> shown = shares(d == null ? Collections.<Source>emptyList() : d.rows);
+		final List<Source> shown = shares(d == null ? Collections.emptyList() : d.rows);
 		final double[] f = new double[shown.size()];
 		final Color[] c = new Color[shown.size()];
 		for (int i = 0; i < f.length; i++)
@@ -203,15 +203,16 @@ final class SidePanelFight extends JPanel implements Scrollable
 			final JPanel first = SidePanelFold.card(6);
 			first.add(new Words(t.empty, SECONDARY));
 			add(first);
-			final JPanel tools = new JPanel(new SidePanelStack(4));
-			tools.setOpaque(false);
-			final JPanel buttons = new JPanel(new GridLayout(1, 1));
-			buttons.setOpaque(false);
-			buttons.add(button("Save log", SAVE_TIP));
-			tools.add(buttons);
-			tools.add(new Words("", SECONDARY));
-			add(new SidePanelFold("tools", "Tools", tools, folds));
 		}
+		// T-238: Tools in every state, under the rest, so a debug log can be saved after a kill too.
+		final JPanel tools = new JPanel(new SidePanelStack(4));
+		tools.setOpaque(false);
+		final JPanel buttons = new JPanel(new GridLayout(1, 1));
+		buttons.setOpaque(false);
+		buttons.add(button("Save log", SAVE_TIP));
+		tools.add(buttons);
+		tools.add(new Words("", SECONDARY));
+		add(new SidePanelFold("tools", "Tools", tools, folds));
 		revalidate();
 	}
 

@@ -184,7 +184,8 @@ public class SidePanelKillCardTest
 				titles.add(((SidePanelFold) k).title());
 			}
 		}
-		assertEquals(Arrays.asList("Damage"), titles);
+		// Tools under it, with Save log (#295).
+		assertEquals(Arrays.asList("Damage", "Tools"), titles);
 		assertFalse(tab.damage().isFolded());
 		// Its share bar's names, largest first: the largest on the left, the rest on the right.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
