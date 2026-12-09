@@ -877,6 +877,11 @@ public class PvmPerformancePlugin extends Plugin
 		wsClient.registerMessage(LuckVsSkillUpdate.class);
 		// T-128: a room's Fight tab, once as it ends, for a member's click-in on the Party tab.
 		wsClient.registerMessage(LuckVsSkillRoom.class);
+		// T-254: party members' specials, so their drains don't wait on RuneLite's Special Attack Counter or Better Party
+		// Defence being on here (without either, nothing registered this type and their drains never arrived). RuneLite's
+		// own class: registering it again is harmless, and it's never unregistered, since that would stop the counter's
+		// while it runs (Better Party Defence does the same).
+		wsClient.registerMessage(SpecialCounterUpdate.class);
 		partyEcho = PartyShare.echoEnabled(System.getProperty(PartyShare.ECHO_PROPERTY), BuildInfo.describe());
 		if (partyEcho)
 		{
