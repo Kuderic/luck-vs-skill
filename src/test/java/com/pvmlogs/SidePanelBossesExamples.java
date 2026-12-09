@@ -71,7 +71,6 @@ final class SidePanelBossesExamples
 		t += 60_000L;
 		final Fight mirrorback = saved(fight("Mirrorback Araxyte", MIRRORBACK, 41, t, 3, 70, true), "Mirrorback Araxyte",
 			true);
-		mirrorback.recordKill();
 		mirrorback.closeRoom();
 		oldestFirst.add(mirrorback);
 		t += 120_000L;

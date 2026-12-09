@@ -115,7 +115,6 @@ public class SidePanelHydraLagTest
 
 		void kill()
 		{
-			fight.recordKill();
 			fight.end(true, 1_000L + tick * 600L);
 			room.end(1_000L + tick * 600L);
 		}

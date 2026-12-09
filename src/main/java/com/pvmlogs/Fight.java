@@ -13,9 +13,6 @@ class Fight
 	private final String targetName;
 	// The room or boss this fight is a part of, or null if it stands alone: set once, as the fight opens.
 	private String groupName;
-	// T-089: the monsters of this fight's kind that died to the player's damage while it was open, the ones a splash
-	// killed included.
-	private int kills;
 	// Overrides the group name where the room alone is too coarse to compare against itself - Olm's phases. Null unless
 	// set.
 	private String encounterLabel;
@@ -939,12 +936,6 @@ class Fight
 	int getTicksLost()
 	{
 		return ticksLostEating + ticksLostOther;
-	}
-
-	/** A monster of this fight's kind died to the player's damage while it was open (T-089). */
-	void recordKill()
-	{
-		kills++;
 	}
 
 	/**

@@ -67,17 +67,6 @@ class Encounter
 		return !isEnded() && EncounterGroup.lootIsTheKill(npcId) && holds(npcId);
 	}
 
-	/** The monsters that died to the player's damage in the room (T-089); 0 in a boss's room. */
-	int getKills()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			total += fight.getKills();
-		}
-		return total;
-	}
-
 	/** The room's latest fight with anything thrown in it, or null: the one a monster's kill is credited to (T-089). */
 	Fight lastAttempted()
 	{
