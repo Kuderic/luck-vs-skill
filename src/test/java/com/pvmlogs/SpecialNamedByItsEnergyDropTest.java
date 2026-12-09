@@ -1,11 +1,9 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
 
 /**
@@ -45,8 +43,6 @@ public class SpecialNamedByItsEnergyDropTest
 		assertEquals("the cause: the tick before the switch", CLAWS, beforeSwitch);
 		// The special's weapon is its drop's.
 		assertEquals(DWH, PvmPerformancePlugin.specialWeapon(byDrop, 6672, beforeSwitch));
-		assertEquals(SpecialWeapon.DRAGON_WARHAMMER, DrainLuck.weaponFor(
-			PvmPerformancePlugin.specialWeapon(byDrop, 6672, beforeSwitch)));
 		// The claws' special after the switch back ([6678]): the claws.
 		assertEquals(CLAWS, PvmPerformancePlugin.specialWeapon(byDrop, 6678, held.get(6678)));
 	}
@@ -76,6 +72,5 @@ public class SpecialNamedByItsEnergyDropTest
 		assertEquals(CLAWS, PvmPerformancePlugin.specialWeapon(byDrop, 6672, CLAWS));
 		byDrop.put(6672, -1);
 		assertEquals(CLAWS, PvmPerformancePlugin.specialWeapon(byDrop, 6672, CLAWS));
-		assertNull(DrainLuck.weaponFor(CLAWS));
 	}
 }

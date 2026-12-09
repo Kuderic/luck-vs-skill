@@ -115,12 +115,6 @@ final class LedgerRows
 		int healed();
 
 		int attacksMade();
-
-		/** T-050/T-051: the specials' share of luck in damage, E(realized) - E(averaged); NaN unknown. */
-		default double specLuckDamage()
-		{
-			return Double.NaN;
-		}
 	}
 
 	/** T-218, T-248: a scope's figures read once, so the panel builds from them on Swing's thread. */
@@ -128,7 +122,7 @@ final class LedgerRows
 	{
 		return s == null || s instanceof Values ? s : new Values(s.combatTicks(), s.scoredCombatTicks(), s.damage(),
 			s.expectedDamage(), s.thrallDamage(), s.reflectDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(),
-			s.healed(), s.attacksMade(), s.specLuckDamage());
+			s.healed(), s.attacksMade());
 	}
 
 	static Scope of(Encounter r)
@@ -137,14 +131,14 @@ final class LedgerRows
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
 			r.getThrallDamage(), r.getReflectDamage(), r.getScoredThrallDamage() + r.getScoredCannonDamage()
 			+ r.getScoredDotDamage() + r.getScoredReflectDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
-			r.getHealed(), r.getAttacksMade(), r.getSpecLuckDamage());
+			r.getHealed(), r.getAttacksMade());
 	}
 
 	static Scope of(Raid r)
 	{
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
 			r.getThrallDamage(), r.getReflectDamage(), r.getScoredOtherDamage(), r.sumExpectedDamageVariance(),
-			r.getDotDamage(), r.getHealed(), r.getAttacksMade(), r.getSpecLuckDamage());
+			r.getDotDamage(), r.getHealed(), r.getAttacksMade());
 	}
 
 	/** A scope's figures as values, read when it's made: nothing in it changes as the fight goes on. */
@@ -210,11 +204,6 @@ final class LedgerRows
 		public int attacksMade()
 		{
 			return (int) v[10];
-		}
-
-		public double specLuckDamage()
-		{
-			return v[11];
 		}
 	}
 

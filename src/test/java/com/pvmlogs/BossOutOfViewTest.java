@@ -136,7 +136,6 @@ public class BossOutOfViewTest
 		// first was forgotten with the index.
 		final DrainTracker tracker = new DrainTracker();
 		final DrainRule.Target mole = new DrainRule.Target(200, 200, 80, 200, 200, 1, 0, 0, false, false, false, false, 100);
-		tracker.track(54797, MOLE, "Giant Mole", mole);
 		tracker.ownThrow(11622, SpecialWeapon.DRAGON_WARHAMMER, 54797, MOLE, "Giant Mole", 11623, mole, false);
 		tracker.ownSplat(54797, 11623, 32);
 		tracker.tick(11623);

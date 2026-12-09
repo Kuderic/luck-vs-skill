@@ -32,17 +32,12 @@ import net.runelite.client.plugins.specialcounter.SpecialWeapon;
  * <p><b>Party.</b> Other members' specials come from RuneLite's
  * {@code SpecialCounterUpdate}, already resolved by their own counter; the glue
  * drops the player's own, which come back as party messages too.
+ *
+ * <p>T-254: only the stats are kept. The events, the first special to reach a target (T-149) and the specials seen by
+ * players outside the party (T-147) served the outcome shift and the Defence card, which edition D drops.
  */
 final class DrainTracker
 {
-	/** Events kept per target; a fight needs a handful. */
-	static final int MAX_EVENTS = 64;
-	static final String NO_SPLAT = "no matching splat";
-	static final String IMMUNE = "immune";
-	static final String AT_FLOOR = "at the floor";
-	static final String NOT_MODELLED = "weapon not modelled";
-	static final String NO_EFFECT = "no effect";
-	static final String TARGET_GONE = "target gone before it landed";
 	/**
 	 * How long a boss's drained stats wait for the actor that replaces it (Kephri's
 	 * shield, The Fractured Archive's phases): the game swaps them within a tick,
@@ -58,41 +53,32 @@ final class DrainTracker
 		final String name;
 		final DrainRule.Target target;
 		DrainRule.State state;
-		final List<DrainEvent> events;
 		/** The tick its next level comes back on; -1 until it is first drained, or where it never regenerates. */
 		int nextRegenTick = -1;
 		/** The index of the first actor these stats were tracked on, where a boss's actor was replaced since. */
 		final int originIndex;
-		/**
-		 * T-149: each weapon's first special to reach it (landed or not, anyone's), by {@code SpecialWeapon} name. Kept
-		 * apart from {@link #events}, which drop their oldest past {@link #MAX_EVENTS}.
-		 */
-		final Map<String, DrainEvent> firsts;
 
 		Tracked(int npcIndex, int npcId, String name, DrainRule.Target target)
 		{
-			this(npcIndex, npcId, name, target, DrainRule.State.of(target), new ArrayList<>(), npcIndex,
-				new HashMap<>());
+			this(npcIndex, npcId, name, target, DrainRule.State.of(target), npcIndex);
 		}
 
 		private Tracked(int npcIndex, int npcId, String name, DrainRule.Target target, DrainRule.State state,
-			List<DrainEvent> events, int originIndex, Map<String, DrainEvent> firsts)
+			int originIndex)
 		{
 			this.npcIndex = npcIndex;
 			this.npcId = npcId;
 			this.name = name;
 			this.target = target;
 			this.state = state;
-			this.events = events;
 			this.originIndex = originIndex;
-			this.firsts = firsts;
 		}
 
-		/** The same stats on another actor or form: its events and regeneration go with it. */
+		/** The same stats on another actor or form: its regeneration goes with it. */
 		Tracked moved(int index, int id, String newName, DrainRule.Target newTarget, DrainRule.State newState)
 		{
-			Tracked t = new Tracked(index, id, newName == null ? name : newName, newTarget, newState, events,
-				originIndex, firsts);
+			Tracked t = new Tracked(index, id, newName == null ? name : newName, newTarget, newState,
+				originIndex);
 			t.nextRegenTick = nextRegenTick;
 			return t;
 		}
@@ -132,47 +118,6 @@ final class DrainTracker
 		}
 	}
 
-	/**
-	 * T-147: a draining special seen thrown by a player outside the RuneLite party, waiting for its splat on its due tick,
-	 * then for {@link #PARTY_GRACE_TICKS} in case a party member's counter sends the same one. The player is kept by their
-	 * slot only, for the log; never a name.
-	 */
-	private static final class Seen
-	{
-		final int thrownTick;
-		final SpecialWeapon weapon;
-		final int playerSlot;
-		final int npcIndex;
-		final int npcId;
-		final String name;
-		final int dueTick;
-		final DrainRule.Target target;
-		final List<Integer> splats = new ArrayList<>(2);
-		int resolvedTick = Integer.MIN_VALUE;
-		int hit;
-		boolean landed;
-
-		Seen(int thrownTick, SpecialWeapon weapon, int playerSlot, int npcIndex, int npcId, String name, int dueTick,
-			DrainRule.Target target)
-		{
-			this.thrownTick = thrownTick;
-			this.weapon = weapon;
-			this.playerSlot = playerSlot;
-			this.npcIndex = npcIndex;
-			this.npcId = npcId;
-			this.name = name;
-			this.dueTick = dueTick;
-			this.target = target;
-		}
-	}
-
-	/**
-	 * T-147: ticks a seen special waits after its splat before it drains, for a party member's special counter to send
-	 * the same one: the counter wins. Its message comes once their client has the splat; a guess at its lag, logged.
-	 */
-	static final int PARTY_GRACE_TICKS = 3;
-	private final List<Seen> seen = new ArrayList<>();
-
 	private final Map<Integer, Tracked> targets = new HashMap<>();
 	/** Drained stats of a boss whose actor despawned, waiting for the one that replaces it, by boss. */
 	private final Map<String, Tracked> carried = new HashMap<>();
@@ -203,7 +148,7 @@ final class DrainTracker
 		}
 		if (weapon == SpecialWeapon.ELDER_MAUL)
 		{
-			apply(ensure(npcIndex, npcId, name, target), weapon, true, thrownTick, dueTick, hpXpGiven ? 1 : 0, hpXpGiven);
+			apply(ensure(npcIndex, npcId, name, target), weapon, dueTick, hpXpGiven ? 1 : 0, hpXpGiven);
 			return;
 		}
 		pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, hpXpGiven));
@@ -270,103 +215,9 @@ final class DrainTracker
 		}
 	}
 
-	/**
-	 * T-147: a draining special by a player outside the RuneLite party, seen from their animation with the weapon in
-	 * hand, aimed at the npc. Its splat is due {@code dueTick}: another player's splat on the npc then (see
-	 * {@link #othersSplat}).
-	 *
-	 * @param playerSlot the player's index in the client's player list, for the log only
-	 */
-	void seenThrow(int thrownTick, SpecialWeapon weapon, int playerSlot, int npcIndex, int npcId, String name,
-		int dueTick, DrainRule.Target target)
-	{
-		if (!DrainRule.drains(weapon) || target == null || npcIndex < 0)
-		{
-			return;
-		}
-		seen.add(new Seen(thrownTick, weapon, playerSlot, npcIndex, npcId, name, dueTick, target));
-	}
-
-	/** T-147: another player's splat on an npc (others', {@code isOthers()}): a candidate for a seen special due then. */
-	void othersSplat(int npcIndex, int tick, int amount)
-	{
-		for (Seen t : seen)
-		{
-			if (t.npcIndex == npcIndex && t.dueTick == tick && t.resolvedTick == Integer.MIN_VALUE)
-			{
-				t.splats.add(Math.max(0, amount));
-			}
-		}
-	}
-
-	/**
-	 * T-147: which of the others' splats on a seen special's due tick is its: one, it; none, nothing to go on; two or
-	 * more, its outcome only where they agree and it's one the drain rule sets by landing alone (the warhammer, the
-	 * lights), since then the damage doesn't matter; otherwise nothing. Returns {hit, landed (1 or 0)}, or null.
-	 */
-	static int[] seenOutcome(SpecialWeapon weapon, List<Integer> splats)
-	{
-		if (splats.isEmpty())
-		{
-			return null;
-		}
-		if (splats.size() == 1)
-		{
-			return new int[]{splats.get(0), splats.get(0) > 0 ? 1 : 0};
-		}
-		boolean allHit = true;
-		boolean allMissed = true;
-		int least = Integer.MAX_VALUE;
-		for (int a : splats)
-		{
-			allHit &= a > 0;
-			allMissed &= a <= 0;
-			least = Math.min(least, a);
-		}
-		if (!DrainRule.drainsOnLanding(weapon) || !allHit && !allMissed)
-		{
-			return null;
-		}
-		return new int[]{allHit ? least : 0, allHit ? 1 : 0};
-	}
-
-	// T-147: seen specials due now resolved by their splats, and those resolved PARTY_GRACE_TICKS ago drained.
-	private void tickSeen(int now)
-	{
-		for (Iterator<Seen> it = seen.iterator(); it.hasNext(); )
-		{
-			Seen t = it.next();
-			if (t.resolvedTick == Integer.MIN_VALUE)
-			{
-				if (now < t.dueTick || now == t.dueTick && t.splats.isEmpty())
-				{
-					continue;
-				}
-				int[] outcome = seenOutcome(t.weapon, t.splats);
-				if (outcome == null)
-				{
-					it.remove();
-					continue;
-				}
-				t.hit = outcome[0];
-				t.landed = outcome[1] == 1;
-				t.resolvedTick = now;
-				continue;
-			}
-			if (now - t.resolvedTick < PARTY_GRACE_TICKS)
-			{
-				continue;
-			}
-			it.remove();
-			apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, false, true, t.thrownTick, t.dueTick, t.hit,
-				t.landed);
-		}
-	}
-
 	/** Once a tick, after its splats: the specials due now are resolved, and those overdue given up on. */
 	void tick(int now)
 	{
-		tickSeen(now);
 		for (Iterator<Throw> it = pending.iterator(); it.hasNext(); )
 		{
 			Throw t = it.next();
@@ -385,14 +236,13 @@ final class DrainTracker
 			if (t.splashBooked || t.splats.isEmpty() && splashed(t.weapon, t.hpXpGiven))
 			{
 				// T-143: a Soul Rend that splashed: it dealt nothing, so it reduces nothing. A miss, not a skip.
-				apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, true, t.thrownTick, now, 0, false);
+				apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, now, 0, false);
 				continue;
 			}
 			if (t.splats.isEmpty() || twoGlaives && t.splats.size() < 2)
 			{
-				Tracked tracked = ensure(t.npcIndex, t.npcId, t.name, t.target);
-				record(tracked, DrainEvent.skip(t.weapon.name(), true, t.thrownTick, t.dueTick, 0, false, tracked.state,
-					NO_SPLAT));
+				// No matching splat: nothing is known of it, so it drains nothing.
+				ensure(t.npcIndex, t.npcId, t.name, t.target);
 				continue;
 			}
 			int hit;
@@ -405,7 +255,7 @@ final class DrainTracker
 				boolean delayed = t.weapon.getHitDelay(1) > 1;
 				hit = t.splats.get(delayed ? 0 : t.splats.size() - 1);
 			}
-			apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, true, t.thrownTick, now, hit, hit > 0);
+			apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, now, hit, hit > 0);
 		}
 		regenerate(now);
 		if (!carried.isEmpty())
@@ -429,22 +279,7 @@ final class DrainTracker
 				continue;
 			}
 			t.nextRegenTick += t.target.regenTicks;
-			DrainRule.State before = t.state;
-			DrainRule.State after = DrainRule.regenerate(before, t.target);
-			if (after.equals(before))
-			{
-				continue;
-			}
-			t.state = after;
-			DrainEvent last = t.events.isEmpty() ? null : t.events.get(t.events.size() - 1);
-			if (last != null && last.isRegen())
-			{
-				last.extendRegen(now, after);
-			}
-			else
-			{
-				record(t, DrainEvent.regen(now, before, after));
-			}
+			t.state = DrainRule.regenerate(t.state, t.target);
 		}
 	}
 
@@ -460,27 +295,16 @@ final class DrainTracker
 		{
 			return;
 		}
-		// T-147: the counter wins: a seen special of the same weapon on the same npc, waiting, is this one.
-		for (Iterator<Seen> it = seen.iterator(); it.hasNext(); )
-		{
-			Seen t = it.next();
-			if (t.npcIndex == npcIndex && t.weapon == weapon && tick - t.thrownTick <= t.dueTick - t.thrownTick
-				+ PARTY_GRACE_TICKS + 1)
-			{
-				it.remove();
-				break;
-			}
-		}
-		apply(ensure(npcIndex, npcId, name, target), weapon, false, tick, tick, hit, hit > 0);
+		apply(ensure(npcIndex, npcId, name, target), weapon, tick, hit, hit > 0);
 	}
 
 	/** The target's stats come back to its base: a new phase, Sotetseg's maze. */
-	void reset(int npcIndex, int tick, String reason)
+	void reset(int npcIndex)
 	{
 		Tracked t = targets.get(npcIndex);
 		if (t != null)
 		{
-			reset(t, tick, reason, t.npcId, t.name, t.target);
+			reset(t, t.npcId, t.name, t.target);
 		}
 	}
 
@@ -490,7 +314,7 @@ final class DrainTracker
 	 * drains carry over (Zulrah, the Kalphite Queen, Araxxor's enrage), measured
 	 * against the new form's levels.
 	 */
-	void changed(int npcIndex, int tick, int npcId, String name, DrainRule.Target target, boolean restores)
+	void changed(int npcIndex, int npcId, String name, DrainRule.Target target, boolean restores)
 	{
 		Tracked t = targets.get(npcIndex);
 		if (t == null || target == null)
@@ -499,22 +323,15 @@ final class DrainTracker
 		}
 		if (restores)
 		{
-			reset(t, tick, "became npc " + npcId, npcId, name, target);
+			reset(t, npcId, name, target);
 			return;
 		}
 		targets.put(npcIndex, t.moved(npcIndex, npcId, name, target, within(t.state, t.target, target)));
 	}
 
-	private void reset(Tracked t, int tick, String reason, int npcId, String name, DrainRule.Target target)
+	private void reset(Tracked t, int npcId, String name, DrainRule.Target target)
 	{
-		DrainRule.State before = t.state;
-		Tracked now = t.moved(t.npcIndex, npcId, name, target, DrainRule.State.of(target));
-		targets.put(t.npcIndex, now);
-		if (!t.drained())
-		{
-			return;
-		}
-		record(now, DrainEvent.reset(reason, tick, before, now.state));
+		targets.put(t.npcIndex, t.moved(t.npcIndex, npcId, name, target, DrainRule.State.of(target)));
 	}
 
 	// Drained levels carried onto a form with other levels: none above its base, none below its floors. T-141: the Eye of
@@ -558,7 +375,7 @@ final class DrainTracker
 	 * they move onto it, or, where it is the form that restores them
 	 * ({@code restores}, Kephri's last phase), start again from its base.
 	 */
-	void adopt(String key, int npcIndex, int npcId, String name, DrainRule.Target target, int tick, boolean restores)
+	void adopt(String key, int npcIndex, int npcId, String name, DrainRule.Target target, boolean restores)
 	{
 		Tracked old = carried.remove(key);
 		carriedTick.remove(key);
@@ -569,10 +386,6 @@ final class DrainTracker
 		Tracked t = old.moved(npcIndex, npcId, name, target, restores ? DrainRule.State.of(target)
 			: within(old.state, old.target, target));
 		targets.put(npcIndex, t);
-		if (restores)
-		{
-			record(t, DrainEvent.reset("became npc " + npcId, tick, old.state, t.state));
-		}
 	}
 
 	/**
@@ -608,43 +421,17 @@ final class DrainTracker
 		}
 	}
 
-	private void apply(Tracked t, SpecialWeapon weapon, boolean own, int thrownTick, int landedTick, int hit,
-		boolean landed)
+	private void apply(Tracked t, SpecialWeapon weapon, int landedTick, int hit, boolean landed)
 	{
-		apply(t, weapon, own, false, thrownTick, landedTick, hit, landed);
-	}
-
-	private void apply(Tracked t, SpecialWeapon weapon, boolean own, boolean seen, int thrownTick, int landedTick,
-		int hit, boolean landed)
-	{
-		DrainRule.State before = t.state;
-		DrainRule.Result r = DrainRule.apply(before, weapon, hit, landed, t.target);
-		if (r.changed(before))
+		DrainRule.Result r = DrainRule.apply(t.state, weapon, hit, landed, t.target);
+		if (r.changed(t.state))
 		{
 			t.state = r.after;
 			if (t.nextRegenTick < 0 && t.target.regenTicks > 0)
 			{
 				t.nextRegenTick = landedTick + t.target.regenTicks;
 			}
-			record(t, seen(DrainEvent.drain(weapon.name(), own, thrownTick, landedTick, hit, landed, before, r.after,
-				r.floored), seen));
-			return;
 		}
-		if (!landed && !r.floored)
-		{
-			// A miss: nothing taken, but it was thrown and it counts.
-			record(t, seen(DrainEvent.drain(weapon.name(), own, thrownTick, landedTick, hit, false, before, before, false),
-				seen));
-			return;
-		}
-		String reason = t.target.immune ? IMMUNE : r.floored ? AT_FLOOR : NO_EFFECT;
-		record(t, seen(DrainEvent.skip(weapon.name(), own, thrownTick, landedTick, hit, landed, before, reason), seen));
-	}
-
-	private static DrainEvent seen(DrainEvent e, boolean seen)
-	{
-		e.seen = seen;
-		return e;
 	}
 
 	private Tracked ensure(int npcIndex, int npcId, String name, DrainRule.Target target)
@@ -658,83 +445,10 @@ final class DrainTracker
 		return t;
 	}
 
-	private static void record(Tracked t, DrainEvent e)
-	{
-		if (t.events.size() >= MAX_EVENTS)
-		{
-			t.events.remove(0);
-		}
-		t.events.add(e);
-		if (reached(e))
-		{
-			t.firsts.putIfAbsent(e.weapon, e);
-		}
-	}
-
-	// T-149: the special reached the target: it drained, missed, or hit something immune or floored. A throw with no
-	// splat, or one whose target left, didn't.
-	private static boolean reached(DrainEvent e)
-	{
-		if (e.weapon == null || e.isReset() || e.isRegen())
-		{
-			return false;
-		}
-		return !DrainEvent.KIND_SKIP.equals(e.kind) || !NO_SPLAT.equals(e.skip) && !TARGET_GONE.equals(e.skip)
-			&& !NOT_MODELLED.equals(e.skip);
-	}
-
-	/**
-	 * T-149: what reached the target before the player's special of one of these weapons, thrown on
-	 * {@code thrownTick} and landing on {@code landedTick}, so that it isn't the first of them: null when nothing did,
-	 * and it's the first. Anyone's counts: an own special before, a party member's drain whose message came on or before
-	 * that tick (it lands before its message does), a seen special whose splat came by then, still waiting for a party
-	 * counter. The player's own event thrown on {@code thrownTick} is the one asked about: the elder maul's drains on
-	 * its throw, before its booking.
-	 *
-	 * <p>What it can't see: a party member's message that comes after, for a special that landed before; a special
-	 * outside the party whose animation isn't known (the elder maul's).
-	 */
-	String reachedBefore(int npcIndex, List<SpecialWeapon> weapons, int thrownTick, int landedTick)
-	{
-		Tracked t = find(npcIndex);
-		if (t != null)
-		{
-			for (SpecialWeapon w : weapons)
-			{
-				DrainEvent e = t.firsts.get(w.name());
-				if (e != null && !(e.own && e.thrownTick == thrownTick)
-					&& (e.landedTick < landedTick || e.landedTick == landedTick && !e.own))
-				{
-					return String.format("%s %s reached it on tick %d", e.own ? "my" : e.seen
-						? "a player outside the party's" : "a party member's", w.getName(), e.landedTick);
-				}
-			}
-		}
-		for (Seen s : seen)
-		{
-			if ((s.npcIndex == npcIndex || t != null && s.npcIndex == t.npcIndex) && weapons.contains(s.weapon)
-				&& !s.splats.isEmpty() && s.dueTick <= landedTick)
-			{
-				return String.format("a player outside the party's %s (slot %d) reached it on tick %d", s.weapon.getName(),
-					s.playerSlot, s.dueTick);
-			}
-		}
-		return null;
-	}
-
 	/** The target's tracked stats, or null where nothing has been thrown at it. */
 	Tracked tracked(int npcIndex)
 	{
 		return targets.get(npcIndex);
-	}
-
-	/**
-	 * A target's tracked stats, made if need be from what the glue knows of it: the
-	 * live readout and a fight's record start from this.
-	 */
-	Tracked track(int npcIndex, int npcId, String name, DrainRule.Target target)
-	{
-		return target == null ? targets.get(npcIndex) : ensure(npcIndex, npcId, name, target);
 	}
 
 	/** The npc died or left: its stats go with it, as the game's do, and anything still due on it is dropped. */
@@ -770,15 +484,8 @@ final class DrainTracker
 	{
 		targets.clear();
 		pending.clear();
-		seen.clear();
 		carried.clear();
 		carriedTick.clear();
-	}
-
-	/** T-147: seen specials still waiting for their splat or for a party counter. */
-	int seenCount()
-	{
-		return seen.size();
 	}
 
 	/** Specials still waiting for their splat. */

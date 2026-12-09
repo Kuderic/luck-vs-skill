@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.util.List;
 import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
@@ -13,7 +12,9 @@ import org.junit.Test;
 /**
  * T-049: which splat is a special's (RuneLite's special attack counter's way:
  * the target, the weapon's hit delay, and the order splats arrive in on one
- * tick), party drains and their echoes, resets, and the fight's record.
+ * tick), party drains and their echoes, resets and carried drains. T-254: the
+ * tracker keeps only the stats, so these read them; what checked only its events
+ * (a skip's reason, a miss's record, the cap on events) went with the events.
  */
 public class DrainTrackerTest
 {
@@ -53,7 +54,6 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 101, 0);
 		tracker.tick(101);
 		assertEquals(200, bossState().state.defence);
-		assertFalse(bossState().events.get(0).landed);
 	}
 
 	/**
@@ -87,7 +87,6 @@ public class DrainTrackerTest
 		tracker.tick(102);
 		assertEquals(0, tracker.pendingCount());
 		assertEquals(200, bossState().state.defence);
-		assertEquals(DrainTracker.NO_SPLAT, bossState().events.get(0).skip);
 	}
 
 	/**
@@ -104,14 +103,7 @@ public class DrainTrackerTest
 		assertEquals(1, tracker.pendingCount());
 		tracker.tick(1578);
 		assertEquals(0, tracker.pendingCount());
-		final DrainEvent e = bossState().events.get(0);
-		assertTrue(e.isDrain());
-		assertFalse(e.landed);
-		assertEquals(0, e.hit);
 		assertEquals(0, DrainRule.magicDefenceReduction(bossState().state, yama));
-		// The record counts it thrown, not landed.
-		assertEquals(1, DrainRecords.of(tracker, BOSS, 0).specs.get("EYE_OF_AYAK")[0]);
-		assertEquals(0, DrainRecords.of(tracker, BOSS, 0).specs.get("EYE_OF_AYAK")[1]);
 	}
 
 	/** T-143: a Soul Rend that paid hitpoints experience but whose splat wasn't matched is still a skip: it was not a miss. */
@@ -121,7 +113,8 @@ public class DrainTrackerTest
 		tracker.ownThrow(100, SpecialWeapon.EYE_OF_AYAK, BOSS, BOSS_ID, "Boss", 105, boss(), true);
 		tracker.tick(105);
 		tracker.tick(106);
-		assertEquals(DrainTracker.NO_SPLAT, bossState().events.get(0).skip);
+		assertEquals(0, tracker.pendingCount());
+		assertFalse(bossState().drained());
 		// And one whose splat came is matched as before, its damage the reduction.
 		tracker.ownThrow(200, SpecialWeapon.EYE_OF_AYAK, BOSS, BOSS_ID, "Boss", 205, boss(), true);
 		tracker.ownSplat(BOSS, 205, 33);
@@ -146,8 +139,7 @@ public class DrainTrackerTest
 				tracker.ownThrow(100, w, index, BOSS_ID, "Boss", 101, boss(), xp);
 				tracker.tick(101);
 				tracker.tick(102);
-				final DrainEvent e = tracker.tracked(index).events.get(0);
-				assertEquals(w + " " + xp, DrainTracker.NO_SPLAT, e.skip);
+				assertFalse(w + " " + xp, tracker.tracked(index).drained());
 				assertFalse(DrainTracker.splashed(w, xp));
 			}
 		}
@@ -167,7 +159,6 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 102, 3);
 		tracker.tick(102);
 		assertEquals(182, bossState().state.defence);
-		assertEquals(1, bossState().events.get(0).hit);
 	}
 
 	/** The elder maul is resolved on its throw, from the hitpoints experience: its splat comes two ticks late. */
@@ -178,7 +169,6 @@ public class DrainTrackerTest
 		assertEquals(130, bossState().state.defence);
 		tracker.ownThrow(110, SpecialWeapon.ELDER_MAUL, BOSS, BOSS_ID, "Boss", 112, boss(), false);
 		assertEquals(130, bossState().state.defence);
-		assertEquals(2, bossState().events.size());
 	}
 
 	@Test
@@ -191,22 +181,20 @@ public class DrainTrackerTest
 		assertNull(bossState());
 	}
 
-	/** At an immune boss, and at a floor, nothing drains and the skip says why. */
+	/** At an immune boss, and at a floor, nothing drains. */
 	@Test
 	public void immuneAndFloorSkips()
 	{
 		final DrainRule.Target verzik = new DrainRule.Target(150, 300, 100, 400, 400, 1, 0, 0, true, false, false,
 			false);
 		tracker.partyDrain(100, SpecialWeapon.DRAGON_WARHAMMER, 30, BOSS, BOSS_ID, "Verzik Vitur", verzik);
-		assertEquals(DrainTracker.IMMUNE, bossState().events.get(0).skip);
+		assertEquals(150, bossState().state.defence);
 		final DrainRule.Target nex = new DrainRule.Target(260, 230, 300, 315, 200, 100, 250, 0, false, false, false,
 			false);
 		tracker.partyDrain(100, SpecialWeapon.BANDOS_GODSWORD, 40, OTHER, 11278, "Nex", nex);
 		tracker.partyDrain(101, SpecialWeapon.BANDOS_GODSWORD, 40, OTHER, 11278, "Nex", nex);
 		final DrainTracker.Tracked n = tracker.tracked(OTHER);
 		assertEquals(250, n.state.defence);
-		assertTrue(n.events.get(0).floored);
-		assertEquals(DrainTracker.AT_FLOOR, n.events.get(1).skip);
 	}
 
 	/** A party drain applies as it happened, and stacks with the player's own. */
@@ -235,12 +223,10 @@ public class DrainTrackerTest
 	public void aResetRestoresTheBase()
 	{
 		tracker.partyDrain(100, SpecialWeapon.DRAGON_WARHAMMER, 25, BOSS, BOSS_ID, "Sotetseg", boss());
-		tracker.reset(BOSS, 150, "varbit 6447 = 2");
+		tracker.reset(BOSS);
 		assertEquals(200, bossState().state.defence);
-		assertTrue(bossState().events.get(1).isReset());
-		// Nothing to restore: no event.
-		tracker.reset(BOSS, 160, "again");
-		assertEquals(2, bossState().events.size());
+		tracker.reset(BOSS);
+		assertEquals(200, bossState().state.defence);
 	}
 
 	/** The npc goes: its stats go with it, and a special still in the air at it is dropped and logged. */
@@ -254,12 +240,9 @@ public class DrainTrackerTest
 		assertEquals(0, tracker.pendingCount());
 	}
 
-	/**
-	 * The fight's record: the Defence when it opened (after a party hammer before
-	 * it), at the end, and the specials during it by weapon, thrown and landed.
-	 */
+	/** A party hammer, the player's missed and landed ones, and a party godsword, in order. */
 	@Test
-	public void theFightsRecord()
+	public void ownAndPartyDrainsInOrder()
 	{
 		tracker.partyDrain(90, SpecialWeapon.DRAGON_WARHAMMER, 25, BOSS, BOSS_ID, "Boss", boss());
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, BOSS, BOSS_ID, "Boss", 101, boss(), false);
@@ -269,46 +252,9 @@ public class DrainTrackerTest
 		tracker.ownSplat(BOSS, 107, 31);
 		tracker.tick(107);
 		tracker.partyDrain(110, SpecialWeapon.BANDOS_GODSWORD, 20, BOSS, BOSS_ID, "Boss", boss());
-		final DrainRecord r = DrainRecords.of(tracker, BOSS, 95);
-		assertNotNull(r);
-		assertEquals(140, r.defenceStart);
-		assertEquals(78, r.defenceEnd);
-		assertEquals(200, r.defenceBase);
-		assertEquals(0, r.defenceFloor);
-		assertEquals(2, r.specs.get("DRAGON_WARHAMMER")[0]);
-		assertEquals(1, r.specs.get("DRAGON_WARHAMMER")[1]);
-		assertEquals(2, ownThrown(r));
-		assertEquals(1, ownLanded(r));
-		assertEquals(1, r.partyDrains);
-		assertEquals(3, r.events.size());
-		assertNull(DrainRecords.of(tracker, OTHER, 0));
-		// Nothing thrown during it: the record starts and ends where the target stands.
-		final DrainRecord quiet = DrainRecords.of(tracker, BOSS, 200);
-		assertEquals(78, quiet.defenceStart);
-		assertEquals(78, quiet.defenceEnd);
-		assertEquals(0, ownThrown(quiet));
-	}
-
-	/** A record for a target nothing was thrown at, started from what the glue knows of it. */
-	@Test
-	public void aTargetCanBeTrackedBeforeAnySpecial()
-	{
-		assertNull(tracker.track(BOSS, BOSS_ID, "Boss", null));
-		assertNotNull(tracker.track(BOSS, BOSS_ID, "Boss", boss()));
-		final DrainRecord r = DrainRecords.of(tracker, BOSS, 0);
-		assertEquals(200, r.defenceStart);
-		assertEquals(200, r.defenceEnd);
-	}
-
-	/** Old events drop off past the cap, so a long session cannot grow the list without bound. */
-	@Test
-	public void eventsAreCapped()
-	{
-		for (int i = 0; i < DrainTracker.MAX_EVENTS + 10; i++)
-		{
-			tracker.partyDrain(i, SpecialWeapon.ARCLIGHT, 0, BOSS, BOSS_ID, "Boss", boss());
-		}
-		assertEquals(DrainTracker.MAX_EVENTS, bossState().events.size());
+		assertEquals(78, bossState().state.defence);
+		assertEquals(200, bossState().target.defence);
+		assertNull(tracker.tracked(OTHER));
 	}
 
 	/** A splat a tick late is some later attack's, not the special's: it is given up on, as RuneLite's counter does. */
@@ -329,7 +275,7 @@ public class DrainTrackerTest
 		return new DrainRule.Target(200, 150, 100, 200, 200, 100, 0, 0, false, false, false, false, every);
 	}
 
-	/** Drained levels come back one at a time, from the first drain, every regenTicks; one event holds the run. */
+	/** Drained levels come back one at a time, from the first drain, every regenTicks. */
 	@Test
 	public void drainedLevelsRegenerate()
 	{
@@ -343,16 +289,8 @@ public class DrainTrackerTest
 		}
 		// Ticks 111, 121: two levels.
 		assertEquals(142, bossState().state.defence);
-		final List<DrainEvent> events = bossState().events;
-		assertEquals(2, events.size());
-		assertTrue(events.get(1).isRegen());
-		assertEquals(2, events.get(1).hit);
-		assertEquals(111, events.get(1).thrownTick);
-		assertEquals(121, events.get(1).landedTick);
-		assertEquals(142, events.get(1).defenceAfter);
-		// Regeneration is not a special: the record counts one thrown.
-		assertEquals(1, ownThrown(DrainRecords.of(tracker, BOSS, 0)));
-		assertEquals(142, DrainRecords.of(tracker, BOSS, 0).defenceEnd);
+		tracker.tick(131);
+		assertEquals("tick 131: the third", 143, bossState().state.defence);
 	}
 
 	/** Back at its base, regeneration stops changing anything; the Eye of ayak's bonus never comes back. */
@@ -368,7 +306,7 @@ public class DrainTrackerTest
 			tracker.tick(tick);
 		}
 		assertEquals(60, bossState().state.magicDefence);
-		assertEquals(1, bossState().events.size());
+		assertEquals(200, bossState().state.defence);
 	}
 
 	/** A form change carries the drains over (Zulrah), unless the rules restore them on the new form. */
@@ -380,15 +318,14 @@ public class DrainTrackerTest
 		tracker.tick(101);
 		final DrainRule.Target enraged = new DrainRule.Target(235, 178, 100, 200, 200, 100, 0, 0, false, false, false,
 			false);
-		tracker.changed(BOSS, 120, BOSS_ID + 1, "Boss", enraged, false);
+		tracker.changed(BOSS, BOSS_ID + 1, "Boss", enraged, false);
 		// T-228: what was taken off carries (200 - 140 = 60), not the level left: 235 - 60.
 		assertEquals(175, bossState().state.defence);
 		assertEquals(BOSS_ID + 1, bossState().npcId);
 		assertEquals(235, bossState().target.defence);
-		tracker.changed(BOSS, 130, BOSS_ID + 2, "Boss", boss(), true);
+		tracker.changed(BOSS, BOSS_ID + 2, "Boss", boss(), true);
 		assertEquals(200, bossState().state.defence);
-		// The drain and the reset: a form change that carries the drains is not an event.
-		assertEquals(2, bossState().events.size());
+		assertEquals(BOSS_ID + 2, bossState().npcId);
 	}
 
 	/** Kephri's shield replaces her actor: the drains move to the new one, and her last phase restores them. */
@@ -401,15 +338,14 @@ public class DrainTrackerTest
 		tracker.forget(BOSS, "Kephri", 110);
 		assertNull(tracker.tracked(BOSS));
 		assertTrue(tracker.hasCarried());
-		tracker.adopt("Kephri", OTHER, BOSS_ID + 1, "Kephri", boss(), 110, false);
+		tracker.adopt("Kephri", OTHER, BOSS_ID + 1, "Kephri", boss(), false);
 		assertEquals(140, tracker.tracked(OTHER).state.defence);
 		assertFalse(tracker.hasCarried());
 		// The fight opened on the first actor still finds them.
-		assertEquals(140, DrainRecords.of(tracker, BOSS, 0).defenceEnd);
-		assertEquals(1, ownThrown(DrainRecords.of(tracker, BOSS, 0)));
+		assertEquals(140, tracker.find(BOSS).state.defence);
 		// Her last phase, on yet another actor.
 		tracker.forget(OTHER, "Kephri", 150);
-		tracker.adopt("Kephri", 11, BOSS_ID + 2, "Kephri", boss(), 151, true);
+		tracker.adopt("Kephri", 11, BOSS_ID + 2, "Kephri", boss(), true);
 		assertEquals(200, tracker.tracked(11).state.defence);
 	}
 
@@ -425,7 +361,7 @@ public class DrainTrackerTest
 		assertTrue(tracker.hasCarried());
 		tracker.tick(111 + DrainTracker.CARRY_TICKS);
 		assertFalse(tracker.hasCarried());
-		tracker.adopt("Kephri", OTHER, BOSS_ID, "Kephri", boss(), 130, false);
+		tracker.adopt("Kephri", OTHER, BOSS_ID, "Kephri", boss(), false);
 		assertNull(tracker.tracked(OTHER));
 	}
 
@@ -433,19 +369,24 @@ public class DrainTrackerTest
 	@Test
 	public void onlyDrainedStatsAreCarried()
 	{
-		tracker.track(BOSS, BOSS_ID, "Kephri", boss());
+		// A missed arclight: tracked, nothing taken.
+		tracker.partyDrain(100, SpecialWeapon.ARCLIGHT, 0, BOSS, BOSS_ID, "Kephri", boss());
+		assertNotNull(tracker.tracked(BOSS));
 		tracker.forget(BOSS, "Kephri", 110);
 		assertFalse(tracker.hasCarried());
 	}
 
-	// T-244: the record's own counts, summed here now that DrainRecord no longer sums them (nothing in the plugin read them).
-	private static int ownThrown(DrainRecord r)
+	// Moved from DrainsPerStatTest (T-141), whose other tests checked the per-stat values the outcome shift fed (T-254).
+	/** A form change carries the Eye of ayak's reduction whole onto the new form's bonus (the wiki: Zulrah). */
+	@Test
+	public void aFormChangeCarriesTheReduction()
 	{
-		return r.specs.values().stream().mapToInt(c -> c[0]).sum();
-	}
-
-	private static int ownLanded(DrainRecord r)
-	{
-		return r.specs.values().stream().mapToInt(c -> c[1]).sum();
+		final DrainRule.Target serpentine = new DrainRule.Target(300, 300, 0, 1, 1, 1, 0, 0, false, false, false, false);
+		final DrainRule.Target tanzanite = new DrainRule.Target(300, 300, 50, 1, 1, 1, 0, 0, false, false, false, false);
+		final DrainRule.State hit = DrainRule.apply(DrainRule.State.of(serpentine), SpecialWeapon.EYE_OF_AYAK, 30, true,
+			serpentine).after;
+		final DrainRule.State onto = DrainTracker.within(hit, serpentine, tanzanite);
+		assertEquals(30, DrainRule.magicDefenceReduction(onto, tanzanite));
+		assertEquals(20, DrainRule.magicDefenceBonus(tanzanite.magicDefence, 30));
 	}
 }

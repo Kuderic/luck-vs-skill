@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
@@ -31,9 +30,6 @@ public class SplashedSpecialThrallSplatTest
 		// [16977]: the thrall's 3, which reaches the tracker as the player's (isMine) before the thrall is weighed.
 		tracker.ownSplat(YAMA, 16977, 3);
 		tracker.tick(16977);
-		final DrainEvent e = tracker.tracked(YAMA).events.get(0);
-		assertFalse(e.landed);
-		assertEquals(0, e.hit);
 		assertEquals(0, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
 	}
 
@@ -46,9 +42,8 @@ public class SplashedSpecialThrallSplatTest
 		tracker.notOwnSplat(YAMA, 17332, 1);
 		tracker.tick(17332);
 		tracker.tick(17333);
-		final DrainEvent e = tracker.tracked(YAMA).events.get(0);
-		assertFalse(e.landed);
-		assertEquals(0, e.hit);
+		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
 	}
 
 	@Test
@@ -60,9 +55,6 @@ public class SplashedSpecialThrallSplatTest
 		tracker.ownSplat(YAMA, 16118, 3);
 		tracker.notOwnSplat(YAMA, 16118, 3);
 		tracker.tick(16118);
-		final DrainEvent e = tracker.tracked(YAMA).events.get(0);
-		assertTrue(e.landed);
-		assertEquals(20, e.hit);
 		assertEquals(20, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
 	}
 

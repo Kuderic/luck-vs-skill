@@ -1,13 +1,15 @@
 package com.pvmlogs;
 
 /**
- * One special aimed at a target's stats, or a reset of them (T-049): what it was,
+ * T-254's oracle: {@code DrainEvent} as it was at {@code slim} {@code 64da5b4}, for {@link DrainTrackerOld}. Do not edit.
+ *
+ * <p>One special aimed at a target's stats, or a reset of them (T-049): what it was,
  * whose, when it was thrown and when it landed, and the stats before and after.
- * Saved with the fight (see {@link DrainRecord}), so plain fields for the history
+ * Saved with the fight (see the old DrainRecord), so plain fields for the history
  * file. Ticks are the game's, relative to nothing: compare them within a session
  * only.
  */
-final class DrainEvent
+final class DrainEventOld
 {
 	/**
 	 * {@link #KIND_DRAIN} (applied, a miss included), {@link #KIND_SKIP} (nothing applied, see {@link #skip}),
@@ -46,14 +48,14 @@ final class DrainEvent
 	/** Why nothing was applied, for a skip: immune, at the floor, no matching splat, not modelled, ... */
 	String skip;
 
-	DrainEvent()
+	DrainEventOld()
 	{
 	}
 
-	static DrainEvent drain(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
+	static DrainEventOld drain(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
 		DrainRule.State before, DrainRule.State after, boolean floored)
 	{
-		DrainEvent e = new DrainEvent();
+		DrainEventOld e = new DrainEventOld();
 		e.kind = KIND_DRAIN;
 		e.weapon = weapon;
 		e.own = own;
@@ -66,18 +68,18 @@ final class DrainEvent
 		return e;
 	}
 
-	static DrainEvent skip(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
+	static DrainEventOld skip(String weapon, boolean own, int thrownTick, int landedTick, int hit, boolean landed,
 		DrainRule.State at, String reason)
 	{
-		DrainEvent e = drain(weapon, own, thrownTick, landedTick, hit, landed, at, at, false);
+		DrainEventOld e = drain(weapon, own, thrownTick, landedTick, hit, landed, at, at, false);
 		e.kind = KIND_SKIP;
 		e.skip = reason;
 		return e;
 	}
 
-	static DrainEvent reset(String reason, int tick, DrainRule.State before, DrainRule.State after)
+	static DrainEventOld reset(String reason, int tick, DrainRule.State before, DrainRule.State after)
 	{
-		DrainEvent e = drain(reason, false, tick, tick, 0, false, before, after, false);
+		DrainEventOld e = drain(reason, false, tick, tick, 0, false, before, after, false);
 		e.kind = KIND_RESET;
 		return e;
 	}
@@ -87,9 +89,9 @@ final class DrainEvent
 	 * nothing in between extend it ({@link #extendRegen}), so a fight's events stay
 	 * a handful even where a boss restores every few ticks.
 	 */
-	static DrainEvent regen(int tick, DrainRule.State before, DrainRule.State after)
+	static DrainEventOld regen(int tick, DrainRule.State before, DrainRule.State after)
 	{
-		DrainEvent e = drain(null, false, tick, tick, 1, false, before, after, false);
+		DrainEventOld e = drain(null, false, tick, tick, 1, false, before, after, false);
 		e.kind = KIND_REGEN;
 		return e;
 	}

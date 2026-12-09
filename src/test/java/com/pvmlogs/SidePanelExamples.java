@@ -340,8 +340,6 @@ final class SidePanelExamples
 		final SidePanelTimelineExamples.Built b = SidePanelTimelineExamples.fight("Abyssal Sire", "Emberlight",
 			net.runelite.api.gameval.ItemID.EMBERLIGHT, 140, new int[]{4, 9}, new int[]{70, 6}, new int[0], 399, 541, 47,
 			47, 150);
-		// T-050: the specials' outcomes averaged 12 below the attacks as thrown; the drains were worth 42.
-		b.fight.recordSpecOutcomes(-12, 0, 42, 40);
 		for (int hit : new int[]{8, 5, 4, 4, 3, 3})
 		{
 			b.fight.keepOpen(at(23, 50));

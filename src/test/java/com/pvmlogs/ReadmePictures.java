@@ -344,7 +344,6 @@ public final class ReadmePictures
 		private final boolean[] hammers;
 		private int specsLanded;
 		private double accuracy = TENTACLE_FULL;
-		private double drainValue;
 
 		Kill()
 		{
@@ -388,17 +387,6 @@ public final class ReadmePictures
 		boolean over()
 		{
 			return hp <= 0;
-		}
-
-		/** Graardor's Defence now: 30% off for each hammer that landed. */
-		int defenceNow()
-		{
-			int d = Graardor.DEFENCE;
-			for (int i = 0; i < specsLanded; i++)
-			{
-				d -= (int) (d * 0.3);
-			}
-			return d;
 		}
 
 		void run(int ticks)
@@ -450,11 +438,6 @@ public final class ReadmePictures
 				final int maxHit = special ? 48 : TENTACLE_MAX;
 				final double chance = special ? 0.85 : accuracy;
 				fight.recordExpected(maxHit, chance, chance * maxHit / 2.0, maxHit * maxHit / 12.0);
-				if (!special && accuracy > TENTACLE_FULL)
-				{
-					// What the drain added to this swing's expectation.
-					drainValue += (accuracy - TENTACLE_FULL) * maxHit / 2.0;
-				}
 				if (rng.nextDouble() < chance)
 				{
 					final int hit = rng.nextInt(maxHit + 1);
@@ -502,24 +485,6 @@ public final class ReadmePictures
 
 		void end()
 		{
-			if (hammers != null)
-			{
-				final DrainRecord r = new DrainRecord();
-				r.defenceBase = Graardor.DEFENCE;
-				r.defenceStart = Graardor.DEFENCE;
-				r.defenceEnd = defenceNow();
-				r.magicBase = Graardor.MAGIC;
-				r.magicStart = Graardor.MAGIC;
-				r.magicEnd = Graardor.MAGIC;
-				r.magicDefenceBase = -1;
-				r.magicDefenceStart = -1;
-				r.magicDefenceEnd = -1;
-				r.specs.put("DRAGON_WARHAMMER", new int[]{hammers.length, specsLanded});
-				// The first hammer missed, so the drain came one swing late: worse than the average outcome by about
-				// what the drain adds over two swings. That share of Luck is the specs' (T-050).
-				final double shift = 2 * (TENTACLE_DRAINED - TENTACLE_FULL) * TENTACLE_MAX / 2.0;
-				fight.recordSpecOutcomes(shift, 0, drainValue, drainValue + shift);
-			}
 			fight.end(true, now());
 			room.end(now());
 		}
