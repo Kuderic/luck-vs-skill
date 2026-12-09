@@ -97,9 +97,8 @@ final class SidePanelModel
 		long endMillis;
 		/** T-020: the room has fights that aren't scored (the Sire's respiratory systems). */
 		boolean unscored;
-		/** The player's other damage on the scored fights: thrall, cannon (T-204), DoT by kind (T-063), recoil. */
+		/** The player's other damage on the scored fights: thrall, DoT by kind (T-063), recoil. */
 		int scoredThrall;
-		int scoredCannon;
 		int scoredDot;
 		Map<String, Integer> scoredDotByKind = Collections.emptyMap();
 		int scoredReflect;
@@ -292,7 +291,7 @@ final class SidePanelModel
 	/** The Damage card's whole: weapon damage and the other damage it lists (thrall, DoT, recoil), scored fights only. */
 	static int whole(Numbers n, Input in)
 	{
-		return Math.max(0, n.damage) + in.scoredThrall + in.scoredCannon + in.scoredDot + in.scoredReflect;
+		return Math.max(0, n.damage) + in.scoredThrall + in.scoredDot + in.scoredReflect;
 	}
 
 	// ---- T-188: the kill card ----
@@ -533,7 +532,6 @@ final class SidePanelModel
 			}
 		}
 		source(rows, "Thrall", in.scoredThrall, whole, THRALL, -1, SidePanelIcons.THRALL_SPRITE);
-		source(rows, "Cannon", in.scoredCannon, whole, CANNON, SidePanelIcons.CANNON_ITEM, -1);
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
 		{
 			final String kind = e.getKey();

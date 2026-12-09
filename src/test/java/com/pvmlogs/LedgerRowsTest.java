@@ -190,7 +190,6 @@ public class LedgerRowsTest
 		assertEquals(136.8, kill.clock, 1e-9);
 		// 136.8 x (688 - 778) / (778 + 80)
 		assertEquals(-14.35, kill.luck, 0.01);
-		assertEquals(122.45, kill.expectedDuration, 0.01);
 		// T-134: DPS is all your damage over the scored clock, (688 + 80) / 136.8.
 		assertEquals(5.61, kill.dps, 0.01);
 		// Against the expected and the same thrall: (778 + 80) / 136.8.

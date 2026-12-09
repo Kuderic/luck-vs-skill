@@ -232,8 +232,6 @@ final class LedgerRows
 		 * both sides, as Luck treats it) over the scored clock; NaN without an expectation.
 		 */
 		final double expectedDps;
-		/** T + luck: the same play at average luck. */
-		final double expectedDuration;
 
 		Numbers(Scope s)
 		{
@@ -254,7 +252,6 @@ final class LedgerRows
 			expectedDps = scoredClock <= 0 || expected <= 0 ? Double.NaN : (expected + other) / scoredClock;
 			final double p = expected > 0 ? DamageMoments.percentile(damage, expected, s.damageVariance()) : -1;
 			percentile = p < 0 ? Double.NaN : p;
-			expectedDuration = Double.isNaN(luck) ? Double.NaN : clock + luck;
 		}
 	}
 
