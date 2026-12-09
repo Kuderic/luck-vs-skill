@@ -115,7 +115,7 @@ public class SidePanelPartyRowsTest
 		assertTrue(t.awayTip.contains("Old Tam"));
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
 		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, t));
-		final SidePanelParts.Line line = p.partySection().awayLine();
+		final SidePanelFold.Words line = p.partySection().awayLine();
 		assertNotNull(line);
 		assertTrue(Tips.plain(line.getToolTipText()).contains("Old Tam"));
 		// Everyone there: no line.

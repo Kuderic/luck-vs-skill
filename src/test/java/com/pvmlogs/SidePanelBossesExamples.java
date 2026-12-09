@@ -109,9 +109,6 @@ final class SidePanelBossesExamples
 		// The Sire.
 		oldestFirst.addAll(SidePanelHistoryExamples.sireRoom(t));
 		t += 4 * 60_000L;
-		// A demon run of 12.
-		oldestFirst.addAll(SidePanelRunExamples.runFights(t, 12, 12, 7));
-		t += 6 * 60_000L;
 		for (int i = 0; i < 2; i++)
 		{
 			t += 3 * 60_000L;
@@ -140,7 +137,7 @@ final class SidePanelBossesExamples
 	static Encounter diedRoom()
 	{
 		final Fight f = fight("Araxxor", ARAXXOR, 70, SidePanelExamples.at(15, 0), 12, 260, false);
-		f.closeRoomWithoutKill(SidePanelHistory.DIED);
+		f.closeRoomWithoutKill("died");
 		final Encounter room = new Encounter("Araxxor", null, f.getStartMillis());
 		room.add(f);
 		return room;

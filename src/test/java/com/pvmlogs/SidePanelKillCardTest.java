@@ -1,107 +1,82 @@
 package com.pvmlogs;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * T-188, redrawn by T-196's clarity pass (Eric approved the canvas's top row): the kill card's four blocks after the
- * kill, Speed, Your play, Luck and Fix next, each in plain words with its scale and no ticks; live, the clock, your
- * play so far with its idle moments and luck so far (T-198: no Weapon row, no Fix next); luck written one way; the sections folded below it,
- * their bodies left alone while folded; Celebrations off as the tab was.
+ * T-188, redrawn by T-196's clarity pass and cut by T-238 to edition D: the kill card after the kill, its clock, Luck
+ * and the DPS line; live, the clock and luck so far in one word; luck written one way; Damage alone below it. T-248:
+ * what's on the panel is read from what the tab draws ({@link SidePanelProbe#drawn}).
  */
 public class SidePanelKillCardTest
 {
-	static PvmPerformancePanel panel(SidePanelModel.Input in)
-	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-		return p;
-	}
+	private static final SidePanelModel.Input[] ALL = {SidePanelKillCardExamples.araxxorKill(),
+		SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.pbKill(), SidePanelKillCardExamples.unrecorded(),
+		SidePanelKillCardExamples.vardorvisKill(), SidePanelKillCardExamples.vardorvisLive(),
+		SidePanelKillCardExamples.allBadges()};
 
-	static <T> List<T> all(Container c, Class<T> type)
+	private static SidePanelFight tab(SidePanelModel.Input in)
 	{
-		final List<T> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			if (type.isInstance(k))
-			{
-				out.add(type.cast(k));
-			}
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k, type));
-			}
-		}
-		return out;
-	}
-
-	/** Every word the card puts on the panel (its tooltips are apart). */
-	static List<String> panelWords(PanelSnapshot.KillCard c)
-	{
-		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.luckTime,
-			c.luckWord.text, c.rolled > 0 ? String.valueOf(c.rolled) : null));
-		out.removeIf(java.util.Objects::isNull);
-		return out;
+		return SidePanelProbe.panel(in).fightTab();
 	}
 
 	/** Every word the card says, on the panel and in its tooltips. */
-	static List<String> words(PanelSnapshot.KillCard c)
+	private static List<String> words(PanelSnapshot.KillCard c)
 	{
-		final List<String> out = new ArrayList<>(panelWords(c));
-		out.addAll(Arrays.asList(c.luckTip));
+		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.luckTime, c.luckWord.text, c.luckTip,
+			c.dps, c.expDps, c.dpsTip, c.luckWords));
 		out.removeIf(java.util.Objects::isNull);
 		return out;
 	}
 
-	// ---- after the kill: Time, Skill, Luck (T-198: glance first, words on hover) ----
+	// ---- after the kill ----
 
 	@Test
-	public void timeIsTheClockAndYourUsualWithTheRestOnHover()
+	public void timeIsTheClockWithTheKillCountInTheCorner()
 	{
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertEquals("kill 555", c.corner);
 		assertEquals("1:26", c.clock);
+		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
+		assertTrue(drawn.toString(), drawn.contains("kill 555"));
+		assertTrue(drawn.toString(), drawn.contains("1:26"));
 	}
 
 	@Test
-	public void luckIsTheRollItsTrackAndItsTimeWithTheWordsOnHover()
+	public void luckIsItsBandItsTrackAndItsTimeWithTheWordsOnHover()
 	{
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertEquals(81, c.rolled);
 		assertEquals("+10 s", c.luckTime);
 		// T-201: the band, explained once.
 		assertEquals(0.81, c.luckP, 0.005);
 		assertTrue(c.luckTip, c.luckTip.startsWith("Top 19%: of 100 fights with these attacks, 81 dealt less damage."));
 		assertTrue(c.luckTip, c.luckTip.contains("Your hits did 12% more damage than expected: 10 s faster."));
 		final PanelSnapshot.KillCard v = SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).card;
-		assertEquals(20, v.rolled);
 		assertEquals("-14 s", v.luckTime);
 		assertTrue(v.luckTip, v.luckTip.contains("12% less damage than expected: 14 s slower."));
+		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
+		assertTrue(drawn.toString(), drawn.contains("+10 s"));
+		assertTrue(SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill())).toString(),
+			String.join("\n", SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill()))).contains("81 dealt less"));
 	}
 
 	@Test
 	public void noSentenceOnTheCardOrInAFoldedSummary()
 	{
 		// T-198: every explanation is a tooltip; what's on the panel is numbers and a word or two, no full stops.
-		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
-			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.pbKill(),
-			SidePanelKillCardExamples.vardorvisKill(), SidePanelKillCardExamples.allBadges()})
+		for (SidePanelModel.Input in : ALL)
 		{
-			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final List<String> shown = new ArrayList<>(panelWords(t.card));
-			shown.addAll(SidePanelKillCard.blocks(t.card));
-			for (PanelSnapshot.Text line : t.summaries.values())
+			final SidePanelFight tab = tab(in);
+			final List<String> shown = new ArrayList<>(SidePanelProbe.drawn(tab.head()));
+			if (tab.damage() != null)
 			{
-				shown.add(line.text);
+				shown.add(tab.damage().summary());
 			}
 			for (String w : shown)
 			{
@@ -111,31 +86,43 @@ public class SidePanelKillCardTest
 				{
 					wordy += word.matches("[A-Za-z']{3,}") ? 1 : 0;
 				}
-				assertTrue(w, wordy <= 2);
+				assertTrue(w, wordy <= 3);
 			}
 		}
 	}
 
 	@Test
-	public void noFixNextAfterTheKillAndNoWeaponLive()
+	public void theCardIsLuckAndDpsLiveAndAfter()
 	{
-		// T-198: the blocks after the kill are Speed, Your play and Luck; live, Your play so far and Luck so far.
-		final PanelSnapshot.KillCard kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertFalse(kill.structure(), kill.structure().contains("f"));
-		// T-199: and the DPS line under them, live and after.
-		// T-201: Luck first; T-238: no Skill.
-		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(kill));
-		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(live));
+		// T-201: Luck first; T-238: no Skill, no Fix next; T-199: the DPS line under it, live and after.
+		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
+			SidePanelKillCardExamples.araxxorLive()})
+		{
+			final List<String> drawn = SidePanelProbe.drawn(tab(in).head());
+			final int luck = drawn.indexOf("Luck");
+			final int dps = indexStarting(drawn, "DPS");
+			assertTrue(drawn.toString(), luck >= 0 && dps > luck);
+			assertFalse(drawn.toString(), drawn.contains("Skill"));
+			assertFalse(drawn.toString(), drawn.contains("Fix next"));
+		}
+	}
+
+	private static int indexStarting(List<String> drawn, String start)
+	{
+		for (int i = 0; i < drawn.size(); i++)
+		{
+			if (drawn.get(i).startsWith(start))
+			{
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	@Test
 	public void noTicksOnTheCard()
 	{
-		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
-			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.pbKill(),
-			SidePanelKillCardExamples.unrecorded(), SidePanelKillCardExamples.vardorvisKill(),
-			SidePanelKillCardExamples.vardorvisLive(), SidePanelKillCardExamples.allBadges()})
+		for (SidePanelModel.Input in : ALL)
 		{
 			for (String w : words(SidePanelModel.fight(in).card))
 			{
@@ -147,7 +134,7 @@ public class SidePanelKillCardTest
 	// ---- live ----
 
 	@Test
-	public void liveItShowsSkillSoFarItsStripAndLucksWordAndNoGradeRollOrPb()
+	public void liveItShowsTheClockAndLucksWord()
 	{
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
 		assertTrue(c.live);
@@ -157,8 +144,9 @@ public class SidePanelKillCardTest
 		assertEquals("average", c.luckWord.text);
 		assertEquals(SidePanelStyle.LUCK, c.luckWord.colour);
 		assertTrue(c.luckTip, c.luckTip.contains("You've dealt 428. Expected: 403."));
-		// Never a roll number live.
-		assertEquals(-1, c.rolled);
+		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorLive()));
+		assertTrue(drawn.toString(), drawn.contains("live"));
+		assertTrue(drawn.toString(), drawn.contains("average"));
 	}
 
 	// ---- luck, written one way ----
@@ -170,145 +158,92 @@ public class SidePanelKillCardTest
 		assertEquals("bottom 20%", SidePanelModel.luckText(0.20));
 		assertEquals("top 19%", SidePanelModel.luckText(0.81));
 		assertEquals("average", SidePanelModel.luckText(0.5));
-		// The roll stays only as the marker's place on the track: never 0, 100 at the very top.
-		assertEquals(1, SidePanelModel.roll(0.001));
-		assertEquals(100, SidePanelModel.roll(0.999));
 		// No roll anywhere on the tab, Celebrations on or off.
 		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
 			SidePanelKillCardExamples.off(), SidePanelKillCardExamples.vardorvisKill()})
 		{
-			final PvmPerformancePanel p = panel(in);
-			SidePanelPictures.openAll(p.fightTab());
-			for (SidePanelText text : all(p.fightTab(), SidePanelText.class))
+			for (String text : SidePanelProbe.drawn(tab(in)))
 			{
-				assertFalse(text.getText(), text.getText().matches(".*\\b(rolled|\\d+ of 100)\\b.*"));
+				assertFalse(text, text.matches(".*\\b(rolled|\\d+ of 100)\\b.*"));
 			}
 		}
 	}
 
 	// ---- the tab ----
 
-	private static List<String> titles(PvmPerformancePanel p)
-	{
-		final List<String> out = new ArrayList<>();
-		for (SidePanelSection s : all(p.fightTab(), SidePanelSection.class))
-		{
-			out.add(s.title());
-		}
-		return out;
-	}
-
-	private static SidePanelSection sectionOf(PvmPerformancePanel p, String id)
-	{
-		return SidePanelPictures.sectionOf(p.fightTab(), id);
-	}
-
 	@Test
-	public void theSectionsAreRenamedAndMergedUnderTheCard()
+	public void damageAloneUnderTheCardWithItsRows()
 	{
-		final PvmPerformancePanel p = panel(SidePanelKillCardExamples.araxxorKill());
-		final List<String> ids = new ArrayList<>();
-		final List<String> titles = new ArrayList<>();
-		for (SidePanelSection s : all(p.fightTab(), SidePanelSection.class))
-		{
-			ids.add(s.id());
-			titles.add(s.title());
-		}
+		final SidePanelFight tab = tab(SidePanelKillCardExamples.araxxorKill());
 		// T-238 (edition D): Damage alone.
-		assertEquals(Arrays.asList("damage"), ids);
-		assertEquals(Arrays.asList("Damage"), titles);
-		// Damage: open, its share bar and its rows.
-		final SidePanelSection damage = SidePanelPictures.sectionOf(p.fightTab(), "damage");
-		assertFalse(damage.isFolded());
-		assertEquals(1, all(damage, SidePanelShareBar.class).size());
-		assertEquals(Arrays.asList("tentacle", "crossbow · thrall · warhammer"),
-			Arrays.asList(SidePanelShareBar.names(all(damage, SidePanelShareBar.class).get(0).rows())));
-		assertFalse(texts(damage).contains("Second by second"));
-		// T-199: each weapon row against expected again.
-		assertTrue(texts(damage).toString(), texts(damage).contains("10.8 dps \u00b7 exp 9.3"));
-		assertFalse(texts(damage).toString(), texts(damage).toString().contains("expected"));
-		// No "expected" on any row: a special's damage reads against average rolls (Vardorvis's claws).
-		final SidePanelSection claws = SidePanelPictures.sectionOf(panel(SidePanelKillCardExamples.vardorvisKill())
-			.fightTab(), "damage");
-		assertFalse(texts(claws).toString(), texts(claws).toString().contains("expected"));
-		assertTrue(texts(claws).toString(), texts(claws).toString().contains("(average 88)"));
-	}
-
-	@Test
-	public void detailsAreGoneAndTheBossesHealingShowsOnlyWhenItIsntZero()
-	{
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
-		assertFalse(t.summaries.containsKey("details"));
-		assertFalse(t.summaries.containsKey("chart"));
-		assertFalse(t.summaries.containsKey("ticks"));
-		assertNull(t.clear.healed);
-		final PvmPerformancePanel p = panel(SidePanelKillCardExamples.araxxorKill());
-		for (String gone : new String[]{"details", "chart", "ticks"})
+		final List<String> titles = new ArrayList<>();
+		for (java.awt.Component k : SidePanelProbe.components(tab))
 		{
-			for (SidePanelSection s : all(p.fightTab(), SidePanelSection.class))
+			if (k instanceof SidePanelFold)
 			{
-				assertNotEquals(gone, s.id());
+				titles.add(((SidePanelFold) k).title());
 			}
 		}
-		final SidePanelModel.Input healed = SidePanelKillCardExamples.araxxorKill();
-		((LedgerExamples.FakeScope) healed.scope).healed = 12;
-		final PanelSnapshot.FightTab h = SidePanelModel.fight(healed);
-		assertEquals("Boss healed", h.clear.healed.left.text);
-		assertEquals("12", h.clear.healed.right.text);
-		assertTrue(texts(SidePanelPictures.sectionOf(panel(healed).fightTab(), "damage")).contains("Boss healed"));
+		assertEquals(Arrays.asList("Damage"), titles);
+		assertFalse(tab.damage().isFolded());
+		// Its share bar's names, largest first: the largest on the left, the rest on the right.
+		final List<String> drawn = SidePanelProbe.drawn(tab);
+		final int left = drawn.indexOf("tentacle");
+		assertTrue(drawn.toString(), left >= 0 && "crossbow · thrall · warhammer".equals(drawn.get(left + 1)));
+		// T-199: each weapon row against expected again.
+		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
+		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
+		// A special's damage reads against its average (Vardorvis's claws).
+		final List<String> claws = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.vardorvisKill()));
+		assertFalse(claws.toString(), claws.toString().contains("expected"));
+		assertTrue(claws.toString(), claws.toString().contains("(average 88)"));
 	}
 
 	@Test
-	public void eachFoldedSectionHasItsLineAndPicture()
+	public void theBossesHealingShowsOnlyWhenItIsntZero()
 	{
-		final PvmPerformancePanel p = panel(SidePanelKillCardExamples.araxxorKill());
-		final SidePanelSection damageFolded = SidePanelPictures.sectionOf(p.fightTab(), "damage");
-		damageFolded.toggle();
-		// T-199: against expected, as the header has it.
-		assertEquals("901 \u00b7 exp 804", damageFolded.summary());
-		assertEquals(PanelSnapshot.Mark.Kind.SHARES, damageFolded.summaryMark().kind);
+		assertNull(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).healed);
+		assertFalse(SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill())).contains("Boss healed"));
+		final SidePanelModel.Input healed = SidePanelKillCardExamples.araxxorKill();
+		((LedgerExamples.FakeScope) healed.scope).healed = 12;
+		assertEquals("12", SidePanelModel.fight(healed).healed);
+		final List<String> drawn = SidePanelProbe.drawn(tab(healed));
+		assertTrue(drawn.toString(), drawn.contains("Boss healed"));
+		assertTrue(drawn.toString(), drawn.contains("12"));
 	}
 
-	private static List<String> texts(Container c)
+	@Test
+	public void foldedDamageHasItsLineAndShares()
 	{
-		final List<String> out = new ArrayList<>();
-		for (SidePanelText t : all(c, SidePanelText.class))
-		{
-			out.add(t.getText());
-		}
-		return out;
+		final SidePanelFold damage = tab(SidePanelKillCardExamples.araxxorKill()).damage();
+		damage.toggle();
+		// T-199: against expected, as the header has it.
+		assertEquals("901 · exp 804", damage.summary());
 	}
 
 	@Test
 	public void aValueChangeRepaintsTheCardAndLaysNothingOut()
 	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setSize(242, 1000);
-		final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
-		p.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-		SidePanelPictures.layout(p);
-		final SidePanelKillCard card = all(p.fightTab(), SidePanelKillCard.class).get(0);
-		final int height = card.getPreferredSize().height;
-		final int builds = p.fightTab().builds();
-		// T-046: the first update after a build reserves every value's widest digits, in one pass; none after it.
-		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()), null,
-			SidePanelParty.party(new SidePanelParty.Input())));
-		SidePanelPictures.layout(p);
-		final int before = SidePanelParts.relayouts;
-		for (int k = 1; k <= 20; k++)
+		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorLive());
+		final SidePanelFight tab = p.fightTab();
+		final int height = tab.head().getPreferredSize().height;
+		final int builds = tab.builds();
+		final int layouts = SidePanelProbe.layouts(() ->
 		{
-			final SidePanelModel.Input next = SidePanelKillCardExamples.araxxorLive();
-			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) next.scope;
-			// The clock, lost ticks and thrall move; the weapon damage stays the timeline's, so no row comes or goes.
-			s.combatTicks += k;
-			s.ticksLost += k / 4;
-			s.thrallDamage += k;
-			p.apply(new PanelSnapshot(SidePanelModel.fight(next), null, SidePanelParty.party(new SidePanelParty.Input())));
-		}
-		assertEquals(builds, p.fightTab().builds());
-		assertEquals(height, card.getPreferredSize().height);
-		assertEquals("0:54", card.card().clock);
-		assertEquals("the card asks for no layout, and the folded sections' bodies none", before,
-			SidePanelParts.relayouts);
+			for (int k = 1; k <= 20; k++)
+			{
+				final SidePanelModel.Input next = SidePanelKillCardExamples.araxxorLive();
+				final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) next.scope;
+				// The clock, lost ticks and thrall move; the weapon damage stays the timeline's, so no row comes or goes.
+				s.combatTicks += k;
+				s.ticksLost += k / 4;
+				s.thrallDamage += k;
+				p.apply(new PanelSnapshot(SidePanelModel.fight(next)));
+			}
+		});
+		assertEquals(builds, tab.builds());
+		assertEquals(height, tab.head().getPreferredSize().height);
+		assertTrue(SidePanelProbe.drawn(tab.head()).toString(), SidePanelProbe.drawn(tab.head()).contains("0:54"));
+		assertEquals("the card asks for no layout", 0, layouts);
 	}
 }

@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
@@ -24,7 +23,7 @@ public class SidePanelPartyTitleTest
 	@After
 	public void reset()
 	{
-		SidePanelFightTab.resetTarget();
+		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 	}
 
 	private static PvmPerformancePanel panel(SidePanelParty.Input in)
@@ -45,24 +44,23 @@ public class SidePanelPartyTitleTest
 	{
 		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toaYouAndBrindle());
 		final SidePanelPartySection tab = p.partySection();
-		final SidePanelFightTab fight = p.fightTab();
+		final SidePanelFight fight = p.fightTab();
 		// T-176: the title is the Fight tab's own, above the party.
 		final Component title = titleOf(fight);
 		assertNotNull(title);
 		assertTrue(SidePanelPartyMemberViewTest.place(fight, title) < SidePanelPartyMemberViewTest.place(fight,
 			tab.top()));
-		assertTrue(title instanceof SidePanelKillCard);
+		assertTrue(title instanceof SidePanelFight.Head);
 		// The meter's header: the party's DPS, the room's name and clock left to the title.
-		assertTrue(texts(SidePanelPictures.sectionOf(tab.top(), "party")).contains("party 79.1 dps"));
+		assertTrue(SidePanelProbe.drawn(fight).contains("party 79.1 dps"));
 	}
 
 	/** The Fight tab's first child that holds the room's name: its title block, a room's kill card (T-202). */
-	private static Component titleOf(SidePanelFightTab fight)
+	private static Component titleOf(SidePanelFight fight)
 	{
 		for (Component c : fight.getComponents())
 		{
-			if (c instanceof SidePanelKillCard && ((SidePanelKillCard) c).card().boss.startsWith("Zebak")
-				|| c instanceof Container && texts((Container) c).stream().anyMatch(x -> x.startsWith("Zebak")))
+			if (c instanceof SidePanelFight.Head && SidePanelProbe.drawn(fight).contains("Zebak"))
 			{
 				return c;
 			}
@@ -97,11 +95,11 @@ public class SidePanelPartyTitleTest
 		final SidePanelTimelineExamples.Built b = SidePanelPartyExamples.longRoom();
 		final SidePanelModel.Input solo = roomInput(b.room, b.view());
 		assertFalse(solo.inParty);
-		assertTrue(SidePanelModel.fight(solo).header.sub.text.contains("solo"));
+		assertTrue(SidePanelModel.fight(solo).card.sub.contains("solo"));
 		b.fight.markInParty();
 		final SidePanelModel.Input party = roomInput(b.room, b.view());
 		assertTrue(party.inParty);
-		final String sub = SidePanelModel.fight(party).header.sub.text;
+		final String sub = SidePanelModel.fight(party).card.sub;
 		assertTrue(sub, sub.contains("party"));
 		assertFalse(sub, sub.contains("solo"));
 		// Kept with the kill: through the history's JSON and back.
@@ -129,8 +127,8 @@ public class SidePanelPartyTitleTest
 		in.inParty = true;
 		in.endMillis = SidePanelExamples.at(14, 6);
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-		assertTrue(tab.header.sub.text, tab.header.sub.text.contains("1,020 HP · party · "));
-		assertEquals(Arrays.asList("1,020 HP · party", "1,020 HP"), tab.header.subShort);
+		assertTrue(tab.card.sub, tab.card.sub.contains("1,020 HP · party · "));
+		assertEquals(Arrays.asList("1,020 HP · party", "1,020 HP"), tab.card.subShort);
 		for (boolean party : new boolean[]{true, false})
 		{
 			final SidePanelModel.Input k = SidePanelExamples.dead();
@@ -140,7 +138,7 @@ public class SidePanelPartyTitleTest
 			k.endMillis = SidePanelExamples.at(14, 6);
 			// T-202: a room's header is its kill card, which draws the line itself.
 			String shown = null;
-			for (String x : SidePanelKillCard.drawnTexts(SidePanelModel.fight(k).card))
+			for (String x : SidePanelProbe.drawn(SidePanelProbe.panel(k).fightTab()))
 			{
 				shown = x.startsWith("1,020 HP") ? x : shown;
 			}
@@ -156,7 +154,7 @@ public class SidePanelPartyTitleTest
 		final SidePanelTimelineExamples.Built b = SidePanelPartyExamples.longRoom();
 		b.fight.recordOthersDamage(40);
 		final SidePanelModel.Input group = roomInput(b.room, b.view());
-		assertTrue(SidePanelModel.fight(group).header.sub.text.contains("group"));
+		assertTrue(SidePanelModel.fight(group).card.sub.contains("group"));
 		assertFalse(LedgerHistory.Like.of(b.room).solo);
 	}
 
@@ -174,26 +172,12 @@ public class SidePanelPartyTitleTest
 		in.ended = true;
 		in.killed = room.isKilled();
 		in.warning = room.getStatsWarning();
-		SidePanelModel.fillRoomDamageSources(in, java.util.Collections.singletonList(room), null);
 		if (view != null && view.states.length > 0)
 		{
 			in.view = view;
-			in.weaponRows = SidePanelModel.weaponRows(view);
+			in.weaponRows = SidePanelWeaponRows.rows(view);
 		}
 		return in;
-	}
-
-	private static List<String> texts(Container c)
-	{
-		final List<String> out = new ArrayList<>();
-		for (Component k : all(c))
-		{
-			if (k instanceof SidePanelText)
-			{
-				out.add(((SidePanelText) k).getText());
-			}
-		}
-		return out;
 	}
 
 	private static List<Component> all(Container c)

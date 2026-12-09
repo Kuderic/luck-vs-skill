@@ -121,24 +121,6 @@ final class SidePanelExamples
 		in.unscored = true;
 		in.scoredDot = 8;
 		in.scoredDotByKind = kinds("burn", 8);
-		final SidePanelModel.Target sire = new SidePanelModel.Target();
-		sire.name = "Abyssal Sire";
-		sire.npcs = 1;
-		sire.damage = 544;
-		sire.expected = 612;
-		sire.attacks = 33;
-		sire.combatTicks = 135;
-		sire.phases = 4;
-		sire.scored = true;
-		final SidePanelModel.Target lungs = new SidePanelModel.Target();
-		lungs.name = "Respiratory system";
-		lungs.npcs = 4;
-		lungs.damage = 197;
-		lungs.attacks = 5;
-		lungs.combatTicks = 52;
-		lungs.phases = 1;
-		lungs.scored = false;
-		in.targets = Arrays.asList(sire, lungs);
 		return in;
 	}
 
@@ -158,26 +140,7 @@ final class SidePanelExamples
 		in.startMillis = at(15, 58);
 		in.ended = true;
 		in.scoredThrall = 410;
-		in.rooms = Arrays.asList(raidRoom("Ba-Ba", 152, 1700, 1640, 0.97), raidRoom("Kephri", 203, 2900, 2760, 0.95),
-			raidRoom("Wardens", 565, 3810, 3800, 0.95));
 		return in;
-	}
-
-	private static SidePanelModel.Room raidRoom(String name, int ticks, int damage, double expected, double efficiency)
-	{
-		final LedgerExamples.FakeScope s = new LedgerExamples.FakeScope();
-		s.combatTicks = ticks;
-		s.damage = damage;
-		s.expectedDamage = expected;
-		s.ticksLost = ticks / 10;
-		s.attacksMade = ticks / 4;
-		s.damageVariance = expected * 4;
-		s.setup(efficiency, 0.95, 1, 0);
-		final SidePanelModel.Room r = new SidePanelModel.Room();
-		r.name = name;
-		r.combatTicks = ticks;
-		r.numbers = new LedgerRows.Numbers(s);
-		return r;
 	}
 
 	/** Every state in the spec's order, keyed by the render's file name. */
@@ -302,13 +265,6 @@ final class SidePanelExamples
 		final SidePanelModel.Input in = live();
 		in.name = "General Graardor";
 		in.scoredName = in.name;
-		final SidePanelModel.LiveDefence l = new SidePanelModel.LiveDefence();
-		l.defence = 175;
-		l.defenceBase = 250;
-		l.defenceFloor = 0;
-		l.magic = 80;
-		l.magicBase = 80;
-		in.liveDefence = l;
 		return in;
 	}
 

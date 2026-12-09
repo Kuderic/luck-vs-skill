@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import javax.swing.JComponent;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
@@ -14,27 +13,30 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.PluginPanel;
 
 /**
- * The side panel (T-033, {@code claude/specs/side-panel-design.md} rev 1): tabs
- * Fight · History · Trip. History and Trip are interim until T-034.
- * <p>
- * The snapshot pipeline (spec 5.1): the plugin calls {@link #onTick()} at the
- * end of every {@code onGameTick}, on the client thread. Only while the panel
- * is open, and only when something on show changed, it reads the plugin into a
- * {@link SidePanelModel.Input}, builds an immutable {@link PanelSnapshot}, and
- * hands it to Swing's thread, which updates the components it has. Nothing here
- * reads the scope classes from Swing's thread.
+ * The side panel (T-033, {@code claude/specs/side-panel-design.md}): the Fight tab (T-238: one tab). The plugin calls
+ * {@link #onTick()} at the end of every {@code onGameTick}, on the client thread. Only while the panel is open, and
+ * only when something on show changed, it reads the plugin into a {@link SidePanelModel.Input}, writes it as a
+ * {@link PanelSnapshot} (T-248: there, a few strings; T-218's build thread and copy are gone with what made the build
+ * slow) and hands that to Swing's thread, which sets it on the parts it has.
  */
 class PvmPerformancePanel extends PluginPanel
 {
 	/** The settings key prefix a folded section is remembered under (spec section 7). */
 	static final String FOLD_KEY = "panelFold.";
+	/**
+	 * T-046: while a fight runs, a snapshot is built and applied at most once every this many ticks (3 s); T-223: and on
+	 * the tick an attack of the player's is booked, at most every {@link SidePanelCadence#BOOKING_GAP_TICKS}.
+	 */
+	static final int UPDATE_TICKS = 5;
+	/** T-199, T-205: the keys that say Damage and Party have been opened once on this build. */
+	static final String DAMAGE_REOPENED = "damage.reopened";
+	static final String PARTY_REOPENED = "party.reopened";
 
 	private final PvmPerformancePlugin plugin;
 	private final PvmPerformanceConfig config;
 	private final ClientThread clientThread;
-
-	private final SidePanelFightTab fightTab;
-	/** T-176: the party, on the Fight tab (it was the Party tab, T-125). */
+	private final SidePanelFight fightTab;
+	/** T-176: the party, on the Fight tab. */
 	private final SidePanelPartySection partySection;
 
 	// Swing's thread writes these, the client thread reads them.
@@ -42,127 +44,38 @@ class PvmPerformancePanel extends PluginPanel
 	private volatile boolean dirty = true;
 	/** The room/raid switch as the player left it; null until they touch it, so the overlay's setting decides. */
 	private volatile Boolean wholeRaid;
-	/** A room picked in the whole raid's list, by index, and the raid's room count when it was picked; -1 for none. */
-	private volatile int raidRoom = -1;
-	private volatile int raidRoomsAtPick = -1;
 
 	// Client thread only.
 	private List<Object> lastKey;
 	private List<Object> lastShape;
-	/** T-196: the Fight tab's folds, for tests of the merged sections' keys. */
-	private SidePanelSection.Folds fightFolds;
-
-	SidePanelSection.Folds fightFolds()
-	{
-		return fightFolds;
-	}
-
-	/** The Damage rows' sums, kept between snapshots so a long fight's build costs what a short one's does (T-046). */
-	private final SidePanelWeaponRows weaponRows = new SidePanelWeaponRows();
-
-	// Swing's thread only.
-	private PanelSnapshot shown;
-	/** Each tab's last part, kept so a change of the text settings builds it again at once (T-053). */
-	private PanelSnapshot.FightTab lastFight;
-	/** How many times the text settings were applied to built tabs, for tests (T-053). */
-	private int restyles;
-
-	/** The boss rules, for version names ("Post-quest"); null in tests. */
-	private final MonsterStatsProvider monsterStats;
-	/** The Damage rows' icons, from RuneLite's item and sprite managers; none in tests. */
-	private final SidePanelIcons icons;
-	/**
-	 * T-046: while a fight runs, a snapshot is built and applied at most once
-	 * every this many ticks (3 s). The fight ending, opening the panel, a tab
-	 * switch and a fold update at once. T-223: and on the tick an attack of the
-	 * player's is booked, at most every {@link SidePanelCadence#BOOKING_GAP_TICKS}.
-	 */
-	static final int UPDATE_TICKS = 5;
-	/**
-	 * T-176: the sections folded until they're opened, each kept open under its own {@link #OPENED} key. T-205: none now;
-	 * the party's Damage over time ({@code partyChart}) is Party's Timeline, and its key is read through {@link #MERGED}.
-	 */
-	static final java.util.Set<String> FOLDED_BY_DEFAULT = java.util.Collections.emptySet();
-	static final String OPENED = ".opened";
-	/**
-	 * T-188: the Fight tab's sections fold below the kill card until opened, each kept open under its own
-	 * {@link #OPENED} key; the keys they had stay as they were, for the other tabs. T-194 (Eric, 21:32: "I like having
-	 * them open, at least for damage"): Damage isn't one, so it opens by default and keeps its own key, folded or open as
-	 * you leave it. T-202: in every view, whatever Celebrations is; Damage over time, Ticks and Details aren't sections
-	 * any more, so their keys are read only through {@link #MERGED}. T-205 (Eric: "open party by default when player is
-	 * in a party"): Party isn't one either; it keeps its own key, as Damage does.
-	 */
-	static final java.util.Set<String> FOLDED_UNDER_CARD = java.util.Collections.unmodifiableSet(
-		new java.util.HashSet<>(java.util.Arrays.asList("curve", "budget", "execution", "targets", "defence", "later",
-			"taken")));
-	/**
-	 * T-196: the sections merged under the card, by the section that holds them now: Damage over time ({@code chart}) in
-	 * Damage, Ticks in Your play ({@code execution}), Details' hits in Luck ({@code curve}); T-205: the party's Damage
-	 * over time ({@code partyChart}) in Party. Each kept its fold key ({@code <id>.opened}, T-188, T-176): one left open
-	 * opens the section it's in, and folding or opening that section writes the old key too, so the old one never
-	 * overrules it again.
-	 */
-	static final java.util.Map<String, java.util.List<String>> MERGED;
-
-	static
-	{
-		final java.util.Map<String, java.util.List<String>> m = new java.util.HashMap<>();
-		m.put("damage", java.util.Collections.singletonList("chart"));
-		m.put("execution", java.util.Collections.singletonList("ticks"));
-		m.put("curve", java.util.Collections.singletonList("details"));
-		m.put(SidePanelPartySection.PARTY, java.util.Collections.singletonList(SidePanelPartySection.PARTY_CHART));
-		MERGED = java.util.Collections.unmodifiableMap(m);
-	}
-
-	/**
-	 * T-199: the key that says Damage has been opened once on this build. T-188 to T-193 kept Damage under the card
-	 * with its own {@code damage.opened} key and never read {@code panelFold.damage}; T-194 went back to that shared key,
-	 * so a fold saved there by an earlier build (before T-188, or with Celebrations off) folded Damage again.
-	 */
-	static final String DAMAGE_REOPENED = "damage.reopened";
-
-	/**
-	 * T-199 (Eric: "Damage tab should be open by default"): Damage opens once on this build, even where an earlier one
-	 * saved it folded; after that, its fold is remembered as usual. Returns whether it opened it now.
-	 */
-	static boolean reopenDamageOnce(SidePanelSection.Folds stored)
-	{
-		if (stored.isFolded(DAMAGE_REOPENED))
-		{
-			return false;
-		}
-		stored.setFolded("damage", false);
-		stored.setFolded(DAMAGE_REOPENED, true);
-		return true;
-	}
-
-	/**
-	 * T-205: the key that says Party has been opened once on this build. T-188 to T-204 kept Party under the card, open
-	 * only under {@code party.opened}; T-205 reads its own key, {@code party}, which a build before T-188 may have
-	 * saved folded.
-	 */
-	static final String PARTY_REOPENED = "party.reopened";
-
-	/**
-	 * T-205 (Eric: "open party by default when player is in a party"): Party opens once on this build, as Damage did in
-	 * T-199, even where an earlier build saved it folded; after that, its fold is remembered as usual. Returns whether
-	 * it opened it now.
-	 */
-	static boolean reopenPartyOnce(SidePanelSection.Folds stored)
-	{
-		if (stored.isFolded(PARTY_REOPENED))
-		{
-			return false;
-		}
-		stored.setFolded(SidePanelPartySection.PARTY, false);
-		stored.setFolded(PARTY_REOPENED, true);
-		return true;
-	}
-
-	// Client thread only: ticks seen, and the tick the last snapshot was built on.
 	private long ticks;
 	/** T-223: when the panel builds in a fight: on the player's bookings, else every {@link #UPDATE_TICKS} ticks. */
 	private final SidePanelCadence cadence = new SidePanelCadence();
+	/** The Damage rows' sums, kept between snapshots so a long fight's build costs what a short one's does (T-046). */
+	private final SidePanelWeaponRows weaponRows = new SidePanelWeaponRows();
+	/** The boss rules, for version names ("Post-quest"); null in tests. */
+	private final MonsterStatsProvider monsterStats;
+
+	// Swing's thread only.
+	private PanelSnapshot shown;
+	private int restyles;
+
+	/**
+	 * T-199, T-205 (Eric: "Damage tab should be open by default", "open party by default when player is in a party"):
+	 * Damage and Party open once on this build, even where an earlier one saved them folded; after that their folds are
+	 * remembered as usual.
+	 */
+	static void reopenOnce(SidePanelFold.Folds stored)
+	{
+		for (String id : new String[]{"damage", SidePanelPartySection.PARTY})
+		{
+			if (!stored.isFolded(id + ".reopened"))
+			{
+				stored.setFolded(id, false);
+				stored.setFolded(id + ".reopened", true);
+			}
+		}
+	}
 
 	PvmPerformancePanel(PvmPerformancePlugin plugin)
 	{
@@ -179,100 +92,43 @@ class PvmPerformancePanel extends PluginPanel
 		this.config = config;
 		this.clientThread = clientThread;
 		this.monsterStats = instance(plugin, MonsterStatsProvider.class);
-		this.icons = icons(plugin);
+		final SidePanelIcons icons = icons(plugin);
 		// The boss icons' sprites (T-054). Tests and renders give their own, so only a running client's replaces them.
 		if (icons != SidePanelIcons.NONE)
 		{
 			SidePanelBossIcons.setSource(icons);
 		}
-
 		setBackground(SidePanelStyle.PANEL);
 		setLayout(new BorderLayout());
 		// The text settings before anything is built (T-053), so nothing is built twice.
 		SidePanelStyle.setText(config != null && config.panelLargerText(), config != null && config.panelSmoothFont());
-
-		final SidePanelSection.Folds stored = configManager == null ? new SidePanelSection.MemoryFolds()
+		final SidePanelFold.Folds stored = configManager == null ? new SidePanelFold.MemoryFolds()
 			: new ConfigFolds(configManager);
-		reopenDamageOnce(stored);
-		reopenPartyOnce(stored);
-		// A fold updates at once (T-046): an unfolded section shows this tick's figures, not those of up to 3 s ago.
-		final SidePanelSection.Folds folds = new SidePanelSection.Folds()
+		reopenOnce(stored);
+		// A fold updates at once (T-046): an opened section shows this tick's figures, not those of up to 3 s ago.
+		final SidePanelFold.Folds folds = new SidePanelFold.Folds()
 		{
 			@Override
 			public boolean isFolded(String id)
 			{
-				// T-176: a section folded by default is folded until it's opened, which is kept under its own key.
-				return FOLDED_BY_DEFAULT.contains(id) ? !stored.isFolded(id + OPENED) : stored.isFolded(id);
+				return stored.isFolded(id);
 			}
 
 			@Override
 			public void setFolded(String id, boolean folded)
 			{
-				if (FOLDED_BY_DEFAULT.contains(id))
-				{
-					stored.setFolded(id + OPENED, !folded);
-				}
-				else
-				{
-					stored.setFolded(id, folded);
-				}
+				stored.setFolded(id, folded);
 				requestUpdate();
 			}
 		};
-		// T-188: the Fight tab's own: its sections fold under the card until they're opened (T-202: Celebrations or not).
-		final SidePanelSection.Folds fightFolds = new SidePanelSection.Folds()
-		{
-			@Override
-			public boolean isFolded(String id)
-			{
-				// T-196: a section merged into this one, left open before, opens it (an opened Damage over time opens
-				// Damage with its chart).
-				if (mergedOpened(id))
-				{
-					return false;
-				}
-				return underCard(id) ? !stored.isFolded(id + OPENED) : folds.isFolded(id);
-			}
-
-			@Override
-			public void setFolded(String id, boolean folded)
-			{
-				// T-196: folding or opening it settles the merged sections' keys too, so the old ones never overrule it.
-				for (String old : MERGED.getOrDefault(id, java.util.Collections.emptyList()))
-				{
-					stored.setFolded(old + OPENED, !folded);
-				}
-				if (underCard(id))
-				{
-					stored.setFolded(id + OPENED, !folded);
-					requestUpdate();
-				}
-				else
-				{
-					folds.setFolded(id, folded);
-				}
-			}
-
-			private boolean mergedOpened(String id)
-			{
-				for (String old : MERGED.getOrDefault(id, java.util.Collections.emptyList()))
-				{
-					if (stored.isFolded(old + OPENED))
-					{
-						return true;
-					}
-				}
-				return false;
-			}
-		};
-		this.fightFolds = fightFolds;
-		final SidePanelFightTab.Actions actions = new Actions();
-		fightTab = new SidePanelFightTab(actions, fightFolds, false, icons);
-		// T-176: the party's block, placed by the Fight tab. T-238: one tab, no tab strip.
-		partySection = new SidePanelPartySection(actions, fightFolds);
-		fightTab.setParty(partySection);
-		add(scroll(fightTab), BorderLayout.CENTER);
-
+		partySection = new SidePanelPartySection(folds);
+		fightTab = new SidePanelFight(new Actions(), folds, icons, partySection);
+		final JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
+		scroll.getVerticalScrollBar().setUnitIncrement(16);
+		scroll.getViewport().setBackground(SidePanelStyle.PANEL);
+		add(scroll, BorderLayout.CENTER);
 		// Until the first snapshot arrives: the empty state, so the tab is never blank.
 		apply(new PanelSnapshot(SidePanelModel.fight(new SidePanelModel.Input())));
 	}
@@ -280,17 +136,6 @@ class PvmPerformancePanel extends PluginPanel
 	private static <T> T instance(PvmPerformancePlugin plugin, Class<T> type)
 	{
 		return plugin == null || plugin.getInjector() == null ? null : plugin.getInjector().getInstance(type);
-	}
-
-	/** A tab's content in its own scroll pane, vertical as needed and never horizontal (spec section 1). */
-	private static JScrollPane scroll(JComponent view)
-	{
-		final JScrollPane scroll = new JScrollPane(view, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-		scroll.getVerticalScrollBar().setUnitIncrement(16);
-		scroll.getViewport().setBackground(SidePanelStyle.PANEL);
-		return scroll;
 	}
 
 	/** The next snapshot is built whatever the interval or its key says, as soon as the client thread can (T-046). */
@@ -330,11 +175,6 @@ class PvmPerformancePanel extends PluginPanel
 
 	// ---- the plugin's calls ----
 
-	void setStatus(String text)
-	{
-		SwingUtilities.invokeLater(() -> fightTab.setStatus(text));
-	}
-
 	/**
 	 * The end of {@code onGameTick}, on the client thread (spec 5.1 step 1). Does
 	 * nothing while the panel is closed, or when nothing on show changed; while a
@@ -354,7 +194,7 @@ class PvmPerformancePanel extends PluginPanel
 		final Encounter display = plugin.getDisplayEncounter();
 		final Raid raid = plugin.getCurrentRaid();
 		final boolean whole = raid != null && wholeRaid();
-		final Encounter room = roomOnShow(display, raid, whole);
+		final Encounter room = display;
 		final boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
 
 		// T-068 part 2 (T-070): over by the overlay's rule, the room's, so an add's or one titan's death isn't the end.
@@ -390,21 +230,17 @@ class PvmPerformancePanel extends PluginPanel
 		lastKey = key;
 		lastShape = shape;
 		cadence.built(ticks);
-		// T-218: the client thread copies what the build needs (the read, then SidePanelCopy); the build runs on the
-		// panel's own thread, and its snapshot goes to Swing's.
-		final SidePanelModel.Input in = SidePanelCopy.freeze(read(fight, display, room, raid, whole, pre));
+		final SidePanelModel.Input in = read(fight, display, room, raid, whole, pre);
 		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
 		// too); out of one, an empty party, so the party's block goes.
 		// A read that clashed with a member coming or going (rare) keeps what's shown, and reads again next tick.
 		final SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
 			? readParty(fight, display, room, raid, whole, pre, false)
 			: partyClashed ? null : new SidePanelParty.Input();
-		builder.submit(() -> new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null
-			? null : SidePanelParty.party(partyIn)), this::apply);
+		final PanelSnapshot snapshot = new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
+			: SidePanelParty.party(partyIn));
+		SwingUtilities.invokeLater(() -> apply(snapshot));
 	}
-
-	/** T-218: the build thread. */
-	private final SidePanelBuilder builder = new SidePanelBuilder();
 
 	/**
 	 * Whether this tick builds a snapshot, before its key is compared (T-046). Out of a fight, on a change of what's on
@@ -426,24 +262,6 @@ class PvmPerformancePanel extends PluginPanel
 			return choice;
 		}
 		return config != null && config.overlayCovers() == OverlayCovers.RAID;
-	}
-
-	/** The room the Fight tab is about: a room picked from the raid's list while it's still the raid on show, else the display room. */
-	private Encounter roomOnShow(Encounter display, Raid raid, boolean whole)
-	{
-		final int pick = raidRoom;
-		if (raid == null || whole || pick < 0)
-		{
-			return display;
-		}
-		final List<Encounter> rooms = raid.getEncounters();
-		// A new room starting puts the panel back on it.
-		if (rooms.size() != raidRoomsAtPick || pick >= rooms.size())
-		{
-			raidRoom = -1;
-			return display;
-		}
-		return rooms.get(pick);
 	}
 
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
@@ -473,12 +291,6 @@ class PvmPerformancePanel extends PluginPanel
 			n += f.getExpectedTargetSamples();
 		}
 		return n;
-	}
-
-	/** T-188: a Fight tab section folded under the kill card by default (T-202: whatever Celebrations is). */
-	private static boolean underCard(String id)
-	{
-		return FOLDED_UNDER_CARD.contains(id);
 	}
 
 	/** The plugin's state as the model's input; client thread only. */
@@ -518,13 +330,6 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		in.kind = SidePanelModel.Kind.ROOM;
 		SidePanelModel.fillRoom(in, room);
-		// T-109: what the room's damage was, named by the boss rules.
-		SidePanelModel.fillRoomDamageSources(in, java.util.Collections.singletonList(room), rules());
-		if (in.run)
-		{
-			// T-095: the run's own clock, the overlay's title's.
-			in.runSeconds = SidePanelModel.runSeconds(room, System.currentTimeMillis());
-		}
 		in.version = version(room.getFights(), in.maxHp);
 		charts(in, room, FightTimeline.room(room, plugin.getTimelines()));
 		if (in.view != null && in.bossOnly != null)
@@ -536,11 +341,6 @@ class PvmPerformancePanel extends PluginPanel
 		final boolean current = contains(room, fight);
 		in.ended = roomEnded(room, fight);
 		in.killed = in.ended && room.isKilled();
-		if (!in.ended)
-		{
-			// T-052: the target's tracked Defence for the header's live line, read with the rest of the build.
-			in.liveDefence = SidePanelModel.liveDefence(plugin.getTrackedDrain(fight.getTargetIndex()));
-		}
 		in.warning = current ? plugin.getStatsWarning(fight) : room.getStatsWarning();
 		long end = 0;
 		for (Fight f : room.getFights())
@@ -894,13 +694,6 @@ class PvmPerformancePanel extends PluginPanel
 		return figures == null ? null : new SidePanelParty.Member(v.memberId, v.name, false, figures);
 	}
 
-	/** T-109: the boss rules, from the plugin's own MonsterStatsProvider; null without a plugin or before they load. */
-	private BossRules rules()
-	{
-		final MonsterStatsProvider stats = instance(plugin, MonsterStatsProvider.class);
-		return stats == null ? null : stats.rules();
-	}
-
 	/**
 	 * T-068 part 2 (T-067's finding D-3): whether the Fight tab shows the room after its fight. A room other than the
 	 * running fight's (one picked from the raid's list) is; the running fight's room is over only by T-070's rule, as
@@ -939,7 +732,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		restyles++;
 		partySection.restyle();
-		fightTab.restyle(lastFight);
+		fightTab.restyle();
 		revalidate();
 		repaint();
 		return true;
@@ -953,23 +746,17 @@ class PvmPerformancePanel extends PluginPanel
 	/** Shows a snapshot (spec 5.1 step 2). Swing's thread only. */
 	void apply(PanelSnapshot snapshot)
 	{
-		shown = snapshot;
-		if (snapshot.fight != null)
-		{
-			lastFight = snapshot.fight;
-		}
-		// T-176: the party first, so the Fight tab places its blocks as this snapshot has them.
-		// T-216: your live DPS for your row in the party's meter.
-		partySection.setYours(snapshot.fight == null ? null : snapshot.fight.card);
+		// T-176: the party first, so the Fight tab places its blocks as this snapshot has them. T-216: your live DPS
+		// for your row in the party's meter.
+		final PanelSnapshot.FightTab fight = snapshot.fight != null ? snapshot.fight : shown == null ? null : shown.fight;
+		shown = new PanelSnapshot(fight, null, snapshot.party);
+		final PanelSnapshot.KillCard card = fight == null ? null : fight.card;
+		partySection.setYours(card == null || !card.live ? null : card.dps, card == null || !card.live ? null
+			: card.expDps);
 		partySection.apply(snapshot.party);
-		if (snapshot.fight != null)
+		if (fight != null)
 		{
-			fightTab.apply(snapshot.fight);
-		}
-		else if (snapshot.party != null)
-		{
-			// The party alone (tests): the Fight tab places its blocks again with the last fight it had.
-			fightTab.partyChanged();
+			fightTab.apply(fight);
 		}
 	}
 
@@ -978,7 +765,7 @@ class PvmPerformancePanel extends PluginPanel
 		return shown;
 	}
 
-	SidePanelFightTab fightTab()
+	SidePanelFight fightTab()
 	{
 		return fightTab;
 	}
@@ -990,7 +777,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The buttons' actions, passed on to the plugin. */
-	private final class Actions implements SidePanelFightTab.Actions
+	private final class Actions implements SidePanelFight.Actions
 	{
 		@Override
 		public void saveDebugLog()
@@ -1005,34 +792,13 @@ class PvmPerformancePanel extends PluginPanel
 		public void wholeRaid(boolean whole)
 		{
 			wholeRaid = whole;
-			raidRoom = -1;
-			dirty = true;
-			poke();
-		}
-
-		@Override
-		public void showRaidRoom(int index)
-		{
-			final Raid raid = plugin == null ? null : plugin.getCurrentRaid();
-			raidRoomsAtPick = raid == null ? -1 : raid.getEncounters().size();
-			raidRoom = index;
-			wholeRaid = false;
-			dirty = true;
-			poke();
-		}
-
-		/** A choice made between ticks shows at once rather than on the next tick. */
-		private void poke()
-		{
-			if (clientThread != null)
-			{
-				clientThread.invokeLater(PvmPerformancePanel.this::onTick);
-			}
+			// A choice made between ticks shows at once rather than on the next tick.
+			requestUpdate();
 		}
 	}
 
 	/** Folded sections, kept in the settings group under hidden keys (spec section 7). */
-	private static final class ConfigFolds implements SidePanelSection.Folds
+	private static final class ConfigFolds implements SidePanelFold.Folds
 	{
 		private final ConfigManager configManager;
 

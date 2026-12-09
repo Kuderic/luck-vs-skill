@@ -115,6 +115,18 @@ final class SidePanelWeaponRows
 		return n;
 	}
 
+	/** The view's attacks grouped by the name shown and whether it was the special, in the order first thrown. */
+	static List<SidePanelModel.WeaponRow> rows(FightTimeline.View view)
+	{
+		final Map<String, SidePanelModel.WeaponRow> byKey = new LinkedHashMap<>();
+		final int landed = view == null ? -1 : lastLanded(view);
+		for (int i = 0; view != null && i < view.attacks.size(); i++)
+		{
+			add(byKey, view.attacks.get(i), ticks(view, i, landed));
+		}
+		return new java.util.ArrayList<>(byKey.values());
+	}
+
 	/**
 	 * T-200: the panel's rate time's correction on {@code view}: what {@link #ticks} counts for the latest landed attack
 	 * and those after it, less what the timeline drew for them; once the fight has {@code ended}, every attack has landed. Added to the scored clock, it gives the time every landed

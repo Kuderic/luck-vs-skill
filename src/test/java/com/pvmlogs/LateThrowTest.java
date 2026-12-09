@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import java.util.List;
@@ -56,13 +57,14 @@ public class LateThrowTest
 		assertTrue(tip, tip.contains("Per second of the whole fight, eating and idle included."));
 		// The expected rate while attacking: what the kill's expected comes to over the fight's seconds. T-248: the idle,
 		// eating and mechanic seconds it took out are gone with Skill (slim records none).
-		final SidePanelModel.Rate r = SidePanelModel.rate(n, in);
-		final double attacking = r.seconds;
-		assertTrue(attacking > 0 && attacking <= r.seconds);
+		final double attacking = n.scoredClock + SidePanelWeaponRows.rateTicks(in.view, in.ended) * LedgerRows.SECONDS_PER_TICK;
+		assertTrue(attacking > 0);
 		assertTrue(tip, tip.contains("While attacking: exp " + LedgerRows.oneDecimal((n.expected + Math.max(0, n.other))
 			/ attacking) + ", the gear's rate (the infobox's)."));
 		// Under the boss-data warning, expected is hidden: only what it divides by.
-		assertEquals("Per second of the whole fight, eating and idle included.", SidePanelModel.whatItDividesBy(n, r,
-			true));
+		in.warning = "unsure";
+		final String hidden = SidePanelModel.fight(in).card.dpsTip;
+		assertTrue(hidden, hidden.contains("Per second of the whole fight, eating and idle included.<br>"));
+		assertFalse(hidden, hidden.contains("While attacking"));
 	}
 }

@@ -1,115 +1,49 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 import java.awt.Component;
-import java.awt.Container;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
+import static org.junit.Assert.assertEquals;
 
 /**
- * T-112: the Fight tab's order (T-202: the card, Damage, Luck, Where the time went, Skill, then the rest), the luck
- * curve's shaded tail and tooltip, and one hover line on the Timeline and the attack rhythm (Eric, 2026-10-30 00:45).
+ * T-112: the Fight tab's order. T-238 (edition D): the card, then Damage; a room with adds keeps the same order, its
+ * switch in Damage's header (Targets go).
  */
 public class SidePanelFightOrderTest
 {
-	// ---- the order ----
-
 	@Test
-	public void afterAKillTheTabReadsTheCardDamageLuckTimeSkillThenTheRest()
+	public void afterAKillTheTabReadsTheCardThenDamage()
 	{
-		// The 2:17 Vardorvis kill, with damage taken. T-202: no Damage over time, Ticks or Details sections.
-		final List<String> order = order(SidePanelExamples.dead());
-		assertEquals("[card, damage]", order.toString());
+		assertEquals("[card, damage]", order(SidePanelExamples.dead()).toString());
 	}
 
 	@Test
-	public void liveTheAfterFightSectionsAreJustNotThere()
+	public void liveTheSameOrder()
 	{
-		// Skill runs live (executionLive); Luck's curve and the time budget wait for the end.
-		final List<String> order = order(SidePanelExamples.live());
-		assertEquals("[card, damage]", order.toString());
+		assertEquals("[card, damage]", order(SidePanelExamples.live()).toString());
 	}
 
 	@Test
-	public void aRoomWithAddsPutsTargetsAfterExecution()
+	public void aRoomWithAddsTheSameOrder()
 	{
-		final List<String> order = order(SidePanelExamples.unscoredAdds());
-		assertTrue(order.toString(), order.indexOf("execution") < order.indexOf("targets"));
-		assertTrue(order.toString(), order.indexOf("damage") < order.indexOf("targets"));
+		assertEquals("[card, damage]", order(SidePanelExamples.unscoredAdds()).toString());
 	}
 
-	@Test
-	public void aMonsterRunKeepsItsLightViewInTheSameOrder()
-	{
-		// T-202: its tiles (kills, kills an hour, DPS, damage) and the Timeline inside Damage.
-		assertEquals("[tiles, damage]", order(SidePanelRunExamples.saved()).toString());
-	}
-
-	@Test
-	public void historysPickedKillFollowsTheSameOrder()
-	{
-		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
-		kill.fight.end(true, SidePanelExamples.at(15, 31));
-		final List<Fight> history = java.util.Collections.singletonList(kill.fight);
-		final SidePanelModel.Input in = SavedRooms.savedKill(history, SavedRooms.allRooms(history).get(0), -1,
-			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null, kill.view());
-		final List<String> order = order(in);
-		assertEquals(order.indexOf("card") + 1, order.indexOf("damage"));
-	}
-
-	// ---- the curve's tail ----
-
-	// ---- the hover line ----
-
-	// ---- helpers ----
-
-	private static SidePanelFightTab view(SidePanelModel.Input in)
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelFightTab view = panel.fightTab();
-		view.apply(SidePanelModel.fight(in));
-		return view;
-	}
-
-	/** The tab's sections in order, with the kill card as "card" and a run's tiles' grid as "tiles". */
+	/** The tab's parts in order, with the kill card as "card". */
 	private static List<String> order(SidePanelModel.Input in)
 	{
+		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
 		final List<String> out = new ArrayList<>();
-		for (Component k : view(in).getComponents())
+		for (Component k : tab.getComponents())
 		{
-			if (k instanceof SidePanelSection)
+			if (k instanceof SidePanelFold)
 			{
-				out.add(((SidePanelSection) k).id());
+				out.add(((SidePanelFold) k).id());
 			}
-			else if (k instanceof SidePanelKillCard)
+			else if (k == tab.head())
 			{
 				out.add("card");
-			}
-			else if (k instanceof Container && !all((Container) k, SidePanelStatTile.class).isEmpty())
-			{
-				out.add("tiles");
-			}
-		}
-		return out;
-	}
-
-	private static <T> List<T> all(Container c, Class<T> type)
-	{
-		final List<T> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			if (type.isInstance(k))
-			{
-				out.add(type.cast(k));
-			}
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k, type));
 			}
 		}
 		return out;

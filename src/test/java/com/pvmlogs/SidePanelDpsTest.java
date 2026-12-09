@@ -22,7 +22,6 @@ public class SidePanelDpsTest
 	/** T-202: the DPS line is the card's (no tiles); its hover names the parts. */
 	private static PanelSnapshot.KillCard card(PanelSnapshot.FightTab t)
 	{
-		assertNull(t.tiles);
 		assertNotNull(t.card);
 		return t.card;
 	}
@@ -40,7 +39,7 @@ public class SidePanelDpsTest
 		assertTrue(card(t).dpsTip, card(t).dpsTip.contains("5.6 DPS over 2:16 of scored fighting:<br>weapon 5.0, thrall"
 			+ " 0.6."));
 		// Luck and damage against expected stay the weapon's, the thrall a row of its own.
-		assertEquals("688 · exp 778", t.summaries.get("damage").text);
+		assertEquals("688 · exp 778", t.damage.hint.text);
 		assertEquals("80", t.damage.rows.get(2).damage);
 		assertEquals(-14.35, n.luck, 0.01);
 	}
@@ -74,26 +73,6 @@ public class SidePanelDpsTest
 	}
 
 	// ---- Compared with expected: the same other damage on both sides ----
-
-	@Test
-	public void aRunsTilesAndTheOverlaysRowHaveTheOtherDamageOnBothSides()
-	{
-		final SidePanelTimelineExamples.Built b = SidePanelRunExamples.demonRun(12);
-		b.fight.recordThrallDamage(120);
-		final SidePanelModel.Input in = SidePanelRunExamples.live(b);
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		assertEquals(120, n.other);
-		assertEquals((n.damage + 120) / n.scoredClock, n.dps, 1e-9);
-		assertEquals((n.expected + 120) / n.scoredClock, n.expectedDps, 1e-9);
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		PanelSnapshot.Tile dps = null;
-		for (PanelSnapshot.Tile tile : t.tiles)
-		{
-			dps = tile.label.text.equals("DPS") ? tile : dps;
-		}
-		assertEquals(LedgerRows.oneDecimal(n.dps), dps.value.text);
-		assertEquals("expected " + LedgerRows.oneDecimal(n.expectedDps), dps.sub.text);
-	}
 
 	// ---- The Party meter ----
 
@@ -153,17 +132,12 @@ public class SidePanelDpsTest
 						s.thrallDamage = 1_480;
 						in.scoredThrall = 1_480;
 						s.damage = 12_880;
-						p.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-						SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
-						for (Component c : all(p.fightTab()))
-						{
-							if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null
-								&& ((SidePanelText) c).getText().startsWith("weapon "))
-							{
-								final String shown = ((SidePanelText) c).lastShown();
-								assertFalse(larger + " " + smooth + " " + scale + ": " + shown, shown.contains(LedgerRows.CUT));
-							}
-						}
+						final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+						p.apply(new PanelSnapshot(t));
+						// T-248: the DPS line's figures drawn whole.
+						final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
+						assertTrue(larger + " " + smooth + " " + scale + ": " + drawn, drawn.contains(t.card.dps)
+							&& drawn.contains(t.card.expDps));
 					}
 					finally
 					{

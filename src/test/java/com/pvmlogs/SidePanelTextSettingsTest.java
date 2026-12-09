@@ -7,14 +7,11 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import java.awt.Component;
-import java.awt.Container;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import net.runelite.client.ui.FontManager;
@@ -168,16 +165,24 @@ public class SidePanelTextSettingsTest
 				{
 					for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2})
 					{
-						final SidePanelText text = new SidePanelText(new PanelSnapshot.Text(sample, java.awt.Color.WHITE, type),
-							true);
-						text.setSize(text.getPreferredSize());
-						final BufferedImage img = new BufferedImage((int) Math.ceil(text.getWidth() * scale) + 1,
-							(int) Math.ceil(text.getHeight() * scale) + 1, BufferedImage.TYPE_INT_RGB);
+						// Measured on a component, as a part lays itself out; drawn at the scale into exactly that room.
+						final int width = SidePanelFold.width(new javax.swing.JPanel(), type, sample);
+						final BufferedImage img = new BufferedImage((int) Math.ceil(width * scale) + 1,
+							(int) Math.ceil(type.lineHeight() * scale) + 1, BufferedImage.TYPE_INT_RGB);
 						final Graphics2D g = img.createGraphics();
 						g.scale(scale, scale);
-						text.paint(g);
+						final List<String> drawn = new java.util.ArrayList<>();
+						SidePanelFold.drawn = drawn;
+						try
+						{
+							SidePanelFold.text(g, sample, type, java.awt.Color.WHITE, 0, 0, width, false);
+						}
+						finally
+						{
+							SidePanelFold.drawn = null;
+						}
 						g.dispose();
-						assertNull(type + " \"" + sample + "\" at " + scale + "x", text.getToolTipText());
+						assertEquals(type + " \"" + sample + "\" at " + scale + "x", sample, drawn.get(0));
 					}
 				}
 			}
@@ -238,39 +243,26 @@ public class SidePanelTextSettingsTest
 
 	private static BufferedImage paintFight(PvmPerformancePanel panel)
 	{
-		return SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
+		return SidePanelProbe.draw(panel.fightTab(), 1);
 	}
 
 	@Test
 	public void aChangeBuildsEachTabOnceAndDropsTheCachedImages()
 	{
 		final PvmPerformancePanel panel = panelWithEveryTab();
-		final SidePanelFightTab fight = panel.fightTab();
-		// Fill the tab's image, as a paint on screen does.
-		for (javax.swing.JComponent tab : new javax.swing.JComponent[]{fight})
-		{
-			tab.setSize(225, 2000);
-			SidePanelPictures.layout(tab);
-			final Graphics2D g = new BufferedImage(225, 2000, BufferedImage.TYPE_INT_ARGB).createGraphics();
-			tab.paint(g);
-			g.dispose();
-		}
-		assertTrue(fight.buffer().imageSize().width > 0);
+		final SidePanelFight fight = panel.fightTab();
+		SidePanelProbe.draw(fight, 1);
 		final int f = fight.builds();
 
 		assertTrue(panel.setText(false, true));
 		assertEquals(1, panel.restyles());
 		assertEquals(f + 1, fight.builds());
-		assertEquals(0, fight.buffer().imageSize().width);
-		// Every text the Fight tab now holds is in the new fonts.
+		// T-248: the painted parts take their fonts at paint time; what's drawn after the change differs.
 		final List<Font> now = java.util.Arrays.asList(SidePanelStyle.text().fonts);
-		final List<SidePanelText> texts = texts(fight);
-		// T-238: the Fight tab's sections are fewer (Damage under the card), so fewer texts than the 20 it had.
-		assertTrue(texts.size() > 5);
-		for (SidePanelText text : texts)
+		for (SidePanelStyle.Type type : SidePanelStyle.Type.values())
 		{
-			assertTrue(text.getFont().toString(), now.contains(text.getFont()));
-			assertTrue(text.getFont() == SidePanelStyle.Type.CLOCK.font() || !text.getFont().getName().startsWith("RuneScape"));
+			assertTrue(type.font().toString(), now.contains(type.font()));
+			assertTrue(type == SidePanelStyle.Type.CLOCK || !type.font().getName().startsWith("RuneScape"));
 		}
 
 		// The same settings again: nothing built, nothing dropped.
@@ -303,12 +295,11 @@ public class SidePanelTextSettingsTest
 		// checks that against master's own renders, file by file.
 		for (Map.Entry<String, SidePanelModel.Input> e : SidePanelExamples.states().entrySet())
 		{
-			final BufferedImage a = SidePanelPictures.render(e.getValue(), 1);
-			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-			p.apply(new PanelSnapshot(SidePanelModel.fight(e.getValue())));
+			final BufferedImage a = SidePanelProbe.draw(SidePanelProbe.panel(e.getValue()).fightTab(), 1);
+			final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue());
 			p.setText(true, false);
 			p.setText(false, false);
-			assertTrue(e.getKey(), same(a, SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), 1)));
+			assertTrue(e.getKey(), same(a, SidePanelProbe.draw(p.fightTab(), 1)));
 		}
 	}
 
@@ -325,27 +316,10 @@ public class SidePanelTextSettingsTest
 				{
 					final String mode = (larger ? "larger " : "") + (smooth ? "smooth " : "") + tab.getClass().getSimpleName();
 					assertTrue(mode + " " + tab.getPreferredSize().width,
-						tab.getPreferredSize().width <= SidePanelPictures.SIDEBAR - SidePanelPictures.SCROLLBAR);
+						tab.getPreferredSize().width <= SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR);
 				}
 			}
 		}
-	}
-
-	private static List<SidePanelText> texts(Container c)
-	{
-		final List<SidePanelText> out = new java.util.ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			if (k instanceof SidePanelText)
-			{
-				out.add((SidePanelText) k);
-			}
-			else if (k instanceof Container)
-			{
-				out.addAll(texts((Container) k));
-			}
-		}
-		return out.isEmpty() ? Collections.emptyList() : out;
 	}
 
 	private static boolean same(BufferedImage a, BufferedImage b)

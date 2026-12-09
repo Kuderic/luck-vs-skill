@@ -23,9 +23,9 @@ public class SidePanelFightTabPartyTest
 		final List<String> out = new ArrayList<>();
 		for (Component k : c.getComponents())
 		{
-			if (k instanceof SidePanelSection)
+			if (k instanceof SidePanelFold)
 			{
-				out.add(((SidePanelSection) k).id());
+				out.add(((SidePanelFold) k).id());
 			}
 			if (k instanceof Container)
 			{
@@ -39,9 +39,7 @@ public class SidePanelFightTabPartyTest
 	public void soloTheFightTabBuildsAsBefore()
 	{
 		// The same kill on a Fight tab that never had a party, and on one out of a party (an empty party read).
-		final SidePanelFightTab alone = new SidePanelFightTab(SidePanelFightTab.NO_ACTIONS,
-			new SidePanelSection.MemoryFolds());
-		alone.apply(SidePanelModel.fight(SidePanelExamples.dead()));
+		final SidePanelFight alone = SidePanelProbe.panel(SidePanelExamples.dead()).fightTab();
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
 		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead()), null, SidePanelParty.party(
 			new SidePanelParty.Input())));
@@ -64,9 +62,8 @@ public class SidePanelFightTabPartyTest
 		assertTrue(ids.toString(), ids.indexOf(SidePanelPartySection.PARTY) < ids.indexOf("damage"));
 		assertFalse(ids.toString(), ids.contains(SidePanelPartySection.PARTY_CHART));
 		// Your own panels below, as solo: their sections after the party's are the solo tab's, in its order.
-		final SidePanelFightTab solo = new SidePanelFightTab(SidePanelFightTab.NO_ACTIONS,
-			new SidePanelSection.MemoryFolds());
-		solo.apply(SidePanelPartyMemberViewTest.yours(in));
+		final SidePanelFight solo = SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in)), false,
+			false).fightTab();
 		assertEquals(sections(solo), ids.subList(1, ids.size()));
 	}
 
@@ -79,23 +76,21 @@ public class SidePanelFightTabPartyTest
 			final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
 			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
 			p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-			final SidePanelSection party = SidePanelPictures.sectionOf(p.partySection().top(),
-				SidePanelPartySection.PARTY);
+			final SidePanelFold party = SidePanelProbe.find(p.partySection().top(), SidePanelFold.class);
+			assertEquals(SidePanelPartySection.PARTY, party.id());
 			assertFalse("open", party.isFolded());
 			// Folded, it stays folded through a rebuild in new text settings.
 			party.toggle();
 			p.setText(true, false);
 			try
 			{
-				assertTrue(SidePanelPictures.sectionOf(p.partySection().top(), SidePanelPartySection.PARTY).isFolded());
+				assertTrue(SidePanelProbe.find(p.partySection().top(), SidePanelFold.class).isFolded());
 			}
 			finally
 			{
 				p.setText(false, false);
 			}
 		}
-		assertFalse(PvmPerformancePanel.FOLDED_UNDER_CARD.contains(SidePanelPartySection.PARTY));
-		assertFalse(PvmPerformancePanel.FOLDED_BY_DEFAULT.contains(SidePanelPartySection.PARTY_CHART));
 	}
 
 	@Test
@@ -103,44 +98,17 @@ public class SidePanelFightTabPartyTest
 	{
 		// T-188 to T-204 kept Party open only under party.opened: absent, it read folded. T-205 reads "party", which a
 		// build before T-188 saved as folded here: opened once on this build, then remembered.
-		final SidePanelSection.MemoryFolds stored = new SidePanelSection.MemoryFolds();
+		final SidePanelFold.MemoryFolds stored = new SidePanelFold.MemoryFolds();
 		stored.setFolded(SidePanelPartySection.PARTY, true);
-		assertTrue(PvmPerformancePanel.reopenPartyOnce(stored));
+		PvmPerformancePanel.reopenOnce(stored);
 		assertFalse(stored.isFolded(SidePanelPartySection.PARTY));
+		assertTrue(stored.isFolded(PvmPerformancePanel.PARTY_REOPENED));
 		// Folded again by hand: the next start leaves it folded.
 		stored.setFolded(SidePanelPartySection.PARTY, true);
-		assertFalse(PvmPerformancePanel.reopenPartyOnce(stored));
+		PvmPerformancePanel.reopenOnce(stored);
 		assertTrue(stored.isFolded(SidePanelPartySection.PARTY));
 		// Damage's own once is a key of its own.
-		assertFalse(stored.isFolded(PvmPerformancePanel.DAMAGE_REOPENED));
-	}
-
-	@Test
-	public void anOpenedPartyChartOpensPartyAndFoldingPartyWritesItToo()
-	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelSection.Folds folds = p.fightFolds();
-		assertFalse(folds.isFolded(SidePanelPartySection.PARTY));
-		// Folding Party settles the old key as well: partyChart.opened goes with it.
-		folds.setFolded(SidePanelPartySection.PARTY, true);
-		assertTrue(folds.isFolded(SidePanelPartySection.PARTY));
-		assertFalse(folds.isFolded(SidePanelPartySection.PARTY_CHART + PvmPerformancePanel.OPENED));
-		folds.setFolded(SidePanelPartySection.PARTY, false);
-		assertTrue(folds.isFolded(SidePanelPartySection.PARTY_CHART + PvmPerformancePanel.OPENED));
-		// The party's Damage over time left open before T-205 (partyChart.opened) opens Party, folded or not.
-		folds.setFolded(SidePanelPartySection.PARTY, true);
-		folds.setFolded(SidePanelPartySection.PARTY_CHART + PvmPerformancePanel.OPENED, true);
-		assertFalse(folds.isFolded(SidePanelPartySection.PARTY));
-	}
-
-	private static List<String> texts(Container c)
-	{
-		final List<String> out = new ArrayList<>();
-		for (SidePanelText t : all(c, SidePanelText.class))
-		{
-			out.add(t.getText());
-		}
-		return out;
+		assertTrue(stored.isFolded(PvmPerformancePanel.DAMAGE_REOPENED));
 	}
 
 	private static <T> List<T> all(Container c, Class<T> type)

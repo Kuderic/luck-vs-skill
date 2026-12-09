@@ -21,7 +21,7 @@ final class SidePanelPartyMemberViewTest
 	}
 
 	/** T-176: {@code c}'s place among the Fight tab's own children (the child it sits in); -1 for none. */
-	static int place(SidePanelFightTab tab, Component c)
+	static int place(SidePanelFight tab, Component c)
 	{
 		for (Component k = c; k != null; k = k.getParent())
 		{

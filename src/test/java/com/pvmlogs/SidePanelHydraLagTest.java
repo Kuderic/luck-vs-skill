@@ -16,9 +16,10 @@ import static org.junit.Assert.assertTrue;
  * {@code pvm-debug-20261111-213502.log}, build 0a76fa9): an Alchemical Hydra kill as his went, the Fight tab open with
  * charts on. 212 ticks, a snapshot every 5: its phases, a weapon switch (5-tick to 2-tick) at tick 155, the first hits
  * taken (magic at 79, a 31 at 104), a missed gear switch from tick 184, eating at 111 and 116; then the kill. Each
- * update's parts timed: the client thread's copy, the build (the panel's build thread's, T-218), Swing's apply and its
- * paint (the tab's own paint through its buffer, as {@code panel software render}); whole rebuilds and layout asks
- * counted. Printed; the budget asserted on the warmed runs, the best of up to eight rounds.
+ * update's parts timed: the client thread's read and build (T-248: one step, the snapshot built where the fight is read,
+ * no copy and no build thread), Swing's apply and its paint (the tab's own paint through its buffer, as {@code panel
+ * software render}); whole rebuilds and layout asks counted. Printed; the budget asserted on the warmed runs, the best
+ * of up to eight rounds.
  */
 public class SidePanelHydraLagTest
 {
@@ -123,15 +124,12 @@ public class SidePanelHydraLagTest
 	/** What one run measured, ns a sample. */
 	static final class Figures
 	{
-		final List<Long> copy = new ArrayList<>();
+		/** The client thread's read and build of each snapshot. */
 		final List<Long> build = new ArrayList<>();
 		final List<Long> apply = new ArrayList<>();
 		final List<Long> paint = new ArrayList<>();
 		final List<Long> both = new ArrayList<>();
-		/** The updates that rebuilt a section in its slot, apart: apply + paint. */
-		final List<Long> slotBoth = new ArrayList<>();
 		int rebuilds;
-		int slots;
 		int layouts;
 		int updates;
 		long killApply;
@@ -149,52 +147,42 @@ public class SidePanelHydraLagTest
 	{
 		final Hydra h = new Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setSize(242, 1000);
-		final JComponent tab = p.fightTab();
 		h.run(6);
-		p.apply(snapshot(h.input(rows, 0, false)));
-		settle(tab);
+		final PvmPerformancePanel p = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(h.input(rows, 0, false))),
+			false, false);
+		final JComponent tab = p.fightTab();
 		final int builds = p.fightTab().builds();
-		final int slots = p.fightTab().slotBuilds();
-		// The client thread's copy and the build of each snapshot first, as the build thread has them ready (T-218);
-		// then Swing's side, apply and paint, alone.
+		// The client thread's read and build of each snapshot first; then Swing's side, apply and paint, alone.
 		final List<PanelSnapshot> snaps = new ArrayList<>();
 		while (h.tick < 212)
 		{
 			h.run(PvmPerformancePanel.UPDATE_TICKS);
-			final long c0 = System.nanoTime();
-			final SidePanelModel.Input in = SidePanelCopy.freeze(h.input(rows, 0,
-				false));
 			final long b0 = System.nanoTime();
-			snaps.add(snapshot(in));
-			f.copy.add(b0 - c0);
+			snaps.add(snapshot(h.input(rows, 0, false)));
 			f.build.add(System.nanoTime() - b0);
 		}
 		for (PanelSnapshot snap : snaps)
 		{
-			final long a0 = System.nanoTime();
-			final int before = SidePanelParts.relayouts;
-			final int slotsBefore = p.fightTab().slotBuilds();
-			p.apply(snap);
-			final long a1 = System.nanoTime();
-			if (SidePanelParts.relayouts != before)
+			final long[] at = new long[2];
+			if (SidePanelProbe.layouts(() ->
+			{
+				at[0] = System.nanoTime();
+				p.apply(snap);
+				at[1] = System.nanoTime();
+			}) > 0)
 			{
 				f.layouts++;
 			}
+			final long a0 = at[0];
+			final long a1 = at[1];
 			settle(tab);
 			final long paint = paint(tab);
 			f.apply.add(a1 - a0);
 			f.paint.add(paint);
 			f.both.add(a1 - a0 + paint);
-			if (p.fightTab().slotBuilds() != slotsBefore)
-			{
-				f.slotBoth.add(a1 - a0 + paint);
-			}
 			f.updates++;
 		}
 		f.rebuilds += p.fightTab().builds() - builds;
-		f.slots += p.fightTab().slotBuilds() - slots;
 		h.kill();
 		final long b0 = System.nanoTime();
 		final PanelSnapshot dead = snapshot(h.input(rows, 0, true));
@@ -233,15 +221,13 @@ public class SidePanelHydraLagTest
 			}
 		}
 		System.out.println(String.format("T-218, Alchemical Hydra (212 ticks), ten kills' %d updates, warmed:%n"
-				+ "  client thread's copy p50 %.3f p99 %.3f ms; build p50 %.3f p99 %.3f ms%n"
+				+ "  client thread's read and build p50 %.3f p99 %.3f ms%n"
 				+ "  apply p50 %.3f p99 %.3f ms; paint p50 %.3f p99 %.3f ms; apply + paint p50 %.3f p99 %.3f max %.3f ms%n"
-				+ "  whole rebuilds in the fights %d; sections rebuilt on their own %d (apply + paint p50 %.3f max %.3f ms);"
-				+ " updates asking for layout %d%n"
+				+ "  whole rebuilds in the fights %d; updates asking for layout %d%n"
 				+ "  the kill: build %.3f ms, apply %.3f ms, paint %.3f ms",
-			f.updates, ms(f.copy, .5), ms(f.copy, .99), ms(f.build, .5), ms(f.build, .99), ms(f.apply, .5),
+			f.updates, ms(f.build, .5), ms(f.build, .99), ms(f.apply, .5),
 			ms(f.apply, .99), ms(f.paint, .5), ms(f.paint, .99), ms(f.both, .5), ms(f.both, .99), ms(f.both, 1),
-			f.rebuilds, f.slots, f.slotBoth.isEmpty() ? 0 : ms(f.slotBoth, .5), f.slotBoth.isEmpty() ? 0 : ms(f.slotBoth, 1),
-			f.layouts, f.killBuild / 1e6, f.killApply / 1e6, f.killPaint / 1e6));
+			f.rebuilds, f.layouts, f.killBuild / 1e6, f.killApply / 1e6, f.killPaint / 1e6));
 		assertTrue(f.updates >= 400);
 		assertEquals("no whole rebuild in a fight", 0, f.rebuilds);
 		// T-218's budget: each update's apply plus its paint, p99 under 2 ms.
@@ -250,15 +236,12 @@ public class SidePanelHydraLagTest
 
 	static PanelSnapshot snapshot(SidePanelModel.Input in)
 	{
-		return new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input()));
+		return new PanelSnapshot(SidePanelModel.fight(in));
 	}
 
 	static void settle(JComponent tab)
 	{
-		tab.setSize(242, 10_000);
-		SidePanelPictures.layout(tab);
-		tab.setSize(242, tab.getPreferredSize().height);
-		SidePanelPictures.layout(tab);
+		SidePanelProbe.layout(tab);
 	}
 
 	/** The tab's paint through its buffer, as on screen; ns. */

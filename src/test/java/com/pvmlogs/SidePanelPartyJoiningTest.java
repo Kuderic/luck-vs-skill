@@ -107,8 +107,7 @@ public class SidePanelPartyJoiningTest
 		boolean waiting = false;
 		for (java.awt.Component c : all(p.fightTab()))
 		{
-			waiting |= c instanceof SidePanelParts.Paragraph && ((SidePanelParts.Paragraph) c).text().startsWith(
-				"In a party");
+			waiting |= c instanceof SidePanelFold.Words && ((SidePanelFold.Words) c).text().startsWith("In a party");
 		}
 		return waiting;
 	}

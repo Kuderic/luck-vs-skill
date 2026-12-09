@@ -16,13 +16,6 @@ final class LedgerRows
 {
 	static final double SECONDS_PER_TICK = 0.6;
 
-	// The thresholds that decide what is coloured. All in one place: they were set on two of Eric's fights and will be
-	// tuned on more.
-	/** Luck, and an execution part's cost, is coloured only from this many seconds... */
-	static final double MIN_SECONDS = 1;
-	/** ...and only from this share of the clock, so a trip's few seconds over twelve minutes stay neutral. */
-	static final double MIN_SHARE_OF_CLOCK = 0.02;
-
 	/** An unknown value. U+2014 is in all three RuneScape fonts; arrows and bullets are not. */
 	static final String UNKNOWN = "—";
 	/** Heads the Ledger in Luck's place, and the loadout overlay, when the boss's data can't be believed. */
@@ -375,25 +368,6 @@ final class LedgerRows
 		return width.applyAsInt(CUT) <= room ? CUT : "";
 	}
 
-	/** Better at +1 s and +2% of the clock, Cost at -1 s and -2%, else neutral. */
-	static Colour luckColour(double luck, double clock)
-	{
-		if (Double.isNaN(luck))
-		{
-			return Colour.NEUTRAL;
-		}
-		final double needed = Math.max(MIN_SECONDS, MIN_SHARE_OF_CLOCK * clock);
-		if (luck >= needed)
-		{
-			return Colour.BETTER;
-		}
-		if (luck <= -needed)
-		{
-			return Colour.COST;
-		}
-		return Colour.NEUTRAL;
-	}
-
 	/**
 	 * {@code bottom N%} under the middle half, {@code top N%} over it,
 	 * {@code average} inside; N is never 0, as a fight can't be luckier than all
@@ -410,16 +384,6 @@ final class LedgerRows
 			return "top " + Math.max(1, Math.round(100 * (1 - percentile))) + "%";
 		}
 		return "average";
-	}
-
-	/** Luck's colour from the percentile: Better over the middle half, Cost under it, as " your average" goes (T-029). */
-	static Colour percentileBand(double percentile)
-	{
-		if (percentile > HIGH_QUARTILE)
-		{
-			return Colour.BETTER;
-		}
-		return percentile < LOW_QUARTILE ? Colour.COST : Colour.NEUTRAL;
 	}
 
 	/**

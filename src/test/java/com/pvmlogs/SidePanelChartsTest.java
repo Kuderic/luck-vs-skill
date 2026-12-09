@@ -155,7 +155,7 @@ public class SidePanelChartsTest
 			int rows = 0;
 			double expected = 0;
 			int attacks = 0;
-			for (SidePanelModel.WeaponRow w : SidePanelModel.weaponRows(view))
+			for (SidePanelModel.WeaponRow w : SidePanelWeaponRows.rows(view))
 			{
 				rows += w.damage;
 				expected += w.expected;
@@ -217,7 +217,7 @@ public class SidePanelChartsTest
 		in.scoredThrall = 80;
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false);
-		assertEquals("768 yours", d.hint.text);
+		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 768."));
 		assertEquals("Abyssal tentacle", d.rows.get(0).name);
 		assertEquals("612", d.rows.get(0).damage);
 		// T-085: the expected damage is in the row's details; its sub-line has the DPS against expected.
@@ -225,7 +225,7 @@ public class SidePanelChartsTest
 		assertEquals(ItemID.ABYSSAL_TENTACLE, d.rows.get(0).itemId);
 		assertEquals(SidePanelStyle.MELEE, d.rows.get(0).colour);
 		assertEquals("Burning claws", d.rows.get(1).name);
-		assertEquals("2 specs (expected 88 dmg)", d.rows.get(1).sub);
+		assertEquals("2 specs (average 88)", d.rows.get(1).sub);
 		// A special's colour: its style's, 70% toward white (#FFD6DA from melee's #E06C75, rounded).
 		assertEquals(SidePanelStyle.towardWhite(SidePanelStyle.MELEE, 0.7), d.rows.get(1).colour);
 		assertEquals("Thrall", d.rows.get(2).name);
@@ -281,19 +281,16 @@ public class SidePanelChartsTest
 				pending.add(done);
 			}
 		};
-		final SidePanelParts.SourceRowView row = new SidePanelParts.SourceRowView(new PanelSnapshot.Source("Abyssal tentacle",
-			"27 attacks", "330", "79%", 0.79, SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1), icons);
+		// T-248: the rows ask once for each icon, the thrall's sprite when its row comes.
+		final SidePanelFight.Rows rows = new SidePanelFight.Rows(icons);
+		final PanelSnapshot.Source tentacle = new PanelSnapshot.Source("Abyssal tentacle", "27 attacks", null, "330", 0.79,
+			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1, null, null, null);
+		rows.set(Arrays.asList(tentacle), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE), asked);
-		assertFalse(row.hasIcon());
 		pending.get(0).accept(new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB));
-		assertTrue(row.hasIcon());
-		// The same row reused for the thrall: asks for its sprite, and a late tentacle image is dropped.
-		row.set(new PanelSnapshot.Source("Thrall", "no luck either way", "48", "11%", 0.11, SidePanelStyle.THRALL, -1,
-			SidePanelIcons.THRALL_SPRITE));
-		assertEquals(-SidePanelIcons.THRALL_SPRITE, (int) asked.get(1));
-		assertFalse(row.hasIcon());
-		pending.get(0).accept(new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB));
-		assertFalse(row.hasIcon());
+		rows.set(Arrays.asList(tentacle, new PanelSnapshot.Source("Thrall", "no luck either way", null, "48", 0.11,
+			SidePanelStyle.THRALL, -1, SidePanelIcons.THRALL_SPRITE, null, null, null)), null, null);
+		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE, -SidePanelIcons.THRALL_SPRITE), asked);
 	}
 
 	// ---- the saved kill view ----
