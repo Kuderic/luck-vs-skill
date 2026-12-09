@@ -1,10 +1,8 @@
 package com.pvmlogs;
 
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -13,18 +11,13 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * T-194: a roll in three strengths of luck's violet: dim (1 to 25), normal (26 to 75), bright (76 to 100). They differ
- * in lightness, each text readable on its chip, never in skill's colours (gold and green are S and A, orange is ticks
- * lost, and the overlay's better and cost), with the roll's words on hover.
+ * in lightness, each readable on the card, never the overlay's band colours, with the roll's words on hover. T-248: the
+ * chips went with T-201's band; the three inks stay (the band's word and the track).
  */
 public class SidePanelLuckStrengthTest
 {
 	private static final Set<Color> INKS = new HashSet<>(Arrays.asList(SidePanelStyle.LUCK_DIM, SidePanelStyle.LUCK,
 		SidePanelStyle.LUCK_BRIGHT));
-	private static final Set<Color> CHIP_INKS = new HashSet<>(Arrays.asList(SidePanelStyle.LUCK_CHIP_DIM_INK,
-		SidePanelStyle.LUCK, SidePanelStyle.LUCK_CHIP_BRIGHT_INK));
-	private static final Set<Color> CHIP_FILLS = new HashSet<>(Arrays.asList(SidePanelStyle.LUCK_CHIP_DIM_FILL,
-		SidePanelStyle.LUCK_CHIP_FILL, SidePanelStyle.LUCK_CHIP_BRIGHT_FILL));
-
 	private static double luminance(Color c)
 	{
 		final double[] v = {c.getRed() / 255.0, c.getGreen() / 255.0, c.getBlue() / 255.0};
@@ -50,15 +43,14 @@ public class SidePanelLuckStrengthTest
 	/** Skill's colours, and every band colour the overlay uses, with their chip fills. */
 	private static Set<Color> skill()
 	{
-		// T-238: the grade's colours were gradeColour("S") and ("A"), GOLD and GRADE_A, listed here already.
-		final Set<Color> s = new HashSet<>(Arrays.asList(SidePanelStyle.GOLD, SidePanelStyle.GRADE_A, SidePanelStyle.COST,
-			SidePanelStyle.BETTER));
+		// T-248: the grade's, the chips' and the old cost/better colours are gone from the panel; the overlay's band
+		// colours stay.
+		final Set<Color> s = new HashSet<>();
 		for (LedgerRows.Colour c : LedgerRows.Colour.values())
 		{
 			if (c != LedgerRows.Colour.NEUTRAL)
 			{
-				s.add(SidePanelStyle.of(c));
-				s.add(SidePanelStyle.chip(c));
+				s.add(new Color(c.rgb));
 			}
 		}
 		return s;
@@ -72,12 +64,15 @@ public class SidePanelLuckStrengthTest
 			{0.7501, 2}, {0.755, 2}, {0.999, 2}};
 		for (double[] e : edges)
 		{
-			final SidePanelModel.LuckStrength want = SidePanelModel.LuckStrength.values()[(int) e[1]];
+			final Color want = new Color[]{SidePanelStyle.LUCK_DIM, SidePanelStyle.LUCK, SidePanelStyle.LUCK_BRIGHT}[(int) e[1]];
 			final String band = SidePanelModel.luckText(e[0]);
-			assertEquals(e[0] + " " + band, want, SidePanelModel.strength(e[0]));
-			assertEquals(e[0] + " " + band, want == SidePanelModel.LuckStrength.DIM, band.startsWith("bottom "));
-			assertEquals(e[0] + " " + band, want == SidePanelModel.LuckStrength.BRIGHT, band.startsWith("top "));
-			assertEquals(e[0] + " " + band, want == SidePanelModel.LuckStrength.NORMAL, band.equals("average"));
+			assertEquals(e[0] + " " + band, want, SidePanelModel.luckInk(e[0]));
+			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK_DIM, band.startsWith("bottom "));
+			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK_BRIGHT, band.startsWith("top "));
+			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK, band.equals("average"));
+			// The live word agrees.
+			assertEquals(e[0] + " " + band, new String[]{"unlucky", "average", "lucky"}[(int) e[1]],
+				SidePanelModel.strengthWord(e[0]));
 		}
 		// N is never 0, and the edges read as the band says.
 		assertEquals("bottom 1%", SidePanelModel.luckText(0.001));
@@ -86,10 +81,6 @@ public class SidePanelLuckStrengthTest
 		assertEquals("average", SidePanelModel.luckText(0.75));
 		assertEquals("top 25%", SidePanelModel.luckText(0.7501));
 		assertEquals("top 1%", SidePanelModel.luckText(0.9999));
-		assertEquals(SidePanelStyle.LUCK_CHIP_DIM_FILL, SidePanelModel.luckChipFill(0.249));
-		assertEquals(SidePanelStyle.LUCK_CHIP_FILL, SidePanelModel.luckChipFill(0.25));
-		assertEquals(SidePanelStyle.LUCK_CHIP_FILL, SidePanelModel.luckChipFill(0.75));
-		assertEquals(SidePanelStyle.LUCK_CHIP_BRIGHT_FILL, SidePanelModel.luckChipFill(0.751));
 	}
 
 	@Test
@@ -99,30 +90,21 @@ public class SidePanelLuckStrengthTest
 		for (int r = 1; r <= 100; r++)
 		{
 			final Color ink = SidePanelModel.luckInk(p(r));
-			final Color chipInk = SidePanelModel.luckChipInk(p(r));
-			final Color fill = SidePanelModel.luckChipFill(p(r));
-			assertTrue("rolled " + r, INKS.contains(ink) && CHIP_INKS.contains(chipInk) && CHIP_FILLS.contains(fill));
-			assertFalse("rolled " + r, skill.contains(ink) || skill.contains(chipInk) || skill.contains(fill));
+			assertTrue("rolled " + r, INKS.contains(ink));
+			assertFalse("rolled " + r, skill.contains(ink));
 		}
 	}
 
 	@Test
 	public void theyDifferInLightnessAndEachReads()
 	{
-		// Lighter at each step, chip and text alone, so a reader without hue still sees it.
-		assertTrue(luminance(SidePanelStyle.LUCK_CHIP_DIM_FILL) < luminance(SidePanelStyle.LUCK_CHIP_FILL));
-		assertTrue(luminance(SidePanelStyle.LUCK_CHIP_FILL) < luminance(SidePanelStyle.LUCK_CHIP_BRIGHT_FILL));
-		assertTrue(luminance(SidePanelStyle.LUCK_CHIP_DIM_INK) < luminance(SidePanelStyle.LUCK));
-		assertTrue(luminance(SidePanelStyle.LUCK) < luminance(SidePanelStyle.LUCK_CHIP_BRIGHT_INK));
+		// Lighter at each step, so a reader without hue still sees it.
 		assertTrue(luminance(SidePanelStyle.LUCK_DIM) < luminance(SidePanelStyle.LUCK));
 		assertTrue(luminance(SidePanelStyle.LUCK) < luminance(SidePanelStyle.LUCK_BRIGHT));
-		// Each text at 4.5 or more on its chip, and alone on the card and the tiles.
+		// Each text at 4.5 or more on the card and the panel.
 		final StringBuilder said = new StringBuilder("T-194 contrast:");
 		for (int r : new int[]{9, 50, 96})
 		{
-			final double c = contrast(SidePanelModel.luckChipInk(p(r)), SidePanelModel.luckChipFill(p(r)));
-			said.append(String.format(" chip %d %.2f;", r, c));
-			assertTrue("chip " + r + ": " + c, c >= 4.5);
 			for (Color bg : new Color[]{SidePanelStyle.CARD, SidePanelStyle.PANEL})
 			{
 				final double t = contrast(SidePanelModel.luckInk(p(r)), bg);
@@ -146,50 +128,5 @@ public class SidePanelLuckStrengthTest
 		// The top is 1%, not 0%; the parts not known are left out.
 		assertEquals("Top 1%: of 100 fights with these attacks, 99 dealt less damage.",
 			SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
-	}
-
-	// ---- on the tabs ----
-
-	@Test
-	public void damageOpensByDefaultWithCelebrationsOn()
-	{
-		// A fresh setup: Damage open, live and after the kill; the rest folded under the card with their summaries.
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		for (SidePanelModel.Input in : Arrays.asList(SidePanelKillCardExamples.araxxorLive(),
-			SidePanelKillCardExamples.araxxorKill()))
-		{
-			p.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-			final List<SidePanelSection> sections = new ArrayList<>();
-			collect(p.fightTab(), sections);
-			boolean damage = false;
-			for (SidePanelSection s : sections)
-			{
-				if (s.id().equals("damage"))
-				{
-					damage = true;
-					assertFalse("Damage open", s.isFolded());
-				}
-				else if (PvmPerformancePanel.FOLDED_UNDER_CARD.contains(s.id()))
-				{
-					assertTrue(s.id() + " folded", s.isFolded());
-				}
-			}
-			assertTrue(damage);
-		}
-	}
-
-	private static void collect(java.awt.Container c, List<SidePanelSection> out)
-	{
-		for (java.awt.Component k : c.getComponents())
-		{
-			if (k instanceof SidePanelSection)
-			{
-				out.add((SidePanelSection) k);
-			}
-			if (k instanceof java.awt.Container)
-			{
-				collect((java.awt.Container) k, out);
-			}
-		}
 	}
 }

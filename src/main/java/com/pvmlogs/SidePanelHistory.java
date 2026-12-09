@@ -10,30 +10,6 @@ final class SidePanelHistory
 	{
 	}
 
-	/**
-	 * T-102: the room ended because the player died (T-100's {@code roomEnd = "died"} on its last fight), so it reads
-	 * {@code (died)} where a room that isn't a kill reads {@code (ended)}. A room left ({@code "left"}) keeps {@code
-	 * (ended)}.
-	 */
-	static boolean died(Encounter room)
-	{
-		if (room == null)
-		{
-			return false;
-		}
-		for (Fight f : room.getFights())
-		{
-			if (DIED.equals(f.getRoomEnd()))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** T-100's word for a room the player died in. */
-	static final String DIED = "died";
-
 	/** T-123: when a room began, by its first fight: a live room can be opened a moment before its fight. */
 	static long firstStart(Encounter room)
 	{

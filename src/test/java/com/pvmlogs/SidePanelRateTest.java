@@ -184,7 +184,7 @@ public class SidePanelRateTest
 		s.tick(false, "Abyssal tentacle", 5, 0);
 		final FightTimeline.View view = s.input(false).view;
 		assertEquals(5, SidePanelWeaponRows.ticks(view, 2));
-		final List<SidePanelModel.WeaponRow> rows = SidePanelModel.weaponRows(view);
+		final List<SidePanelModel.WeaponRow> rows = SidePanelWeaponRows.rows(view);
 		assertEquals(15, rows.get(0).ticks);
 		final PanelSnapshot.Source row = s.tab(false).damage.rows.get(0);
 		assertEquals("10.0 dps · exp 10.0", row.sub);

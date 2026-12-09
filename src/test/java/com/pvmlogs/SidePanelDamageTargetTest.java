@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -24,7 +23,7 @@ public class SidePanelDamageTargetTest
 	@After
 	public void reset()
 	{
-		SidePanelFightTab.resetTarget();
+		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 	}
 
 	// ---- the views ----
@@ -81,17 +80,16 @@ public class SidePanelDamageTargetTest
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
 		for (int i = 0; i < 3; i++)
 		{
-			final PanelSnapshot.FightTab shown = t.showing(i);
-			assertEquals(t.card.dps, shown.card.dps);
-			assertEquals(t.card.luckTime, shown.card.luckTime);
-			assertTrue(shown.byTarget.get(i).note, shown.byTarget.get(i).note.endsWith(SidePanelModel.WHOLE_KILL));
-			assertEquals(t.byTarget.get(i).damage, shown.damage);
+			// The card is the room's whichever view: one card, the switch only changes Damage's rows.
+			assertTrue(t.byTarget.get(i).note, t.byTarget.get(i).note.endsWith(SidePanelModel.WHOLE_KILL));
+			assertEquals(t.byTarget.get(i).damage, t.damage(i));
 		}
 		// T-105: the switch's tooltip, the side's damage and time, then the note.
 		assertEquals("1,504 on the boss over 2:40. " + SidePanelModel.WHOLE_KILL, t.byTarget.get(BOSS).note);
 		assertTrue(t.byTarget.get(ADDS).note, t.byTarget.get(ADDS).note.startsWith("384 on the adds over "));
 		assertTrue(t.byTarget.get(ALL).note, t.byTarget.get(ALL).note.startsWith("1,888 on the boss and adds over 3:06."));
-		assertEquals("1,108 on the boss", hintText(t.byTarget.get(BOSS)).replaceAll("^[\\d,]+", "1,108"));
+		// T-199: against expected, as every Damage header (the folded line under the switch).
+		assertTrue(hintText(t.byTarget.get(BOSS)), hintText(t.byTarget.get(BOSS)).matches("[\\d,]+ · exp [\\d,]+"));
 	}
 
 	@Test
@@ -103,8 +101,6 @@ public class SidePanelDamageTargetTest
 		assertNull(adds.damage);
 		assertTrue(adds.note, adds.note.contains(" on the adds, not scored."));
 		assertNotNull(row(t.byTarget.get(BOSS), "Emberlight"));
-		// The Sire's phases on the Targets list are unchanged (#117).
-		assertEquals("Abyssal Sire", t.targets.rows.get(0).name.text);
 	}
 
 	@Test
@@ -122,7 +118,6 @@ public class SidePanelDamageTargetTest
 	public void noSwitchForAnUngroupedBossARunOrAnOldKill()
 	{
 		assertNull(SidePanelModel.fight(SidePanelTargetExamples.ungrouped()).byTarget);
-		assertNull(SidePanelModel.fight(SidePanelRunExamples.saved()).byTarget);
 	}
 
 	@Test
@@ -142,53 +137,26 @@ public class SidePanelDamageTargetTest
 	// ---- no lag: the switch is a structure change, on a click only ----
 
 	@Test
-	public void eachViewIsItsOwnStructure()
-	{
-		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
-		assertNotEquals(t.showing(BOSS).structure(), t.showing(ADDS).structure());
-		assertEquals(t.showing(BOSS).structure(), tab(SidePanelTargetExamples.araxxor()).showing(BOSS).structure());
-	}
-
-	@Test
 	public void theTabShowsTheBossFirstAndAClickRebuildsItOnce()
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelFightTab view = panel.fightTab();
+		final SidePanelFight view = panel.fightTab();
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
 		view.apply(t);
-		assertEquals(BOSS, SidePanelFightTab.target());
+		assertEquals(BOSS, SidePanelFight.target());
 		final int built = view.builds();
 		// The same snapshot again: no rebuild.
 		view.apply(t);
 		assertEquals(built, view.builds());
 		view.pick(ADDS);
 		assertEquals(built + 1, view.builds());
-		assertEquals(ADDS, SidePanelFightTab.target());
+		assertEquals(ADDS, SidePanelFight.target());
 		// The choice lasts: the next snapshot shows the adds too, without another build.
 		view.apply(tab(SidePanelTargetExamples.araxxor()));
 		assertEquals(built + 1, view.builds());
 	}
 
 	// ---- from History ----
-
-	@Test
-	public void aSavedKillGetsItsSidesViews()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.araxxor();
-		final List<Fight> history = SidePanelTargetExamples.fights(r);
-		java.util.Collections.reverse(history);
-		final Encounter[] parts = SidePanelModel.parts(r.room);
-		final SidePanelModel.Input in = SavedRooms.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
-			SidePanelExamples.ZONE, null, FightTimeline.room(r.room, r.store), new FightTimeline.View[]{
-				FightTimeline.room(parts[0], r.store), FightTimeline.room(parts[1], r.store)});
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-		assertNotNull(t.byTarget);
-		assertTrue(row(t.byTarget.get(ADDS), "Zaryte crossbow").tooltip.contains("<br>8 attacks"));
-		// Before its sides' views have come: the rows hold no attacks yet, as a kill's before its own view comes.
-		final SidePanelModel.Input waiting = SavedRooms.savedKill(history, r.room, -1, SidePanelHistoryExamples.NOW,
-			SidePanelExamples.ZONE, null, FightTimeline.room(r.room, r.store));
-		assertNotNull(SidePanelModel.fight(waiting).byTarget);
-	}
 
 	private static PanelSnapshot.FightTab tab(SidePanelTargetExamples.Room r)
 	{

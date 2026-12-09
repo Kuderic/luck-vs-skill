@@ -42,7 +42,7 @@ public class SidePanelRoomOverTest
 	private static void assertRunning(PanelSnapshot.FightTab tab)
 	{
 		assertEquals(PanelSnapshot.State.LIVE, tab.state);
-		assertTrue(tab.header.suffix.isEmpty());
+		assertTrue(tab.card.live);
 	}
 
 	@Test
@@ -67,7 +67,7 @@ public class SidePanelRoomOverTest
 		assertTrue(PvmPerformancePanel.roomEnded(room, phase2));
 		final PanelSnapshot.FightTab dead = tab(room, phase2);
 		assertEquals(PanelSnapshot.State.DEAD, dead.state);
-		assertEquals(" (dead)", dead.header.suffix.text);
+		assertFalse(dead.card.live);
 	}
 
 	@Test

@@ -18,7 +18,8 @@ public class SidePanelTimesTest
 
 	private static String clock(int hour, int minute)
 	{
-		return SidePanelModel.clockTime(ZonedDateTime.of(2026, 10, 28, hour, minute, 0, 0, ZONE));
+		return SidePanelModel.time(ZonedDateTime.of(2026, 10, 28, hour, minute, 0, 0, ZONE).toInstant().toEpochMilli(),
+			ZONE);
 	}
 
 	@Test
@@ -35,24 +36,12 @@ public class SidePanelTimesTest
 	}
 
 	@Test
-	public void historyDatesAndKillRows()
-	{
-		final long now = SidePanelExamples.at(16, 0);
-		final long today = SidePanelExamples.at(15, 31);
-		final long older = SidePanelExamples.at(21, 40) - 24L * 3600 * 1000;
-		assertEquals("today 3:31 pm", SidePanelModel.date(today, now, ZONE));
-		assertEquals("26 Oct 9:40 pm", SidePanelModel.date(older, now, ZONE));
-	}
-
-	@Test
 	public void englishWhateverTheSystemLocale()
 	{
 		final Locale was = Locale.getDefault();
 		try
 		{
 			Locale.setDefault(Locale.GERMANY);
-			final long now = SidePanelExamples.at(16, 0);
-			assertEquals("26 Oct 9:40 pm", SidePanelModel.date(SidePanelExamples.at(21, 40) - 24L * 3600 * 1000, now, ZONE));
 			assertEquals("3:31 pm", SidePanelModel.time(SidePanelExamples.at(15, 31), ZONE));
 		}
 		finally
@@ -65,16 +54,16 @@ public class SidePanelTimesTest
 	public void theFightHeadersTimeAndItsShortForm()
 	{
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(SidePanelExamples.dead());
-		assertEquals("700 HP · solo · 3:31 pm", tab.header.sub.text);
+		assertEquals("700 HP · solo · 3:31 pm", tab.card.sub);
 		// T-132 review: the time of day goes first and the label stays, then the label.
-		assertEquals(java.util.Arrays.asList("700 HP · solo", "700 HP"), tab.header.subShort);
+		assertEquals(java.util.Arrays.asList("700 HP · solo", "700 HP"), tab.card.subShort);
 		// The kill's clock is a duration: unchanged.
-		assertEquals("2:16", tab.header.clock.text);
-		assertEquals("12:00 am", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(0, 0)).header.sub.text));
-		assertEquals("12:00 pm", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(12, 0)).header.sub.text));
-		assertEquals("12:05 am", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(0, 5)).header.sub.text));
+		assertEquals("2:16", tab.card.clock);
+		assertEquals("12:00 am", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(0, 0)).card.sub));
+		assertEquals("12:00 pm", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(12, 0)).card.sub));
+		assertEquals("12:05 am", lastPart(SidePanelModel.fight(SidePanelExamples.deadAt(0, 5)).card.sub));
 		// While the fight runs there is no time, and nothing to shorten.
-		assertEquals(java.util.Collections.emptyList(), SidePanelModel.fight(SidePanelExamples.live()).header.subShort);
+		assertEquals(java.util.Collections.emptyList(), SidePanelModel.fight(SidePanelExamples.live()).card.subShort);
 	}
 
 	@Test
@@ -85,11 +74,11 @@ public class SidePanelTimesTest
 		try
 		{
 			panel.setText(true, false);
-			SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
+			SidePanelProbe.draw(panel.fightTab(), 1);
 			// T-132 review: where "700 HP · solo · 3:31 pm" doesn't fit beside the clock, the time of day goes first, so
 			// the label stays. T-202: a room's header is its kill card, which has the room for it in Larger text.
 			String shown = null;
-			for (String x : SidePanelKillCard.drawnTexts(SidePanelModel.fight(SidePanelExamples.dead()).card))
+			for (String x : SidePanelProbe.drawn(panel.fightTab()))
 			{
 				shown = x.startsWith("700 HP") ? x : shown;
 			}
@@ -107,23 +96,4 @@ public class SidePanelTimesTest
 		return parts[parts.length - 1];
 	}
 
-	private static SidePanelText find(java.awt.Container c, String start)
-	{
-		for (java.awt.Component k : c.getComponents())
-		{
-			if (k instanceof SidePanelText && ((SidePanelText) k).getText().startsWith(start))
-			{
-				return (SidePanelText) k;
-			}
-			if (k instanceof java.awt.Container)
-			{
-				final SidePanelText t = find((java.awt.Container) k, start);
-				if (t != null)
-				{
-					return t;
-				}
-			}
-		}
-		return null;
-	}
 }

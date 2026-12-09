@@ -5,127 +5,118 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.awt.Component;
-import java.awt.Container;
+import java.awt.Cursor;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.util.ArrayList;
+import java.awt.event.MouseMotionListener;
 import java.util.List;
 import org.junit.After;
 import org.junit.Test;
 
 /**
  * T-105: the Damage card's Boss · Adds · All switch is its header's hint, {@code boss · adds · all} (Eric, 2026-10-29
- * 23:10: "Sidebar design for bosses adds and all is ugly"; his pick, A, at 23:14).
+ * 23:10: "Sidebar design for bosses adds and all is ugly"; his pick, A, at 23:14). T-248: the switch is the fold's
+ * painted {@link SidePanelFold.Switch}.
  */
 public class SidePanelDamageSwitchTest
 {
+	private static final String NOTE = "1,504 on the boss over 2:40. Luck and skill cover the whole kill.";
+
 	@After
 	public void reset()
 	{
-		SidePanelFightTab.resetTarget();
+		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 		SidePanelStyle.setText(false, false);
 	}
 
 	@Test
 	public void theHeaderReadsBossAddsAllWithThePickBright()
 	{
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFightTab.TargetSwitch s = only(view);
+		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
+		final SidePanelFold.Switch s = view.targets();
 		// T-207: a segmented control, the boss's pill picked.
 		assertEquals("[boss, adds, all]", s.words().toString());
 		assertEquals(0, s.picked());
 		// In the header, beside its title: the switch is the section's hint.
-		final SidePanelSection damage = section(view, "damage");
-		assertTrue(all(damage.getComponent(0), SidePanelFightTab.TargetSwitch.class).contains(s));
+		assertTrue(s.getParent() == view.damage());
 	}
 
 	@Test
-	public void theGreyRowAndTheNoteAreGoneAndTheirFactsAreInTheTooltip()
+	public void theNoteIsInEachPillsTooltip()
 	{
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelSection damage = section(view, "damage");
-		assertTrue(all(damage, SidePanelFightTab.Segment.class).isEmpty());
-		for (SidePanelParts.Paragraph p : all(damage, SidePanelParts.Paragraph.class))
-		{
-			fail("a paragraph in the Damage card: " + p);
-		}
+		final SidePanelFold.Switch s = tab(SidePanelTargetExamples.araxxor()).targets();
 		// T-207: each choice's own words first, then the view's facts.
-		final SidePanelFightTab.TargetSwitch s = only(view);
-		assertEquals("Show the boss only 1,504 on the boss over 2:40. Luck and skill cover the whole kill.",
-			Tips.plain(tipAt(s, 0)));
+		assertEquals("Show the boss only " + NOTE, Tips.plain(tipAt(s, 0)));
 		assertEquals("Show the adds only", s.tip(1));
 		assertEquals("Show the boss and the adds together", s.tip(2));
 		for (int i = 0; i < 3; i++)
 		{
-			assertTrue(Tips.plain(tipAt(s, i)), Tips.plain(tipAt(s, i)).endsWith(
-				"1,504 on the boss over 2:40. Luck and skill cover the whole kill."));
+			assertTrue(Tips.plain(tipAt(s, i)), Tips.plain(tipAt(s, i)).endsWith(NOTE));
 		}
 	}
 
 	@Test
 	public void aClickPicksThatViewOnceAndThePickedWordDoesNothing()
 	{
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
+		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
 		final int built = view.builds();
-		click(only(view), 0);
+		click(view.targets(), 0);
 		assertEquals(built, view.builds());
-		click(only(view), 1);
+		click(view.targets(), 1);
 		assertEquals(built + 1, view.builds());
-		assertEquals(1, SidePanelFightTab.target());
-		final SidePanelFightTab.TargetSwitch s = only(view);
+		assertEquals(1, SidePanelFight.target());
+		final SidePanelFold.Switch s = view.targets();
 		assertEquals(1, s.picked());
 		assertTrue(Tips.plain(tipAt(s, 1)), Tips.plain(tipAt(s, 1)).startsWith("Show the adds only 384 on the adds over "));
 	}
 
 	@Test
-	public void aHoverLightsAPillWithTheHandCursorAndLaysNothingOut()
+	public void aHoverShowsTheHandCursorAndLaysNothingOut()
 	{
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFightTab.TargetSwitch s = only(view);
+		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
+		final SidePanelFold.Switch s = view.targets();
 		final int built = view.builds();
 		final int width = s.getPreferredSize().width;
-		final int layouts = SidePanelParts.relayouts;
-		move(s, 2);
-		assertEquals(2, s.hovered());
-		assertEquals(java.awt.Cursor.HAND_CURSOR, s.getCursor().getType());
+		final int layouts = SidePanelProbe.layouts(() ->
+		{
+			move(s, 2);
+			assertEquals(Cursor.HAND_CURSOR, s.getCursor().getType());
+			exit(s);
+			assertEquals(Cursor.DEFAULT_CURSOR, s.getCursor().getType());
+			// Over the picked pill: no hand, it does nothing.
+			move(s, 0);
+			assertEquals(Cursor.DEFAULT_CURSOR, s.getCursor().getType());
+		});
 		// No rebuild and no new width, so no layout.
+		assertEquals(0, layouts);
 		assertEquals(built, view.builds());
 		assertEquals(width, s.getPreferredSize().width);
-		assertEquals(layouts, SidePanelParts.relayouts);
-		exit(s);
-		assertEquals(-1, s.hovered());
-		assertEquals(java.awt.Cursor.DEFAULT_CURSOR, s.getCursor().getType());
-		// Over the picked pill: no hand, it does nothing.
-		move(s, 0);
-		assertEquals(java.awt.Cursor.DEFAULT_CURSOR, s.getCursor().getType());
 	}
 
 	@Test
 	public void noSwitchKeepsTodaysHint()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelFightTab view = panel.fightTab();
-		view.apply(SidePanelModel.fight(SidePanelTargetExamples.ungrouped()));
-		assertTrue(all(view, SidePanelFightTab.TargetSwitch.class).isEmpty());
-		final List<String> header = texts(all(section(view, "damage").getComponent(0), SidePanelText.class));
+		final SidePanelFight view = SidePanelProbe.panel(SidePanelTargetExamples.ungrouped()).fightTab();
+		assertNull(view.targets());
+		final List<String> drawn = SidePanelProbe.drawn(view);
 		// T-199: against expected, as every view's Damage has it.
-		assertEquals("[Damage, 2,145 · exp 2,152]", header.toString());
+		assertTrue(drawn.toString(), drawn.contains("Damage"));
+		assertTrue(drawn.toString(), drawn.contains("2,145 · exp 2,152"));
 	}
 
 	@Test
 	public void aSideWithNothingScoredSaysSoInTheCard()
 	{
-		SidePanelFightTab.useTarget(1);
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.zulrah());
-		final List<String> lines = new ArrayList<>();
-		for (SidePanelParts.Paragraph p : all(section(view, "damage"), SidePanelParts.Paragraph.class))
-		{
-			lines.add(p.text());
-		}
-		assertEquals("[Nothing scored on the adds: their time counts in the kill's.]", lines.toString());
-		assertTrue(Tips.plain(tipAt(only(view), 1)), Tips.plain(tipAt(only(view), 1)).startsWith("Show the adds only 0:03 on"
-			+ " the adds, not scored."));
+		SidePanelFight.useTarget(1);
+		final SidePanelFight view = tab(SidePanelTargetExamples.zulrah());
+		final List<String> drawn = SidePanelProbe.drawn(view);
+		// The note, cut to the card's width as drawn; whole in the model.
+		assertTrue(drawn.toString(), String.join(" ", drawn).contains("Nothing scored on the adds: their time"));
+		assertEquals("Nothing scored on the adds: their time counts in the kill's.",
+			SidePanelModel.fight(SidePanelTargetExamples.input(SidePanelTargetExamples.zulrah())).byTarget.get(1).empty);
+		final String tip = Tips.plain(tipAt(view.targets(), 1));
+		assertTrue(tip, tip.startsWith("Show the adds only 0:03 on the adds, not scored."));
 	}
 
 	@Test
@@ -136,159 +127,79 @@ public class SidePanelDamageSwitchTest
 			for (boolean smooth : new boolean[]{false, true})
 			{
 				SidePanelStyle.setText(larger, smooth);
-				final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
-				final SidePanelSection damage = section(view, "damage");
-				final SidePanelText title = all(damage.getComponent(0), SidePanelText.class).get(0);
-				// T-206: the chevron and the card's padding beside them.
-				final int need = title.getPreferredSize().width + 6 + only(view).getPreferredSize().width + 11
-					+ 2 * SidePanelStyle.CARD_PAD_H;
-				final String at = "larger " + larger + " smooth " + smooth + ": " + need;
-				assertTrue(at, need <= SidePanelStyle.CONTENT_WIDTH);
-				// Laid out at the panel's width: the title whole, the switch at the right edge, one line.
-				final java.awt.Component header = damage.getComponent(0);
-				header.setSize(SidePanelStyle.CONTENT_WIDTH, header.getPreferredSize().height);
-				SidePanelPictures.layout(header);
-				assertTrue(at, title.getWidth() >= title.getPreferredSize().width);
-				final java.awt.Rectangle s = javax.swing.SwingUtilities.convertRectangle(only(view).getParent(),
-					only(view).getBounds(), header);
-				// T-206: inside the section's card, at its padding.
-				assertEquals(at, SidePanelStyle.CONTENT_WIDTH - SidePanelStyle.CARD_PAD_H, s.x + s.width);
-				assertTrue(at, header.getHeight() <= title.getPreferredSize().height + 8);
+				final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
+				final SidePanelFold damage = view.damage();
+				final SidePanelFold.Switch s = view.targets();
+				final String at = "larger " + larger + " smooth " + smooth;
+				// T-206: the chevron, the title and the card's padding beside the switch, on the panel's width.
+				final int title = SidePanelFold.width(damage, SidePanelStyle.Type.TITLE, "Damage");
+				assertTrue(at, title + 6 + s.getWidth() + 11 + 2 * SidePanelStyle.CARD_PAD_H
+					<= SidePanelStyle.CONTENT_WIDTH);
+				// At the right edge, inside the card's padding, on the title's line.
+				final Rectangle r = s.getBounds();
+				assertEquals(at, damage.getWidth() - SidePanelStyle.CARD_PAD_H, r.x + r.width);
+				assertTrue(at, r.y + r.height <= SidePanelFold.STRIP_TOP + SidePanelStyle.Type.TITLE.lineHeight() + 8);
 			}
 		}
 	}
 
 	@Test
-	public void foldedTheMarkAloneShows()
+	public void foldedTheSummaryAloneShows()
 	{
-		final SidePanelFightTab view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelSection damage = section(view, "damage");
+		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
+		final SidePanelFold damage = view.damage();
 		damage.toggle();
-		assertFalse(only(view).isVisible());
+		assertFalse(view.targets().isVisible());
+		assertTrue(damage.isFolded());
 		// T-198: the chevron says it opens, no "+".
-		assertFalse(damage.chevronOpen());
-		assertEquals(SidePanelSection.OPEN_TIP, Tips.plain(damage.headerTip()));
+		assertEquals(SidePanelFold.OPEN_TIP, Tips.plain(damage.headerTip()));
+		assertNotNull(damage.summary());
 		damage.toggle();
-		assertTrue(only(view).isVisible());
+		assertTrue(view.targets().isVisible());
 	}
 
-	private static SidePanelFightTab tab(SidePanelTargetExamples.Room r)
+	private static SidePanelFight tab(SidePanelTargetExamples.Room r)
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelFightTab view = panel.fightTab();
-		view.apply(SidePanelModel.fight(SidePanelTargetExamples.input(r)));
-		return view;
-	}
-
-	private static SidePanelFightTab.TargetSwitch only(Container c)
-	{
-		final List<SidePanelFightTab.TargetSwitch> s = all(c, SidePanelFightTab.TargetSwitch.class);
-		assertEquals(1, s.size());
-		assertNotNull(s.get(0));
-		return s.get(0);
-	}
-
-	private static SidePanelSection section(Container c, String id)
-	{
-		for (SidePanelSection s : all(c, SidePanelSection.class))
-		{
-			if (s.id().equals(id))
-			{
-				return s;
-			}
-		}
-		throw new AssertionError("no section " + id);
-	}
-
-	private static List<String> texts(List<SidePanelText> texts)
-	{
-		final List<String> out = new ArrayList<>();
-		for (SidePanelText t : texts)
-		{
-			if (!t.getText().isEmpty())
-			{
-				out.add(t.getText());
-			}
-		}
-		return out;
+		return SidePanelProbe.panel(SidePanelTargetExamples.input(r)).fightTab();
 	}
 
 	/** T-207: the pill {@code i}'s centre. */
-	private static java.awt.Point at(SidePanelFightTab.Segmented s, int i)
+	private static MouseEvent at(SidePanelFold.Switch s, int id, int i, int clicks)
 	{
-		s.setSize(s.getPreferredSize());
-		final java.awt.Rectangle r = s.pill(i);
-		return new java.awt.Point(r.x + r.width / 2, r.y + r.height / 2);
+		if (s.getHeight() == 0)
+		{
+			s.setSize(s.getPreferredSize());
+		}
+		final Rectangle r = s.pill(i);
+		return new MouseEvent(s, id, 0L, 0, r.x + r.width / 2, r.y + r.height / 2, clicks, false);
 	}
 
-	private static String tipAt(SidePanelFightTab.Segmented s, int i)
+	private static String tipAt(SidePanelFold.Switch s, int i)
 	{
-		final java.awt.Point p = at(s, i);
-		return s.getToolTipText(new MouseEvent(s, MouseEvent.MOUSE_MOVED, 0L, 0, p.x, p.y, 0, false));
+		return s.getToolTipText(at(s, MouseEvent.MOUSE_MOVED, i, 0));
 	}
 
-	private static void click(SidePanelFightTab.Segmented s, int i)
+	private static void click(SidePanelFold.Switch s, int i)
 	{
-		final java.awt.Point p = at(s, i);
 		for (MouseListener l : s.getMouseListeners())
 		{
-			l.mouseClicked(new MouseEvent(s, MouseEvent.MOUSE_CLICKED, 0L, 0, p.x, p.y, 1, false));
+			l.mouseClicked(at(s, MouseEvent.MOUSE_CLICKED, i, 1));
 		}
 	}
 
-	private static void move(SidePanelFightTab.Segmented s, int i)
+	private static void move(SidePanelFold.Switch s, int i)
 	{
-		final java.awt.Point p = at(s, i);
-		for (java.awt.event.MouseMotionListener l : s.getMouseMotionListeners())
+		for (MouseMotionListener l : s.getMouseMotionListeners())
 		{
-			l.mouseMoved(new MouseEvent(s, MouseEvent.MOUSE_MOVED, 0L, 0, p.x, p.y, 0, false));
+			l.mouseMoved(at(s, MouseEvent.MOUSE_MOVED, i, 0));
 		}
 	}
 
-	private static void click(Component c)
+	private static void exit(SidePanelFold.Switch s)
 	{
-		for (MouseListener l : c.getMouseListeners())
+		for (MouseListener l : s.getMouseListeners())
 		{
-			l.mouseClicked(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0L, 0, 2, 2, 1, false));
+			l.mouseExited(new MouseEvent(s, MouseEvent.MOUSE_EXITED, 0L, 0, 2, 2, 0, false));
 		}
-	}
-
-	private static void enter(Component c)
-	{
-		for (MouseListener l : c.getMouseListeners())
-		{
-			l.mouseEntered(new MouseEvent(c, MouseEvent.MOUSE_ENTERED, 0L, 0, 2, 2, 0, false));
-		}
-	}
-
-	private static void exit(Component c)
-	{
-		for (MouseListener l : c.getMouseListeners())
-		{
-			l.mouseExited(new MouseEvent(c, MouseEvent.MOUSE_EXITED, 0L, 0, 2, 2, 0, false));
-		}
-	}
-
-	private static void fail(String message)
-	{
-		throw new AssertionError(message);
-	}
-
-	private static <T> List<T> all(Component c, Class<T> type)
-	{
-		final List<T> out = new ArrayList<>();
-		if (!(c instanceof Container))
-		{
-			return out;
-		}
-		for (Component k : ((Container) c).getComponents())
-		{
-			if (type.isInstance(k))
-			{
-				out.add(type.cast(k));
-			}
-			out.addAll(all(k, type));
-		}
-		return out;
 	}
 }

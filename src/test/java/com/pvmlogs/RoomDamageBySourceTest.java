@@ -6,10 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import java.awt.Component;
-import java.awt.Container;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,8 +22,6 @@ import org.junit.Test;
  */
 public class RoomDamageBySourceTest
 {
-	private static final String EXPLOSIONS = "araxyte explosions";
-	private static final String HIMSELF = "hit himself";
 	private static final String EXPLOSION = "a Ruptura araxyte's explosion";
 	private static final String CLEAVE = "his own cleave";
 
@@ -52,13 +46,6 @@ public class RoomDamageBySourceTest
 			f.recordRoomDamage(s[0], r == null ? null : r.name);
 		}
 		return room;
-	}
-
-	private static SidePanelModel.Input input(Encounter room)
-	{
-		final SidePanelModel.Input in = SidePanelRoomDamageTest.input(room, true);
-		SidePanelModel.fillRoomDamageSources(in, Collections.singletonList(room), rules);
-		return in;
 	}
 
 	// ---- booking ----
@@ -134,20 +121,6 @@ public class RoomDamageBySourceTest
 
 	// ---- fit ----
 
-	private static List<Component> all(Container c)
-	{
-		final List<Component> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			out.add(k);
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k));
-			}
-		}
-		return out;
-	}
-
 	// ---- the 10:35 log ----
 
 	@Test
@@ -185,20 +158,6 @@ public class RoomDamageBySourceTest
 		}
 	}
 
-	/** The split's labels and damage, as "label damage". */
-	private static List<String> split(SidePanelModel.Input in)
-	{
-		final List<String> out = new ArrayList<>();
-		if (in.roomDamageSplit != null)
-		{
-			for (RoomDamage.Source src : in.roomDamageSplit)
-			{
-				out.add(src.label + " " + src.damage);
-			}
-		}
-		return out;
-	}
-
 	@Test
 	public void historyKeepsTheSplitAndReadsOldFilesWithout()
 	{
@@ -212,12 +171,6 @@ public class RoomDamageBySourceTest
 		final Fight old = gson.fromJson("[" + without + "]", Fight[].class)[0];
 		assertNull(old.getRoomDamageBySource());
 		assertEquals(90, old.getRoomDamage());
-		// History's picked kill reads the saved split (T-202: the Trip tab shows it; the Fight tab has no Details).
-		final List<Fight> history = new ArrayList<>(Collections.singletonList(back));
-		final Encounter rebuilt = SavedRooms.allRooms(history).get(0);
-		final SidePanelModel.Input in = SavedRooms.savedKill(history, rebuilt, -1, SidePanelHistoryExamples.NOW,
-			SidePanelExamples.ZONE, null, null);
-		SidePanelModel.fillRoomDamageSources(in, Collections.singletonList(rebuilt), rules);
-		assertEquals(Arrays.asList(EXPLOSIONS + " 80", HIMSELF + " 10"), split(in));
+		// T-248: the panel's split of it went with Details (T-238, T-240); RoomDamage.split's own tests are Boss stats'.
 	}
 }

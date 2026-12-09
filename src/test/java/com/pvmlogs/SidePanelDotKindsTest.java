@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
@@ -13,29 +14,6 @@ import org.junit.Test;
  */
 public class SidePanelDotKindsTest
 {
-	private static List<String> lefts(PanelSnapshot.Rows rows)
-	{
-		final List<String> out = new ArrayList<>();
-		for (PanelSnapshot.Row r : rows.rows)
-		{
-			out.add(r.left.text + " " + r.right.text);
-		}
-		return out;
-	}
-
-	private static List<String> dotRows(List<String> rows)
-	{
-		final List<String> out = new ArrayList<>();
-		for (String r : rows)
-		{
-			if (r.matches("^(burn|poison|venom|bleed|DoT) (dmg|taken) .*"))
-			{
-				out.add(r);
-			}
-		}
-		return out;
-	}
-
 	private static List<String> sources(PanelSnapshot.Sources s)
 	{
 		final List<String> out = new ArrayList<>();
@@ -49,10 +27,18 @@ public class SidePanelDotKindsTest
 	@Test
 	public void otherKindsByNameAndTheirRowNames()
 	{
-		assertEquals("Bleed", SidePanelModel.dotSourceName("bleed"));
-		assertEquals("Damage over time", SidePanelModel.dotSourceName(DotKinds.REMAINDER));
-		assertEquals("Disease", SidePanelModel.dotSourceName("disease"));
-		assertEquals("12 bleed", SidePanelModel.dotTile(SidePanelExamples.kinds("bleed", 12), 12));
+		final SidePanelModel.Input in = SidePanelExamples.live();
+		in.scoredDot = 12 + 7 + 3;
+		in.scoredDotByKind = SidePanelExamples.kinds("bleed", 12, "disease", 7);
+		final List<String> names = new ArrayList<>();
+		for (PanelSnapshot.Source r : SidePanelModel.fight(in).damage.rows)
+		{
+			names.add(r.name);
+		}
+		assertTrue(names.toString(), names.containsAll(java.util.Arrays.asList("Bleed", "Disease", "Damage over time")));
+		in.scoredDot = 12;
+		in.scoredDotByKind = SidePanelExamples.kinds("bleed", 12);
+		assertTrue(SidePanelModel.otherDamage(in), SidePanelModel.otherDamage(in).endsWith("12 bleed"));
 	}
 
 	@Test
@@ -63,7 +49,7 @@ public class SidePanelDotKindsTest
 		venom.scoredDot = 20;
 		venom.scoredDotByKind = SidePanelExamples.kinds("venom", 20);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(venom)));
-		final SidePanelFightTab tab = panel.fightTab();
+		final SidePanelFight tab = panel.fightTab();
 		final int builds = tab.builds();
 		// More venom: values in place.
 		final SidePanelModel.Input more = SidePanelExamples.live();
@@ -71,20 +57,17 @@ public class SidePanelDotKindsTest
 		more.scoredDotByKind = SidePanelExamples.kinds("venom", 34);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(more)));
 		assertEquals(builds, tab.builds());
-		// A burn too: T-218, a row added in place in Damage, never a rebuild of the section or the tab.
-		final int slots = tab.slotBuilds();
+		// A burn too: T-218, a row added in place in Damage, never a rebuild of the tab.
 		final int rowsBefore = SidePanelModel.fight(more).damage.rows.size();
 		final SidePanelModel.Input burn = SidePanelExamples.live();
 		burn.scoredDot = 40;
 		burn.scoredDotByKind = SidePanelExamples.kinds("burn", 6, "venom", 34);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(burn)));
 		assertEquals(builds, tab.builds());
-		assertEquals(slots, tab.slotBuilds());
 		assertEquals(rowsBefore + 1, SidePanelModel.fight(burn).damage.rows.size());
 		assertEquals(rowsBefore + 1, sourceRows(tab));
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(burn)));
 		assertEquals(builds, tab.builds());
-		assertEquals(slots, tab.slotBuilds());
 	}
 
 	@Test
@@ -102,17 +85,11 @@ public class SidePanelDotKindsTest
 		SidePanelModel.fillRoom(in, room);
 		assertEquals(34, in.scoredDot);
 		assertEquals(SidePanelExamples.kinds("venom", 30, "burn", 4), in.scoredDotByKind);
-		assertEquals("34 DoT", SidePanelModel.dotTile(in.scoredDotByKind, in.scoredDot));
+		assertEquals("34 DoT", SidePanelModel.otherDamage(in));
 	}
 
-	private static int sourceRows(java.awt.Container c)
+	private static int sourceRows(SidePanelFight tab)
 	{
-		int n = 0;
-		for (java.awt.Component k : c.getComponents())
-		{
-			n += k instanceof SidePanelParts.SourceRowView ? 1 : k instanceof java.awt.Container ? sourceRows(
-				(java.awt.Container) k) : 0;
-		}
-		return n;
+		return tab.rows().rows().size();
 	}
 }

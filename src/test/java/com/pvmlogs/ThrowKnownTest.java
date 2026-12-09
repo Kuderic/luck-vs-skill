@@ -118,7 +118,7 @@ public class ThrowKnownTest
 		assertTrue(bad.toString(), bad.isEmpty());
 		// The live card's empty forms: the clock from the throw, damage 0, DPS 0.0 (as between a booking and its splat
 		// today), no exp, no Skill, luck "no data".
-		assertEquals("0:01", tab.header.clock.text);
+		assertEquals("0:01", tab.card.clock);
 		assertEquals("0.0", tab.card.dps);
 		assertEquals(null, tab.card.expDps);
 		assertEquals("no data", tab.card.luckWord.text);

@@ -36,14 +36,14 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  *   ./gradlew shadowJar
  *   java -Djava.awt.headless=true -cp build/libs/pvm-logs-*-all.jar com.pvmlogs.ReadmePictures [out dir]
  * </pre>
- * The out dir defaults to {@code docs/images}. It reads the render harness ({@link SidePanelPictures} and its
+ * The out dir defaults to {@code docs/images}. It reads the render harness ({@link SidePanelProbe} and the panel's
  * examples) without changing it.
  * <ul>
  * <li>The DPS box: rows turned into line components by {@link LoadoutOverlay#lines} as the overlay does, in
  * RuneLite's own {@link PanelComponent} with its standard background, over a neutral dark scene (the box is
  * see-through). The box and the Fight tab come from one simulated kill, {@link Graardor}. T-241: the fight overlay's
  * pictures are gone with it.</li>
- * <li>The side panel's party, from {@link SidePanelPictures}.</li>
+ * <li>The side panel's party, through {@link SidePanelProbe}.</li>
  * <li>A GIF of the Fight tab through a simulated kill, redrawn every {@link PvmPerformancePanel#UPDATE_TICKS} ticks as
  * the panel updates, then the view after the kill, all cut to {@link #MAX_GIF_HEIGHT}.</li>
  * </ul>
@@ -84,7 +84,7 @@ public final class ReadmePictures
 		png(out, "panel-fight-live", g.live);
 		// T-197 (12-06): the party after a kill, until a recording on the hub version replaces it. The side panel's own
 		// ToA example: you, Moss Pike and Brindle at Zebak, invented names and letter pictures, each from their own fight.
-		png(out, "panel-party", SidePanelPictures.party(SidePanelPartyExamples.toaYouAndBrindle(), null, -1, null, 1));
+		png(out, "panel-party", party());
 
 		gif(out.resolve("panel-fight-live.gif"), killFrames());
 	}
@@ -98,7 +98,7 @@ public final class ReadmePictures
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.setText(false, false);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-		return SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
+		return SidePanelProbe.draw(panel.fightTab(), 1);
 	}
 
 	// ---- Overlays ----
@@ -279,7 +279,7 @@ public final class ReadmePictures
 		{
 			kill.run(PvmPerformancePanel.UPDATE_TICKS);
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.on(kill.input(rows)))));
-			images.add(SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1));
+			images.add(SidePanelProbe.draw(panel.fightTab(), 1));
 		}
 		kill.end();
 		final SidePanelModel.Input dead = SidePanelKillCardExamples.on(kill.input(rows));
@@ -287,7 +287,7 @@ public final class ReadmePictures
 		dead.killed = true;
 		dead.endMillis = kill.now();
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(dead)));
-		images.add(SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1));
+		images.add(SidePanelProbe.draw(panel.fightTab(), 1));
 
 		// One size for every frame: the tallest, cut to MAX_GIF_HEIGHT, the rest padded with the panel's own background.
 		int height = 0;
@@ -746,5 +746,13 @@ public final class ReadmePictures
 		final IIOMetadataNode node = new IIOMetadataNode(name);
 		root.appendChild(node);
 		return node;
+	}
+
+	/** The Fight tab with the party under the card, at 1×. */
+	private static java.awt.image.BufferedImage party()
+	{
+		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
+		return SidePanelProbe.draw(SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
+			SidePanelParty.party(in)), false, false).fightTab(), 1);
 	}
 }

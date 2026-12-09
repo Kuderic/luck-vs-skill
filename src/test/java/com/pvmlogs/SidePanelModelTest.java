@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -25,12 +24,10 @@ public class SidePanelModelTest
 	{
 		final PanelSnapshot.FightTab t = tab(SidePanelExamples.dead());
 		assertEquals(PanelSnapshot.State.DEAD, t.state);
-		assertEquals(" (dead)", t.header.suffix.text);
-		assertEquals(SidePanelStyle.DEAD, t.header.suffix.colour);
-		assertEquals("700 HP · solo · 3:31 pm", t.header.sub.text);
-		assertEquals("2:16", t.header.clock.text);
-		// T-202: no tiles; their figures are the card's and the sections' lines.
-		assertNull(t.tiles);
+		// The card replaces the old header and its " (dead)" suffix; no kill count known, so no corner.
+		assertEquals("", t.card.corner);
+		assertEquals("700 HP · solo · 3:31 pm", t.card.sub);
+		assertEquals("2:16", t.card.clock);
 		assertEquals("-14 s", t.card.luckTime);
 		assertEquals("Thrall", t.damage.rows.get(2).name);
 		assertEquals("80", t.damage.rows.get(2).damage);
@@ -47,22 +44,21 @@ public class SidePanelModelTest
 	{
 		final SidePanelModel.Input in = SidePanelExamples.live();
 		((LedgerExamples.FakeScope) in.scope).healed = 40;
-		assertNull(tab(in).clear.healed);
-		// T-202: in Damage, under its share bar (Details is gone).
-		final PanelSnapshot.Row healed = tab(SidePanelExamples.dead()).clear.healed;
-		assertEquals("Boss healed", healed.left.text);
-		assertEquals("68", healed.right.text);
+		assertNull(tab(in).healed);
+		// T-202: in Damage, under its rows (Details is gone).
+		assertEquals("68", tab(SidePanelExamples.dead()).healed);
+		assertTrue(SidePanelProbe.drawn(SidePanelProbe.panel(SidePanelExamples.dead()).fightTab()).containsAll(
+			java.util.Arrays.asList("Boss healed", "68")));
 	}
 
 	@Test
 	public void theWarningHidesLuckAndExpected()
 	{
 		final PanelSnapshot.FightTab t = tab(SidePanelExamples.unsure());
-		assertNotNull(t.banner);
-		assertNull(t.tiles);
+		assertNotNull(t.warning);
 		assertEquals("unsure", t.card.luckWord.text);
 		assertNull(t.card.expDps);
-		assertEquals("418", t.summaries.get("damage").text);
+		assertEquals("418 yours", t.damage.hint.text);
 	}
 
 	@Test
@@ -71,21 +67,9 @@ public class SidePanelModelTest
 		final PanelSnapshot.FightTab t = tab(SidePanelExamples.unscoredAdds());
 		assertNotNull(t.unscoredNote);
 		assertTrue(t.unscoredNote, t.unscoredNote.contains("(1:21)"));
-		assertEquals(2, t.targets.rows.size());
-		assertEquals("not scored", t.targets.rows.get(1).chip.text);
 		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("burn 0.1"));
 	}
 
-	@Test
-	public void structureChangesOnlyWithTheSections()
-	{
-		final SidePanelModel.Input a = SidePanelExamples.live();
-		final SidePanelModel.Input b = SidePanelExamples.live();
-		((LedgerExamples.FakeScope) b.scope).combatTicks += 1;
-		b.scoredThrall += 12;
-		assertEquals(tab(a).structure(), tab(b).structure());
-		assertFalse(tab(a).structure().equals(tab(SidePanelExamples.dead()).structure()));
-	}
 
 	// ---- luck removed: the same kills LedgerHistory takes your average from ----
 

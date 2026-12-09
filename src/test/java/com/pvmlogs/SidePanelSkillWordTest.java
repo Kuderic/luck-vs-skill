@@ -1,9 +1,6 @@
 package com.pvmlogs;
 
 import java.awt.Color;
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,10 +10,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.swing.JComponent;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -89,13 +84,9 @@ public class SidePanelSkillWordTest
 		final List<String> seen = new ArrayList<>();
 		for (SidePanelModel.Input in : inputs())
 		{
-			final PvmPerformancePanel p = SidePanelKillCardTest.panel(in);
-			openAll(p.fightTab());
-			seen.addAll(strings(p.fightTab()));
+			seen.addAll(strings(in));
 		}
-		final PvmPerformancePanel off = SidePanelKillCardTest.panel(SidePanelKillCardExamples.off());
-		off.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.off())));
-		seen.addAll(strings(off.fightTab()));
+		seen.addAll(strings(SidePanelKillCardExamples.off()));
 		for (String s : seen)
 		{
 			final String low = s.toLowerCase(java.util.Locale.ROOT);
@@ -109,14 +100,13 @@ public class SidePanelSkillWordTest
 		final Pattern signed = Pattern.compile("[+−±-]\\d");
 		for (SidePanelModel.Input in : inputs())
 		{
-			for (Map.Entry<String, PanelSnapshot.Text> e : SidePanelModel.fight(in).summaries.entrySet())
+			// T-248: the folded line left is Damage's.
+			final SidePanelFold damage = SidePanelProbe.panel(in).fightTab().damage();
+			for (String part : damage.summary().split(" · "))
 			{
-				for (String part : e.getValue().text.split(" · "))
+				if (signed.matcher(part).find())
 				{
-					if (signed.matcher(part).find())
-					{
-						assertTrue(e.getKey() + ": " + part, part.matches("[a-z]+ [-+±].*"));
-					}
+					assertTrue(part, part.matches("[a-z]+ [-+±].*"));
 				}
 			}
 		}
@@ -128,56 +118,51 @@ public class SidePanelSkillWordTest
 	public void damageOpensOnceAfterAProfileThatSavedItFolded()
 	{
 		// A profile from before T-188 (or with Celebrations off) saved panelFold.damage=true.
-		final SidePanelSection.Folds stored = new SidePanelSection.MemoryFolds();
+		final SidePanelFold.Folds stored = new SidePanelFold.MemoryFolds();
 		stored.setFolded("damage", true);
-		assertTrue(PvmPerformancePanel.reopenDamageOnce(stored));
+		PvmPerformancePanel.reopenOnce(stored);
 		assertFalse(stored.isFolded("damage"));
 		// After that, the player's own fold is remembered.
 		stored.setFolded("damage", true);
-		assertFalse(PvmPerformancePanel.reopenDamageOnce(stored));
+		PvmPerformancePanel.reopenOnce(stored);
 		assertTrue(stored.isFolded("damage"));
-		// A new profile: open, and marked done.
-		final SidePanelSection.Folds fresh = new SidePanelSection.MemoryFolds();
-		assertTrue(PvmPerformancePanel.reopenDamageOnce(fresh));
+		// A new profile: open.
+		final SidePanelFold.Folds fresh = new SidePanelFold.MemoryFolds();
+		PvmPerformancePanel.reopenOnce(fresh);
 		assertFalse(fresh.isFolded("damage"));
-		final PvmPerformancePanel p = SidePanelKillCardTest.panel(SidePanelKillCardExamples.araxxorKill());
-		assertFalse(SidePanelPictures.sectionOf(p.fightTab(), "damage").isFolded());
+		assertFalse(SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab().damage().isFolded());
 	}
 
 	@Test
 	public void theLuckBarShowsLiveWithNoNumber()
 	{
-		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
+		final PanelSnapshot.KillCard c = t.card;
 		assertTrue(c.live);
-		assertTrue(String.valueOf(c.luckAt), c.luckAt >= 1 && c.luckAt <= 100);
-		assertTrue(c.rolled <= 0);
+		assertFalse(Double.isNaN(c.luckP));
 		assertNull(c.luckTime);
 		assertFalse(c.luckWord.text.isEmpty());
-		final SidePanelKillCard view = new SidePanelKillCard(c, null);
-		final int h = view.getPreferredSize().height;
-		view.setSize(SidePanelStyle.CONTENT_WIDTH, h);
-		final BufferedImage img = new BufferedImage(SidePanelStyle.CONTENT_WIDTH, h, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		view.paint(g);
-		g.dispose();
-		assertTrue("marker painted", view.markerX >= 0);
+		final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t), false, false).fightTab().head();
+		final BufferedImage img = SidePanelProbe.draw(head, 1);
+		assertTrue("marker painted", head.markerX >= 0);
 		// The marker in its strength's ink, somewhere down its column.
 		final Color ink = SidePanelModel.luckInk(c.luckP);
 		boolean inked = false;
-		for (int y = 0; y < h; y++)
+		for (int y = 0; y < img.getHeight(); y++)
 		{
-			inked |= img.getRGB(view.markerX, y) == ink.getRGB();
+			inked |= img.getRGB(head.markerX, y) == ink.getRGB();
 		}
 		assertTrue("marker in " + ink, inked);
+		// No number live: the band's percentage and seconds wait for the kill.
+		for (String d : SidePanelProbe.drawn(head))
+		{
+			assertFalse(d, d.matches(".*\\d+%.*|.*\\d s"));
+		}
 		// No luck yet: no marker.
-		final PanelSnapshot.KillCard none = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		none.luckAt = 0;
-		none.luckP = Double.NaN;
-		final SidePanelKillCard empty = new SidePanelKillCard(none, null);
-		empty.setSize(SidePanelStyle.CONTENT_WIDTH, h);
-		final Graphics2D g2 = img.createGraphics();
-		empty.paint(g2);
-		g2.dispose();
+		final PanelSnapshot.FightTab none = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
+		none.card.luckP = Double.NaN;
+		final SidePanelFight.Head empty = SidePanelProbe.panel(new PanelSnapshot(none), false, false).fightTab().head();
+		SidePanelProbe.draw(empty, 1);
 		assertEquals(-1, empty.markerX);
 	}
 
@@ -192,19 +177,12 @@ public class SidePanelSkillWordTest
 			{
 				clean(in.name + " " + (c.live ? "live" : "kill"), tip);
 			}
-			final PvmPerformancePanel p = SidePanelKillCardTest.panel(in);
-			openAll(p.fightTab());
-			for (Component k : components(p.fightTab()))
+			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+			for (String tip : SidePanelProbe.tips(tab))
 			{
-				if (k instanceof JComponent)
-				{
-					clean(k.getClass().getSimpleName(), ((JComponent) k).getToolTipText());
-				}
-				if (k instanceof SidePanelSection)
-				{
-					clean("section " + ((SidePanelSection) k).id(), ((SidePanelSection) k).headerTip());
-				}
+				clean(in.name, tip);
 			}
+			clean("damage", tab.damage().headerTip());
 		}
 	}
 
@@ -258,50 +236,13 @@ public class SidePanelSkillWordTest
 		assertFalse(where + ": " + tip, low.contains("<br> <br>"));
 	}
 
-	private static void openAll(Container tab)
+	/** Every word the tab shows for this fight: drawn, Damage's folded line, and every tooltip. */
+	private static List<String> strings(SidePanelModel.Input in)
 	{
-		for (SidePanelSection s : SidePanelKillCardTest.all(tab, SidePanelSection.class))
-		{
-			if (s.isFolded())
-			{
-				s.toggle();
-			}
-		}
-	}
-
-	private static List<Component> components(Container c)
-	{
-		final List<Component> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			out.add(k);
-			if (k instanceof Container)
-			{
-				out.addAll(components((Container) k));
-			}
-		}
-		return out;
-	}
-
-	private static List<String> strings(Container c)
-	{
-		final List<String> out = new ArrayList<>();
-		for (Component k : components(c))
-		{
-			if (k instanceof SidePanelText)
-			{
-				out.add(((SidePanelText) k).getText());
-			}
-			if (k instanceof SidePanelSection)
-			{
-				out.add(((SidePanelSection) k).title());
-				out.add(((SidePanelSection) k).summary());
-			}
-			if (k instanceof JComponent && ((JComponent) k).getToolTipText() != null)
-			{
-				out.add(((JComponent) k).getToolTipText());
-			}
-		}
+		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+		final List<String> out = new ArrayList<>(SidePanelProbe.drawn(tab));
+		out.addAll(SidePanelProbe.tips(tab));
+		out.add(tab.damage().summary());
 		return out;
 	}
 }

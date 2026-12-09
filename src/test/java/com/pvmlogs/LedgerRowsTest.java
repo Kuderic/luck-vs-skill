@@ -217,21 +217,6 @@ public class LedgerRowsTest
 
 	// ---- thresholds ----
 
-	@Test
-	public void luckColourNeedsASecondAndTwoPercentOfTheClock()
-	{
-		// Short fight: the second is the bar.
-		assertEquals(NEUTRAL, LedgerRows.luckColour(0.99, 20));
-		assertEquals(BETTER, LedgerRows.luckColour(1.0, 20));
-		assertEquals(COST, LedgerRows.luckColour(-1.0, 20));
-		// Long fight: 2% of 100 s is 2 s.
-		assertEquals(NEUTRAL, LedgerRows.luckColour(1.99, 100));
-		assertEquals(BETTER, LedgerRows.luckColour(2.0, 100));
-		assertEquals(NEUTRAL, LedgerRows.luckColour(-1.99, 100));
-		assertEquals(COST, LedgerRows.luckColour(-2.0, 100));
-		assertEquals(NEUTRAL, LedgerRows.luckColour(Double.NaN, 100));
-	}
-
 	// ---- formats ----
 
 	@Test
@@ -427,9 +412,6 @@ public class LedgerRowsTest
 		assertEquals("average", LedgerRows.band(0.75));
 		assertEquals("top 25%", LedgerRows.band(0.7501));
 		assertEquals("top 10%", LedgerRows.band(0.9));
-		assertEquals(COST, LedgerRows.percentileBand(0.20));
-		assertEquals(NEUTRAL, LedgerRows.percentileBand(0.5));
-		assertEquals(BETTER, LedgerRows.percentileBand(0.9));
 	}
 
 	@Test

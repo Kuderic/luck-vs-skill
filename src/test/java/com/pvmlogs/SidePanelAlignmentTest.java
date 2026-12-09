@@ -3,22 +3,16 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import java.awt.Component;
-import java.awt.Container;
 import java.awt.Cursor;
-import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.util.ArrayList;
 import java.util.List;
 import org.junit.After;
 import org.junit.Test;
 
 /**
- * T-207 (Eric, 2026-11-10 22:28, after his Yama kill): the folded summaries with a bar share one full-width bar with
- * their numbers under it; the card's Luck and Skill tiles mirror line for line, the live track and idle strip level;
- * luck's seconds never cut off; the two switches drawn as segmented controls.
+ * T-207 (Eric, 2026-11-10 22:28, after his Yama kill): the card's live track level with the kill's; luck's seconds
+ * never cut off; the two switches drawn as segmented controls, each with the hand and a tooltip per choice.
  */
 public class SidePanelAlignmentTest
 {
@@ -28,36 +22,25 @@ public class SidePanelAlignmentTest
 		SidePanelStyle.setText(false, false);
 	}
 
-	// ---- the folded summaries ----
-
-	// ---- the card's tiles ----
-
-	private static SidePanelKillCard painted(PanelSnapshot.KillCard c)
+	private static SidePanelFight.Head head(SidePanelModel.Input in)
 	{
-		final SidePanelKillCard view = new SidePanelKillCard(c, null);
-		final int h = view.getPreferredSize().height;
-		view.setSize(SidePanelStyle.CONTENT_WIDTH, h);
-		final BufferedImage img = new BufferedImage(SidePanelStyle.CONTENT_WIDTH, h, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		view.paint(g);
-		g.dispose();
-		return view;
+		final SidePanelFight.Head h = SidePanelProbe.panel(in).fightTab().head();
+		SidePanelProbe.draw(h, 1);
+		return h;
 	}
 
 	@Test
-	public void theLiveTrackAndStripAreLevel()
+	public void theLiveTrackIsWhereTheKillsIs()
 	{
 		for (boolean larger : new boolean[]{false, true})
 		{
 			SidePanelStyle.setText(larger, false);
-			final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-			assertTrue(live.live);
-			final SidePanelKillCard view = painted(live);
-			assertTrue("track painted", view.trackY >= 0);
-			// After the kill, the track sits where it did: nothing jumps at the kill.
-			final SidePanelKillCard kill = painted(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card);
-			assertEquals(view.trackY, kill.trackY);
-			assertEquals(view.luckBox().height, kill.luckBox().height);
+			final SidePanelFight.Head live = head(SidePanelKillCardExamples.araxxorLive());
+			assertTrue("track painted", live.markerX >= 0);
+			// After the kill, the card is as tall: nothing jumps at the kill.
+			final SidePanelFight.Head kill = head(SidePanelKillCardExamples.araxxorKill());
+			assertTrue("track painted", kill.markerX >= 0);
+			assertEquals(live.getPreferredSize().height, kill.getPreferredSize().height);
 		}
 	}
 
@@ -68,61 +51,59 @@ public class SidePanelAlignmentTest
 		{
 			SidePanelStyle.setText(larger, false);
 			// The widest band and the widest seconds the card writes (luckTime is whole seconds, "-105 s").
-			final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-			c.luckP = 0.245;
-			c.rolled = 25;
-			c.luckTime = "-999 s";
-			assertEquals("bottom 25%", LedgerRows.band(c.luckP));
-			final List<String> drawn = SidePanelKillCard.drawnTexts(c);
-			assertTrue(drawn.toString(), drawn.contains("bottom 25%"));
+			final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+			t.card.luckP = 0.245;
+			t.card.luckTime = "-999 s";
+			assertEquals("bottom 25%", LedgerRows.band(t.card.luckP));
+			final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t), larger, false)
+				.fightTab().head());
 			assertTrue(drawn.toString(), drawn.contains("-999 s"));
-			for (String t : drawn)
+			for (String s : drawn)
 			{
-				assertFalse(larger + " " + t, t.contains(LedgerRows.CUT));
+				assertFalse(larger + " " + s, s.contains(LedgerRows.CUT));
 			}
-			// Eric's Yama kill.
-			c.luckP = 0.02;
-			c.luckTime = "-29 s";
-			assertTrue(SidePanelKillCard.drawnTexts(c).contains("-29 s"));
 		}
 	}
 
-	// ---- the switches ----
-
-	private static void hoverAndCheck(SidePanelFightTab.Segmented s, String[] tips)
+	private static void hoverAndCheck(SidePanelFold.Switch s, String[] tips)
 	{
 		s.setSize(s.getPreferredSize());
-		final int layouts = SidePanelParts.relayouts;
-		for (int i = 0; i < s.words().size(); i++)
+		final int layouts = SidePanelProbe.layouts(() ->
 		{
-			final Rectangle r = s.pill(i);
-			final MouseEvent at = new MouseEvent(s, MouseEvent.MOUSE_MOVED, 0L, 0, r.x + r.width / 2, r.y + r.height / 2, 0,
-				false);
-			for (java.awt.event.MouseMotionListener l : s.getMouseMotionListeners())
+			for (int i = 0; i < s.words().size(); i++)
 			{
-				l.mouseMoved(at);
+				final Rectangle r = s.pill(i);
+				final MouseEvent at = new MouseEvent(s, MouseEvent.MOUSE_MOVED, 0L, 0, r.x + r.width / 2, r.y + r.height / 2,
+					0, false);
+				for (java.awt.event.MouseMotionListener l : s.getMouseMotionListeners())
+				{
+					l.mouseMoved(at);
+				}
+				assertEquals(i == s.picked() ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR, s.getCursor().getType());
+				assertTrue(Tips.plain(s.getToolTipText(at)), Tips.plain(s.getToolTipText(at)).startsWith(tips[i]));
 			}
-			assertEquals(i, s.hovered());
-			assertEquals(i == s.picked() ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR, s.getCursor().getType());
-			assertTrue(Tips.plain(s.getToolTipText(at)), Tips.plain(s.getToolTipText(at)).startsWith(tips[i]));
-		}
+		});
 		// A hover is a repaint.
-		assertEquals(layouts, SidePanelParts.relayouts);
+		assertEquals(0, layouts);
+	}
+
+	private static PvmPerformancePanel party(boolean larger)
+	{
+		final SidePanelParty.Input in = SidePanelPartyExamples.toa();
+		return SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
+			SidePanelParty.party(in)), larger, false);
 	}
 
 	@Test
 	public void bothSwitchesShowTheHandAndATooltipPerChoice()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.fightTab().apply(SidePanelModel.fight(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor())));
-		final SidePanelFightTab.TargetSwitch targets = all(panel.fightTab(), SidePanelFightTab.TargetSwitch.class).get(0);
-		hoverAndCheck(targets, new String[]{"Show the boss only", "Show the adds only",
+		final SidePanelFight tab = SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor()))
+			.fightTab();
+		hoverAndCheck(tab.targets(), new String[]{"Show the boss only", "Show the adds only",
 			"Show the boss and the adds together"});
-		final SidePanelParty.Input in = SidePanelPartyExamples.toa();
-		final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
-		party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		final SidePanelPartySection.MetricSwitch metric = all(party.partySection().top(),
-			SidePanelPartySection.MetricSwitch.class).get(0);
+		final PvmPerformancePanel party = party(false);
+		final SidePanelPartySection.MetricSwitch metric = SidePanelProbe.find(party.partySection().top(),
+			SidePanelPartySection.MetricSwitch.class);
 		// T-247: expected between damage and luck.
 		assertEquals("[dmg, exp, luck]", metric.words().toString());
 		hoverAndCheck(metric, SidePanelPartySection.MetricSwitch.TIPS);
@@ -142,34 +123,11 @@ public class SidePanelAlignmentTest
 		for (boolean larger : new boolean[]{false, true})
 		{
 			SidePanelStyle.setText(larger, false);
-			final SidePanelParty.Input in = SidePanelPartyExamples.toa();
-			final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
-			party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-			final SidePanelSection section = SidePanelPictures.sectionOf(party.partySection().top(),
-				SidePanelPartySection.PARTY);
-			section.setSize(SidePanelStyle.CONTENT_WIDTH, section.getPreferredSize().height);
-			SidePanelPictures.layout(section);
-			final SidePanelPartySection.MetricSwitch metric = all(section, SidePanelPartySection.MetricSwitch.class).get(0);
-			final Rectangle at = javax.swing.SwingUtilities.convertRectangle(metric.getParent(), metric.getBounds(), section);
+			final SidePanelPartySection.MetricSwitch metric = SidePanelProbe.find(party(larger).partySection().top(),
+				SidePanelPartySection.MetricSwitch.class);
+			final Rectangle at = metric.getBounds();
 			assertEquals(larger + "", metric.getPreferredSize().width, at.width);
-			assertTrue(larger + " " + at, at.x + at.width <= SidePanelStyle.CONTENT_WIDTH - SidePanelStyle.CARD_PAD_H);
+			assertTrue(larger + " " + at, at.x + at.width <= metric.getParent().getWidth() - SidePanelStyle.CARD_PAD_H);
 		}
-	}
-
-	private static <T> List<T> all(Container c, Class<T> type)
-	{
-		final List<T> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			if (type.isInstance(k))
-			{
-				out.add(type.cast(k));
-			}
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k, type));
-			}
-		}
-		return out;
 	}
 }

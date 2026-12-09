@@ -6,6 +6,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
@@ -35,7 +36,7 @@ public class SidePanelWeaponDpsTest
 
 	private static SidePanelModel.WeaponRow weapon(SidePanelModel.Input in, String name, boolean special)
 	{
-		for (SidePanelModel.WeaponRow w : SidePanelModel.weaponRows(in.view))
+		for (SidePanelModel.WeaponRow w : SidePanelWeaponRows.rows(in.view))
 		{
 			if (w.name.equals(name) && w.special == special)
 			{
@@ -89,7 +90,7 @@ public class SidePanelWeaponDpsTest
 		// Every tick the timeline drew as an attack or cooldown is one weapon's, once.
 		final SidePanelModel.Input in = SidePanelExamples.leviathanWeapons();
 		int sum = 0;
-		for (SidePanelModel.WeaponRow w : SidePanelModel.weaponRows(in.view))
+		for (SidePanelModel.WeaponRow w : SidePanelWeaponRows.rows(in.view))
 		{
 			sum += w.ticks;
 		}
@@ -200,24 +201,41 @@ public class SidePanelWeaponDpsTest
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
-		final List<SidePanelParts.SourceRowView> rows = all(panel.fightTab(), SidePanelParts.SourceRowView.class);
-		final SidePanelParts.SourceRowView ember = rows.get(0);
-		assertTrue(ember.getToolTipText().contains("Emberlight"));
-		ember.dispatchEvent(new java.awt.event.MouseEvent(ember, java.awt.event.MouseEvent.MOUSE_ENTERED, 0L, 0, 2, 2, 0,
+		final SidePanelFight.Rows rows = panel.fightTab().rows();
+		SidePanelProbe.draw(panel.fightTab(), 1);
+		final int y = rowY(rows, 0);
+		assertTrue(rows.getToolTipText(move(rows, y)).contains("Emberlight"));
+		rows.dispatchEvent(move(rows, y));
+		assertEquals(0, rows.hovered());
+		rows.dispatchEvent(new java.awt.event.MouseEvent(rows, java.awt.event.MouseEvent.MOUSE_EXITED, 0L, 0, 2, y, 0,
 			false));
-		assertTrue(ember.hovered());
-		ember.dispatchEvent(new java.awt.event.MouseEvent(ember, java.awt.event.MouseEvent.MOUSE_EXITED, 0L, 0, 2, 2, 0,
-			false));
-		assertFalse(ember.hovered());
+		assertEquals(-1, rows.hovered());
 		// The thrall's row has no details, so no hover.
 		final PvmPerformancePanel other = new PvmPerformancePanel(null, null, null, null);
 		other.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		final List<SidePanelParts.SourceRowView> withThrall = all(other.fightTab(), SidePanelParts.SourceRowView.class);
-		final SidePanelParts.SourceRowView thrall = withThrall.get(withThrall.size() - 1);
-		assertNull(thrall.getToolTipText());
-		thrall.dispatchEvent(new java.awt.event.MouseEvent(thrall, java.awt.event.MouseEvent.MOUSE_ENTERED, 0L, 0, 2, 2, 0,
-			false));
-		assertFalse(thrall.hovered());
+		final SidePanelFight.Rows withThrall = other.fightTab().rows();
+		SidePanelProbe.draw(other.fightTab(), 1);
+		final int last = rowY(withThrall, withThrall.rows().size() - 1);
+		assertNull(withThrall.getToolTipText(move(withThrall, last)));
+		withThrall.dispatchEvent(move(withThrall, last));
+		assertEquals(-1, withThrall.hovered());
+	}
+
+	private static int rowY(SidePanelFight.Rows rows, int i)
+	{
+		for (int y = 0; y < rows.getHeight(); y++)
+		{
+			if (rows.rowAt(y) == i)
+			{
+				return y + 3;
+			}
+		}
+		throw new AssertionError("no row " + i);
+	}
+
+	private static java.awt.event.MouseEvent move(java.awt.Component c, int y)
+	{
+		return new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_MOVED, 0L, 0, 20, y, 0, false);
 	}
 
 	// ---- fit, and no lag ----
@@ -240,19 +258,28 @@ public class SidePanelWeaponDpsTest
 		p.setText(larger, smooth);
 		try
 		{
-			SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
-			// Twice: a row that found a shorter form than the others asked them to draw again.
-			SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
-			final List<String> out = new ArrayList<>();
-			for (SidePanelParts.SourceRowView row : all(p.fightTab(), SidePanelParts.SourceRowView.class))
+			final List<String> drawn = new ArrayList<>();
+			SidePanelFold.drawn = drawn;
+			try
 			{
-				final List<SidePanelText> texts = all(row, SidePanelText.class);
-				for (SidePanelText t : everyText ? texts : texts.subList(2, 3))
+				SidePanelProbe.draw(p.fightTab(), scale);
+			}
+			finally
+			{
+				SidePanelFold.drawn = null;
+			}
+			final SidePanelFight.Rows rows = p.fightTab().rows();
+			final List<String> out = new ArrayList<>(rows.subs);
+			for (String sub : out)
+			{
+				assertTrue(smooth + " " + scale + ": " + sub + " => " + drawn, drawn.contains(sub));
+			}
+			if (everyText)
+			{
+				for (PanelSnapshot.Source r : rows.rows())
 				{
-					assertFalse(smooth + " " + scale + ": " + t.getText() + " => " + t.lastShown(),
-						t.lastShown() != null && t.lastShown().contains(LedgerRows.CUT));
+					assertTrue(smooth + " " + scale + ": " + r.name + " => " + drawn, drawn.contains(r.name));
 				}
-				out.add(texts.get(2).lastShown());
 			}
 			return out;
 		}
@@ -360,7 +387,7 @@ public class SidePanelWeaponDpsTest
 	private static SidePanelModel.Input withSpecial(SidePanelModel.Input in, String name, int itemId, int attacks,
 		int landed)
 	{
-		in.weaponRows = new ArrayList<>(in.weaponRows != null ? in.weaponRows : SidePanelModel.weaponRows(in.view));
+		in.weaponRows = new ArrayList<>(in.weaponRows != null ? in.weaponRows : SidePanelWeaponRows.rows(in.view));
 		final SidePanelModel.WeaponRow w = in.weaponRows.stream().filter(r -> r.special).findFirst().orElse(null);
 		assertNotNull(w);
 		final double chance = w.landedKnown == 0 ? 0 : w.landedExpected / w.landedKnown;
@@ -447,16 +474,18 @@ public class SidePanelWeaponDpsTest
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
-		final SidePanelFightTab tab = panel.fightTab();
-		SidePanelPictures.draw(SidePanelPictures.noTabs(), tab, 1);
+		final SidePanelFight tab = panel.fightTab();
+		SidePanelProbe.draw(tab, 1);
 		final int builds = tab.builds();
-		final int layouts = SidePanelParts.relayouts;
+		final SidePanelFight.Rows rows = tab.rows();
+		final int height = rows.getHeight();
 		for (int i = 0; i < 10; i++)
 		{
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
 		}
 		assertEquals(builds, tab.builds());
-		assertEquals(layouts, SidePanelParts.relayouts);
+		assertSame(rows, tab.rows());
+		assertEquals(height, rows.getPreferredSize().height);
 	}
 
 	private static <T> List<T> all(Container c, Class<T> type)

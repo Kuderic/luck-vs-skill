@@ -46,8 +46,6 @@ public class SidePanelPartyTest
 		final PanelSnapshot.PartyTab toa = SidePanelParty.party(SidePanelPartyExamples.toa());
 		assertTrue(toa.sharing);
 		assertEquals("you 2nd of 3 · 29%", SidePanelPartyExamples.fightLine(toa));
-		// T-176: the Fight tab's party line is gone: the meter is on the Fight tab itself.
-		assertFalse(SidePanelModel.fight(SidePanelExamples.dead()).structure().contains("|P"));
 	}
 
 	@Test
@@ -82,7 +80,8 @@ public class SidePanelPartyTest
 	{
 		for (java.awt.Color c : SidePanelParty.COLOURS)
 		{
-			assertFalse(c.equals(SidePanelStyle.COST) || c.equals(SidePanelStyle.BETTER) || c.equals(SidePanelParty.YOU));
+			assertFalse(c.equals(new java.awt.Color(LedgerRows.Colour.COST.rgb)) || c.equals(new java.awt.Color(
+				LedgerRows.Colour.BETTER.rgb)) || c.equals(SidePanelParty.YOU));
 		}
 		assertEquals(7, new java.util.HashSet<>(Arrays.asList(SidePanelParty.COLOURS)).size());
 	}
@@ -215,17 +214,12 @@ public class SidePanelPartyTest
 							{
 								p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), null,
 									SidePanelParty.party(in)));
-								SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
+								SidePanelProbe.draw(p.fightTab(), scale);
 								final String at = (larger ? "larger " : "") + (smooth ? "smooth " : "normal ") + scale
 									+ "× " + in.scope + (open == null ? "" : " opened") + ": ";
-								for (Component c : all(p.fightTab()))
+								for (String t : SidePanelProbe.drawn(p.fightTab()))
 								{
-									if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null)
-									{
-										final SidePanelText t = (SidePanelText) c;
-										assertFalse(at + t.getText() + " => " + t.lastShown(),
-											t.lastShown().contains(LedgerRows.CUT));
-									}
+									assertFalse(at + t, t.contains(LedgerRows.CUT));
 								}
 								final SidePanelPartyMeter meter = p.partySection().meter();
 								if (meter != null)
@@ -267,14 +261,10 @@ public class SidePanelPartyTest
 			p.setText(true, true);
 			try
 			{
-				SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), 1);
-				for (Component c : all(p.fightTab()))
+				SidePanelProbe.draw(p.fightTab(), 1);
+				for (String t : SidePanelProbe.drawn(p.fightTab()))
 				{
-					if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null)
-					{
-						final SidePanelText t = (SidePanelText) c;
-						assertFalse(scope + ": " + t.getText() + " => " + t.lastShown(), t.lastShown().contains(LedgerRows.CUT));
-					}
+					assertFalse(scope + ": " + t, t.contains(LedgerRows.CUT));
 				}
 			}
 			finally

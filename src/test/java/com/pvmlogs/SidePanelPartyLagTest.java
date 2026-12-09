@@ -165,11 +165,9 @@ public class SidePanelPartyLagTest
 	}
 
 	/**
-	 * T-130 review had the Party tab's "panel repaint after apply" at ~29 ms p50 against the Fight tab's ~6 ms in the
-	 * 10:35 log, then fixed. T-176 moves the party onto the Fight tab, open during fights. The same fight, ten minutes of
-	 * snapshots, on the Fight tab solo and in a party of four (the meter, the party's chart, your panels below): the
-	 * build, apply and paint printed side by side, the layout passes held near solo's. T-205: Party open by default with
-	 * its Timeline inside (the dearer case), and folded, as T-188 to T-204 had it by default.
+	 * T-130 review, T-176: the same fight, ten minutes of snapshots, on the Fight tab solo and in a party of four (the
+	 * meter above your panels), and with Party folded: the build, apply and paint printed side by side, no rebuild while
+	 * the shape holds, and the layout asks held near solo's. T-248: counted at Swing's repaint manager.
 	 */
 	@Test
 	public void theFightTabInAPartyCostsWhatItDoesSolo()
@@ -177,31 +175,22 @@ public class SidePanelPartyLagTest
 		final Party party = new Party();
 		party.run(130);
 		final PvmPerformancePanel solo = new PvmPerformancePanel(null, null, null, null);
-		solo.setSize(242, 1000);
 		final PvmPerformancePanel inParty = new PvmPerformancePanel(null, null, null, null);
-		inParty.setSize(242, 1000);
-		// Party folded, the meter and Timeline undrawn: T-188 to T-204's default.
-		final PvmPerformancePanel opened = new PvmPerformancePanel(null, null, null, null);
-		opened.setSize(242, 1000);
+		final PvmPerformancePanel folded = new PvmPerformancePanel(null, null, null, null);
 		solo.apply(party.fightSnapshot());
 		inParty.apply(party.snapshot());
-		opened.apply(party.snapshot());
-		assertFalse(SidePanelPictures.sectionOf(inParty.partySection().top(), SidePanelPartySection.PARTY).isFolded());
-		SidePanelPictures.sectionOf(opened.partySection().top(), SidePanelPartySection.PARTY).toggle();
-		final JComponent soloTab = solo.fightTab();
-		final JComponent partyTab = inParty.fightTab();
-		final JComponent openTab = opened.fightTab();
-		settle(soloTab);
-		settle(partyTab);
-		settle(openTab);
-		final List<Long> openApply = new ArrayList<>();
-		final List<Long> openPaint = new ArrayList<>();
+		folded.apply(party.snapshot());
+		assertFalse(SidePanelProbe.find(inParty.partySection().top(), SidePanelFold.class).isFolded());
+		SidePanelProbe.find(folded.partySection().top(), SidePanelFold.class).toggle();
+		for (PvmPerformancePanel p : new PvmPerformancePanel[]{solo, inParty, folded})
+		{
+			SidePanelProbe.layout(p.fightTab());
+		}
 		final List<Long> soloApply = new ArrayList<>();
 		final List<Long> partyApply = new ArrayList<>();
 		final List<Long> soloPaint = new ArrayList<>();
 		final List<Long> partyPaint = new ArrayList<>();
-		final List<Long> soloBuild = new ArrayList<>();
-		final List<Long> partyBuild = new ArrayList<>();
+		final List<Long> foldedPaint = new ArrayList<>();
 		int soloLayouts = 0;
 		int partyLayouts = 0;
 		int updates = 0;
@@ -209,90 +198,46 @@ public class SidePanelPartyLagTest
 		while (party.you.tick < 1000)
 		{
 			party.run(PvmPerformancePanel.UPDATE_TICKS);
-			long b0 = System.nanoTime();
 			final PanelSnapshot f = party.fightSnapshot();
-			soloBuild.add(System.nanoTime() - b0);
-			b0 = System.nanoTime();
 			final PanelSnapshot q = new PanelSnapshot(f.fight, null, party.partySnapshot().party);
-			partyBuild.add(System.nanoTime() - b0 + soloBuild.get(soloBuild.size() - 1));
 			updates++;
-			int before = SidePanelParts.relayouts;
-			long t0 = System.nanoTime();
-			solo.apply(f);
-			soloApply.add(System.nanoTime() - t0);
-			if (SidePanelParts.relayouts != before)
+			final long[] t = new long[2];
+			soloLayouts += SidePanelProbe.layouts(() ->
 			{
-				soloLayouts++;
-				settle(soloTab);
-			}
-			soloPaint.add(paint(soloTab));
-			before = SidePanelParts.relayouts;
-			t0 = System.nanoTime();
-			inParty.apply(q);
-			partyApply.add(System.nanoTime() - t0);
-			if (SidePanelParts.relayouts != before)
+				t[0] = System.nanoTime();
+				solo.apply(f);
+				t[1] = System.nanoTime();
+			});
+			soloApply.add(t[1] - t[0]);
+			partyLayouts += SidePanelProbe.layouts(() ->
 			{
-				partyLayouts++;
-				settle(partyTab);
-			}
-			partyPaint.add(paint(partyTab));
-			before = SidePanelParts.relayouts;
-			t0 = System.nanoTime();
-			opened.apply(q);
-			openApply.add(System.nanoTime() - t0);
-			if (SidePanelParts.relayouts != before)
-			{
-				settle(openTab);
-			}
-			openPaint.add(paint(openTab));
+				t[0] = System.nanoTime();
+				inParty.apply(q);
+				t[1] = System.nanoTime();
+			});
+			partyApply.add(t[1] - t[0]);
+			folded.apply(q);
+			soloPaint.add(paint(solo.fightTab()));
+			partyPaint.add(paint(inParty.fightTab()));
+			foldedPaint.add(paint(folded.fightTab()));
 		}
-		System.out.println(String.format("T-176, %d updates over ten minutes, on the same fight:%n"
-				+ "  Fight tab solo:       build p50 %.2f ms, apply p50 %.2f p99 %.2f ms, paint p50 %.2f p99 %.2f ms, layout asked %d times%n"
-				+ "  Fight tab in a party: build p50 %.2f ms, apply p50 %.2f p99 %.2f ms, paint p50 %.2f p99 %.2f ms, layout asked %d times%n"
-				+ "  ... Party folded:                        apply p50 %.2f p99 %.2f ms, paint p50 %.2f p99 %.2f ms",
-			updates, ms(soloBuild, 0.5), ms(soloApply, 0.5), ms(soloApply, 0.99), ms(soloPaint, 0.5),
-			ms(soloPaint, 0.99), soloLayouts, ms(partyBuild, 0.5), ms(partyApply, 0.5), ms(partyApply, 0.99),
-			ms(partyPaint, 0.5), ms(partyPaint, 0.99), partyLayouts, ms(openApply, 0.5), ms(openApply, 0.99),
-			ms(openPaint, 0.5), ms(openPaint, 0.99)));
+		System.out.println(String.format("T-248, %d updates over ten minutes, on the same fight:%n"
+				+ "  Fight tab solo:       apply p50 %.2f p99 %.2f ms, paint p50 %.2f p99 %.2f ms, layout asked %d times%n"
+				+ "  Fight tab in a party: apply p50 %.2f p99 %.2f ms, paint p50 %.2f p99 %.2f ms, layout asked %d times%n"
+				+ "  ... Party folded:                                paint p50 %.2f p99 %.2f ms",
+			updates, ms(soloApply, 0.5), ms(soloApply, 0.99), ms(soloPaint, 0.5), ms(soloPaint, 0.99), soloLayouts,
+			ms(partyApply, 0.5), ms(partyApply, 0.99), ms(partyPaint, 0.5), ms(partyPaint, 0.99), partyLayouts,
+			ms(foldedPaint, 0.5), ms(foldedPaint, 0.99)));
 		assertTrue(updates >= 170);
-		// No rebuild while the shape holds, and a handful more layout passes than solo (the meter's values gaining a
-		// digit as four members' damage grows), never one an apply.
 		assertEquals(builds, inParty.fightTab().builds());
 		assertTrue("party layouts " + partyLayouts + " against solo's " + soloLayouts, partyLayouts <= soloLayouts + 12);
-		// Through the Fight tab's buffer, as solo.
-		assertTrue(inParty.fightTab().buffer().imageSize().width > 0);
 	}
 
-	/** The header's clock ticking inside its short forms lays nothing out; only the shortest form's width does. */
-	@Test
-	public void shortFormsLayOutOnlyWhenTheShortestChanges()
-	{
-		final SidePanelParts.Line line = new SidePanelParts.Line(PanelSnapshot.Text.small("Verzik Vitur",
-			SidePanelStyle.SECONDARY), PanelSnapshot.Text.small("1:00 · party 80.1 dps", SidePanelStyle.SECONDARY));
-		line.setRightShort(Arrays.asList("1:00 · 80.1 dps", "1:00", ""));
-		final int before = SidePanelParts.relayouts;
-		for (String clock : new String[]{"1:03", "1:06", "1:09", "1:12"})
-		{
-			line.setRightShort(Arrays.asList(clock + " · 81.0 dps", clock, ""));
-		}
-		assertEquals(before, SidePanelParts.relayouts);
-		line.setRightShort(Arrays.asList("1:15 · 81.0 dps", "1:15"));
-		assertEquals(before + 1, SidePanelParts.relayouts);
-		line.setRightShort(java.util.Collections.<String>emptyList());
-		assertEquals(before + 2, SidePanelParts.relayouts);
-	}
-
-	private static void settle(JComponent tab)
-	{
-		tab.setSize(242, 10_000);
-		SidePanelPictures.layout(tab);
-		tab.setSize(242, tab.getPreferredSize().height);
-		SidePanelPictures.layout(tab);
-	}
 
 	/** A whole paint of the tab, through its buffer as on screen; nanoseconds. */
 	private static long paint(JComponent tab)
 	{
+		SidePanelProbe.layout(tab);
 		final BufferedImage img = new BufferedImage(Math.max(1, tab.getWidth()), Math.max(1, tab.getHeight()),
 			BufferedImage.TYPE_INT_RGB);
 		final Graphics2D g = img.createGraphics();

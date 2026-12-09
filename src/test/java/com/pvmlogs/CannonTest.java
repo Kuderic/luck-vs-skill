@@ -260,7 +260,7 @@ public class CannonTest
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false);
 		// 612 + 76 + 80 + 120 = 888.
-		assertEquals("888 yours", d.hint.text);
+		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 888."));
 		assertEquals("Thrall", d.rows.get(2).name);
 		final PanelSnapshot.Source cannon = d.rows.get(3);
 		assertEquals("Cannon", cannon.name);

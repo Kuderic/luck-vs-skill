@@ -208,7 +208,7 @@ public class SidePanelPartyNotSharingTest
 						{
 							final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
 							p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), null, t));
-							SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
+							SidePanelProbe.draw(p.fightTab(), scale);
 							final SidePanelPartyMeter m = p.partySection().meter();
 							final String where = larger + " " + smooth + " " + scale + " " + t.rows.size() + " rows: ";
 							// T-208: at Smooth or Larger a long name may be cut shorter beside the three figures.

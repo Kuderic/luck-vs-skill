@@ -1,9 +1,6 @@
 package com.pvmlogs;
 
-import com.pvmlogs.PanelSnapshot.ListRow;
-import com.pvmlogs.PanelSnapshot.Row;
 import com.pvmlogs.PanelSnapshot.Text;
-import com.pvmlogs.PanelSnapshot.Tile;
 import java.awt.Color;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -12,263 +9,134 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Builds the Fight tab's {@link PanelSnapshot} from what the plugin knows (T-033).
- * Two halves: {@link Input} is filled on the client thread from the plugin's
- * scope classes, and {@link #fight(Input)} turns it into texts and figures with
- * no client and no Swing, so every state can be built from a fake scope in a
- * test.
- * <p>
- * Every number comes from {@link LedgerRows.Numbers} on the overlay's own
- * {@link LedgerRows.Scope}, and every word and colour from the overlay's own
- * rules ({@link LedgerRows#band}, {@link LedgerRows#luckColour},
- * {@link LedgerRows#isCosting}), so the panel and the overlay can't disagree
- * (spec section 4).
+ * The Fight tab's figures and words (spec section 3.1). T-248 (edition D): the kill card, Damage's rows with their
+ * boss · adds · all switch, a raid's title and the empty state. {@link Input} is read from the plugin's objects on the
+ * client thread; {@link #fight} writes it as a {@link PanelSnapshot.FightTab}, no client and no Swing.
  */
 final class SidePanelModel
 {
-	/**
-	 * T-072: a time of day, 12-hour with no leading zero ({@code 3:31}); {@link #clockTime} adds am or pm, so it can't
-	 * be read as a kill time. English whatever the system locale.
-	 */
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm", java.util.Locale.ENGLISH);
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH);
-	private static final String DOT = " · ";
-	/** T-238: the empty state before the first kill, one plain line. */
+	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH);
+	static final String DOT = " · ";
 	static final String EMPTY_TEXT = "Kill a boss to see your luck and expected damage.";
 	static final String WARNING_BODY = "Its stats are placeholders or its version is unclear, so luck and expected "
 		+ "damage are hidden until it's fixed.";
-	/**
-	 * T-118: the units, said once (Eric, 2026-10-30 10:04): luck in seconds, time spent not attacking in ticks; T-123
-	 * (2026-10-31): the setup costs in damage.
-	 */
-	static final String TICK_NOTE = "Luck and comparisons with your average are in seconds; time spent not attacking is in"
-		+ " ticks (1 tick is 0.6 s); setup costs are in damage.";
+	static final String BOSS = "Boss";
+	static final String ADDS = "Adds";
+	static final String ALL = "All";
+	/** T-099: the switch's default, the boss: what players compare weapons by. */
+	static final int DEFAULT_TARGET = 0;
+	static final String WHOLE_KILL = "Luck and skill cover the whole kill.";
+	/** T-132: the card's label in a RuneLite party. */
+	static final String PARTY = "party";
+	/** T-199: the sign rule, said on the hovers of every signed time. */
+	static final String SIGN_RULE = "+ is time gained, - time lost.";
 
 	private SidePanelModel()
 	{
 	}
 
-	/** What the Fight tab is about, before any number is worked out. */
 	enum Kind
 	{
-		EMPTY,
-		PRE_ATTACK,
-		ROOM,
-		RAID,
-		/** The Trip tab's scope (T-034). */
-		TRIP
+		EMPTY, PRE_ATTACK, ROOM, RAID
 	}
 
-	/** One target in the room, for the Targets list (spec 3.1). */
-	static final class Target
+	/** What a weapon row adds up while its attacks are grouped ({@link SidePanelWeaponRows}). */
+	static final class WeaponRow
 	{
 		String name;
-		/**
-		 * The NPCs of this name fought, by index: two Acidic araxytes are 2. Araxxor's room has a fight per stretch
-		 * between his araxytes, all on him, so he is 1.
-		 */
-		int npcs;
+		boolean special;
+		int attacks;
 		int damage;
 		double expected;
-		int attacks;
-		int combatTicks;
-		int phases;
-		boolean scored;
-		/** T-173: the Wardens' phase, by npc id ({@link #wardensPhase}): 1 the Obelisk, 2, 3; 0 for any other target. */
-		int wardensPhase;
-		/** T-173: phase 2's parts (T-172), summed over its fights; null without a record of them (an older one too). */
-		WardensPhase2 parts;
-	}
-
-	// ---- T-173: the Wardens, by phase ----
-
-	/**
-	 * T-173: the Wardens' phase of an npc id (RuneLite's gamevals): 1 the Obelisk (11750–11752), 2 a warden's phase 2
-	 * forms (11753–11758, either warden), 3 her phase 3 forms (11759–11766); 0 for anything else. Which warden is damaged
-	 * varies by run (Eric, 2026-11-05), so the phase is never read from her name.
-	 */
-	static int wardensPhase(int npcId)
-	{
-		if (npcId >= net.runelite.api.gameval.NpcID.TOA_WARDENS_P1_OBELISK_NPC_INACTIVE
-			&& npcId <= net.runelite.api.gameval.NpcID.TOA_WARDENS_P2_OBELISK_NPC)
-		{
-			return 1;
-		}
-		if (npcId >= net.runelite.api.gameval.NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE
-			&& npcId <= net.runelite.api.gameval.NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED)
-		{
-			return 2;
-		}
-		if (npcId >= net.runelite.api.gameval.NpcID.TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE
-			&& npcId <= net.runelite.api.gameval.NpcID.TOA_WARDEN_P3_DEATH_ELIDINIS)
-		{
-			return 3;
-		}
-		return 0;
-	}
-
-	/** T-173: a Wardens target's name by its phase: {@code Obelisk}, {@code P2 · Elidinis' Warden}; the name otherwise. */
-	static String wardensLabel(int phase, String name)
-	{
-		return phase == 1 ? "Obelisk" : phase == 2 || phase == 3 ? "P" + phase + DOT + name : name;
-	}
-
-	/**
-	 * T-173: a phase's shorter names, where hers doesn't fit beside the figures: {@code P3 · Tumeken}, then {@code P3}.
-	 * None for any other target.
-	 */
-	static List<String> wardensShort(Target t)
-	{
-		if (t.wardensPhase < 2)
-		{
-			return Collections.emptyList();
-		}
-		final String prefix = "P" + t.wardensPhase;
-		final String rest = t.name.substring(Math.min(t.name.length(), prefix.length() + DOT.length()));
-		final String first = rest.split(" ")[0].replace("'s", "").replace("'", "");
-		return first.isEmpty() ? Collections.singletonList(prefix) : Arrays.asList(prefix + DOT + first, prefix);
-	}
-
-	static final String POISE = "poise";
-	static final String CORE = "core";
-	static final String PASSED_ON = "passed on to her (×5)";
-	static final String POISE_TIP = "Her poise, not her hitpoints: your hits on her while her core is in. Its luck is"
-		+ " these hits against what was expected of them.";
-	static final String CORE_TIP = "Your hits on her core, at their own value (not the ×5 it passes on to her), against"
-		+ " what was expected of them.";
-	static final String PASSED_ON_TIP = "The core passes five times its damage on to her: her hitpoints. It's your hits"
-		+ " on the core again, so no luck, skill or total counts it.";
-
-	/** One room of the raid, for the whole raid's Rooms list. */
-	static final class Room
-	{
-		String name;
-		int combatTicks;
-		LedgerRows.Numbers numbers;
-		boolean warning;
-	}
-
-	/** T-052: a target's tracked stats while the fight runs (T-049's tracker). */
-	static final class LiveDefence
-	{
-		int defence;
-		int defenceBase;
-		int defenceFloor;
-		int magic;
-		int magicBase;
+		boolean expectedKnown;
+		/** T-085: the ticks spent on its attacks, those that landed, their summed chances to, the max hit and the biggest. */
+		int ticks;
+		int landed;
+		double landedExpected;
+		int landedKnown;
+		int maxHit = -1;
+		int biggest;
+		int itemId = -1;
+		Spell spell;
+		FightTimeline.Style style = FightTimeline.Style.UNKNOWN;
 	}
 
 	/** Everything the Fight tab needs, read on the client thread. */
 	static final class Input
 	{
-		/**
-		 * T-130 review: whose figures these are, for a party member's Fight panels on the Fight tab ({@code Brindle}):
-		 * the Damage card reads {@code 2,400 Brindle's}, the chart's legend {@code Brindle 2,400}. Null for your own.
-		 */
-		String whose;
 		Kind kind = Kind.EMPTY;
-		/**
-		 * T-095: the room is a run of monsters of one kind (T-089's {@code isMonsterRoom()}), and its kills. A run has no
-		 * Luck or Execution (Eric, 2026-10-29): kills, time, kills/hr and DPS against expected.
-		 */
-		boolean run;
-		int kills;
-		/**
-		 * T-095: a run's own clock, as the overlay's title has it (T-094): from its start through its respawn waits, to
-		 * now while it runs or its last attack once it has ended. NaN for anything else.
-		 */
-		double runSeconds = Double.NaN;
-		/**
-		 * T-099: the room's boss parts and its adds, each as an input of its own for the Damage card's switch (its
-		 * scope, other damage and view); null for no switch: an ungrouped boss, a run, or adds that took no damage.
-		 */
+		/** T-099: Damage's switch: the room's boss parts and its adds, each as an input of its own; null for none. */
 		Input bossOnly;
 		Input addsOnly;
-		/** T-099: in {@link #bossOnly} and {@link #addsOnly}, the fights they stand for, as one room. */
+		/** In {@link #bossOnly} and {@link #addsOnly}: the fights they stand for, and whether none was scored. */
 		Encounter part;
-		/** T-099: in {@link #bossOnly} and {@link #addsOnly}, none of its fights scored (Zulrah's snakelings). */
 		boolean noneScored;
-		/** T-102: the room ended because the player died in it (T-100): {@code (died)} where {@code (ended)} goes. */
-		boolean died;
-		/**
-		 * T-109: damage the boss took from its own room (T-106's {@code Fight.roomDamage}: Araxxor's Ruptura explosions,
-		 * his own cleave), summed over the scope's fights; and its sources by name from the boss rules, empty when
-		 * they're not to hand. Shown after the fight only: it's the boss's room's doing.
-		 */
-		int roomDamage;
-		/** T-131: the room damage by source as Details' rows ({@link RoomDamage#split}); null for one total (old kills). */
-		List<RoomDamage.Source> roomDamageSplit;
 		/** The room's name, the target's before the first attack, or the raid's. */
 		String name;
-		/** The raid the room or scope is in, or null: a raid's rooms show its icon (T-054). */
+		/** {@code boss} or {@code adds} on a side of the switch, else the room's name: Damage's {@code on the ...}. */
+		String scoredName;
 		RaidType raidType;
-		/** T-052: the target's tracked stats while the fight runs, once a drain has landed; null before. */
-		LiveDefence liveDefence;
 		boolean ended;
 		boolean killed;
 		/** {@code getStatsWarning(fight)}, or null. */
 		String warning;
 		LedgerRows.Scope scope;
-		/** The boss's full HP (LedgerHistory.Like), 0 when unknown. */
 		int maxHp;
 		/** Null when unknown (no fights yet). */
 		Boolean solo;
-		/**
-		 * T-132: in a RuneLite party while the room ran (any of its fights, kept with the kill), or a party member's own
-		 * panels: the label reads {@code party} instead of {@code solo} or {@code group}. "Kills like this" still go by
-		 * {@link #solo} (others' damage).
-		 */
 		boolean inParty;
 		long startMillis;
 		long endMillis;
-		/** A raid's rooms so far. */
 		int roomCount;
-		/** The room has fights that aren't scored (T-020): the Sire's respiratory systems. */
+		/** T-020: the room has fights that aren't scored (the Sire's respiratory systems). */
 		boolean unscored;
-		/** The fights the scored figures are about: the room's name. */
-		String scoredName;
-		/** Thrall, DoT and reflected damage on the scored fights only, each apart, for the Damage rows. */
+		/** The player's other damage on the scored fights: thrall, cannon (T-204), DoT by kind (T-063), recoil. */
 		int scoredThrall;
-		/** T-204: the player's cannon's, scored fights only, for its Damage row. */
 		int scoredCannon;
 		int scoredDot;
-		/** T-063: {@link #scoredDot} by kind (T-062); the part with no kind is the remainder, an old kill's. */
 		Map<String, Integer> scoredDotByKind = Collections.emptyMap();
 		int scoredReflect;
-		List<Target> targets = Collections.emptyList();
-		List<Room> rooms = Collections.emptyList();
-		/** Null outside a raid; else whether the switch reads Whole raid. */
+		/** The room/raid switch: null outside a raid. */
 		Boolean wholeRaid;
-		/** T-188: the game's kill count after this kill ({@code FightContext.kc}), 0 unknown or live. */
+		/** T-188: the game's kill count, 0 when unknown. */
 		int kc;
 		ZoneId zone = ZoneId.systemDefault();
-		/** The boss version's name from the boss rules ("Post-quest"), shown in the HP's place; null for none. */
+		/** The boss version's name from the boss rules ({@code Post-quest}); null where they don't say. */
 		String version;
-		/** A saved kill opened from History (T-034): its date and "saved kill" under the name. */
-		boolean saved;
-		/** Now, for "today 15:31" against "26 Oct 21:40". */
-		long now = System.currentTimeMillis();
-		/**
-		 * The scope's scored fights from {@link FightTimeline} (T-036), on one tick
-		 * axis; null with no in-memory data (fights from before the panel loaded,
-		 * past the store's cap, or with charts off).
-		 */
+		/** The scope's timeline (T-036): the Damage rows' attacks and the rates' cooldowns; null with none. */
 		FightTimeline.View view;
 		/** T-046: the Damage rows the panel kept for {@link #view}; null to add up the view's attacks here. */
 		List<WeaponRow> weaponRows;
-		/** The trip's whole other damage, for its "Other damage" rows. */
-		int thrall;
-		int dot;
-		/** T-063: {@link #dot} by kind. */
-		Map<String, Integer> dotByKind = Collections.emptyMap();
-		int reflect;
+		/** T-200: {@link SidePanelWeaponRows#rateTicks} of {@link #view}, read by {@link #ready} before the view goes. */
+		int rateTicks;
+	}
+
+	/**
+	 * T-218, T-248: the input made safe to build from on Swing's thread, on the client thread after the read: the scope's
+	 * figures read once, the timeline's weapon rows and rate read now and the view dropped, the live sub-rooms let go.
+	 */
+	static Input ready(Input in)
+	{
+		for (Input i : new Input[]{in, in.bossOnly == in ? null : in.bossOnly, in.addsOnly == in ? null : in.addsOnly})
+		{
+			if (i != null)
+			{
+				i.scope = LedgerRows.frozen(i.scope);
+				if (i.weaponRows == null)
+				{
+					i.weaponRows = SidePanelWeaponRows.rows(i.view);
+				}
+				i.rateTicks = SidePanelWeaponRows.rateTicks(i.view, i.ended);
+				i.view = null;
+				i.part = null;
+			}
+		}
+		return in;
 	}
 
 	// ---- reading the plugin's objects (client thread) ----
@@ -279,79 +147,65 @@ final class SidePanelModel
 		in.scope = LedgerRows.of(room);
 		in.name = room.getName();
 		in.scoredName = room.getName();
-		in.run = room.isMonsterRoom();
-		in.kills = room.getKills();
-		in.died = SidePanelHistory.died(room);
-		in.roomDamage = roomDamage(room.getFights());
-		final List<Fight> fights = room.getFights();
-		in.maxHp = maxHp(fights);
-		in.solo = fights.isEmpty() ? null : solo(fights);
-		in.inParty = inParty(fights);
-		in.startMillis = room.getStartMillis();
-		in.unscored = anyUnscored(fights);
 		in.raidType = room.getRaid();
-		fillOther(in, fights);
-		in.targets = targets(fights);
-		split(in, room);
-	}
-
-	// ---- T-109: the damage the boss took from its own room ----
-
-	/** T-109's sources and T-131's split of the room damage over these rooms, from the boss rules. */
-	static void fillRoomDamageSources(Input in, List<Encounter> rooms, BossRules rules)
-	{
-		final List<Fight> fights = new ArrayList<>();
-		for (Encounter room : rooms)
-		{
-			fights.addAll(room.getFights());
-		}
-		in.roomDamageSplit = RoomDamage.split(fights, rules);
-	}
-
-	/** T-109: T-106's room damage over these fights. */
-	static int roomDamage(List<Fight> fights)
-	{
-		int total = 0;
+		in.startMillis = room.getStartMillis();
+		final List<Fight> fights = room.getFights();
+		boolean solo = true;
 		for (Fight f : fights)
 		{
-			total += Math.max(0, f.getRoomDamage());
+			in.maxHp = Math.max(in.maxHp, f.getMaxHp());
+			solo &= f.getOthersDamage() <= 0;
+			in.inParty |= f.isInParty();
+			in.unscored |= !f.isScored();
 		}
-		return total;
+		in.solo = fights.isEmpty() ? null : solo;
+		fillOther(in, fights);
+		final Encounter[] parts = parts(room);
+		in.bossOnly = parts == null ? null : part(parts[0], "boss");
+		in.addsOnly = parts == null ? null : part(parts[1], "adds");
 	}
 
-	// ---- T-102: a room the player died in ----
-
-	static final String ENDED = " (ended)";
-	static final String DIED = " (died)";
-
-	/**
-	 * T-102: what follows a room's name when it isn't a kill: {@code (died)} when the player died in it (T-100's {@code
-	 * roomEnd}), else {@code (ended)}, a room left included.
-	 */
-	static Text notAKill(boolean died)
+	/** The whole raid's scope. */
+	static void fillRaid(Input in, Raid raid)
 	{
-		return Text.title(died ? DIED : ENDED, SidePanelStyle.SECONDARY);
+		in.scope = LedgerRows.of(raid);
+		in.name = raid.getName();
+		in.raidType = raid.getType();
+		in.roomCount = raid.getEncounters().size();
+		in.startMillis = raid.getStartMillis();
+		final List<Fight> fights = new ArrayList<>();
+		for (Encounter e : raid.getEncounters())
+		{
+			fights.addAll(e.getFights());
+		}
+		fillOther(in, fights);
 	}
 
-	// ---- T-099: the Damage card's Boss · Adds · All ----
-
-	static final String BOSS = "Boss";
-	static final String ADDS = "Adds";
-	static final String ALL = "All";
-	/** T-099: the switch's default, the boss: what players compare weapons by. */
-	static final int DEFAULT_TARGET = 0;
-	static final String WHOLE_KILL = "Luck and skill cover the whole kill.";
+	private static void fillOther(Input in, List<Fight> fights)
+	{
+		final Map<String, Integer> dotByKind = new LinkedHashMap<>();
+		for (Fight f : fights)
+		{
+			if (f.isScored())
+			{
+				in.scoredThrall += Math.max(0, f.getThrallDamage());
+				in.scoredCannon += Math.max(0, f.getCannonDamage());
+				in.scoredDot += Math.max(0, f.getDotDamage());
+				DotKinds.addAll(dotByKind, f.getDotDamageByKind());
+				in.scoredReflect += Math.max(0, f.getReflectDamage());
+			}
+		}
+		in.scoredDotByKind = dotByKind;
+	}
 
 	/**
-	 * T-099: a room's fights on its boss's parts and on its adds, as two rooms, or null when it has no switch: no adds
-	 * (an ungrouped boss), no boss part, a run of monsters, or adds that took none of the player's damage. An add is
-	 * what {@link EncounterGroup} doesn't take a drop from as the kill (the Sire's respiratory systems, spawns and
-	 * scions, Zulrah's snakelings, Araxxor's araxytes); every other target is a part of the boss (all of Zulrah's forms,
-	 * the Sire's, Araxxor).
+	 * T-099: a room's fights on its boss's parts and on its adds, as two rooms, or null when it has no switch: no adds,
+	 * no boss part, or adds that took none of the player's damage. An add is what {@link EncounterGroup} doesn't take a
+	 * drop from as the kill (the Sire's respiratory systems, Zulrah's snakelings, Araxxor's araxytes).
 	 */
 	static Encounter[] parts(Encounter room)
 	{
-		if (room == null || room.isMonsterRoom())
+		if (room == null)
 		{
 			return null;
 		}
@@ -373,46 +227,101 @@ final class SidePanelModel
 		return boss.getFights().isEmpty() || addDamage <= 0 ? null : new Encounter[]{boss, adds};
 	}
 
-	private static void split(Input in, Encounter room)
+	/** One side of the switch: its scope, its other damage, and Damage's {@code on the boss}. */
+	private static Input part(Encounter fights, String who)
 	{
-		final Encounter[] parts = parts(room);
-		in.bossOnly = parts == null ? null : part(parts[0], "boss");
-		in.addsOnly = parts == null ? null : part(parts[1], "adds");
+		final Input p = new Input();
+		p.kind = Kind.ROOM;
+		p.part = fights;
+		p.scope = LedgerRows.of(fights);
+		p.name = fights.getName();
+		p.scoredName = who;
+		p.unscored = true;
+		p.noneScored = true;
+		for (Fight f : fights.getFights())
+		{
+			p.noneScored &= !f.isScored();
+		}
+		fillOther(p, fights.getFights());
+		return p;
 	}
 
-	/**
-	 * T-099: the switch's three views, Boss, Adds and All, each with its own rows, chart and line. Its weapon rows'
-	 * DPS is over the time spent attacking that target set ({@link SidePanelWeaponRows#ticks} over its own view). The
-	 * room's Luck, Damage/expected, Execution and time budget stay the whole room's, and the line says so.
-	 */
-	static List<PanelSnapshot.TargetView> byTarget(Input in, PanelSnapshot.Sources all, boolean warning)
+	// ---- the Fight tab ----
+
+	static PanelSnapshot.FightTab fight(Input in)
 	{
-		final List<PanelSnapshot.TargetView> views = new ArrayList<>(3);
-		views.add(targetView(BOSS, in.bossOnly, warning));
-		views.add(targetView(ADDS, in.addsOnly, warning));
-		views.add(new PanelSnapshot.TargetView(ALL, all, LedgerRows.number(whole(new LedgerRows.Numbers(
-			in.scope), in)) + " on the boss and adds over " + LedgerRows.clock(in.scope.combatTicks()) + ". "
-			+ WHOLE_KILL));
-		return views;
+		final PanelSnapshot.FightTab t = new PanelSnapshot.FightTab();
+		if (in.kind == Kind.EMPTY)
+		{
+			t.empty = EMPTY_TEXT;
+			return t;
+		}
+		t.wholeRaid = in.wholeRaid;
+		if (in.warning != null)
+		{
+			t.warning = WARNING_BODY;
+			t.warningWhy = in.warning;
+		}
+		final int icon = SidePanelBossIcons.sprite(in.name, in.raidType);
+		if (in.kind == Kind.PRE_ATTACK)
+		{
+			t.state = PanelSnapshot.State.PRE_ATTACK;
+			t.header = new PanelSnapshot.Header(Text.title(in.name, SidePanelStyle.VALUE), Text.small(String.join(DOT,
+				in.version != null ? Arrays.asList(in.version, "no attacks yet") : in.maxHp > 0 ? Arrays.asList(hp(in.maxHp),
+				"no attacks yet") : Collections.singletonList("no attacks yet")), SidePanelStyle.SECONDARY),
+				new Text(LedgerRows.clock(0), SidePanelStyle.UNSCORED, SidePanelStyle.Type.CLOCK), icon);
+			return t;
+		}
+		final boolean raid = in.kind == Kind.RAID;
+		t.state = !in.ended ? PanelSnapshot.State.LIVE : in.killed && !raid ? PanelSnapshot.State.DEAD
+			: PanelSnapshot.State.ENDED;
+		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
+		final boolean warning = in.warning != null;
+		final String clock = LedgerRows.clock(in.scope.combatTicks());
+		if (raid)
+		{
+			final List<String> sub = new ArrayList<>(2);
+			sub.add(in.roomCount + (in.roomCount == 1 ? " room" : " rooms"));
+			if (in.startMillis > 0)
+			{
+				sub.add(time(in.startMillis, in.zone));
+			}
+			t.header = new PanelSnapshot.Header(Text.title(in.name, SidePanelStyle.VALUE), Text.small(String.join(DOT, sub),
+				SidePanelStyle.SECONDARY), new Text(clock, SidePanelStyle.VALUE, SidePanelStyle.Type.CLOCK), icon);
+		}
+		else
+		{
+			t.card = card(in, n, icon, clock, warning);
+			if (in.unscored)
+			{
+				t.unscoredNote = "Luck, DPS and skill count the " + in.scoredName + "'s fights only ("
+					+ LedgerRows.duration(n.scoredClock) + "). The clock is the whole room.";
+			}
+		}
+		t.damage = damage(n, in, warning);
+		if (in.bossOnly != null && in.addsOnly != null && !raid)
+		{
+			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning), side(ADDS, in.addsOnly, warning),
+				new PanelSnapshot.TargetView(ALL, t.damage, LedgerRows.number(whole(n, in)) + " on the boss and adds over "
+				+ clock + ". " + WHOLE_KILL, null));
+		}
+		final int healed = in.scope.healed();
+		t.healed = in.ended && healed > 0 ? LedgerRows.number(healed) : null;
+		return t;
 	}
 
-	/**
-	 * T-105: one side of the switch. Its tooltip, {@code 1,504 on the boss over 2:40. Luck and Execution cover the whole
-	 * kill.}; for a side with nothing scored, the card's one line says so and the tooltip has its time.
-	 */
-	private static PanelSnapshot.TargetView targetView(String label, Input p, boolean warning)
+	/** T-105: one side of the switch, its note on hover; a side with nothing scored says so. */
+	private static PanelSnapshot.TargetView side(String label, Input p, boolean warning)
 	{
 		final String time = LedgerRows.clock(p.scope.combatTicks());
 		if (p.noneScored)
 		{
-			// Their time counts (it's in the room's clock), nothing else does.
-			return new PanelSnapshot.TargetView(label, null, time + " on the " + p.scoredName + ", not scored. "
-				+ WHOLE_KILL, "Nothing scored on the " + p.scoredName + ": their time counts in the kill's.");
+			return new PanelSnapshot.TargetView(label, null, time + " on the " + p.scoredName + ", not scored. " + WHOLE_KILL,
+				"Nothing scored on the " + p.scoredName + ": their time counts in the kill's.");
 		}
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(p.scope);
-		final PanelSnapshot.Sources rows = damage(n, p, warning);
-		return new PanelSnapshot.TargetView(label, rows, LedgerRows.number(whole(n, p)) + " on the "
-			+ p.scoredName + " over " + time + ". " + WHOLE_KILL);
+		return new PanelSnapshot.TargetView(label, damage(n, p, warning), LedgerRows.number(whole(n, p)) + " on the "
+			+ p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 	}
 
 	/** The Damage card's whole: weapon damage and the other damage it lists (thrall, DoT, recoil), scored fights only. */
@@ -421,485 +330,37 @@ final class SidePanelModel
 		return Math.max(0, n.damage) + in.scoredThrall + in.scoredCannon + in.scoredDot + in.scoredReflect;
 	}
 
-	/** T-052: a target's tracked stats for the live line, or null until a drain has landed on it. */
-	static LiveDefence liveDefence(DrainTracker.Tracked t)
-	{
-		if (t == null || t.target.immune || !t.drained())
-		{
-			return null;
-		}
-		final LiveDefence l = new LiveDefence();
-		l.defence = t.state.defence;
-		l.defenceBase = t.target.defence;
-		l.defenceFloor = t.target.defenceFloor;
-		l.magic = t.state.magic;
-		l.magicBase = t.target.magic;
-		return l;
-	}
-
-	/** The whole raid's scope and its rooms. */
-	static void fillRaid(Input in, Raid raid)
-	{
-		in.scope = LedgerRows.of(raid);
-		in.name = raid.getName();
-		in.raidType = raid.getType();
-		in.roomCount = raid.getEncounters().size();
-		final List<Fight> fights = new ArrayList<>();
-		final List<Room> rooms = new ArrayList<>();
-		for (Encounter e : raid.getEncounters())
-		{
-			fights.addAll(e.getFights());
-			final Room r = new Room();
-			r.name = e.getName();
-			r.combatTicks = e.getCombatTicks();
-			r.numbers = new LedgerRows.Numbers(LedgerRows.of(e));
-			r.warning = e.getStatsWarning() != null;
-			rooms.add(r);
-		}
-		in.startMillis = raid.getStartMillis();
-		in.rooms = rooms;
-		fillOther(in, fights);
-	}
-
-	private static void fillOther(Input in, List<Fight> fights)
-	{
-		int thrall = 0;
-		int cannon = 0;
-		int dot = 0;
-		int reflect = 0;
-		final Map<String, Integer> dotByKind = new LinkedHashMap<>();
-		for (Fight f : fights)
-		{
-			if (f.isScored())
-			{
-				thrall += Math.max(0, f.getThrallDamage());
-				cannon += Math.max(0, f.getCannonDamage());
-				dot += Math.max(0, f.getDotDamage());
-				DotKinds.addAll(dotByKind, f.getDotDamageByKind());
-				reflect += Math.max(0, f.getReflectDamage());
-			}
-		}
-		in.scoredThrall = thrall;
-		in.scoredCannon = cannon;
-		in.scoredDot = dot;
-		in.scoredDotByKind = dotByKind;
-		in.scoredReflect = reflect;
-	}
-
-	private static int maxHp(List<Fight> fights)
-	{
-		int hp = 0;
-		for (Fight f : fights)
-		{
-			hp = Math.max(hp, f.getMaxHp());
-		}
-		return hp;
-	}
-
-	/** T-132: whether any of the fights was fought in a RuneLite party. */
-	static boolean inParty(List<Fight> fights)
-	{
-		for (Fight f : fights)
-		{
-			if (f.isInParty())
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static boolean solo(List<Fight> fights)
-	{
-		for (Fight f : fights)
-		{
-			if (f.getOthersDamage() > 0)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private static boolean anyUnscored(List<Fight> fights)
-	{
-		for (Fight f : fights)
-		{
-			if (!f.isScored())
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** The room's fights grouped by target name, in the order they were first fought. */
-	static List<Target> targets(List<Fight> fights)
-	{
-		final Map<String, Target> byName = new LinkedHashMap<>();
-		final Map<String, Set<Integer>> ids = new LinkedHashMap<>();
-		final Map<String, Set<Integer>> npcs = new LinkedHashMap<>();
-		for (Fight f : fights)
-		{
-			if (f.getAttempts() <= 0)
-			{
-				// Opened by looking at it, never fought.
-				continue;
-			}
-			// T-173: the Wardens by phase, from the npc id: Obelisk, P2 · <her name>, P3 · <her name>.
-			final int phase = wardensPhase(f.getTargetId());
-			final String name = wardensLabel(phase, f.getTargetName());
-			Target t = byName.get(name);
-			if (t == null)
-			{
-				t = new Target();
-				t.name = name;
-				t.scored = true;
-				t.wardensPhase = phase;
-				byName.put(name, t);
-				ids.put(name, new LinkedHashSet<>());
-				npcs.put(name, new LinkedHashSet<>());
-			}
-			final WardensPhase2 p2 = f.getWardensP2();
-			if (p2 != null)
-			{
-				if (t.parts == null)
-				{
-					t.parts = new WardensPhase2();
-				}
-				add(t.parts.poise, p2.poise);
-				add(t.parts.core, p2.core);
-				t.parts.passedOn += p2.passedOn;
-			}
-			npcs.get(name).add(f.getTargetIndex());
-			t.damage += f.getDamageDealt();
-			t.expected += f.getSumExpectedAverageHit();
-			t.attacks += f.getAttacksMade();
-			t.combatTicks += f.getCombatTicks();
-			t.scored &= f.isScored();
-			ids.get(name).add(f.getTargetId());
-		}
-		for (Target t : byName.values())
-		{
-			t.phases = ids.get(t.name).size();
-			t.npcs = npcs.get(t.name).size();
-		}
-		return new ArrayList<>(byName.values());
-	}
-
-	private static void add(WardensPhase2.Part into, WardensPhase2.Part p)
-	{
-		if (p != null)
-		{
-			into.damage += p.damage;
-			into.expected += p.expected;
-			into.variance += p.variance;
-			into.attacks += p.attacks;
-		}
-	}
-
-	// ---- the Fight tab (any thread: no client, no Swing) ----
-
-	static PanelSnapshot.FightTab fight(Input in)
-	{
-		final PanelSnapshot.Builder b = new PanelSnapshot.Builder();
-		switch (in.kind)
-		{
-			case EMPTY:
-				b.state = PanelSnapshot.State.EMPTY;
-				b.empty = new PanelSnapshot.Empty(EMPTY_TEXT);
-				return b.build();
-			case PRE_ATTACK:
-				preAttack(b, in);
-				return b.build();
-			default:
-				fighting(b, in);
-				return b.build();
-		}
-	}
-
-	private static void preAttack(PanelSnapshot.Builder b, Input in)
-	{
-		b.state = PanelSnapshot.State.PRE_ATTACK;
-		b.wholeRaid = in.wholeRaid;
-		final List<String> sub = new ArrayList<>();
-		if (in.version != null || in.maxHp > 0)
-		{
-			sub.add(in.version != null ? in.version : hp(in.maxHp));
-		}
-		sub.add("no attacks yet");
-		b.header = new PanelSnapshot.Header(Text.title(in.name, SidePanelStyle.VALUE), Text.NONE,
-			Text.small(String.join(DOT, sub), SidePanelStyle.SECONDARY),
-			new Text(LedgerRows.clock(0), SidePanelStyle.UNSCORED, SidePanelStyle.Type.CLOCK),
-			SidePanelBossIcons.sprite(in.name, in.raidType));
-		if (in.warning != null)
-		{
-			b.banner = new PanelSnapshot.Banner(WARNING_BODY, in.warning);
-		}
-	}
-
-	private static void fighting(PanelSnapshot.Builder b, Input in)
-	{
-		final boolean raid = in.kind == Kind.RAID;
-		final boolean after = in.ended;
-		b.state = !after ? PanelSnapshot.State.LIVE
-			: in.killed && !raid ? PanelSnapshot.State.DEAD : PanelSnapshot.State.ENDED;
-		b.wholeRaid = in.wholeRaid;
-		final LedgerRows.Scope s = in.scope;
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(s);
-		final boolean warning = in.warning != null;
-		final LedgerRows.Colour luckColour = luckColour(n);
-		// T-095: a run of monsters gets the light view: no Luck or Execution, nor anything made of them.
-		final boolean run = in.run && in.kind == Kind.ROOM;
-
-		b.header = header(in, s);
-		if (warning)
-		{
-			b.banner = new PanelSnapshot.Banner(WARNING_BODY, in.warning);
-		}
-		if (in.unscored && !raid)
-		{
-			b.unscoredNote = "Luck, DPS and skill count the " + in.scoredName + "'s fights only ("
-				+ LedgerRows.duration(n.scoredClock) + "). The clock is the whole room.";
-		}
-		if (!raid && in.targets.size() > 1)
-		{
-			b.targets = targets(in.targets, warning);
-		}
-		if (raid)
-		{
-			b.rooms = rooms(in.rooms);
-		}
-		// T-202: only a run of monsters has tiles (kills, kills an hour, DPS, damage); every other view has the card or
-		// its title over the same sections.
-		b.tiles = run ? runTiles(n, in, warning) : null;
-		// T-099: the Damage card's switch, boss and adds.
-		b.damage = damage(n, in, warning);
-		if (in.bossOnly != null && in.addsOnly != null && in.kind == Kind.ROOM && !run)
-		{
-			b.byTarget = byTarget(in, b.damage, warning);
-		}
-		// T-188: the kill card where there's a kill (a room); T-202 (Eric: "Why does the celebrations setting move damage
-		// over time out from damage? and timeline is missing"): every view's sections the same, T-196's, with their
-		// folded lines: a room, a whole raid, a run, a party member's fight and a saved kill. Celebrations is only the
-		// kill-end moment (the card's {@code moment}).
-		if (!run && in.kind == Kind.ROOM)
-		{
-			b.card = card(in, n, b, warning);
-		}
-		clarity(in, n, b, warning);
-		b.summaries = summaries(in, n, b, warning);
-	}
-
-	// ---- T-196: the clarity pass's sections under the card ----
-
-	/**
-	 * T-196 (Eric approved the canvas's clarity pass): Damage's weapon rows say their damage a second, without
-	 * "expected"; its folded line gets its small picture; the boss's healing shows in Damage only when it isn't 0.
-	 */
-	static void clarity(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
-	{
-		if (b.damage != null)
-		{
-			b.damage = againstExpected(plainRates(b.damage), in, n, warning);
-		}
-		if (b.byTarget != null)
-		{
-			final List<PanelSnapshot.TargetView> views = new ArrayList<>(b.byTarget.size());
-			for (PanelSnapshot.TargetView v : b.byTarget)
-			{
-				views.add(v.damage == null ? v : v.withDamage(plainRates(v.damage)));
-			}
-			b.byTarget = views;
-		}
-		final LedgerRows.Scope s = in.scope;
-		final PanelSnapshot.Row healed = in.ended && s.healed() > 0 ? new PanelSnapshot.Row(Text.small("Boss healed",
-			SidePanelStyle.BODY), Text.small(LedgerRows.number(s.healed()), SidePanelStyle.BODY)) : null;
-		final Map<String, PanelSnapshot.Mark> marks = new LinkedHashMap<>();
-		if (b.damage != null)
-		{
-			marks.put("damage", PanelSnapshot.Mark.shares(b.damage.rows));
-		}
-		b.clear = new PanelSnapshot.Clear(healed, marks);
-	}
-
-	/**
-	 * T-199 (Eric: "Why did we remove expected dps?"): Damage's header against expected, {@code 952 · exp 803}, as the
-	 * old Damage/expected tile had it: your weapons' damage and what average rolls of the same attacks would deal. The
-	 * thrall's and other damage outside both, and the whole, on hover. Under the warning, or with nothing expected, the
-	 * header stays the whole ({@code 1,044 yours}).
-	 */
-	static PanelSnapshot.Sources againstExpected(PanelSnapshot.Sources d, Input in, LedgerRows.Numbers n, boolean warning)
-	{
-		if (warning || n.expected <= 0)
-		{
-			return d;
-		}
-		final String damage = LedgerRows.number(n.damage);
-		final String expected = LedgerRows.number(Math.round(n.expected));
-		final String other = otherDamage(in);
-		final String tip = tipLines("Your weapons dealt " + damage + "; expected from the same attacks: " + expected
-			+ ".", other.isEmpty() ? null : "Not in either: " + other.substring(1) + ".", d.hint.text.isEmpty() ? null
-			: "All your damage: " + d.hint.text.split(" ")[0] + ".");
-		return new PanelSnapshot.Sources(Text.small(damage + DOT + "exp " + expected, SidePanelStyle.SECONDARY), d.rows,
-			tip);
-	}
-
-	/**
-	 * T-196: a weapon row's damage a second, without "expected": {@code 10.8 damage a second}; a special's chance to
-	 * land says so ({@code 1 spec (landed, chance 70%)}) and its damage against average rolls ({@code 2 specs (average
-	 * 88)}), so "expected" is never on the rows.
-	 */
-	private static PanelSnapshot.Sources plainRates(PanelSnapshot.Sources d)
-	{
-		final List<PanelSnapshot.Source> rows = new ArrayList<>(d.rows.size());
-		for (PanelSnapshot.Source r : d.rows)
-		{
-			if (r.dps != null)
-			{
-				// T-199 (Eric uses it to judge which weapon is best against a boss or its adds): "10.8 dps · exp 10.2".
-				final String sub = r.dps + " dps" + (r.expectedDps == null ? "" : DOT + "exp " + r.expectedDps);
-				rows.add(new PanelSnapshot.Source(r.name, sub, r.expectedDps == null ? Collections.<String>emptyList()
-					: Collections.singletonList(r.dps + " dps"), r.damage, r.share, r.shareFraction, r.colour, r.itemId,
-					r.spriteId, r.tooltip, r.dps, r.expectedDps));
-				continue;
-			}
-			final List<String> shorter = new ArrayList<>(r.subShort.size());
-			for (String f : r.subShort)
-			{
-				shorter.add(chance(f));
-			}
-			rows.add(new PanelSnapshot.Source(r.name, chance(r.sub), shorter, r.damage, r.share, r.shareFraction, r.colour,
-				r.itemId, r.spriteId, r.tooltip, null, r.expectedDps));
-		}
-		return new PanelSnapshot.Sources(d.hint, rows);
-	}
-
-	private static String chance(String sub)
-	{
-		return sub == null ? null : sub.replaceAll("\\b(expected|exp) (\\d+%)", "chance $2")
-			.replaceAll("\\b(expected|exp) ([\\d,]+) dmg", "average $2")
-			.replaceAll("\\((expected|exp) ([\\d,]+)\\)", "(average $2)");
-	}
-
 	// ---- T-188: the kill card ----
 
-	/**
-	 * T-188 (Eric, 2026-11-09: "i like rolled 20 of 100"): luck's percentile as a roll of 1 to 100, the panel's one way
-	 * to write luck. Never 0: a fight can't be unluckier than every other.
-	 */
-	static int roll(double percentile)
-	{
-		return (int) Math.max(1, Math.min(100, Math.round(percentile * 100)));
-	}
-
-	/**
-	 * T-201 (Eric's pick, 2026-11-10: "Top x% everywhere"): luck's one scale on the panel, the card, the Luck section,
-	 * History and the party: {@link LedgerRows#band}, {@code top 19%} over the middle half, {@code average} in it,
-	 * {@code bottom 20%} under it; N is never 0. "rolled N of 100" is gone.
-	 */
+	/** T-201 (Eric's pick, "Top x% everywhere"): luck's one scale, {@link LedgerRows#band}. */
 	static String luckText(double percentile)
 	{
 		return LedgerRows.band(percentile);
 	}
 
-	/** T-194: a roll's strength: unlucky (1 to 25), normal (26 to 75) or lucky (76 to 100). */
-	enum LuckStrength
-	{
-		DIM, NORMAL, BRIGHT
-	}
-
-	/**
-	 * T-201: one cut-off rule with the band's ({@link LedgerRows#band}): dim under the bottom quarter, bright over the top
-	 * quarter, so "bottom 25%" is never drawn in the middle's violet. NaN reads as the middle.
-	 */
-	static LuckStrength strength(double percentile)
-	{
-		return percentile < LedgerRows.LOW_QUARTILE ? LuckStrength.DIM : percentile > LedgerRows.HIGH_QUARTILE
-			? LuckStrength.BRIGHT : LuckStrength.NORMAL;
-	}
-
-	/** T-194: a roll's colour as text alone (a tile, a header, the card's number). */
+	/** T-194, T-201: a roll's colour as text: dim under the bottom quarter, bright over the top; NaN reads as the middle. */
 	static Color luckInk(double percentile)
 	{
-		return ink(strength(percentile));
+		return percentile < LedgerRows.LOW_QUARTILE ? SidePanelStyle.LUCK_DIM : percentile > LedgerRows.HIGH_QUARTILE
+			? SidePanelStyle.LUCK_BRIGHT : SidePanelStyle.LUCK;
 	}
 
-	static Color ink(LuckStrength strength)
+	/** T-194: the card's word for a roll's strength. */
+	static String strengthWord(double percentile)
 	{
-		switch (strength)
-		{
-			case DIM:
-				return SidePanelStyle.LUCK_DIM;
-			case BRIGHT:
-				return SidePanelStyle.LUCK_BRIGHT;
-			default:
-				return SidePanelStyle.LUCK;
-		}
+		return percentile < LedgerRows.LOW_QUARTILE ? "unlucky" : percentile > LedgerRows.HIGH_QUARTILE ? "lucky"
+			: "average";
 	}
 
-	/** T-194: a scope's luck as text: its roll's strength, or luck's own violet in seconds alone. */
-	static Color luckInk(LedgerRows.Numbers n)
-	{
-		return Double.isNaN(n.percentile) ? SidePanelStyle.LUCK : luckInk(n.percentile);
-	}
-
-	/** T-194: the card's word for a roll's strength: {@code unlucky}, {@code average}, {@code lucky}. */
-	static String strengthWord(LuckStrength s)
-	{
-		switch (s)
-		{
-			case DIM:
-				return "unlucky";
-			case BRIGHT:
-				return "lucky";
-			default:
-				return "average";
-		}
-	}
-
-	/** T-194: a roll's chip: its text and fill. */
-	static Color luckChipInk(double percentile)
-	{
-		switch (strength(percentile))
-		{
-			case DIM:
-				return SidePanelStyle.LUCK_CHIP_DIM_INK;
-			case BRIGHT:
-				return SidePanelStyle.LUCK_CHIP_BRIGHT_INK;
-			default:
-				return SidePanelStyle.LUCK;
-		}
-	}
-
-	static Color luckChipFill(double percentile)
-	{
-		switch (strength(percentile))
-		{
-			case DIM:
-				return SidePanelStyle.LUCK_CHIP_DIM_FILL;
-			case BRIGHT:
-				return SidePanelStyle.LUCK_CHIP_BRIGHT_FILL;
-			default:
-				return SidePanelStyle.LUCK_CHIP_FILL;
-		}
-	}
-
-	/**
-	 * T-201: the band explained once, for a hover: {@code Top 19%: of 100 fights with these attacks, 81 dealt less
-	 * damage.}, {@code Average: ... 52 ...}, {@code Bottom 20%: ... 20 ...}.
-	 */
+	/** T-201: the band explained once: {@code Top 19%: of 100 fights with these attacks, 81 dealt less damage.} */
 	static String luckSentence(double percentile)
 	{
 		final String band = luckText(percentile);
 		return Character.toUpperCase(band.charAt(0)) + band.substring(1) + ": of 100 fights with these attacks, "
-			+ curveShare(percentile) + " dealt less damage.";
+			+ Math.max(1, Math.min(99, Math.round(100 * percentile))) + " dealt less damage.";
 	}
 
-	/**
-	 * T-194, T-201: luck's tooltip lines: the band explained ({@link #luckSentence}), then {@code Dealt 112% of expected,
-	 * 9 s faster.}, the parts that aren't known left out.
-	 */
+	/** T-194, T-201: luck's tooltip lines: the band explained, then {@code Dealt 112% of expected, 9 s faster.} */
 	static String luckWords(double percentile, double damage, double expected, double luckSeconds)
 	{
 		final List<String> parts = new ArrayList<>(2);
@@ -916,421 +377,134 @@ final class SidePanelModel
 			+ rest.substring(1) + ".");
 	}
 
-	/** T-194: {@link #luckWords} for a scope's numbers; null without a percentile. */
-	static String luckWords(LedgerRows.Numbers n)
-	{
-		return Double.isNaN(n.percentile) ? null : luckWords(n.percentile, n.damage, n.expected, n.luck);
-	}
-
-	/** T-188, T-196: the kill card, live and after the kill. */
-	static PanelSnapshot.KillCard card(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
-	{
-		final boolean live = !in.ended;
-		final PanelSnapshot.Header h = b.header;
-		final int rgb = in.raidType != null ? BossColours.of(in.raidType) : BossColours.of(in.name);
-		final Color tint = new Color(rgb < 0 ? BossColours.ACCENT : rgb);
-		final String corner = live ? "live" : in.kc > 0 ? "kill " + LedgerRows.number(in.kc) : "";
-		final PanelSnapshot.KillCard c = new PanelSnapshot.KillCard(live, in.name, tint, h.icon, h.sub.text, h.subShort,
-			corner, h.clock.text);
-		rates(c, in, n, warning);
-		if (live)
-		{
-			// T-198 (Eric: "kinda pointless since damage already shows main weapon"): no Weapon row. T-238: no Skill.
-			liveLuck(c, n, warning);
-			return c;
-		}
-		luck(c, n, warning);
-		return c;
-	}
-
-	/**
-	 * T-199 (Eric: "Why did we remove expected dps?"): the card's DPS line, {@code DPS 5.9 · exp 5.3}, live and after
-	 * the kill: all your damage over the scored clock against average rolls of the same attacks (the old DPS tile, T-134).
-	 * Expected is hidden under the warning, as luck is. Each part's rate and what "exp" is on hover.
-	 */
-	static void rates(PanelSnapshot.KillCard c, Input in, LedgerRows.Numbers n, boolean warning)
-	{
-		// T-200: over the time every landed attack's whole cooldown takes, so the first hits read the gear's rate.
-		final Rate r = rate(n, in);
-		c.dps = Double.isNaN(r.dps) ? null : LedgerRows.oneDecimal(r.dps);
-		c.expDps = warning || Double.isNaN(r.expectedDps) ? null : LedgerRows.oneDecimal(r.expectedDps);
-		final String parts = dpsTooltip(n, in);
-		c.dpsTip = tipLines(c.dps == null ? "No DPS yet: it starts when your first attack lands." : null,
-			parts == null ? null : parts.replace("<html>", "").replace("</html>", ""),
-			c.expDps == null ? null : "Exp " + c.expDps + ": the expected DPS of the same attacks (luck taken out).", c.dps == null ? null : whatItDividesBy(n, r, warning),
-			warning ? "Boss data unsure: expected is hidden." : null);
-	}
-
-	/**
-	 * T-210 (Eric: "the dps infobox has higher dps than the expected dps in the side panel"): what the card's DPS line
-	 * divides by, the whole fight's seconds, eating and idle in them; and the expected rate over the ticks spent attacking
-	 * alone, the gear's rate as the infobox gives it (that one at the target's full hitpoints, so a little higher where a
-	 * bolt's proc or the hp left weakens as the fight goes).
-	 */
-	static String whatItDividesBy(LedgerRows.Numbers n, Rate r, boolean warning)
-	{
-		final double attacking = r.seconds;
-		final String whole = "Per second of the whole fight, eating and idle included.";
-		if (warning || attacking <= 0 || n.expected <= 0)
-		{
-			return whole;
-		}
-		return whole + " While attacking: exp " + LedgerRows.oneDecimal((n.expected + Math.max(0, n.other)) / attacking)
-			+ ", the gear's rate (the infobox's).";
-	}
-
-	/**
-	 * T-199 (Eric: "There's a <br>null tooltip bug in luck"): a tooltip's lines joined by {@code <br>}, leaving out any
-	 * that's null or empty, so no hover reads "null", an empty line or a stray break.
-	 */
+	/** T-199: a tooltip's lines joined by {@code <br>}, leaving out any that's null or empty. */
 	static String tipLines(String... lines)
 	{
 		final StringBuilder out = new StringBuilder();
 		for (String l : lines)
 		{
-			if (l == null || l.trim().isEmpty() || "null".equals(l))
+			if (l != null && !l.trim().isEmpty() && !"null".equals(l))
 			{
-				continue;
+				out.append(out.length() > 0 ? "<br>" : "").append(l);
 			}
-			if (out.length() > 0)
-			{
-				out.append("<br>");
-			}
-			out.append(l);
 		}
 		return out.length() == 0 ? null : out.toString();
 	}
 
-	/** T-198: luck's time on the card: {@code +10 s} when it saved time, {@code −9 s} when it cost some. */
+	/** T-198: luck's time on the card: {@code +10 s} when it saved time, {@code -9 s} when it cost some. */
 	static String luckTime(double luckSeconds)
 	{
 		final long r = LedgerRows.roundHalfAway(luckSeconds);
 		return r == 0 ? "±0 s" : (r > 0 ? "+" : "-") + Math.abs(r) + " s";
 	}
 
-	/**
-	 * T-198: the Luck tile after the kill: the roll in its strength on a thin 1 to 100 track, luck's time in violet; the
-	 * roll's words, what the hits did and the time with average luck on hover.
-	 */
-	private static void luck(PanelSnapshot.KillCard c, LedgerRows.Numbers n, boolean warning)
+	/** T-188, T-196, T-238: the kill card, live and after the kill: the clock, Luck and the DPS line. */
+	static PanelSnapshot.KillCard card(Input in, LedgerRows.Numbers n, int icon, String clock, boolean warning)
 	{
+		final boolean live = !in.ended;
+		final List<String> sub = new ArrayList<>(3);
+		if (in.version != null || in.maxHp > 0)
+		{
+			sub.add(in.version != null ? in.version : hp(in.maxHp));
+		}
+		// T-132: "party" in a RuneLite party, even with only the loopback echo.
+		final int label = in.inParty || in.solo != null ? sub.size() : -1;
+		if (label >= 0)
+		{
+			sub.add(in.inParty ? PARTY : in.solo ? "solo" : "group");
+		}
+		final boolean timed = in.ended && in.endMillis > 0;
+		if (timed)
+		{
+			sub.add(time(in.endMillis, in.zone));
+		}
+		// T-132 review: where the line doesn't fit, the time of day goes first, then the label.
+		final List<String> shorter = new ArrayList<>(2);
+		if (label >= 0 && sub.size() > 2)
+		{
+			final List<String> s = new ArrayList<>(sub);
+			if (timed)
+			{
+				s.remove(s.size() - 1);
+				shorter.add(String.join(DOT, s));
+			}
+			if (s.size() > 1 || !timed)
+			{
+				s.remove(label);
+				shorter.add(String.join(DOT, s));
+			}
+		}
+		final int rgb = in.raidType != null ? BossColours.of(in.raidType) : BossColours.of(in.name);
+		final PanelSnapshot.KillCard c = new PanelSnapshot.KillCard(live, in.name, new Color(rgb < 0 ? BossColours.ACCENT
+			: rgb), icon, String.join(DOT, sub), shorter, live ? "live" : in.kc > 0 ? "kill " + LedgerRows.number(in.kc)
+			: "", clock);
+		// T-200: DPS over the time every landed attack's whole cooldown takes, so the first hits read the gear's rate.
+		final double seconds = n.scoredClock + (n.scoredClock <= 0 ? 0 : (in.view == null ? in.rateTicks
+			: SidePanelWeaponRows.rateTicks(in.view, in.ended))
+			* LedgerRows.SECONDS_PER_TICK);
+		final boolean none = n.scoredClock <= 0 || seconds <= 0;
+		c.dps = none ? null : LedgerRows.oneDecimal((n.damage + n.other) / seconds);
+		c.expDps = none || warning || n.expected <= 0 ? null : LedgerRows.oneDecimal((n.expected + n.other) / seconds);
+		c.dpsTip = tipLines(c.dps == null ? "No DPS yet: it starts when your first attack lands." : null,
+			none ? null : dpsParts(n, in, seconds), c.expDps == null ? null : "Exp " + c.expDps
+			+ ": the expected DPS of the same attacks (luck taken out).", c.dps == null ? null
+			: "Per second of the whole fight, eating and idle included." + (c.expDps == null ? "" : " While attacking: exp "
+			+ c.expDps + ", the gear's rate (the infobox's)."), warning ? "Boss data unsure: expected is hidden." : null);
 		if (warning)
 		{
 			c.luckWord = Text.small("unsure", SidePanelStyle.MUTED);
 			c.luckTip = "Boss data unsure: luck is hidden.";
-			return;
+			return c;
 		}
-		final List<String> tip = new ArrayList<>(4);
-		if (Double.isNaN(n.percentile))
+		final boolean spread = !Double.isNaN(n.percentile);
+		c.luckP = n.percentile;
+		if (!spread)
 		{
 			c.luckWord = Text.small(n.expected <= 0 ? "no data" : "no spread", SidePanelStyle.MUTED);
 		}
-		else
+		if (live)
 		{
-			c.rolled = roll(n.percentile);
-			c.luckP = n.percentile;
-			c.luckWords = luckWords(n);
+			// T-198: luck so far, one word in its strength and the marker where it sits; its number comes at the end.
+			if (spread)
+			{
+				c.luckWord = Text.title(strengthWord(n.percentile), luckInk(n.percentile));
+			}
+			c.luckTip = (n.expected > 0 ? "You've dealt " + LedgerRows.number(n.damage) + ". Expected: "
+				+ LedgerRows.number(Math.round(n.expected)) + ".<br>" : "") + "Luck rolls with every hit; its number comes"
+				+ " when the fight ends.";
+			return c;
+		}
+		final List<String> tip = new ArrayList<>(4);
+		if (spread)
+		{
+			c.luckWords = luckWords(n.percentile, n.damage, n.expected, n.luck);
 			tip.add(c.luckWords);
 		}
 		if (n.expected > 0 && !Double.isNaN(n.luck))
 		{
 			c.luckTime = luckTime(n.luck);
 			final long pct = Math.round(100 * (n.damage / n.expected - 1));
-			tip.add((pct == 0 ? "Your hits did as much damage as expected: "
-				: "Your hits did " + Math.abs(pct) + "% " + (pct > 0 ? "more" : "less") + " damage than expected: ")
-				+ LedgerRows.fasterOrSlower(n.luck) + ".");
-		}
-		if (c.luckTime != null)
-		{
+			tip.add((pct == 0 ? "Your hits did as much damage as expected: " : "Your hits did " + Math.abs(pct) + "% "
+				+ (pct > 0 ? "more" : "less") + " damage than expected: ") + LedgerRows.fasterOrSlower(n.luck) + ".");
 			tip.add(SIGN_RULE);
 		}
 		tip.add("Luck, not skill.");
 		c.luckTip = String.join("<br>", tip);
-	}
-
-	/** T-198: Luck so far: one word, its strength, no number; the damage against average rolls on hover. */
-	private static void liveLuck(PanelSnapshot.KillCard c, LedgerRows.Numbers n, boolean warning)
-	{
-		if (warning)
-		{
-			c.luckWord = Text.small("unsure", SidePanelStyle.MUTED);
-			c.luckTip = "Boss data unsure: luck is hidden.";
-			return;
-		}
-		c.luckWord = Double.isNaN(n.percentile) ? Text.small(n.expected <= 0 ? "no data" : "no spread",
-			SidePanelStyle.MUTED) : Text.title(strengthWord(strength(n.percentile)), luckInk(n.percentile));
-		// T-199: the track live, marked where luck so far sits; no number on it.
-		c.luckAt = Double.isNaN(n.percentile) ? 0 : roll(n.percentile);
-		c.luckP = n.percentile;
-		c.luckTip = (n.expected > 0 ? "You've dealt " + LedgerRows.number(n.damage) + ". Expected: "
-			+ LedgerRows.number(Math.round(n.expected)) + ".<br>" : "") + "Luck rolls with every hit; its number comes when"
-			+ " the fight ends.";
+		return c;
 	}
 
 	/**
-	 * T-188, T-198 (Eric: "too wordy"): each folded section's line under the card: one number beside its small
-	 * picture, never a run of words. Damage: its total by the share bar; Luck: the roll by its track; Where the time
-	 * went: the loss and luck's time by its bar; Your play: the share by the grade chip; Damage taken: the total and the
-	 * biggest hit.
+	 * T-134: the DPS line's parts, each over the same seconds: {@code 22.9 DPS over 2:05 of scored fighting:} then
+	 * {@code weapon 21.1, thrall 1.2, recoil/veng 0.3, venom 0.3.} Null without other damage.
 	 */
-	static Map<String, Text> summaries(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
+	static String dpsParts(LedgerRows.Numbers n, Input in, double over)
 	{
-		final Map<String, Text> out = new LinkedHashMap<>();
-		if (b.damage != null)
-		{
-			// The header's total ("952 yours"), thrall and all, as one number; T-199: against expected where the header
-			// has it, "952 · exp 803".
-			final String total = b.damage.hint.text.isEmpty() ? LedgerRows.number(n.damage)
-				: b.damage.hint.text.contains("exp ") ? b.damage.hint.text : b.damage.hint.text.split(" ")[0];
-			out.put("damage", Text.small(total, SidePanelStyle.BODY));
-		}
-		return out;
-	}
-
-	/** T-199: the sign rule, said on the hovers of every signed time. */
-	static final String SIGN_RULE = "+ is time gained, - time lost.";
-
-	/** T-188: a source's short name in a summary: {@code tentacle} for "Abyssal tentacle (or)", {@code thrall}. */
-	static String shortName(String name)
-	{
-		final String plain = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
-		final int space = plain.lastIndexOf(' ');
-		return (space < 0 ? plain : plain.substring(space + 1)).toLowerCase(java.util.Locale.ROOT);
-	}
-
-	// ---- T-095: a run of monsters ----
-
-	/**
-	 * T-095: a run's own clock (T-094): from its start, through its respawn waits, to {@code now} while it runs, else to
-	 * its last attack.
-	 */
-	static double runSeconds(Encounter room, long now)
-	{
-		return (room.isOver() ? room.durationMillis() : Math.max(0, now - room.getStartMillis())) / 1000.0;
-	}
-
-	/** T-095: {@code Abyssal demon ×12}; no {@code ×} before the first kill, as the overlay's title (T-094). */
-	static String runName(String name, int kills)
-	{
-		return kills > 0 ? name + " ×" + kills : name;
-	}
-
-	/** T-095: a run's clock under which kills/hr is hidden, so one fast kill doesn't read as 600/hr. */
-	static final double PER_HOUR_FROM_SECONDS = 60;
-
-	/**
-	 * T-095: kills over the run's clock, an hour of it: {@code 227}. Null under a minute. The run's clock is its
-	 * fighting time, as the header's and the overlay's (T-094); the walk to the next monster after a kill, once no
-	 * fight is open, isn't in it (T-089).
-	 */
-	static String perHour(int kills, double seconds)
-	{
-		if (Double.isNaN(seconds) || seconds < PER_HOUR_FROM_SECONDS)
+		if (n.other <= 0)
 		{
 			return null;
 		}
-		return LedgerRows.number(Math.round(kills * 3600.0 / seconds));
-	}
-
-	/**
-	 * T-095: a run's tiles: kills, kills/hr, DPS against expected and damage. DPS and its expected are both over the
-	 * run's scored combat time, so the pair says what damage against expected says, per second, without luck's colours.
-	 */
-	static List<Tile> runTiles(LedgerRows.Numbers n, Input in, boolean warning)
-	{
-		final List<Tile> tiles = new ArrayList<>(4);
-		final double clock = Double.isNaN(in.runSeconds) ? n.clock : in.runSeconds;
-		final String each = in.kills > 0 && clock > 0 ? "one every " + SidePanelStyle.seconds(clock / in.kills)
-			: "none yet";
-		tiles.add(tile("Kills", Text.title(LedgerRows.number(in.kills), SidePanelStyle.VALUE),
-			Text.small(each, SidePanelStyle.SECONDARY), SidePanelStyle.TRACK));
-		final String rate = perHour(in.kills, clock);
-		tiles.add(tile("Kills/hr", Text.title(rate == null ? LedgerRows.UNKNOWN : rate, SidePanelStyle.VALUE),
-			Text.small(rate == null ? "after a minute" : "over " + LedgerRows.duration(clock), rate == null
-				? SidePanelStyle.MUTED : SidePanelStyle.SECONDARY), SidePanelStyle.TRACK));
-		// T-134: all your damage against the expected and the same other damage, both over the scored clock.
-		final Rate rates = rate(n, in);
-		final double expectedDps = rates.expectedDps;
-		tiles.add(new Tile(Text.small("DPS", SidePanelStyle.SECONDARY), Text.title(Double.isNaN(rates.dps)
-			? LedgerRows.UNKNOWN : LedgerRows.oneDecimal(rates.dps), SidePanelStyle.VALUE), Text.small(warning
-			? "expected hidden" : Double.isNaN(expectedDps) ? dpsSub(n, rates) : "expected " + LedgerRows.oneDecimal(expectedDps),
-			warning ? SidePanelStyle.MUTED : SidePanelStyle.SECONDARY), null, SidePanelStyle.TRACK, dpsTooltip(n, in)));
-		final String other = otherDamage(in);
-		tiles.add(tile("Damage", Text.title(LedgerRows.number(n.damage), SidePanelStyle.VALUE),
-			Text.small(other.isEmpty() ? "weapon only" : other, SidePanelStyle.SECONDARY), SidePanelStyle.TRACK));
-		return tiles;
-	}
-
-	/** T-132: the header's label in a RuneLite party. */
-	static final String PARTY = "party";
-
-	private static PanelSnapshot.Header header(Input in, LedgerRows.Scope s)
-	{
-		final List<String> sub = new ArrayList<>();
-		// T-072: where "solo" or "group" is, for the short form that leaves it out when the time doesn't fit beside it.
-		int soloAt = -1;
-		// T-132 review: where the time of day is, which goes first when the line doesn't fit, so the label stays.
-		int timeAt = -1;
-		Text suffix = Text.NONE;
-		if (in.kind == Kind.RAID)
-		{
-			sub.add(in.roomCount + (in.roomCount == 1 ? " room" : " rooms"));
-			if (in.startMillis > 0)
-			{
-				sub.add(time(in.startMillis, in.zone));
-			}
-		}
-		else if (in.saved)
-		{
-			// T-095: a run has no suffix: "(dead)" is a boss's, and "saved run" says it ended, while "Abyssal demon ×12"
-			// leaves no room for " (ended)" beside the clock.
-			suffix = in.run ? Text.NONE : in.killed ? Text.title(" (dead)", SidePanelStyle.DEAD) : notAKill(in.died);
-			if (in.endMillis > 0)
-			{
-				sub.add(date(in.endMillis, in.now, in.zone));
-			}
-			sub.add(in.run ? "saved run" : "saved kill");
-		}
-		else
-		{
-			// The version's name where the boss rules give one (spec 3.1), else its full HP.
-			if (in.version != null || in.maxHp > 0)
-			{
-				sub.add(in.version != null ? in.version : hp(in.maxHp));
-			}
-			if (in.inParty || in.solo != null)
-			{
-				// T-132 (Eric, 2026-10-31): "it should say party" in a RuneLite party, even with only the loopback echo.
-				sub.add(in.inParty ? PARTY : in.solo ? "solo" : "group");
-				soloAt = sub.size() - 1;
-			}
-			if (in.ended)
-			{
-				// T-095: a run's "ended" goes on the sub-line, as above.
-				suffix = in.run ? Text.NONE : in.killed ? Text.title(" (dead)", SidePanelStyle.DEAD) : notAKill(in.died);
-				if (in.endMillis > 0)
-				{
-					sub.add((in.run ? "ended " : "") + time(in.endMillis, in.zone));
-					timeAt = sub.size() - 1;
-				}
-				else if (in.run)
-				{
-					sub.add("ended");
-				}
-			}
-		}
-		List<String> subShort = null;
-		if (soloAt >= 0 && sub.size() > 2)
-		{
-			// T-132 review (Eric's Araxxor at 1,020 HP read "1,020 HP · 2:06 pm", no "party"): the time of day goes first,
-			// then the label.
-			final List<String> forms = new ArrayList<>(2);
-			final List<String> shorter = new ArrayList<>(sub);
-			if (timeAt >= 0)
-			{
-				shorter.remove(timeAt);
-				forms.add(String.join(DOT, shorter));
-			}
-			if (shorter.size() > 1 || timeAt < 0)
-			{
-				shorter.remove(soloAt < shorter.size() && (timeAt < 0 || soloAt < timeAt) ? soloAt : soloAt - 1);
-				forms.add(String.join(DOT, shorter));
-			}
-			subShort = forms;
-		}
-		return new PanelSnapshot.Header(Text.title(in.run && in.kind == Kind.ROOM ? runName(in.name, in.kills) : in.name,
-			SidePanelStyle.VALUE), suffix, Text.small(String.join(DOT, sub), SidePanelStyle.SECONDARY),
-			// T-095: a run's clock is its own, the overlay's: the time to kill them, respawn waits and all.
-			new Text(in.run && in.kind == Kind.ROOM && !Double.isNaN(in.runSeconds) ? LedgerRows.duration(in.runSeconds)
-				: LedgerRows.clock(s.combatTicks()), SidePanelStyle.VALUE, SidePanelStyle.Type.CLOCK),
-			SidePanelBossIcons.sprite(in.name, in.raidType),
-			in.ended || in.kind == Kind.RAID ? Text.NONE : liveDefenceText(in.liveDefence), subShort);
-	}
-
-	/**
-	 * T-052: {@code defence 145 / 215}, {@code defence 129 (floor)} at its floor, and {@code · magic 80 / 100} once
-	 * Magic was drained. The player's and party's own specials' effect, as RuneLite's Special Attack Counter shows it:
-	 * nothing about the boss's attacks.
-	 */
-	static Text liveDefenceText(LiveDefence l)
-	{
-		if (l == null)
-		{
-			return Text.NONE;
-		}
-		final StringBuilder s = new StringBuilder("defence ").append(l.defence);
-		s.append(l.defence <= l.defenceFloor && l.defenceFloor < l.defenceBase ? " (floor)" : " / " + l.defenceBase);
-		if (l.magic < l.magicBase)
-		{
-			s.append(DOT).append("magic ").append(l.magic).append(" / ").append(l.magicBase);
-		}
-		return Text.small(s.toString(), SidePanelStyle.SECONDARY);
-	}
-
-	/** Luck's colour role: by the percentile when it's known (T-029), else by the seconds, as the overlay goes. */
-	static LedgerRows.Colour luckColour(LedgerRows.Numbers n)
-	{
-		return Double.isNaN(n.percentile) ? LedgerRows.luckColour(n.luck, n.clock) : LedgerRows.percentileBand(n.percentile);
-	}
-
-	// ---- the Trip tab (spec 3.3) ----
-
-	// ---- tiles ----
-
-	/** T-134: the DPS tile's sub-line: {@code weapon 21.1} beside your other damage, {@code weapon only} without. */
-	static String dpsSub(LedgerRows.Numbers n, Rate r)
-	{
-		return n.other > 0 && !Double.isNaN(r.weaponDps) ? "weapon " + LedgerRows.oneDecimal(r.weaponDps) : "weapon only";
-	}
-
-	/**
-	 * T-200 (Eric: "Exp dps in the side bar is too high on the first few hits of the fight"): the panel's DPS, weapon
-	 * DPS and expected DPS over the time every landed attack's whole cooldown takes: the scored clock, plus what's left
-	 * of the latest landed attack's cooldown, less the ticks of an attack thrown and not landed yet
-	 * ({@link SidePanelWeaponRows#rateTicks}, as the weapon rows read it). Over the scored clock alone the newest hit's
-	 * damage sat over only the part of its cooldown that had passed: 2.5 times the gear's rate at a 5-tick weapon's first
-	 * hit, falling back over each cooldown. Idle, eating and mechanic ticks count as on the clock. With no timeline it's
-	 * the scored clock. {@link LedgerRows.Numbers}, luck, the CSV, history and the overlay keep the scored clock.
-	 */
-	static final class Rate
-	{
-		final double seconds;
-		final double dps;
-		final double weaponDps;
-		final double expectedDps;
-
-		Rate(double seconds, LedgerRows.Numbers n)
-		{
-			this.seconds = seconds;
-			final boolean none = n.scoredClock <= 0 || seconds <= 0;
-			dps = none ? Double.NaN : (n.damage + n.other) / seconds;
-			weaponDps = none ? Double.NaN : n.damage / seconds;
-			expectedDps = none || n.expected <= 0 ? Double.NaN : (n.expected + n.other) / seconds;
-		}
-	}
-
-	/** T-200: the panel's rates for {@code n}, from the input's timeline when it has one. */
-	static Rate rate(LedgerRows.Numbers n, Input in)
-	{
-		final int extra = in == null || n.scoredClock <= 0 ? 0 : SidePanelWeaponRows.rateTicks(in.view, in.ended);
-		return new Rate(n.scoredClock + extra * LedgerRows.SECONDS_PER_TICK, n);
-	}
-
-	/**
-	 * T-134: the DPS tile's tooltip, each part's rate over the scored clock, on two lines: {@code 22.9 DPS over 2:05 of
-	 * scored fighting:} then {@code weapon 21.1, thrall 1.2, recoil/veng 0.3, venom 0.3.} Null without other damage (the
-	 * sub-line says it all).
-	 */
-	static String dpsTooltip(LedgerRows.Numbers n, Input in)
-	{
-		final Rate r = rate(n, in);
-		if (n.other <= 0 || Double.isNaN(r.dps))
-		{
-			return null;
-		}
-		final double over = r.seconds;
 		final List<String> parts = new ArrayList<>();
-		parts.add("weapon " + LedgerRows.oneDecimal(r.weaponDps));
+		parts.add("weapon " + LedgerRows.oneDecimal(n.damage / over));
 		if (in.scoredThrall > 0)
 		{
 			parts.add("thrall " + LedgerRows.oneDecimal(in.scoredThrall / over));
@@ -1339,388 +513,140 @@ final class SidePanelModel
 		{
 			parts.add("recoil/veng " + LedgerRows.oneDecimal(in.scoredReflect / over));
 		}
-		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER)
-			.entrySet())
+		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
 		{
 			parts.add(e.getKey() + " " + LedgerRows.oneDecimal(e.getValue() / over));
 		}
-		// A party member's live panels know the sum alone (their update's o), not its kinds.
-		final int named = Math.max(0, in.scoredThrall) + Math.max(0, in.scoredReflect) + Math.max(0, in.scoredDot);
+		final int named = in.scoredThrall + in.scoredReflect + in.scoredDot;
 		if (n.other > named)
 		{
-			parts.add((named == 0 ? "thrall, recoil and DoT " : "other ") + LedgerRows.oneDecimal((n.other - named)
-				/ over));
+			parts.add((named == 0 ? "thrall, recoil and DoT " : "other ") + LedgerRows.oneDecimal((n.other - named) / over));
 		}
-		return "<html>" + LedgerRows.oneDecimal(r.dps) + " DPS over " + LedgerRows.duration(over)
-			+ " of scored fighting:<br>" + String.join(", ", parts) + ".</html>";
+		return LedgerRows.oneDecimal((n.damage + n.other) / over) + " DPS over " + LedgerRows.duration(over)
+			+ " of scored fighting:<br>" + String.join(", ", parts) + ".";
 	}
 
-	private static Tile tile(String label, Text value, Text sub, Color edge)
+	/** T-188: a source's short name on the share bar: {@code tentacle} for "Abyssal tentacle (or)", {@code thrall}. */
+	static String shortName(String name)
 	{
-		return new Tile(Text.small(label, SidePanelStyle.SECONDARY), value, sub, edge);
+		final String plain = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
+		return plain.substring(plain.lastIndexOf(' ') + 1).toLowerCase(Locale.ROOT);
 	}
+
+	// ---- Damage ----
 
 	/**
-	 * T-063: the tile's damage over time, by the kind it was: {@code 30 venom}, {@code 8 burn}; {@code 40 DoT} for an
-	 * old kill's, with no kind, or where there were several kinds (their split is on the Damage card).
-	 */
-	static String dotTile(Map<String, Integer> byKind, int total)
-	{
-		final Map<String, Integer> lines = DotKinds.split(byKind, total, DotKinds.REMAINDER);
-		if (lines.size() == 1)
-		{
-			final Map.Entry<String, Integer> only = lines.entrySet().iterator().next();
-			return LedgerRows.number(only.getValue()) + " " + only.getKey();
-		}
-		return LedgerRows.number(total) + " " + DotKinds.REMAINDER;
-	}
-
-	/** T-063: a kind's Damage row: {@code Burn}, {@code Venom}; the part with no kind is {@code Damage over time}. */
-	static String dotSourceName(String kind)
-	{
-		if (DotKinds.REMAINDER.equals(kind))
-		{
-			return "Damage over time";
-		}
-		return kind.isEmpty() ? kind : Character.toUpperCase(kind.charAt(0)) + kind.substring(1);
-	}
-
-	/** {@code +80 thrall}, {@code +80 thrall, 8 burn}: the player's other damage on the scored fights, kind by kind. */
-	static String otherDamage(Input in)
-	{
-		final List<String> parts = new ArrayList<>(3);
-		if (in.scoredThrall > 0)
-		{
-			parts.add(LedgerRows.number(in.scoredThrall) + " thrall");
-		}
-		if (in.scoredDot > 0)
-		{
-			parts.add(dotTile(in.scoredDotByKind, in.scoredDot));
-		}
-		if (in.scoredReflect > 0)
-		{
-			parts.add(LedgerRows.number(in.scoredReflect) + " recoil");
-		}
-		return parts.isEmpty() ? "" : "+" + String.join(", ", parts);
-	}
-
-	// ---- where the time went ----
-
-	// ---- the Defence card (T-052) ----
-
-	// ---- T-142: the Drains card (Eric's pick, A: stacked blocks) ----
-
-	/** T-119: the drain record's weapon (RuneLite's enum name) as RuneLite's special weapon; null when unknown. */
-	private static net.runelite.client.plugins.specialcounter.SpecialWeapon specialWeapon(String name)
-	{
-		try
-		{
-			return name == null ? null : net.runelite.client.plugins.specialcounter.SpecialWeapon.valueOf(name);
-		}
-		catch (IllegalArgumentException e)
-		{
-			return null;
-		}
-	}
-
-	// ---- the luck curve ----
-
-	/**
-	 * T-112 (Eric's pick, 07:45): a share of fights in whole percent, 1 to 99: at the top 1% it reads "99 dealt less",
-	 * never 100 (which would say no fight could do better), and a tail is never 0.
-	 */
-	static long curveShare(double fraction)
-	{
-		return Math.max(1, Math.min(99, Math.round(100 * fraction)));
-	}
-
-	// ---- lists ----
-
-	private static PanelSnapshot.ListRows targets(List<Target> targets, boolean warning)
-	{
-		final List<ListRow> rows = new ArrayList<>(targets.size());
-		for (Target t : targets)
-		{
-			final List<String> sub = new ArrayList<>();
-			if (t.phases > 1)
-			{
-				sub.add(t.phases + " phases");
-			}
-			sub.add(t.attacks + (t.attacks == 1 ? " attack" : " attacks"));
-			sub.add(LedgerRows.clock(t.combatTicks));
-			final boolean figures = t.scored && !warning && t.expected > 0;
-			final Color text = t.scored ? SidePanelStyle.VALUE : SidePanelStyle.MUTED;
-			rows.add(new ListRow(Text.body(t.name + (t.npcs > 1 && t.phases <= 1 ? " ×" + t.npcs : ""), text), null,
-				Text.title(figures ? LedgerRows.number(t.damage) + "/" + LedgerRows.number(Math.round(t.expected))
-					: LedgerRows.number(t.damage), text),
-				Text.small(String.join(DOT, sub), t.scored ? SidePanelStyle.SECONDARY : SidePanelStyle.MUTED),
-				Text.small(t.scored ? "scored" : "not scored", t.scored ? SidePanelStyle.SECONDARY : SidePanelStyle.BODY),
-				t.scored ? null : SidePanelStyle.CHIP_NEUTRAL).shorter(wardensShort(t), null));
-			if (t.parts != null)
-			{
-				rows.addAll(wardensParts(t.parts, warning));
-			}
-		}
-		return new PanelSnapshot.ListRows(Text.small("damage/expected", SidePanelStyle.SECONDARY), rows);
-	}
-
-	/**
-	 * T-173: phase 2's three parts under its row: poise and the core, each its own A/E and luck; then what the core passed
-	 * on to her, her hitpoints only. The P2 row's own figures are poise + core (T-172), never the passed-on.
-	 */
-	static List<ListRow> wardensParts(WardensPhase2 p, boolean warning)
-	{
-		final List<ListRow> out = new ArrayList<>(3);
-		out.add(part(POISE, p.poise, "not hitpoints", POISE_TIP, warning));
-		out.add(part(CORE, p.core, "own value", CORE_TIP, warning));
-		out.add(new ListRow(Text.body(PASSED_ON, SidePanelStyle.SECONDARY), null,
-			Text.title(LedgerRows.number(p.passedOn), SidePanelStyle.SECONDARY),
-			Text.small("her hitpoints", SidePanelStyle.MUTED),
-			Text.small("not counted", SidePanelStyle.BODY), SidePanelStyle.CHIP_NEUTRAL).part(PASSED_ON_TIP)
-			.shorter(Arrays.asList("passed on (×5)", "passed on"), Collections.singletonList("")));
-		return out;
-	}
-
-	private static PanelSnapshot.ListRows rooms(List<Room> rooms)
-	{
-		final List<ListRow> rows = new ArrayList<>(rooms.size());
-		for (Room r : rooms)
-		{
-			rows.add(new ListRow(Text.body(r.name, SidePanelStyle.VALUE), null,
-				Text.title(LedgerRows.clock(r.combatTicks), SidePanelStyle.VALUE),
-				Text.NONE,
-				chip(r.numbers, r.warning), chipFill(r.numbers, r.warning)).tip(r.warning ? null : luckWords(r.numbers)));
-		}
-		return new PanelSnapshot.ListRows(Text.small("time · luck", SidePanelStyle.SECONDARY), rows);
-	}
-
-	/** A list's luck chip: T-029's words, or the seconds for fights saved before T-028; null when unknown. */
-	static Text chip(LedgerRows.Numbers n, boolean warning)
-	{
-		if (warning || Double.isNaN(n.luck))
-		{
-			return null;
-		}
-		// T-194: a roll in its strength of luck's violet; seconds alone (a kill saved before T-028) in its normal one.
-		if (Double.isNaN(n.percentile))
-		{
-			return Text.small(LedgerRows.fasterOrSlower(n.luck), SidePanelStyle.LUCK);
-		}
-		return Text.small(luckText(n.percentile), luckChipInk(n.percentile));
-	}
-
-	/** T-194: the chip's fill, in the roll's strength. */
-	static Color chipFill(LedgerRows.Numbers n, boolean warning)
-	{
-		if (warning || Double.isNaN(n.luck))
-		{
-			return null;
-		}
-		return Double.isNaN(n.percentile) ? SidePanelStyle.LUCK_CHIP_FILL : luckChipFill(n.percentile);
-	}
-
-	// ---- damage, details, damage taken ----
-
-	/** What a weapon row adds up while its attacks are grouped. */
-	static final class WeaponRow
-	{
-		String name;
-		boolean special;
-		int attacks;
-		int damage;
-		double expected;
-		boolean expectedKnown;
-		/**
-		 * T-085: the ticks spent on its attacks ({@link SidePanelWeaponRows#ticks}), the attacks that landed, the chances
-		 * they were expected to land summed over the attacks that had one, the largest max hit, and the biggest hit.
-		 */
-		int ticks;
-		int landed;
-		double landedExpected;
-		int landedKnown;
-		int maxHit = -1;
-		int biggest;
-		int itemId = -1;
-		Spell spell;
-		FightTimeline.Style style = FightTimeline.Style.UNKNOWN;
-	}
-
-	/** The Damage section without a stats warning; {@link #damage(LedgerRows.Numbers, Input, boolean)}. */
-	static PanelSnapshot.Sources damage(LedgerRows.Numbers n, Input in)
-	{
-		return damage(n, in, false);
-	}
-
-	/**
-	 * The Damage section (spec 3.1): a row per attack key from
-	 * {@link FightTimeline}'s attacks (T-036), weapons and spells, specials apart,
-	 * then thrall, each kind of damage over time (T-063) and recoil/vengeance.
-	 * Shares are of all of them, scored fights only, so they add to 100%. Weapon
-	 * damage no attack holds (a fight from before the panel loaded, or a splat
-	 * waiting for its attack) gets a row of its own, so the rows always add up to
-	 * the scope's totals.
+	 * The Damage section (spec 3.1): a row per attack from {@link FightTimeline}'s attacks (T-036), weapons and spells,
+	 * specials apart, then thrall, cannon, each kind of damage over time (T-063) and recoil/vengeance. Shares are of all
+	 * of them, scored fights only, so they add to 100%. Weapon damage no attack holds gets a row of its own, so the rows
+	 * always add up to the scope's totals. T-199: the header against expected, {@code 952 · exp 803}.
 	 */
 	static PanelSnapshot.Sources damage(LedgerRows.Numbers n, Input in, boolean warning)
 	{
-		// The panel keeps the rows' sums between snapshots (T-046); a saved kill and the tests add up the whole list.
-		final List<WeaponRow> weapons = in.weaponRows != null ? in.weaponRows : weaponRows(in.view);
-		int attributed = 0;
-		for (WeaponRow w : weapons)
-		{
-			attributed += w.damage;
-		}
-		final int weaponDamage = Math.max(0, n.damage);
+		final List<WeaponRow> weapons = in.weaponRows != null ? in.weaponRows : SidePanelWeaponRows.rows(in.view);
 		final int whole = whole(n, in);
 		final List<PanelSnapshot.Source> rows = new ArrayList<>(weapons.size() + 4);
 		if (!weapons.isEmpty())
 		{
 			weapons.sort((a, b) -> Integer.compare(b.damage, a.damage));
-			for (WeaponRow w : weapons)
-			{
-				final double share = whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole;
-				final String count = w.attacks + (w.special ? (w.attacks == 1 ? " spec" : " specs")
-					: (w.attacks == 1 ? " attack" : " attacks"));
-				// T-112 item 6: in brackets with its unit, as the DPS rows have it: "1 spec · expected 36" read as 1 × 36. A
-				// special that drains on landing (a warhammer) says what landed against its chance instead.
-				final boolean landing = w.special && DrainRule.drainsOnLanding(specialWeapon(w.itemId));
-				final String sub = landing ? landingForms(w, count, warning).get(0) : warning || !w.expectedKnown ? count
-					: count + " (expected " + LedgerRows.number(Math.round(w.expected)) + " dmg)";
-				final int sprite = SidePanelIcons.spellSprite(w.spell);
-				rows.add(weaponSource(w, count, sub, share, warning, sprite, in.whose));
-			}
-			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record;
-			// expectations that arrived before any attack of their fight was booked (a held sample after a target switch).
-			final int unmatched = weaponDamage - attributed;
+			int held = 0;
 			double heldExpected = 0;
 			for (WeaponRow w : weapons)
 			{
+				held += w.damage;
 				heldExpected += w.expected;
+				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning));
 			}
-			// T-076: the rows hold each attack's expectation as thrown, so what they don't hold is measured against the
-			// scope's as thrown, not T-050's averaged figure (the tile's). Their difference is the specials' luck, not an
-			// unmatched attack: Eric's Sire recording showed a "0 · 0%" row for it. With nothing in it, no row.
-			final double unmatchedExpected = Math.max(0, n.expected + asThrownShift(in.scope)) - heldExpected;
+			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
+			// T-076: measured against the scope's expected as thrown, so the specials' luck isn't an unmatched row.
+			final int unmatched = Math.max(0, n.damage) - held;
+			final double spec = in.scope.specLuckDamage();
+			final double unmatchedExpected = Math.max(0, n.expected + (Double.isNaN(spec) ? 0 : spec)) - heldExpected;
 			if (unmatched != 0 || Math.abs(unmatchedExpected) >= 0.5)
 			{
-				final double share = whole <= 0 ? 0 : (double) Math.max(0, unmatched) / whole;
-				// T-112 item 6: "(expected N)" as the DPS rows have it; where it doesn't fit, "(exp N)", then the words alone.
 				final String expected = LedgerRows.number(Math.round(unmatchedExpected));
 				rows.add(new PanelSnapshot.Source("Not matched to an attack", warning ? "weapon damage"
-					: "weapon damage (expected " + expected + ")", warning ? null : Arrays.asList("weapon damage (exp "
-					+ expected + ")", "weapon damage"), LedgerRows.number(unmatched), Math.round(100 * share) + "%", share,
-					SidePanelStyle.UNSCORED, -1, -1, null, null, null));
+					: "weapon damage (average " + expected + ")", warning ? null : Collections.singletonList("weapon damage"),
+					LedgerRows.number(unmatched), whole <= 0 ? 0
+					: (double) Math.max(0, unmatched) / whole, SidePanelStyle.UNSCORED, -1, -1, null, null, null));
 			}
 		}
 		source(rows, "Thrall", in.scoredThrall, whole, SidePanelStyle.THRALL, -1, SidePanelIcons.THRALL_SPRITE);
-		// T-204: the player's cannon, beside the thrall: in the kill, not the weapon's.
 		source(rows, "Cannon", in.scoredCannon, whole, SidePanelStyle.CANNON, SidePanelIcons.CANNON_ITEM, -1);
-		// T-063: a row a kind of damage over time, each with its share of the whole card.
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
 		{
-			source(rows, dotSourceName(e.getKey()), e.getValue(), whole, SidePanelStyle.DOT, -1, -1);
+			final String kind = e.getKey();
+			source(rows, DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
+				: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), e.getValue(), whole, SidePanelStyle.DOT, -1, -1);
 		}
-		source(rows, "Recoil and vengeance", in.scoredReflect, whole, SidePanelStyle.REFLECT, SidePanelIcons.RECOIL_ITEM, -1);
+		source(rows, "Recoil and vengeance", in.scoredReflect, whole, SidePanelStyle.REFLECT, SidePanelIcons.RECOIL_ITEM,
+			-1);
 		if (rows.isEmpty())
 		{
 			return null;
 		}
-		final String where = in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName
-			: in.whose == null ? " yours" : " " + possessive(in.whose);
-		return new PanelSnapshot.Sources(Text.small(LedgerRows.number(whole) + where, SidePanelStyle.SECONDARY), rows);
-	}
-
-	/** T-130 review: {@code Brindle's}; {@code Jess'} for a name ending in s. */
-	static String possessive(String name)
-	{
-		return name.endsWith("s") || name.endsWith("S") ? name + "'" : name + "'s";
+		final String all = LedgerRows.number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName
+			: " yours");
+		if (warning || n.expected <= 0)
+		{
+			return new PanelSnapshot.Sources(Text.small(all, SidePanelStyle.SECONDARY), rows, null);
+		}
+		final String damage = LedgerRows.number(n.damage);
+		final String expected = LedgerRows.number(Math.round(n.expected));
+		final String other = otherDamage(in);
+		return new PanelSnapshot.Sources(Text.small(damage + DOT + "exp " + expected, SidePanelStyle.SECONDARY), rows,
+			tipLines("Your weapons dealt " + damage + "; expected from the same attacks: " + expected + ".", other.isEmpty()
+			? null : "Not in either: " + other + ".", "All your damage: " + all.split(" ")[0] + "."));
 	}
 
 	/**
-	 * T-076: T-050's spec luck in damage, E(as thrown) - E(averaged): what the attacks as thrown (the chart, the Damage
-	 * rows) expected beyond the tile's averaged figure. 0 when unknown.
+	 * T-085, T-196: a weapon or spell row: its DPS over the time spent attacking with it ({@link SidePanelWeaponRows#ticks})
+	 * beside its expected DPS, {@code 10.8 dps · exp 9.3}. A special has none (spent by energy, not time): its count and
+	 * its damage against average rolls, {@code 2 specs (average 88)}; one that drains on landing (a warhammer) what landed
+	 * against its chance, {@code 1 spec (landed, chance 70%)} (T-112 item 6).
 	 */
-	static double asThrownShift(LedgerRows.Scope s)
+	private static PanelSnapshot.Source weapon(WeaponRow w, double share, boolean warning)
 	{
-		final double d = s == null ? Double.NaN : s.specLuckDamage();
-		return Double.isNaN(d) ? 0 : d;
-	}
-
-	// ---- T-085: each weapon's DPS, and its details on hover ----
-
-	/**
-	 * T-085: a weapon or spell row with its DPS, its damage over the time spent attacking with it
-	 * ({@link SidePanelWeaponRows#ticks}: its attacks and the cooldown after each, up to the next attack), beside its
-	 * expected DPS, the row's expected damage over the same time. Not for a special: its worth is its burst and its
-	 * drain, spent by energy rather than time, so a rate over its few ticks says little. Not under the stats warning's
-	 * expected, nor with no ticks (a row read without its view).
-	 */
-	private static PanelSnapshot.Source weaponSource(WeaponRow w, String count, String sub, double share,
-		boolean warning, int sprite, String whose)
-	{
-		final String shareText = Math.round(100 * share) + "%";
+		final String count = w.attacks + (w.special ? (w.attacks == 1 ? " spec" : " specs") : (w.attacks == 1 ? " attack"
+			: " attacks"));
 		final double seconds = w.ticks * LedgerRows.SECONDS_PER_TICK;
 		final String dps = !w.special && w.ticks > 0 ? LedgerRows.oneDecimal(Math.max(0, w.damage) / seconds) : null;
 		final String exp = dps != null && w.expectedKnown && !warning ? LedgerRows.oneDecimal(w.expected / seconds) : null;
-		final String tooltip = weaponTooltip(w, shareText, dps, exp, warning, whose);
-		final int item = sprite >= 0 ? -1 : w.itemId;
-		final Color colour = styleColour(w.style, w.special);
-		final String damage = LedgerRows.number(w.damage);
-		if (dps == null)
+		final List<String> forms;
+		if (dps != null)
 		{
-			// T-112 item 6: where "1 spec (expected 36 dmg)" doesn't fit beside the damage and share, "1 spec (exp 36)";
-			// a landing special's shorter forms likewise.
-			final boolean landing = w.special && DrainRule.drainsOnLanding(specialWeapon(w.itemId));
-			final List<String> landingForms = landing ? landingForms(w, count, warning) : null;
-			final List<String> shorter = landing ? landingForms.subList(1, landingForms.size())
-				: sub.endsWith(" dmg)") ? Arrays.asList(count + " (exp " + LedgerRows.number(Math.round(w.expected)) + ")",
-				count) : null;
-			return new PanelSnapshot.Source(w.name, sub, shorter, damage, shareText, share, colour, item, sprite, tooltip,
-				null, null);
+			forms = exp == null ? Collections.singletonList(dps + " dps") : Arrays.asList(dps + " dps" + DOT + "exp " + exp,
+				dps + " dps");
 		}
-		// T-085, Eric's pick (layout A): the DPS on the sub-line. Where the longest doesn't fit, the shorter forms in turn;
-		// the card draws every weapon row in the same one (SidePanelText.FormGroup), so the rows don't go ragged.
-		final String rate = dps + " DPS";
-		final List<String> forms = exp == null
-			? Arrays.asList(count + DOT + rate, rate, rate, rate)
-			: Arrays.asList(count + DOT + rate + " (expected " + exp + ")", rate + " (expected " + exp + ")",
-				rate + " (exp " + exp + ")", rate);
-		return new PanelSnapshot.Source(w.name, forms.get(0), forms.subList(1, forms.size()), damage, shareText, share,
-			colour, item, sprite, tooltip, dps, exp);
-	}
-
-	/**
-	 * T-112 item 6 (Eric, 2026-10-30 06:52): a special that drains on landing ({@link DrainRule#drainsOnLanding}) reads
-	 * what landed against the chance it had, longest first: {@code 2 specs (50% landed, expected 70%)}, then {@code (50%
-	 * landed, exp 70%)}, {@code 50% landed (exp 70%)}, {@code 2 specs (50% landed)}; one spec reads {@code 1 spec (landed, expected 70%)} or {@code (missed,
-	 * ...)}. Without a chance (under the stats warning, or none recorded), only what landed.
-	 */
-	static List<String> landingForms(WeaponRow w, String count, boolean warning)
-	{
-		final String what = w.attacks == 1 ? (w.landed > 0 ? "landed" : "missed")
-			: Math.round(100.0 * w.landed / Math.max(1, w.attacks)) + "% landed";
-		if (warning || w.landedKnown <= 0)
+		else if (w.special && DrainRule.drainsOnLanding(specialWeapon(w.itemId)))
 		{
-			return Arrays.asList(count + " (" + what + ")", count);
+			final String what = w.attacks == 1 ? (w.landed > 0 ? "landed" : "missed")
+				: Math.round(100.0 * w.landed / Math.max(1, w.attacks)) + "% landed";
+			final long chance = Math.round(100.0 * w.landedExpected / Math.max(1, w.landedKnown));
+			forms = warning || w.landedKnown <= 0 ? Arrays.asList(count + " (" + what + ")", count)
+				: Arrays.asList(count + " (" + what + ", chance " + chance + "%)", count + " (" + what + ", chance " + chance
+				+ "%)", what + " (chance " + chance + "%)", count + " (" + what + ")", count);
 		}
-		final long chance = Math.round(100.0 * w.landedExpected / w.landedKnown);
-		// As the DPS rows drop "30 attacks" before their expected, the count goes before the chance does.
-		return Arrays.asList(count + " (" + what + ", expected " + chance + "%)", count + " (" + what + ", exp " + chance
-			+ "%)", what + " (exp " + chance + "%)", count + " (" + what + ")", count);
+		else
+		{
+			final String average = count + " (average " + LedgerRows.number(Math.round(w.expected)) + ")";
+			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(average, average, count);
+		}
+		final int sprite = SidePanelIcons.spellSprite(w.spell);
+		return new PanelSnapshot.Source(w.name, forms.get(0), forms.subList(1, forms.size()), LedgerRows.number(w.damage),
+			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, Math.round(100
+			* share) + "%", dps, exp, warning), dps, exp);
 	}
 
 	/** T-112 item 6: RuneLite's special weapon with this item id, or null. */
 	static net.runelite.client.plugins.specialcounter.SpecialWeapon specialWeapon(int itemId)
 	{
-		if (itemId < 0)
-		{
-			return null;
-		}
 		for (net.runelite.client.plugins.specialcounter.SpecialWeapon w
 			: net.runelite.client.plugins.specialcounter.SpecialWeapon.values())
 		{
 			for (int id : w.getItemID())
 			{
-				if (id == itemId)
+				if (id == itemId && itemId >= 0)
 				{
 					return w;
 				}
@@ -1730,21 +656,14 @@ final class SidePanelModel
 	}
 
 	/**
-	 * T-085: a weapon row's details, for its tooltip: attacks and the ones that landed, against the chance they had;
-	 * the average and biggest hit, against the max; the expected damage; the time spent attacking and the DPS. HTML,
-	 * built in the snapshot.
+	 * T-085: a weapon row's details on hover: attacks and those that landed against their chance; the average and
+	 * biggest hit against the max; the damage and expected; the time spent attacking and the DPS. HTML.
 	 */
 	static String weaponTooltip(WeaponRow w, String share, String dps, String exp, boolean warning)
 	{
-		return weaponTooltip(w, share, dps, exp, warning, null);
-	}
-
-	/** T-130 review: {@code whose}, a party member's name, for their panels ({@code of Brindle's damage}); null for yours. */
-	static String weaponTooltip(WeaponRow w, String share, String dps, String exp, boolean warning, String whose)
-	{
-		final StringBuilder s = new StringBuilder("<html><b>").append(escape(w.name)).append("</b>");
-		s.append("<br>").append(w.attacks).append(w.special ? (w.attacks == 1 ? " special" : " specials")
-			: (w.attacks == 1 ? " attack" : " attacks")).append(", ").append(w.landed).append(" landed");
+		final StringBuilder s = new StringBuilder("<html><b>").append(w.name.replace("&", "&amp;").replace("<", "&lt;")
+			.replace(">", "&gt;")).append("</b><br>").append(w.attacks).append(w.special ? (w.attacks == 1 ? " special"
+			: " specials") : (w.attacks == 1 ? " attack" : " attacks")).append(", ").append(w.landed).append(" landed");
 		if (w.attacks > 0)
 		{
 			s.append(" (").append(Math.round(100.0 * w.landed / w.attacks)).append("%");
@@ -1760,27 +679,19 @@ final class SidePanelModel
 		}
 		if (w.biggest > 0)
 		{
-			s.append("<br>biggest hit ").append(w.biggest);
-			if (w.maxHit > 0 && !warning)
-			{
-				s.append(" of max ").append(w.maxHit);
-			}
+			s.append("<br>biggest hit ").append(w.biggest).append(w.maxHit > 0 && !warning ? " of max " + w.maxHit : "");
 		}
 		s.append("<br>damage ").append(LedgerRows.number(w.damage));
 		if (w.expectedKnown && !warning)
 		{
 			s.append(", expected ").append(LedgerRows.number(Math.round(w.expected)));
 		}
-		s.append(" (").append(share).append(" of ").append(whose == null ? "your" : possessive(whose)).append(" damage)");
+		s.append(" (").append(share).append(" of your damage)");
 		if (dps != null)
 		{
-			s.append("<br>").append(dps).append(" DPS");
-			if (exp != null)
-			{
-				s.append(" (expected ").append(exp).append(")");
-			}
-			s.append(" over ").append(LedgerRows.duration(w.ticks * LedgerRows.SECONDS_PER_TICK)).append(" attacking, ")
-				.append(w.ticks).append(w.ticks == 1 ? " tick" : " ticks");
+			s.append("<br>").append(dps).append(" DPS").append(exp != null ? " (expected " + exp + ")" : "").append(" over ")
+				.append(LedgerRows.duration(w.ticks * LedgerRows.SECONDS_PER_TICK)).append(" attacking, ").append(w.ticks)
+				.append(w.ticks == 1 ? " tick" : " ticks");
 		}
 		else if (w.special)
 		{
@@ -1789,64 +700,46 @@ final class SidePanelModel
 		return s.append("</html>").toString();
 	}
 
-	private static String escape(String s)
-	{
-		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-	}
-
-	/** The view's attacks grouped by the name shown and whether it was the special, in the order first thrown. */
-	static List<WeaponRow> weaponRows(FightTimeline.View view)
-	{
-		final List<WeaponRow> rows = new ArrayList<>();
-		if (view == null)
-		{
-			return rows;
-		}
-		final Map<String, WeaponRow> byKey = new LinkedHashMap<>();
-		final int landed = SidePanelWeaponRows.lastLanded(view);
-		for (int i = 0; i < view.attacks.size(); i++)
-		{
-			SidePanelWeaponRows.add(byKey, view.attacks.get(i), SidePanelWeaponRows.ticks(view, i, landed));
-		}
-		rows.addAll(byKey.values());
-		return rows;
-	}
-
 	/** A style's colour (spec section 2); a special's is its style's mixed 70% toward white. */
 	static Color styleColour(FightTimeline.Style style, boolean special)
 	{
-		final Color base;
-		switch (style == null ? FightTimeline.Style.UNKNOWN : style)
-		{
-			case RANGED:
-				base = SidePanelStyle.RANGED;
-				break;
-			case MAGIC:
-				base = SidePanelStyle.MAGIC;
-				break;
-			case MELEE:
-				base = SidePanelStyle.MELEE;
-				break;
-			default:
-				base = SidePanelStyle.SECONDARY;
-				break;
-		}
+		final Color base = style == FightTimeline.Style.RANGED ? SidePanelStyle.RANGED : style == FightTimeline.Style.MAGIC
+			? SidePanelStyle.MAGIC : style == FightTimeline.Style.MELEE ? SidePanelStyle.MELEE : SidePanelStyle.SECONDARY;
 		return special ? SidePanelStyle.towardWhite(base, 0.7) : base;
 	}
 
 	private static void source(List<PanelSnapshot.Source> rows, String name, int damage, int whole, Color colour,
 		int itemId, int spriteId)
 	{
-		if (damage <= 0)
+		if (damage > 0)
 		{
-			return;
+			rows.add(new PanelSnapshot.Source(name, "no luck either way", null, LedgerRows.number(damage), whole <= 0 ? 0
+				: (double) damage / whole, colour, itemId, spriteId, null, null, null));
 		}
-		final double share = whole <= 0 ? 0 : (double) damage / whole;
-		rows.add(new PanelSnapshot.Source(name, "no luck either way", LedgerRows.number(damage),
-			Math.round(100 * share) + "%", share, colour, itemId, spriteId));
 	}
 
-	// ---- before the first attack ----
+	/** {@code 80 thrall}, {@code 80 thrall, 8 burn}: the player's other damage on the scored fights, kind by kind. */
+	static String otherDamage(Input in)
+	{
+		final List<String> parts = new ArrayList<>(3);
+		if (in.scoredThrall > 0)
+		{
+			parts.add(LedgerRows.number(in.scoredThrall) + " thrall");
+		}
+		if (in.scoredDot > 0)
+		{
+			// T-063: by the kind it was; "40 DoT" for several kinds or none.
+			final Map<String, Integer> lines = DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER);
+			final Map.Entry<String, Integer> only = lines.size() == 1 ? lines.entrySet().iterator().next() : null;
+			parts.add(only != null ? LedgerRows.number(only.getValue()) + " " + only.getKey()
+				: LedgerRows.number(in.scoredDot) + " " + DotKinds.REMAINDER);
+		}
+		if (in.scoredReflect > 0)
+		{
+			parts.add(LedgerRows.number(in.scoredReflect) + " recoil");
+		}
+		return String.join(", ", parts);
+	}
 
 	// ---- formats ----
 
@@ -1855,24 +748,16 @@ final class SidePanelModel
 		return LedgerRows.number(maxHp) + " HP";
 	}
 
-	/** {@code today 3:31 pm}, else {@code 26 Oct 9:40 pm} (spec 3.2's kill rows; T-072). */
-	static String date(long millis, long now, ZoneId zone)
+	/** T-072: {@code 3:31 pm}, {@code 12:05 am}: lower case, no leading zero. */
+	static String time(long millis, ZoneId zone)
 	{
 		final java.time.ZonedDateTime at = Instant.ofEpochMilli(millis).atZone(zone);
-		final java.time.LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
-		return (at.toLocalDate().equals(today) ? "today" : DAY.format(at)) + " " + clockTime(at);
-	}
-
-	/** T-072: {@code 3:31 pm}, {@code 12:05 am}, {@code 12:00 pm}: lower case, no leading zero. */
-	static String clockTime(java.time.ZonedDateTime at)
-	{
 		return TIME.format(at) + (at.getHour() < 12 ? " am" : " pm");
 	}
 
 	/**
-	 * The boss version's name for a room whose full HP is {@code maxHp}: the
-	 * boss rule's variant with that HP, from any of the room's targets ("Post-quest"
-	 * for Vardorvis at 700). Null where the rules don't say.
+	 * The boss version's name for a room whose full HP is {@code maxHp}: the boss rule's variant with that HP, from any
+	 * of the room's targets ({@code Post-quest} for Vardorvis at 700). Null where the rules don't say.
 	 */
 	static String versionName(BossRules rules, List<Fight> fights, int maxHp)
 	{
@@ -1883,86 +768,15 @@ final class SidePanelModel
 		for (Fight f : fights)
 		{
 			final BossRules.Boss boss = rules.forNpc(f.getTargetId());
-			if (boss != null && boss.variants != null)
+			for (BossRules.Variant v : boss == null || boss.variants == null ? Collections.<BossRules.Variant>emptyList()
+				: boss.variants)
 			{
-				for (BossRules.Variant v : boss.variants)
+				if (v.maxHp == maxHp && v.version != null)
 				{
-					if (v.maxHp == maxHp && v.version != null)
-					{
-						return v.version;
-					}
+					return v.version;
 				}
 			}
 		}
 		return null;
-	}
-
-	/** A time of day, {@code 3:31 pm} (T-072). */
-	static String time(long millis, ZoneId zone)
-	{
-		return clockTime(Instant.ofEpochMilli(millis).atZone(zone));
-	}
-
-	/** One side of the switch: its scope, its other damage, and the damage card's "on the boss". */
-	private static Input part(Encounter fights, String who)
-	{
-		final Input p = new Input();
-		p.kind = Kind.ROOM;
-		p.part = fights;
-		p.scope = LedgerRows.of(fights);
-		p.name = fights.getName();
-		// The card's hint: "1,240 on the boss", "312 on the adds".
-		p.scoredName = who;
-		p.unscored = true;
-		boolean scored = false;
-		for (Fight f : fights.getFights())
-		{
-			scored |= f.isScored();
-		}
-		p.noneScored = !scored;
-		fillOther(p, fights.getFights());
-		return p;
-	}
-
-	/** T-173: one of phase 2's scored parts: A/E, its luck in damage, and its band where it has a spread. */
-	private static ListRow part(String name, WardensPhase2.Part p, String what, String tip, boolean warning)
-	{
-		// Its luck first, then what it is; the attacks on hover.
-		final List<String> sub = new ArrayList<>();
-		final boolean figures = !warning && p.attacks > 0;
-		final long luck = Math.round(p.damage - p.expected);
-		if (figures)
-		{
-			sub.add("luck " + signed(luck));
-		}
-		sub.add(what);
-		final double percentile = figures ? DamageMoments.percentile(p.damage, p.expected, p.variance) : -1;
-		final Text chip;
-		final Color fill;
-		if (percentile >= 0)
-		{
-			// T-194: the roll's chip in its strength.
-			chip = Text.small(luckText(percentile), luckChipInk(percentile));
-			fill = luckChipFill(percentile);
-		}
-		else
-		{
-			// No spread (the core's melee is certain): its luck is the difference alone, with no band to put it in.
-			chip = figures ? Text.small("certain", SidePanelStyle.BODY) : null;
-			fill = figures ? SidePanelStyle.CHIP_NEUTRAL : null;
-		}
-		return new ListRow(Text.body(name, SidePanelStyle.VALUE), null,
-			Text.title(figures ? LedgerRows.number(p.damage) + "/" + LedgerRows.number(Math.round(p.expected))
-				: LedgerRows.number(p.damage), SidePanelStyle.VALUE),
-			Text.small(String.join(DOT, sub), SidePanelStyle.SECONDARY), chip, fill).part((percentile >= 0
-			? luckWords(percentile, p.damage, p.expected, Double.NaN) + ". " : "") + tip + (figures
-			? " " + LedgerRows.number(p.damage) + " against " + LedgerRows.number(Math.round(p.expected)) + " expected ("
-			+ signed(luck) + ") over " + p.attacks + (p.attacks == 1 ? " attack." : " attacks.") : ""))
-			.shorter(null, figures ? Collections.singletonList(sub.get(0)) : Collections.<String>emptyList());
-	}
-
-	private static String signed(long n)
-	{
-		return (n > 0 ? "+" : n < 0 ? "-" : "") + LedgerRows.number(Math.abs(n));
 	}
 }

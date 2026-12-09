@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,15 +32,7 @@ public class SidePanelSmokeTest
 
 	private static void paint(PvmPerformancePanel panel)
 	{
-		final SidePanelFightTab tab = panel.fightTab();
-		tab.setSize(225, 10_000);
-		SidePanelPictures.layout(tab);
-		tab.setSize(225, tab.getPreferredSize().height);
-		SidePanelPictures.layout(tab);
-		final BufferedImage img = new BufferedImage(225, Math.max(1, tab.getHeight()), BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		tab.printAll(g);
-		g.dispose();
+		SidePanelProbe.draw(panel.fightTab(), 1);
 	}
 
 	@Test
@@ -64,8 +55,8 @@ public class SidePanelSmokeTest
 	{
 		for (Map.Entry<String, SidePanelModel.Input> e : SidePanelExamples.states().entrySet())
 		{
-			final BufferedImage img = SidePanelPictures.render(e.getValue(), 2);
-			assertEquals(e.getKey(), 2 * SidePanelPictures.SIDEBAR, img.getWidth());
+			final BufferedImage img = SidePanelProbe.draw(SidePanelProbe.panel(e.getValue()).fightTab(), 2);
+			assertEquals(e.getKey(), 2 * SidePanelProbe.SIDEBAR, img.getWidth());
 		}
 	}
 
@@ -104,7 +95,7 @@ public class SidePanelSmokeTest
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.live())));
 		// T-238: Damage (Skill, which this used, is gone) opens by default; folded, it stays folded through the rebuild
 		// at the kill.
-		final SidePanelSection damage = section(panel.fightTab(), "damage");
+		final SidePanelFold damage = section(panel.fightTab(), "damage");
 		assertFalse(damage.isFolded());
 		damage.toggle();
 		assertTrue(damage.isFolded());
@@ -112,13 +103,13 @@ public class SidePanelSmokeTest
 		assertTrue(section(panel.fightTab(), "damage").isFolded());
 	}
 
-	private static SidePanelSection section(Container c, String id)
+	private static SidePanelFold section(Container c, String id)
 	{
 		for (Component k : all(c))
 		{
-			if (k instanceof SidePanelSection && ((SidePanelSection) k).id().equals(id))
+			if (k instanceof SidePanelFold && ((SidePanelFold) k).id().equals(id))
 			{
-				return (SidePanelSection) k;
+				return (SidePanelFold) k;
 			}
 		}
 		throw new AssertionError("no section " + id);
@@ -130,13 +121,9 @@ public class SidePanelSmokeTest
 		for (Component k : all(panel.fightTab()))
 		{
 			// T-202: a room's clock is its kill card's.
-			if (k instanceof SidePanelKillCard)
+			if (k instanceof SidePanelFight.Head)
 			{
-				return ((SidePanelKillCard) k).card().clock;
-			}
-			if (k instanceof SidePanelText && ((SidePanelText) k).getFont().getSize() == 32)
-			{
-				return ((SidePanelText) k).getText();
+				return panel.shown().fight.card.clock;
 			}
 		}
 		throw new AssertionError("no clock");

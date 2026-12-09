@@ -2,73 +2,85 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import java.awt.Color;
 import java.awt.Component;
-import java.awt.Container;
+import java.awt.Point;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionListener;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import org.junit.Test;
 
 /**
  * T-206 (Eric, 2026-11-10 22:12: "it should all be contained in one colored section so the user knows what goes with
  * what"): every section is one card, folded or open, its title inside; an open body sits on the same ground under its
- * title, its own cards rows of this one; the hover lights the title strip alone. On every tab.
+ * title; the hover lights the title strip alone. T-248: the fold paints its own card and strip, so the checks read its
+ * pixels and the body's bounds.
  */
 public class SidePanelOneCardTest
 {
-	/** Every tab that has sections, settled at the panel's width. */
-	private static Map<String, Container> tabs(boolean open)
+	/** The Fight tab, solo and with the party under the card. */
+	private static Map<String, SidePanelFight> tabs()
 	{
-		final Map<String, Container> out = new LinkedHashMap<>();
-		final PvmPerformancePanel fight = new PvmPerformancePanel(null, null, null, null);
-		fight.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
-			SidePanelParty.party(new SidePanelParty.Input())));
-		out.put("Fight", fight.fightTab());
+		final Map<String, SidePanelFight> out = new LinkedHashMap<>();
+		out.put("Fight", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab());
 		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-		final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
-		party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		out.put("Party", party.fightTab());
-		for (Container c : out.values())
+		out.put("Party", SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
+			SidePanelParty.party(in)), false, false).fightTab());
+		return out;
+	}
+
+	private static List<SidePanelFold> folds(SidePanelFight tab)
+	{
+		final List<SidePanelFold> out = new ArrayList<>();
+		for (Component k : SidePanelProbe.components(tab))
 		{
-			if (open)
+			if (k instanceof SidePanelFold)
 			{
-				SidePanelPictures.openAll(c);
+				out.add((SidePanelFold) k);
 			}
-			settle((JComponent) c);
 		}
 		return out;
+	}
+
+	/** The colour the tab paints at the fold's point. */
+	private static Color at(BufferedImage img, SidePanelFight tab, SidePanelFold s, int x, int y)
+	{
+		final Point p = SwingUtilities.convertPoint(s, x, y, tab);
+		return new Color(img.getRGB(p.x, p.y));
+	}
+
+	private static boolean cardGround(Component k)
+	{
+		return k.isOpaque() && SidePanelStyle.CARD.equals(k.getBackground());
 	}
 
 	@Test
 	public void anOpenSectionIsOneCardWithItsTitleInside()
 	{
 		int checked = 0;
-		for (Map.Entry<String, Container> t : tabs(true).entrySet())
+		for (Map.Entry<String, SidePanelFight> t : tabs().entrySet())
 		{
-			for (SidePanelSection s : all(t.getValue(), SidePanelSection.class))
+			for (SidePanelFold s : folds(t.getValue()))
 			{
-				final String at = t.getKey() + " " + s.id();
 				if (s.isFolded())
 				{
-					continue;
+					s.toggle();
 				}
+				final BufferedImage img = SidePanelProbe.draw(t.getValue(), 1);
+				final String at = t.getKey() + " " + s.id();
 				checked++;
-				// One opaque ground from the title to the last row.
-				assertTrue(at, s.isOpaque());
-				assertTrue(at + " " + s.getBackground(), SidePanelStyle.CARD.equals(s.getBackground())
-					|| t.getKey().startsWith("Party"));
-				final Component head = s.getComponent(0);
-				// The title inside the card, at its padding.
-				assertEquals(at, SidePanelStyle.CARD_PAD_H, s.strip().getInsets().left);
-				assertEquals(at, 0, head.getX());
-				// The body straight under the title: no gap of the panel's ground.
-				assertEquals(at, head.getY() + head.getHeight(), s.body().getY());
+				// The body straight under the title strip, to the card's foot.
+				assertTrue(at, s.body().getY() > 0);
 				assertEquals(at, s.getHeight(), s.body().getY() + s.body().getHeight());
+				// One ground from the title to the last row: the card's at its top and its foot (right of the rows' share fills).
+				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, 1, 1));
+				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, s.getWidth() - 2, s.getHeight() - 1));
 				// The body's own card ground is given up to the section's.
 				assertFalse(at, cardGround(s.body()));
 				for (Component k : s.body().getComponents())
@@ -77,41 +89,38 @@ public class SidePanelOneCardTest
 				}
 			}
 		}
-		// T-238: Damage and Party are the sections left.
+		// T-238: Damage, and the party's sections.
 		assertTrue(String.valueOf(checked), checked >= 3);
 	}
 
 	@Test
 	public void aFoldedSectionIsOnACardWithOrWithoutItsLine()
 	{
-		int bare = 0;
 		int lined = 0;
-		for (Map.Entry<String, Container> t : tabs(false).entrySet())
+		for (Map.Entry<String, SidePanelFight> t : tabs().entrySet())
 		{
-			for (SidePanelSection s : all(t.getValue(), SidePanelSection.class))
+			for (SidePanelFold s : folds(t.getValue()))
 			{
 				if (!s.isFolded())
 				{
 					s.toggle();
-					settle((JComponent) t.getValue());
 				}
+				final BufferedImage img = SidePanelProbe.draw(t.getValue(), 1);
 				final String at = t.getKey() + " " + s.id();
-				assertTrue(at, s.isOpaque());
-				assertEquals(at, s.getComponent(0).getHeight(), s.getHeight());
+				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, s.getWidth() - 2, s.getHeight() - 1));
 				if (s.summary().isEmpty())
 				{
-					bare++;
 					// The title alone on the card: the strip is the whole card.
-					assertEquals(at, s.strip().getHeight(), s.getHeight());
+					assertEquals(at, s.body().getY(), s.getHeight());
 				}
 				else
 				{
+					// The line under the title, on the same card.
+					assertTrue(at, s.getHeight() > s.body().getY());
 					lined++;
 				}
 			}
 		}
-		// T-238: Damage and Party are the sections left.
-		assertTrue("folded without a line: " + bare, bare >= 1);
 		assertTrue("folded with a line: " + lined, lined >= 1);
 	}
 
@@ -120,39 +129,35 @@ public class SidePanelOneCardTest
 	{
 		for (boolean open : new boolean[]{false, true})
 		{
-			final Container fight = tabs(open).get("Fight");
-			// T-238: on Damage's header (the Luck section it used is gone), folded or open as asked.
-			final SidePanelSection luck = SidePanelPictures.sectionOf(fight, "damage");
-			assertNotNull(luck);
-			if (luck.isFolded() == open)
+			final SidePanelFight fight = tabs().get("Fight");
+			final SidePanelFold damage = fight.damage();
+			if (damage.isFolded() == open)
 			{
-				luck.toggle();
+				damage.toggle();
 			}
-			assertEquals(!open, luck.isFolded());
-			final Component head = luck.getComponent(0);
-			final int layouts = SidePanelParts.relayouts;
-			assertFalse(luck.strip().isOpaque());
-			head.dispatchEvent(new MouseEvent(head, MouseEvent.MOUSE_ENTERED, 0, 0, 5, 5, 0, false));
-			assertTrue(luck.hovered());
-			assertTrue(luck.strip().isOpaque());
-			assertEquals(SidePanelStyle.CARD_HOVER, luck.strip().getBackground());
-			// The rest of the card doesn't change: the card's ground, the head and the body see-through as before.
-			assertEquals(SidePanelStyle.CARD, luck.getBackground());
-			assertFalse(((JComponent) head).isOpaque());
-			assertFalse(luck.body().isOpaque());
-			// The strip is the title's row, not the line under it or the body.
-			assertTrue(luck.strip().getHeight() < luck.getHeight());
-			head.dispatchEvent(new MouseEvent(head, MouseEvent.MOUSE_EXITED, 0, 0, -5, -5, 0, false));
-			assertFalse(luck.strip().isOpaque());
+			final int layouts = SidePanelProbe.layouts(() ->
+			{
+				for (MouseMotionListener l : damage.getMouseMotionListeners())
+				{
+					l.mouseMoved(new MouseEvent(damage, MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
+				}
+			});
+			assertTrue(damage.hovered());
+			final BufferedImage img = SidePanelProbe.draw(fight, 1);
+			// The strip lights; under it, the card's ground as before.
+			assertEquals(SidePanelStyle.CARD_HOVER, at(img, fight, damage, 1, 1));
+			assertEquals(SidePanelStyle.CARD_HOVER, at(img, fight, damage, 1, damage.body().getY() - 1));
+			assertEquals(SidePanelStyle.CARD, at(img, fight, damage, damage.getWidth() - 2, damage.getHeight() - 1));
 			// A repaint, never a layout (T-198).
-			assertEquals(layouts, SidePanelParts.relayouts);
+			assertEquals(0, layouts);
 		}
 	}
 
 	@Test
 	public void sectionsStackAsCardsUnderTheKillCard()
 	{
-		final Container fight = tabs(false).get("Fight");
+		final SidePanelFight fight = tabs().get("Fight");
+		assertTrue(fight.getComponent(0) == fight.head());
 		Component above = null;
 		for (Component k : fight.getComponents())
 		{
@@ -160,45 +165,12 @@ public class SidePanelOneCardTest
 			{
 				continue;
 			}
-			if (above != null && k instanceof SidePanelSection)
+			if (above != null && k instanceof SidePanelFold)
 			{
 				// Each a card of its own, the panel's gap between.
 				assertEquals(above.getY() + above.getHeight() + SidePanelStyle.BLOCK_GAP, k.getY());
 			}
 			above = k;
 		}
-		assertTrue(fight.getComponent(0) instanceof SidePanelKillCard);
-	}
-
-	// ---- helpers ----
-
-	private static boolean cardGround(Component k)
-	{
-		return k.isOpaque() && SidePanelStyle.CARD.equals(k.getBackground());
-	}
-
-	private static void settle(JComponent tab)
-	{
-		tab.setSize(SidePanelStyle.CONTENT_WIDTH, 10_000);
-		SidePanelPictures.layout(tab);
-		tab.setSize(SidePanelStyle.CONTENT_WIDTH, tab.getPreferredSize().height);
-		SidePanelPictures.layout(tab);
-	}
-
-	private static <T> List<T> all(Container c, Class<T> type)
-	{
-		final List<T> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			if (type.isInstance(k))
-			{
-				out.add(type.cast(k));
-			}
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k, type));
-			}
-		}
-		return out;
 	}
 }

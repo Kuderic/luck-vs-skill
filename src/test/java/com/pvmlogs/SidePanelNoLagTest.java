@@ -3,7 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -120,66 +119,30 @@ public class SidePanelNoLagTest
 		final Live live = new Live();
 		live.run(130);
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.setSize(new Dimension(242, 1000));
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0))));
-		final SidePanelFightTab tab = panel.fightTab();
+		final PvmPerformancePanel panel = SidePanelProbe.panel(live.input(rows, 0));
+		final SidePanelFight tab = panel.fightTab();
 		final int builds = tab.builds();
-		SidePanelPictures.layout(panel);
-		int digitLayouts = 0;
 		int updates = 0;
+		int layouts = 0;
 		// Ten minutes of a fight, a snapshot every 5 ticks.
 		while (live.tick < 1000)
 		{
 			live.run(PvmPerformancePanel.UPDATE_TICKS);
-			final int before = SidePanelParts.relayouts;
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0))));
+			final PanelSnapshot next = new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0)));
+			final int asked = SidePanelProbe.layouts(() -> panel.apply(next));
 			updates++;
 			assertEquals("no rebuild while the structure holds", builds, tab.builds());
-			final int asked = SidePanelParts.relayouts - before;
 			if (asked > 0)
 			{
-				// One layout pass for the update. The first update after a build lets its changing values reserve their
-				// widest digits; otherwise only a value gaining a digit lays out. T-238: no strip to grow a row.
-				if (updates > 1)
-				{
-					digitLayouts++;
-				}
-				SidePanelPictures.layout(panel);
+				// T-248: the card and the rows are painted at fixed heights; only a row coming lays out (Damage alone).
+				layouts++;
+				SidePanelProbe.layout(tab);
 			}
 		}
 		assertTrue(updates >= 170);
-		// A clock reaching 10:00, damage reaching 1,000 and the like: a handful in ten minutes, against every update before.
-		System.out.println("T-046: " + updates + " updates, " + digitLayouts + " layouts for a value gaining a digit");
-		// T-117: 8 with the parts' costs in ticks, against 6 in seconds. A count of ticks is 1.67 times the seconds, so it
-		// reaches two digits sooner, and "1 tick" becomes "2 ticks", a letter wider, once. Still a handful in ten minutes.
-		assertTrue("digit layouts " + digitLayouts, digitLayouts <= 8);
-	}
-
-	@Test
-	public void textsReserveTheirWidest()
-	{
-		final SidePanelText t = new SidePanelText(PanelSnapshot.Text.small("1:00", SidePanelStyle.VALUE), true);
-		t.setSize(t.getPreferredSize());
-		final int wide = t.getPreferredSize().width;
-		// At rest it keeps its own width.
-		assertEquals(t.getFontMetrics(t.getFont()).stringWidth("1:00"), wide);
-		// Changing once laid out, it reserves its widest digits: one layout, then none while it keeps its digit count.
-		t.set(PanelSnapshot.Text.small("1:11", SidePanelStyle.VALUE));
-		final int reserved = t.getPreferredSize().width;
-		assertEquals(SidePanelText.reservedWidth(t.getFontMetrics(t.getFont()), "1:11"), reserved);
-		t.setSize(t.getPreferredSize());
-		final int before = SidePanelParts.relayouts;
-		for (String clock : new String[]{"1:00", "1:48", "9:59", "2:22"})
-		{
-			t.set(PanelSnapshot.Text.small(clock, SidePanelStyle.VALUE));
-		}
-		assertEquals(before, SidePanelParts.relayouts);
-		assertEquals(reserved, t.getPreferredSize().width);
-		// A digit more: it asks for layout.
-		t.set(PanelSnapshot.Text.small("10:00", SidePanelStyle.VALUE));
-		assertEquals(before + 1, SidePanelParts.relayouts);
-		assertTrue(t.getPreferredSize().width > reserved);
+		System.out.println("T-046: " + updates + " updates, " + layouts + " layouts");
+		// A weapon row arriving: a handful in ten minutes, against every update before T-046.
+		assertTrue("layouts " + layouts, layouts <= 2);
 	}
 
 	// ---- 3. Cheap painting ----
@@ -189,13 +152,7 @@ public class SidePanelNoLagTest
 	{
 		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelExamples.live(), SidePanelExamples.dead()})
 		{
-			final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-			final SidePanelFightTab tab = panel.fightTab();
-			tab.setSize(SidePanelPictures.SIDEBAR - SidePanelPictures.SCROLLBAR, 10_000);
-			SidePanelPictures.layout(tab);
-			tab.setSize(tab.getWidth(), tab.getPreferredSize().height);
-			SidePanelPictures.layout(tab);
+			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
 			for (int scale = 1; scale <= 2; scale++)
 			{
 				// Printed: painted straight, as the renders paint it. Painted: through the buffer, as the screen gets it.
@@ -212,13 +169,6 @@ public class SidePanelNoLagTest
 		}
 	}
 
-	@Test
-	public void aValueRepaintComesThroughTheTab()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		assertTrue(panel.fightTab().isPaintingOrigin());
-	}
-
 	// ---- 4. The Damage rows' sums ----
 
 	@Test
@@ -232,7 +182,7 @@ public class SidePanelNoLagTest
 			live.run(PvmPerformancePanel.UPDATE_TICKS);
 			final FightTimeline.View view = live.view();
 			final List<SidePanelModel.WeaponRow> rows = kept.rows(live.room, view);
-			final List<SidePanelModel.WeaponRow> all = SidePanelModel.weaponRows(view);
+			final List<SidePanelModel.WeaponRow> all = SidePanelWeaponRows.rows(view);
 			assertEquals(all.size(), rows.size());
 			for (int i = 0; i < all.size(); i++)
 			{
@@ -258,19 +208,10 @@ public class SidePanelNoLagTest
 		// Another scope starts over.
 		final Live other = new Live();
 		other.run(50);
-		assertEquals(SidePanelModel.weaponRows(other.view()).get(0).attacks, kept.rows(other.room, other.view()).get(0).attacks);
+		assertEquals(SidePanelWeaponRows.rows(other.view()).get(0).attacks, kept.rows(other.room, other.view()).get(0).attacks);
 	}
 
 	// ---- helpers ----
-
-	private static BufferedImage paint(javax.swing.JComponent c, int scale)
-	{
-		final BufferedImage img = image(c.getWidth(), c.getHeight(), scale);
-		final Graphics2D g = graphics(img, scale);
-		c.paint(g);
-		g.dispose();
-		return img;
-	}
 
 	private static BufferedImage image(int w, int h, int scale)
 	{

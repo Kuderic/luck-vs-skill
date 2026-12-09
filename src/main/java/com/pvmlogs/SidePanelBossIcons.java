@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
@@ -13,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import javax.swing.JComponent;
 import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.hiscore.HiscoreSkillType;
 
@@ -354,95 +352,6 @@ final class SidePanelBossIcons
 			}
 		}
 		return out;
-	}
-
-	// ---- the icon beside a name ----
-
-	/**
-	 * A boss's icon in a box of its own size, reserved whether or not the
-	 * sprite has come, so its arrival repaints this box and moves nothing.
-	 * {@link #NONE} leaves the box empty.
-	 */
-	static final class View extends JComponent
-	{
-		private final int box;
-		private int sprite = NONE;
-		private int paints;
-
-		View(int sprite, int box)
-		{
-			this.box = box;
-			setOpaque(false);
-			set(sprite);
-		}
-
-		/** Another boss: the box stays, the sprite is asked for (once) and the box repainted. */
-		void set(int newSprite)
-		{
-			if (newSprite == sprite)
-			{
-				return;
-			}
-			sprite = newSprite;
-			final int asked = newSprite;
-			load(newSprite, () ->
-			{
-				if (sprite == asked)
-				{
-					repaint();
-				}
-			});
-			repaint();
-		}
-
-		int sprite()
-		{
-			return sprite;
-		}
-
-		/** Paints that drew a sprite, for tests. */
-		int paints()
-		{
-			return paints;
-		}
-
-		@Override
-		public java.awt.Dimension getPreferredSize()
-		{
-			return new java.awt.Dimension(box, box);
-		}
-
-		@Override
-		public java.awt.Dimension getMinimumSize()
-		{
-			return getPreferredSize();
-		}
-
-		@Override
-		public java.awt.Dimension getMaximumSize()
-		{
-			return new java.awt.Dimension(box, Integer.MAX_VALUE);
-		}
-
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			if (sprite == NONE || image(sprite) == null || !(g instanceof Graphics2D))
-			{
-				return;
-			}
-			final Graphics2D g2 = (Graphics2D) g;
-			final AffineTransform t = g2.getTransform();
-			if (t.getShearX() != 0 || t.getShearY() != 0)
-			{
-				return;
-			}
-			// Centred in the box (the box is centred in the component's height).
-			if (draw(g2, sprite, 0, (getHeight() - box) / 2, box))
-			{
-				paints++;
-			}
-		}
 	}
 
 	/**

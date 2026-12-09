@@ -32,8 +32,6 @@ final class SidePanelStyle
 	static final Color SECONDARY = ColorScheme.LIGHT_GRAY_COLOR;
 	/** New (spec): the least important hints. Not on selected rows: use Secondary there. */
 	static final Color MUTED = new Color(0x909090);
-	static final Color BETTER = new Color(LedgerRows.Colour.BETTER.rgb);
-	static final Color COST = new Color(LedgerRows.Colour.COST.rgb);
 	static final Color WARNING = new Color(LedgerRows.Colour.WARNING.rgb);
 	static final Color DEAD = new Color(LedgerRows.Colour.DEAD.rgb);
 
@@ -44,13 +42,8 @@ final class SidePanelStyle
 	/** T-198: a folded section's card under the mouse, and an open header's ground under it: a step lighter. */
 	static final Color CARD_HOVER = new Color(0x323232);
 	static final Color TRACK = new Color(0x3A3A3A);
-	/** The stripes' dark ground in a legend's striped swatch. */
-	static final Color COST_STRIPE_GROUND = new Color(0x5A4530);
 	static final Color UNSCORED = ColorScheme.MEDIUM_GRAY_COLOR;
 	static final Color NOTE_CARD = new Color(0x232A30);
-	static final Color CHIP_COST = new Color(0x4A3320);
-	static final Color CHIP_BETTER = new Color(0x173F40);
-	static final Color CHIP_NEUTRAL = TRACK;
 	static final Color WARNING_FILL = new Color(0x33330F);
 	static final Color WARNING_EDGE = new Color(0x66661E);
 
@@ -73,12 +66,6 @@ final class SidePanelStyle
 	 */
 	static final Color LUCK_DIM = new Color(0x9A92AE);
 	static final Color LUCK_BRIGHT = new Color(0xDCC8FF);
-	/** T-194: the roll's chip in each strength, text on fill: dim 4.73, normal 4.68 (a step darker than #3A3A3A's 4.41), bright 4.69. */
-	static final Color LUCK_CHIP_DIM_FILL = new Color(0x2C2836);
-	static final Color LUCK_CHIP_DIM_INK = new Color(0x9890AC);
-	static final Color LUCK_CHIP_FILL = new Color(0x363636);
-	static final Color LUCK_CHIP_BRIGHT_FILL = new Color(0x8456E8);
-	static final Color LUCK_CHIP_BRIGHT_INK = Color.WHITE;
 	/** T-196: the card's 1 to 100 track, its three stretches in luck's three strengths, lighter at each step. */
 	static final Color LUCK_TRACK_DIM = new Color(0x3D3550);
 	static final Color LUCK_TRACK_NORMAL = new Color(0x6C58A0);
@@ -92,10 +79,6 @@ final class SidePanelStyle
 	static final Color SEGMENT_HOVER = new Color(0x3A3A3A);
 	/** T-196: the card's rule between its blocks, on the card's ground. */
 	static final Color DIVIDER_ON_CARD = new Color(0x3C3C3C);
-	/** T-188: an S grade, and the luck-removed PB's star: the only gold. */
-	static final Color GOLD = new Color(0xFFD75E);
-	/** T-188: an A grade. */
-	static final Color GRADE_A = new Color(0x8FE08A);
 
 	// ---- sizes (spec section 2, "Layout") ----
 	/** The sidebar's 242 px less a 6 px border each side and the 17 px scrollbar. */
@@ -103,26 +86,9 @@ final class SidePanelStyle
 	static final int SIDE_BORDER = 6;
 	static final int BLOCK_GAP = 6;
 	static final int ROW_GAP = 2;
-	static final int TILE_GAP = 4;
 	static final int CARD_PAD_V = 6;
 	static final int CARD_PAD_H = 7;
 	static final int TILE_EDGE = 2;
-
-	/** A colour role from the overlay's rows, in the panel's palette: neutral values are white. */
-	static Color of(LedgerRows.Colour colour)
-	{
-		return colour == null || colour == LedgerRows.Colour.NEUTRAL ? VALUE : new Color(colour.rgb);
-	}
-
-	/** The chip fill behind a coloured word in a list (spec: cost, better, neutral). */
-	static Color chip(LedgerRows.Colour colour)
-	{
-		if (colour == LedgerRows.Colour.COST)
-		{
-			return CHIP_COST;
-		}
-		return colour == LedgerRows.Colour.BETTER ? CHIP_BETTER : CHIP_NEUTRAL;
-	}
 
 	/** A colour mixed {@code share} of the way toward white: a special's colour from its style's (spec section 2). */
 	static Color towardWhite(Color c, double share)
@@ -415,27 +381,8 @@ final class SidePanelStyle
 		static final Font CLOCK = FontManager.getRunescapeBoldFont().deriveFont(32f);
 	}
 
-	// ---- formats the overlay doesn't already have ----
-
-	/** {@code 14 s}, never {@code -0 s}; rounded half away from zero. A duration, not time won or lost: a run's pace. */
-	static String seconds(double seconds)
-	{
-		final long r = LedgerRows.roundHalfAway(seconds);
-		return (r == 0 ? 0 : r) + " s";
-	}
-
 	/** T-198: a tooltip's line length, in characters, before it breaks. */
 	static final int TIP_LINE = 56;
-
-	/**
-	 * T-198 (Eric: "Your play tooltip needs a linebreak"): a tooltip broken into lines of at most {@link #TIP_LINE}
-	 * characters, at spaces, as HTML; its own breaks ({@code <br>}) kept. Swing draws a tooltip on one line otherwise,
-	 * wider than the panel at every text size.
-	 */
-	static String wrapTip(String tip)
-	{
-		return tip(tip);
-	}
 
 	/**
 	 * T-201 (Eric: "The tooltip here is massive long and has a &lt;br&gt; in it with no actual working line breaks"): the
