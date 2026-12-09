@@ -1,11 +1,15 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.PanelSnapshot.*;
+import static com.pvmlogs.LedgerRows.*;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.awt.image.BufferedImage;
+import java.util.Set;
 
 /**
  * T-125: the party's model (on the Fight tab since T-176). Every member of the RuneLite party who runs Luck vs Skill as a
@@ -90,7 +94,7 @@ final class SidePanelParty
 	 */
 	static String estimateTip(List<Unshared> in, int damage, String dps)
 	{
-		return APPROX + LedgerRows.number(damage) + " damage, " + APPROX + dps + " dps.<br>" + groupTip(in)
+		return APPROX + number(damage) + " damage, " + APPROX + dps + " dps.<br>" + groupTip(in)
 			+ "<br>No luck or skill: they don't run Luck vs Skill.";
 	}
 
@@ -154,7 +158,7 @@ final class SidePanelParty
 		int slot;
 		final LuckVsSkillUpdate figures;
 		/** T-128: their Discord picture, from RuneLite's party (its Discord plugin sets it); null for none. */
-		java.awt.image.BufferedImage avatar;
+		BufferedImage avatar;
 		/**
 		 * T-169: the dev loopback's member ({@link PartyBoard#ECHO_NAME}, {@link PartyBoard#LOCAL_NAME}): your own figures
 		 * shown back, for testing. Shown, but never counted: not taken from others, not in the total, not ranked.
@@ -183,9 +187,9 @@ final class SidePanelParty
 	{
 		final long id;
 		final String name;
-		final java.awt.image.BufferedImage avatar;
+		final BufferedImage avatar;
 
-		Unshared(long id, String name, java.awt.image.BufferedImage avatar)
+		Unshared(long id, String name, BufferedImage avatar)
 		{
 			this.id = id;
 			this.name = name == null || name.isEmpty() ? "Party member" : name;
@@ -206,7 +210,7 @@ final class SidePanelParty
 	 * T-167: the party's members who haven't shared: everyone in {@code party} but you ({@code localId}, also the dev
 	 * loopback's echo) and those on the board ({@code onBoard}), in the party's order.
 	 */
-	static List<Unshared> unshared(List<Unshared> party, long localId, java.util.Set<Long> onBoard)
+	static List<Unshared> unshared(List<Unshared> party, long localId, Set<Long> onBoard)
 	{
 		final List<Unshared> out = new ArrayList<>();
 		for (Unshared m : party)
@@ -245,11 +249,11 @@ final class SidePanelParty
 		 * T-209: the party members in the scope's fight, by id (seen at it, or sharing for it); null where unknown, when
 		 * every member who hasn't shared is taken as in it, as before.
 		 */
-		java.util.Set<Long> inFight;
+		Set<Long> inFight;
 	}
 
 	/** T-209: the members who haven't shared and were in the fight: all of them where that isn't known. */
-	static List<Unshared> atFight(List<Unshared> unshared, java.util.Set<Long> inFight)
+	static List<Unshared> atFight(List<Unshared> unshared, Set<Long> inFight)
 	{
 		if (inFight == null)
 		{
@@ -269,7 +273,7 @@ final class SidePanelParty
 	// ---- the model ----
 
 	/** The party's block on the Fight tab for {@code in} (T-176; it was the Party tab). */
-	static PanelSnapshot.PartyTab party(Input in)
+	static PartyTab party(Input in)
 	{
 		boolean sharing = false;
 		for (Member m : in.members)
@@ -281,14 +285,14 @@ final class SidePanelParty
 		{
 			// T-129: out of a party; in one before anyone has shared; shared, but nothing of yours on show yet. T-167: the
 			// members who haven't shared listed under it, by name.
-			final List<PanelSnapshot.PartyRow> listed = new ArrayList<>(unshared.size());
+			final List<PartyRow> listed = new ArrayList<>(unshared.size());
 			for (Unshared u : unshared)
 			{
-				listed.add(PanelSnapshot.PartyRow.listed(u.id, u.name, u.avatar, NO_FIGURES_YET, NO_FIGURES_YET_SHORT,
+				listed.add(PartyRow.listed(u.id, u.name, u.avatar, NO_FIGURES_YET, NO_FIGURES_YET_SHORT,
 					u.name + " hasn't shared anything with your party yet: their figures show here once their fight starts, "
 						+ "if they run Luck vs Skill."));
 			}
-			return PanelSnapshot.PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
+			return PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
 				? waiting(in.partySize) : !sharing ? NOBODY : NOTHING_YET, listed).party(in.partyKey);
 		}
 		final int others = others(in.othersDamage, in.members);
@@ -296,7 +300,7 @@ final class SidePanelParty
 		final List<Member> order = sorted(in.members);
 		final int top = Math.max(others, order.get(0).figures.all());
 		final double seconds = Math.max(0.6, in.seconds);
-		final List<PanelSnapshot.PartyRow> rows = new ArrayList<>(order.size() + unshared.size() + 1);
+		final List<PartyRow> rows = new ArrayList<>(order.size() + unshared.size() + 1);
 		for (Member m : order)
 		{
 			rows.add(row(m, top, total, seconds));
@@ -314,7 +318,7 @@ final class SidePanelParty
 			// party"): one member not running Luck vs Skill is drawn as themselves, their picture and name, in a colour of
 			// their own; "~" before the estimated figure, what it is on hover.
 			final Unshared u = fighting.get(0);
-			rows.add(PanelSnapshot.PartyRow.estimate(u.id, u.name, u.avatar, estimateTip(fighting, others, othersDps),
+			rows.add(PartyRow.estimate(u.id, u.name, u.avatar, estimateTip(fighting, others, othersDps),
 				fill(others, top), aboutDmg, COLOURS[Math.floorMod(freeSlot(in.members), COLOURS.length)]).rate(others / seconds,
 				APPROX + othersDps));
 		}
@@ -322,30 +326,30 @@ final class SidePanelParty
 		{
 			// T-208: two or more members not running Luck vs Skill in the fight: one group row, "N members", with the
 			// estimated damage and share; who they are, and what it is, on its hover.
-			rows.add(PanelSnapshot.PartyRow.estimate(PanelSnapshot.PartyRow.OTHERS_ID, members(fighting.size()), null,
+			rows.add(PartyRow.estimate(PartyRow.OTHERS_ID, members(fighting.size()), null,
 				estimateTip(fighting, others, othersDps), fill(others, top), aboutDmg, OTHERS).rate(
 				others / seconds, APPROX + othersDps));
 		}
 		else if (others > 0)
 		{
-			rows.add(PanelSnapshot.PartyRow.others(fill(others, top), othersDmg, OTHERS).rate(
+			rows.add(PartyRow.others(fill(others, top), othersDmg, OTHERS).rate(
 				others / seconds, othersDps));
 		}
-		for (PanelSnapshot.PartyRow r : rows)
+		for (PartyRow r : rows)
 		{
 			// T-216: live, the first column is DPS on every row.
 			r.live = in.live;
 		}
 		// T-208: the paragraph under the meter is the group row's tooltip now; who wasn't there, set apart under it.
-		return new PanelSnapshot.PartyTab(in.scope, String.format(Locale.ENGLISH,
-			"party %.1f dps", total / seconds), in.wholeRaid, !in.live, rows, LedgerRows.duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
+		return new PartyTab(in.scope, String.format(Locale.ENGLISH,
+			"party %.1f dps", total / seconds), in.wholeRaid, !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
 			: away(away.size()), away.isEmpty() ? null : awayTip(away));
 	}
 
 	/** T-216: the first colour no sharing member has: the lone member not running Luck vs Skill's. */
 	static int freeSlot(List<Member> members)
 	{
-		final java.util.Set<Integer> used = new java.util.HashSet<>();
+		final Set<Integer> used = new java.util.HashSet<>();
 		for (Member m : members)
 		{
 			if (!m.you && !m.echo)
@@ -375,11 +379,11 @@ final class SidePanelParty
 	/** {@code damage} over the member's clock, as {@link #rate(LuckVsSkillUpdate, double)} takes it. */
 	static double rate(double damage, LuckVsSkillUpdate f, double seconds)
 	{
-		final double own = f.ct > 0 ? f.ct * LedgerRows.SECONDS_PER_TICK : seconds;
+		final double own = f.ct > 0 ? f.ct * SECONDS_PER_TICK : seconds;
 		return own <= 0 ? 0 : damage / Math.max(0.6, own);
 	}
 
-	private static PanelSnapshot.PartyRow row(Member m, int top, int total, double seconds)
+	private static PartyRow row(Member m, int top, int total, double seconds)
 	{
 		final LuckVsSkillUpdate f = m.figures;
 		// T-134: all their damage: the weapon's and their thrall, recoil and damage over time.
@@ -391,9 +395,9 @@ final class SidePanelParty
 		final double expected = f.e > 0 ? f.e + Math.max(0, f.o) : Double.NaN;
 		final double expRate = Double.isNaN(expected) ? Double.NaN : rate(expected, f, seconds);
 		final boolean luckKnown = f.p >= 0;
-		final String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + LedgerRows.fasterOrSlower(f.ls) + ")"
+		final String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
 			: "";
-		return new PanelSnapshot.PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
+		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
 			.with(m.avatar).echo(m.echo).luck(luckKnown ? f.p : Double.NaN, luckWords, false).rate(rate, dmg[1])
 			.expected(expected, Double.isNaN(expected) ? "" : compact((int) Math.round(expected)), expRate,
 				Double.isNaN(expRate) ? "" : String.format(Locale.ENGLISH, "%.1f", expRate));
@@ -484,7 +488,7 @@ final class SidePanelParty
 	static String compact(int n)
 	{
 		return n >= 100_000 ? Math.round(n / 1000.0) + "k" : n >= 10_000 ? String.format(Locale.ENGLISH, "%.1fk",
-			n / 1000.0) : LedgerRows.number(n);
+			n / 1000.0) : number(n);
 	}
 
 	static String dps(int damage, double seconds)

@@ -165,8 +165,8 @@ public class SidePanelPartyNotSharingTest
 		assertNotEquals(key, PvmPerformancePanel.partyState(true, 42, Arrays.asList(1L, 77L), Arrays.<Object>asList(
 			PvmPerformancePanel.look(null, "Me"), PvmPerformancePanel.look(picture, null))));
 		// Out of a party, the key is as T-129's.
-		assertEquals(PvmPerformancePanel.partyState(false, 0, Collections.<Long>emptyList()),
-			PvmPerformancePanel.partyState(false, 0, Collections.<Long>emptyList(), Collections.emptyList()));
+		assertEquals(Collections.emptyList(), PvmPerformancePanel.partyState(false, 0, Collections.<Long>emptyList(),
+			Collections.emptyList()));
 
 		// The tab: the same snapshot again builds nothing; a picture arriving repaints the meter, no rebuild.
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);

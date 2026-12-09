@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -14,6 +15,7 @@ import java.util.function.IntConsumer;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
+import java.util.List;
 
 /**
  * A section of the Fight tab (T-206: one card, folded or open): its title strip (chevron, title, a hint or a switch on
@@ -82,7 +84,7 @@ class SidePanelFold extends JPanel
 		this.body = body;
 		this.folds = folds;
 		setLayout(null);
-		setBackground(SidePanelStyle.CARD);
+		setBackground(CARD);
 		add(body);
 		body.setVisible(!folds.isFolded(id));
 		final MouseAdapter mouse = new MouseAdapter()
@@ -208,13 +210,13 @@ class SidePanelFold extends JPanel
 	/** The strip's line: the title's, or the switch's where it's taller (Larger text). */
 	private int line()
 	{
-		return Math.max(SidePanelStyle.Type.TITLE.lineHeight(), hintComponent == null || !hintComponent.isVisible() ? 0
+		return Math.max(Type.TITLE.lineHeight(), hintComponent == null || !hintComponent.isVisible() ? 0
 			: hintComponent.getPreferredSize().height);
 	}
 
 	private int summaryHeight()
 	{
-		return isFolded() && !summary.isEmpty() ? SidePanelStyle.Type.SMALL.lineHeight() + (shares == null ? 0 : BAR_TOP
+		return isFolded() && !summary.isEmpty() ? Type.SMALL.lineHeight() + (shares == null ? 0 : BAR_TOP
 			+ BAR + 4) + SUMMARY_PAD_BOTTOM : 0;
 	}
 
@@ -242,7 +244,7 @@ class SidePanelFold extends JPanel
 	@Override
 	public Dimension getPreferredSize()
 	{
-		return new Dimension(SidePanelStyle.CONTENT_WIDTH, stripHeight() + summaryHeight() + (isFolded() ? 0
+		return new Dimension(CONTENT_WIDTH, stripHeight() + summaryHeight() + (isFolded() ? 0
 			: body.getPreferredSize().height));
 	}
 
@@ -260,7 +262,7 @@ class SidePanelFold extends JPanel
 		if (hintComponent != null)
 		{
 			final Dimension d = hintComponent.getPreferredSize();
-			hintComponent.setBounds(getWidth() - SidePanelStyle.CARD_PAD_H - d.width, STRIP_TOP + (line() - d.height) / 2,
+			hintComponent.setBounds(getWidth() - CARD_PAD_H - d.width, STRIP_TOP + (line() - d.height) / 2,
 				d.width, d.height);
 		}
 	}
@@ -269,32 +271,32 @@ class SidePanelFold extends JPanel
 	protected void paintComponent(Graphics g0)
 	{
 		final Graphics2D g = (Graphics2D) g0.create();
-		SidePanelStyle.textHints(g);
+		textHints(g);
 		final int w = getWidth();
-		final int pad = SidePanelStyle.CARD_PAD_H;
+		final int pad = CARD_PAD_H;
 		final int strip = stripHeight();
-		g.setColor(SidePanelStyle.CARD);
+		g.setColor(CARD);
 		g.fillRect(0, 0, w, getHeight());
 		if (hover)
 		{
-			g.setColor(SidePanelStyle.CARD_HOVER);
+			g.setColor(CARD_HOVER);
 			g.fillRect(0, 0, w, strip);
 		}
-		final int line = SidePanelStyle.Type.TITLE.lineHeight();
+		final int line = Type.TITLE.lineHeight();
 		final int top = STRIP_TOP + line() - line;
 		chevron(g, pad, STRIP_TOP, 7, line, isFolded());
 		final int titleX = pad + 7 + 4;
 		int right = w - pad;
 		if (hintComponent == null && !hint.isEmpty())
 		{
-			right -= text(g, hint, SidePanelStyle.Type.SMALL, SidePanelStyle.SECONDARY, right, top + line
-				- SidePanelStyle.Type.SMALL.lineHeight(), w / 2, true) + 6;
+			right -= text(g, hint, Type.SMALL, SECONDARY, right, top + line
+				- Type.SMALL.lineHeight(), w / 2, true) + 6;
 		}
 		else if (hintComponent != null && hintComponent.isVisible())
 		{
 			right = hintComponent.getX() - 6;
 		}
-		text(g, title, SidePanelStyle.Type.TITLE, SidePanelStyle.VALUE, titleX, top, right - titleX, false);
+		text(g, title, Type.TITLE, VALUE, titleX, top, right - titleX, false);
 		if (isFolded() && !summary.isEmpty())
 		{
 			int y = strip;
@@ -303,7 +305,7 @@ class SidePanelFold extends JPanel
 				bar(g, pad, y + BAR_TOP, w - 2 * pad, BAR, shares, colours);
 				y += BAR_TOP + BAR + 4;
 			}
-			text(g, summary, SidePanelStyle.Type.SMALL, SidePanelStyle.BODY, pad, y, w - 2 * pad, false);
+			text(g, summary, Type.SMALL, BODY, pad, y, w - 2 * pad, false);
 		}
 		g.dispose();
 	}
@@ -311,12 +313,12 @@ class SidePanelFold extends JPanel
 	// ---- the panel's small shapes and texts, shared by its painted parts ----
 
 	/** For tests: every text {@link #text} draws while this is set, as drawn (cut where it's cut). */
-	static java.util.List<String> drawn;
+	static List<String> drawn;
 
 	/** T-198: the expand mark: a triangle pointing right while folded, down while open, centred on a line. */
 	static void chevron(Graphics2D g, int x, int top, int size, int line, boolean folded)
 	{
-		g.setColor(SidePanelStyle.SECONDARY);
+		g.setColor(SECONDARY);
 		final int half = (size + 1) / 2;
 		final int y = top + line / 2 - half + 1;
 		for (int i = 0; i < half; i++)
@@ -335,7 +337,7 @@ class SidePanelFold extends JPanel
 	/** Shares across a bar, in their colours, the last running to its end; the track under any gap. */
 	static void bar(Graphics2D g, int x, int y, int w, int h, double[] shares, Color[] colours)
 	{
-		g.setColor(SidePanelStyle.TRACK);
+		g.setColor(TRACK);
 		g.fillRect(x, y, w, h);
 		double total = 0;
 		for (double f : shares)
@@ -358,15 +360,15 @@ class SidePanelFold extends JPanel
 	 * Draws {@code s} with its line's top at {@code top}, cut with "…" to {@code room}; {@code fromRight}: {@code x} is
 	 * its right edge. Returns the width drawn.
 	 */
-	static int text(Graphics2D g, String s, SidePanelStyle.Type type, Color colour, int x, int top, int room,
+	static int text(Graphics2D g, String s, Type type, Color colour, int x, int top, int room,
 		boolean fromRight)
 	{
 		if (s == null || s.isEmpty() || room <= 0)
 		{
 			return 0;
 		}
-		final FontMetrics fm = SidePanelStyle.metrics(g, type.font());
-		final String shown = LedgerRows.cut(SidePanelStyle.drawable(s), fm::stringWidth, room);
+		final FontMetrics fm = metrics(g, type.font());
+		final String shown = LedgerRows.cut(drawable(s), fm::stringWidth, room);
 		if (drawn != null)
 		{
 			drawn.add(shown);
@@ -374,25 +376,25 @@ class SidePanelFold extends JPanel
 		final int w = fm.stringWidth(shown);
 		g.setFont(type.font());
 		g.setColor(colour);
-		final int line = type == SidePanelStyle.Type.CLOCK ? type.lineHeight() - 4 : type.lineHeight();
-		g.drawString(shown, fromRight ? x - w : x, top + line - fm.getDescent() + (type == SidePanelStyle.Type.CLOCK ? 2
+		final int line = type == Type.CLOCK ? type.lineHeight() - 4 : type.lineHeight();
+		g.drawString(shown, fromRight ? x - w : x, top + line - fm.getDescent() + (type == Type.CLOCK ? 2
 			: 0));
 		return w;
 	}
 
 	/** The width {@code s} takes in {@code type}, as {@link #text} measures it. */
-	static int width(Component c, SidePanelStyle.Type type, String s)
+	static int width(Component c, Type type, String s)
 	{
-		return SidePanelStyle.metrics(c, type.font()).stringWidth(SidePanelStyle.drawable(s));
+		return metrics(c, type.font()).stringWidth(drawable(s));
 	}
 
 	/** A card: the card's ground, 6 px top and bottom, 7 px left and right, its parts stacked {@code gap} apart. */
 	static JPanel card(int gap)
 	{
 		final JPanel p = new JPanel(new SidePanelStack(gap));
-		p.setBackground(SidePanelStyle.CARD);
-		p.setBorder(new EmptyBorder(SidePanelStyle.CARD_PAD_V, SidePanelStyle.CARD_PAD_H, SidePanelStyle.CARD_PAD_V,
-			SidePanelStyle.CARD_PAD_H));
+		p.setBackground(CARD);
+		p.setBorder(new EmptyBorder(CARD_PAD_V, CARD_PAD_H, CARD_PAD_V,
+			CARD_PAD_H));
 		return p;
 	}
 
@@ -401,14 +403,14 @@ class SidePanelFold extends JPanel
 	{
 		private String text;
 		private Color colour;
-		private final SidePanelStyle.Type type;
+		private final Type type;
 
 		Words(String text, Color colour)
 		{
-			this(text, colour, SidePanelStyle.Type.SMALL);
+			this(text, colour, Type.SMALL);
 		}
 
-		Words(String text, Color colour, SidePanelStyle.Type type)
+		Words(String text, Color colour, Type type)
 		{
 			this.type = type;
 			setOpaque(false);
@@ -439,20 +441,20 @@ class SidePanelFold extends JPanel
 
 		private int widthNow()
 		{
-			return getWidth() > 0 ? getWidth() : SidePanelStyle.CONTENT_WIDTH - 2 * SidePanelStyle.CARD_PAD_H;
+			return getWidth() > 0 ? getWidth() : CONTENT_WIDTH - 2 * CARD_PAD_H;
 		}
 
-		private java.util.List<String> lines(int w)
+		private List<String> lines(int w)
 		{
 			return lines(w, text);
 		}
 
-		private java.util.List<String> lines(int w, String t)
+		private List<String> lines(int w, String t)
 		{
-			final FontMetrics fm = SidePanelStyle.metrics(this, type.font());
-			final java.util.List<String> out = new java.util.ArrayList<>();
+			final FontMetrics fm = metrics(this, type.font());
+			final List<String> out = new java.util.ArrayList<>();
 			String line = "";
-			for (String word : SidePanelStyle.drawable(t == null ? "" : t).split(" "))
+			for (String word : drawable(t == null ? "" : t).split(" "))
 			{
 				final String next = line.isEmpty() ? word : line + " " + word;
 				if (!line.isEmpty() && fm.stringWidth(next) > w)
@@ -484,14 +486,14 @@ class SidePanelFold extends JPanel
 		/** Small text's lines stand 2 px apart. */
 		private int leading()
 		{
-			return type == SidePanelStyle.Type.SMALL ? 2 : 0;
+			return type == Type.SMALL ? 2 : 0;
 		}
 
 		@Override
 		protected void paintComponent(Graphics g0)
 		{
 			final Graphics2D g = (Graphics2D) g0.create();
-			SidePanelStyle.textHints(g);
+			textHints(g);
 			int y = 0;
 			for (String l : lines(getWidth()))
 			{
@@ -558,9 +560,9 @@ class SidePanelFold extends JPanel
 			int x = 1;
 			for (int k = 0; k < i; k++)
 			{
-				x += width(this, SidePanelStyle.Type.SMALL, words[k]) + 2 * PAD_X + 1;
+				x += width(this, Type.SMALL, words[k]) + 2 * PAD_X + 1;
 			}
-			return new Rectangle(x, 1, width(this, SidePanelStyle.Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
+			return new Rectangle(x, 1, width(this, Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
 		}
 
 		int at(int x)
@@ -580,26 +582,26 @@ class SidePanelFold extends JPanel
 		public Dimension getPreferredSize()
 		{
 			final Rectangle last = pill(words.length - 1);
-			return new Dimension(last.x + last.width + 1, SidePanelStyle.Type.SMALL.lineHeight() + 4);
+			return new Dimension(last.x + last.width + 1, Type.SMALL.lineHeight() + 4);
 		}
 
 		@Override
 		protected void paintComponent(Graphics g0)
 		{
 			final Graphics2D g = (Graphics2D) g0.create();
-			SidePanelStyle.textHints(g);
-			g.setColor(SidePanelStyle.SEGMENT_TRACK);
+			textHints(g);
+			g.setColor(SEGMENT_TRACK);
 			g.fillRect(0, 0, getWidth(), getHeight());
 			for (int i = 0; i < words.length; i++)
 			{
 				final Rectangle r = pill(i);
 				if (i == picked || i == hover)
 				{
-					g.setColor(i == picked ? SidePanelStyle.SEGMENT_ON : SidePanelStyle.SEGMENT_HOVER);
+					g.setColor(i == picked ? SEGMENT_ON : SEGMENT_HOVER);
 					g.fillRect(r.x, r.y, r.width, r.height);
 				}
-				text(g, words[i], SidePanelStyle.Type.SMALL, i == picked ? SidePanelStyle.VALUE : SidePanelStyle.SECONDARY,
-					r.x + PAD_X, r.y + (r.height - SidePanelStyle.Type.SMALL.lineHeight()) / 2, r.width, false);
+				text(g, words[i], Type.SMALL, i == picked ? VALUE : SECONDARY,
+					r.x + PAD_X, r.y + (r.height - Type.SMALL.lineHeight()) / 2, r.width, false);
 			}
 			g.dispose();
 		}
@@ -629,7 +631,7 @@ class SidePanelFold extends JPanel
 			}
 		}
 
-		java.util.List<String> words()
+		List<String> words()
 		{
 			return java.util.Arrays.asList(words);
 		}

@@ -1,6 +1,11 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelParty.*;
+import static com.pvmlogs.SidePanelFold.*;
+import static com.pvmlogs.PanelSnapshot.*;
+import static com.pvmlogs.SidePanelStyle.*;
 import javax.swing.JPanel;
+import java.util.function.Consumer;
 
 /**
  * T-176 (Eric, 2026-11-05: "rework the party tab to just be part of the fight tab and remove the party tab, since the two
@@ -18,29 +23,28 @@ final class SidePanelPartySection
 	 * any more; its key opens Party.
 	 */
 	static final String PARTY = "party";
-	static final String PARTY_CHART = "partyChart";
 
-	private final SidePanelFold.Folds folds;
+	private final Folds folds;
 
-	private PanelSnapshot.PartyTab shown;
+	private PartyTab shown;
 	private String builtFor;
-	private SidePanelParty.Metric metric = SidePanelParty.Metric.DMG;
+	private Metric metric = Metric.DMG;
 	private int rebuilds;
 
 	/** T-176: the block the Fight tab places. Its children are built here; the panel itself is kept. */
-	private final JPanel top = new JPanel(new SidePanelStack(SidePanelStyle.BLOCK_GAP));
+	private final JPanel top = new JPanel(new SidePanelStack(BLOCK_GAP));
 
 	// The current components, for updates in place.
-	private SidePanelFold.Words header;
+	private Words header;
 	private SidePanelPartyMeter meter;
 	/** T-208: the "not in this fight" line under the meter; null without one. */
-	private SidePanelFold.Words awayLine;
+	private Words awayLine;
 	/** T-216: your DPS from your live card, and T-247 its expected DPS; null after the fight. */
 	private String yourDps;
 	private String yourExp;
 	private MetricSwitch words;
 
-	SidePanelPartySection(SidePanelFold.Folds folds)
+	SidePanelPartySection(Folds folds)
 	{
 		this.folds = folds;
 		top.setOpaque(false);
@@ -50,7 +54,7 @@ final class SidePanelPartySection
 	 * T-176: shows the party's snapshot; null keeps what's shown (no party read this time). Called before the Fight tab
 	 * takes its own snapshot, which asks {@link #placement()} where these blocks go.
 	 */
-	void apply(PanelSnapshot.PartyTab t)
+	void apply(PartyTab t)
 	{
 		if (t == null)
 		{
@@ -79,7 +83,7 @@ final class SidePanelPartySection
 	}
 
 	/** T-176: whether the Fight tab shows the party: a meter (someone sharing, or members listed, T-167) or members listed. */
-	static boolean shows(PanelSnapshot.PartyTab t)
+	static boolean shows(PartyTab t)
 	{
 		return t != null && (t.sharing || !t.rows.isEmpty());
 	}
@@ -116,7 +120,7 @@ final class SidePanelPartySection
 		words = null;
 	}
 
-	void pick(SidePanelParty.Metric m)
+	void pick(Metric m)
 	{
 		metric = m;
 		if (meter != null)
@@ -129,7 +133,7 @@ final class SidePanelPartySection
 		}
 	}
 
-	SidePanelParty.Metric metric()
+	Metric metric()
 	{
 		return metric;
 	}
@@ -145,7 +149,7 @@ final class SidePanelPartySection
 		return meter;
 	}
 
-	private void build(PanelSnapshot.PartyTab t)
+	private void build(PartyTab t)
 	{
 		rebuilds++;
 		top.removeAll();
@@ -157,7 +161,7 @@ final class SidePanelPartySection
 		{
 			// Before a fight of yours is on show: the party's line, the members listed by name and picture (T-167).
 			final JPanel card = SidePanelFold.card(t.rows.isEmpty() ? 0 : 5);
-			card.add(new SidePanelFold.Words(t.empty, SidePanelStyle.MUTED));
+			card.add(new Words(t.empty, MUTED));
 			if (!t.rows.isEmpty())
 			{
 				meter = new SidePanelPartyMeter(id ->
@@ -180,11 +184,11 @@ final class SidePanelPartySection
 	 * T-205: one Party section: the party's DPS, the meter and the others' note on one card ({@code partyChart}'s old
 	 * fold key opens Party through the panel's MERGED).
 	 */
-	private void meterSection(PanelSnapshot.PartyTab t)
+	private void meterSection(PartyTab t)
 	{
 		final JPanel card = SidePanelFold.card(5);
 		// T-132: the room's name and clock are the Fight tab's title, above: the party's DPS alone here.
-		header = new SidePanelFold.Words(t.partyDps, SidePanelStyle.SECONDARY);
+		header = new Words(t.partyDps, SECONDARY);
 		header.tip(t.where + " · " + headerRight(t));
 		card.add(header);
 		meter = new SidePanelPartyMeter(id ->
@@ -197,7 +201,7 @@ final class SidePanelPartySection
 		// T-208: who wasn't in the fight, set apart in one muted line; their names on its hover.
 		if (t.away != null)
 		{
-			awayLine = new SidePanelFold.Words(t.away, SidePanelStyle.MUTED);
+			awayLine = new Words(t.away, MUTED);
 			awayLine.tip(t.awayTip);
 			card.add(awayLine);
 		}
@@ -208,7 +212,7 @@ final class SidePanelPartySection
 		top.add(section);
 	}
 
-	private void update(PanelSnapshot.PartyTab t)
+	private void update(PartyTab t)
 	{
 		if (!t.sharing)
 		{
@@ -221,7 +225,7 @@ final class SidePanelPartySection
 		}
 		if (header != null)
 		{
-			header.set(t.partyDps, SidePanelStyle.SECONDARY);
+			header.set(t.partyDps, SECONDARY);
 			header.tip(t.where + " · " + headerRight(t));
 		}
 		if (meter != null)
@@ -230,7 +234,7 @@ final class SidePanelPartySection
 		}
 		if (awayLine != null && t.away != null)
 		{
-			awayLine.set(t.away, SidePanelStyle.MUTED);
+			awayLine.set(t.away, MUTED);
 			awayLine.tip(t.awayTip);
 		}
 	}
@@ -250,7 +254,7 @@ final class SidePanelPartySection
 	}
 
 	/** T-208: the "not in this fight" line, for tests; null without one. */
-	SidePanelFold.Words awayLine()
+	Words awayLine()
 	{
 		return awayLine;
 	}
@@ -263,7 +267,7 @@ final class SidePanelPartySection
 	}
 
 	/** The header's right: the clock and the party's DPS, {@code 2:09 · party 79.1 dps}. */
-	static String headerRight(PanelSnapshot.PartyTab t)
+	static String headerRight(PartyTab t)
 	{
 		return t.clock + " · " + t.partyDps;
 	}
@@ -272,31 +276,31 @@ final class SidePanelPartySection
 	 * The meter's {@code dmg · exp · luck} ({@code dps · exp · luck} live, T-216), as the Damage card's switch: the
 	 * picked word bright, a click picks. T-238: no skill. T-247: expected, to rank the party without luck.
 	 */
-	static final class MetricSwitch extends SidePanelFold.Switch
+	static final class MetricSwitch extends Switch
 	{
 		static final String[] TIPS = {"Sort the rows by damage", "Sort the rows by expected damage: who did the most "
 			+ "without luck", "Sort the rows by luck"};
 		static final String[] LIVE_TIPS = {"Sort the rows by DPS", "Sort the rows by expected DPS: who is doing the most "
 			+ "without luck", "Sort the rows by luck"};
 
-		MetricSwitch(SidePanelParty.Metric picked, java.util.function.Consumer<SidePanelParty.Metric> onPick)
+		MetricSwitch(Metric picked, Consumer<Metric> onPick)
 		{
 			this(picked, false, onPick);
 		}
 
-		MetricSwitch(SidePanelParty.Metric picked, boolean live, java.util.function.Consumer<SidePanelParty.Metric> onPick)
+		MetricSwitch(Metric picked, boolean live, Consumer<Metric> onPick)
 		{
 			super(labels(live), live ? LIVE_TIPS : TIPS, Math.min(picked.ordinal(), TIPS.length - 1), i -> onPick.accept(
-				SidePanelParty.Metric.values()[i]));
+				Metric.values()[i]));
 		}
 
 		private static String[] labels(boolean live)
 		{
-			return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.EXP.word(live),
-				SidePanelParty.Metric.LUCK.word(live)};
+			return new String[]{Metric.DMG.word(live), Metric.EXP.word(live),
+				Metric.LUCK.word(live)};
 		}
 
-		void set(SidePanelParty.Metric m)
+		void set(Metric m)
 		{
 			set(Math.min(m.ordinal(), TIPS.length - 1), null);
 		}

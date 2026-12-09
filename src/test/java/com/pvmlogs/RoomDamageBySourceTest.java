@@ -171,6 +171,6 @@ public class RoomDamageBySourceTest
 		final Fight old = gson.fromJson("[" + without + "]", Fight[].class)[0];
 		assertNull(old.getRoomDamageBySource());
 		assertEquals(90, old.getRoomDamage());
-		// T-248: the panel's split of it went with Details (T-238, T-240); RoomDamage.split's own tests are Boss stats'.
+		// T-248: the panel's split of it went with Details (T-238, T-240), and RoomDamage.split with it (T-248 part 3).
 	}
 }
