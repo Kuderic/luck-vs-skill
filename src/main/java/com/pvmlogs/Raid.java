@@ -182,7 +182,7 @@ class Raid
 		int total = 0;
 		for (Encounter encounter : encounters)
 		{
-			total += encounter.getScoredThrallDamage() + encounter.getScoredCannonDamage() + encounter.getScoredDotDamage()
+			total += encounter.getScoredThrallDamage() + encounter.getScoredDotDamage()
 				+ encounter.getScoredReflectDamage();
 		}
 		return total;

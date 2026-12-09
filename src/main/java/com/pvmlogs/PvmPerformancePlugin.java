@@ -146,6 +146,10 @@ public class PvmPerformancePlugin extends Plugin
 	// "cast UNKNOWN ANIM" trace.
 	private static final Set<Integer> CAST_ANIMATIONS =
 		Collections.unmodifiableSet(new HashSet<>(Collections.singletonList(10092)));
+	// T-204: a cannonball's projectiles, never an attack of the player's.
+	private static final Set<Integer> CANNONBALLS = Set.of(SpotanimID.CANNONBALL_TRAVEL,
+		SpotanimID.CANNONBALL_TRAVEL_GRANITE, SpotanimID.CANNONBALL_TRAVEL_LEAGUE,
+		SpotanimID.CANNONBALL_TRAVEL_GRANITE_LEAGUE);
 	// The ancient spellbook's cast animations, for a spell clicked onto an NPC (T-066). 10092 (the "walkmerge" vertical cast)
 	// is the one measured, for the barrages above; T-057 listed only 1978 and 1979, so no stun ever opened. 10091 (the
 	// walkmerge single-target cast) is its pair for the rushes and blitzes by RuneLite's name, not yet seen in a log.
@@ -220,10 +224,6 @@ public class PvmPerformancePlugin extends Plugin
 	private DefenceDrain drain;
 	// T-160: what lands on a splashed special's target over its window, for the log.
 	private final SplashCheck splashCheck = new SplashCheck();
-	// T-204: the player's own cannon: where it stands, its balls in the air, and what its experience said it dealt.
-	private final CannonTracker cannon = new CannonTracker();
-	// T-204: the cannon's varps read once at the first tick, for a plugin started with the cannon already set up.
-	private boolean cannonVarpsRead;
 
 	// The bosses' damage modifiers (T-057): the windows that change the player's damage.
 	@Inject
@@ -827,8 +827,6 @@ public class PvmPerformancePlugin extends Plugin
 		health.clear();
 		thralls.clear();
 		xpLedger.clear();
-		cannon.clear();
-		cannonVarpsRead = false;
 		targetIds.clear();
 		java.util.Arrays.fill(lastSkillXp, 0);
 		nightmareBoss = null;
@@ -886,14 +884,6 @@ public class PvmPerformancePlugin extends Plugin
 			// T-153: the core's damage, passed on fivefold to a Warden whose core is out: her hitpoints, but not an attack of
 			// the player's on her. The attack's own splat is the one on the core, beside it.
 			final boolean passedOn = coreDamagePassedOn(npc.getId(), hitsplat.getAmount());
-			// T-204: a ball from the player's own cannon, before anything takes it for the weapon's: never an attack, a hit, an
-			// extra splat, a splash or a fight's opening. Its damage is the cannon's, in the kill like the thrall's.
-			if (!passedOn && cannon.isSetUp() && cannon.claim(npc.getIndex(), hitsplat.getAmount(), client.getTickCount(),
-				weaponLandsOn(npc.getIndex(), client.getTickCount())))
-			{
-				creditCannon(npc, hitsplat.getAmount(), client.getTickCount());
-				return;
-			}
 			// Every splat of mine, before anything judges it (T-049): a special's own is picked from them by its tick and the
 			// order they arrive in, as RuneLite's special attack counter picks it, so a thrall's is never taken.
 			if (!passedOn)
@@ -1700,48 +1690,6 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	// A thrall's splat: real damage, so it counts towards what the target has left - but none of it is the player's.
-	/**
-	 * T-204: a splat of the player's cannon. On the fight's target (or the room's boss while the player is on an add) it is
-	 * the fight's cannon damage and comes off the target's count, as the thrall's does; on anything else it is kept for a
-	 * fight that opens on it, and opens none itself.
-	 */
-	private void creditCannon(NPC npc, int amount, int tick)
-	{
-		// Nor a special's hit, for its splash check.
-		splashCheck.thrall(npc.getIndex(), tick, amount);
-		final boolean open = current != null && !current.isEnded();
-		final Fight boss = open ? roomBossFight(npc) : null;
-		if (open && (npc.getIndex() == current.getTargetIndex() || boss != null))
-		{
-			damageByIndex.merge(npc.getIndex(), amount, Integer::sum);
-			health.damage(npc.getIndex(), npc.getId(), amount, tick);
-			final Fight fight = boss != null ? boss : current;
-			fight.recordCannonDamage(amount);
-			return;
-		}
-		cannon.bank(npc.getIndex(), amount);
-	}
-
-	/**
-	 * T-204: whether the player's own attack lands on this npc this tick, for telling a cannon's 0 (or an unpaid splat)
-	 * from the weapon's: a projectile of the player's due on it now, or a melee weapon off its cooldown.
-	 */
-	private boolean weaponLandsOn(int npcIndex, int tick)
-	{
-		final List<PendingHit> due = pendingMineHits.get(npcIndex);
-		if (due != null)
-		{
-			for (PendingHit hit : due)
-			{
-				if (Math.abs(hit.lands - tick) <= FLIGHT_SLACK_TICKS)
-				{
-					return true;
-				}
-			}
-		}
-		return combatCalc.isMeleeEquipped() && (attackDueTick == Integer.MIN_VALUE || tick >= attackDueTick);
-	}
-
 	private void creditThrall(NPC npc, int amount, int tick)
 	{
 		// T-160: nor a special's hit, for its drain.
@@ -1915,22 +1863,11 @@ public class PvmPerformancePlugin extends Plugin
 			targetIndex = ((NPC) me.getInteracting()).getIndex();
 		}
 		final MonsterStatsProvider.MonsterStats stats = targetId < 0 ? null : monsterStats.get(targetId);
-		// T-204: the cannon's state, read once for a plugin started with it set up; the varps keep it after.
-		if (!cannonVarpsRead)
-		{
-			cannonVarpsRead = true;
-			cannon.onVarp(VarPlayerID.OWNEDMCANNON, client.getVarpValue(VarPlayerID.OWNEDMCANNON));
-			cannon.onVarp(VarPlayerID.DROPCANNON, client.getVarpValue(VarPlayerID.DROPCANNON));
-		}
-		xpLedger.setCannon(cannon.isSetUp());
 		final XpLedger.Award award = xpLedger.close(tick, targetId, stats == null ? 1.0 : stats.getXpMultiplier(),
 			cannotReport);
 		// A cast that is not an attack (Vengeance, a thrall, Death Charge; T-024) pays Magic the ledger takes out before
 		// the award, so it can neither make one nor raise the contradiction below.
 		inferMark(tick, xpLedger.castNote(), xpLedger.castMagic());
-		// T-204: the cannon's Ranged, taken out before the attack's was decoded; its damage is what a ball's splat matches.
-		cannon.onPaid(xpLedger.cannonDamage(), tick);
-		cannon.expire(tick);
 		if (award != null)
 		{
 			// T-136: the drop is on the attack's tick, so it proves a throw before its booking arrives.
@@ -2332,18 +2269,10 @@ public class PvmPerformancePlugin extends Plugin
 				((NPC) target).getIndex(), client.getTickCount(), lands);
 			return;
 		}
-		// T-204: a cannonball is never an attack of the player's, whoever's cannon fired it: the player's own is booked as the
-		// cannon's when it lands, another player's is nobody's here (its splat is theirs). It sets off beside the player
-		// standing at his cannon, so "from my tile" took some for his shots.
-		if (source == null && CannonTracker.isCannonball(projectile.getId()))
+		// T-204: a cannonball is never an attack of the player's, whoever's cannon fired it. It sets off beside the player
+		// standing at his cannon, so "from my tile" took some for his shots. (T-246: its splat counts as the player's.)
+		if (source == null && CANNONBALLS.contains(projectile.getId()))
 		{
-			final WorldPoint from = WorldPoint.fromLocal(client, projectile.getX1(), projectile.getY1(), client.getPlane());
-			final boolean mine = cannon.fromMyCannon(from.getX(), from.getY(), from.getPlane());
-			final int lands = landingTick(projectile);
-			if (mine)
-			{
-				cannon.onBall(((NPC) target).getIndex(), client.getTickCount(), lands);
-			}
 			return;
 		}
 		if (!isProjectileMine(projectile, me, target))
@@ -4794,7 +4723,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int left = health.remaining(index, client.getTickCount());
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
-			: current.getDamageDealt() + current.getThrallDamage() + current.getCannonDamage() > 0;
+			: current.getDamageDealt() + current.getThrallDamage() > 0;
 		return BossAway.resumable(raidType != null, false, EncounterGroup.isUnscored(current.getTargetId()),
 			targetDead, hurt);
 	}
@@ -5221,8 +5150,6 @@ public class PvmPerformancePlugin extends Plugin
 	private void handleNpcDespawned(NpcDespawned event)
 	{
 		final NPC npc = event.getNpc();
-		// T-204: what the cannon dealt it with no fight of the player's on it goes with it.
-		cannon.forget(npc.getIndex());
 		// T-174: gone on the tick of its kill message, or the next, is dead, whatever its dead flag says.
 		final boolean byMessage = !npc.isDead()
 			&& killedByMessage(killMessageTick, killMessageIndex, npc.getIndex(), client.getTickCount());
@@ -5987,11 +5914,6 @@ public class PvmPerformancePlugin extends Plugin
 			drain.onVarbitChanged(event.getVarbitId(), event.getValue());
 		}
 		noteSpecialEnergy();
-		// T-204: the player's cannon set up or picked up, and where it stands.
-		if (event.getVarpId() == VarPlayerID.DROPCANNON || event.getVarpId() == VarPlayerID.OWNEDMCANNON)
-		{
-			cannon.onVarp(event.getVarpId(), event.getValue());
-		}
 		// T-182: the ammo in Dizana's quiver, read again when its varps change rather than every tick.
 		combatCalc.onVarpChanged(event.getVarpId());
 		// The slayer task's count: the game's check on the slayer table (T-090).
@@ -6352,7 +6274,6 @@ public class PvmPerformancePlugin extends Plugin
 		damageModifiers.clear();
 			thralls.clear();
 			xpLedger.clear();
-			cannon.clear();
 			targetIds.clear();
 			// Whether Mark of Darkness or Charge outlasts a logout or a hop is not known here, so both read down until a
 			// message says otherwise (T-026).
@@ -6408,14 +6329,6 @@ public class PvmPerformancePlugin extends Plugin
 		final int maxHp = spawnHp(npc, raidHp);
 		health.setTableMaxHp(npc.getIndex(), npc.getId(), maxHp, client.getTickCount(), raidHp != tableHp,
 			RaidScaling.fullMayBeShort(client, npc.getId()));
-		// T-204: what the player's cannon dealt it before this fight: in its count before the overhead bar is read, so the bar
-		// doesn't call it unseen; booked to the fight once it is made.
-		final int cannonBefore = cannon.takeBanked(npc.getIndex());
-		if (cannonBefore > 0)
-		{
-			health.damage(npc.getIndex(), npc.getId(), cannonBefore, client.getTickCount());
-			damageByIndex.merge(npc.getIndex(), cannonBefore, Integer::sum);
-		}
 		// T-146: its overhead bar, where the game shows one: damage from before the fight opened. T-154: opened by a splat of
 		// the player's, at the tick's end, once it is counted: the bar shows it already, the count doesn't yet.
 		if (openedBySplat(openingSplatIndex, lastMineHitsplatTick, npc.getIndex(), client.getTickCount()))
@@ -6453,10 +6366,6 @@ public class PvmPerformancePlugin extends Plugin
 		labelOlmPhase(current);
 		labelNightmareTotem(current, npc.getId());
 		openEncounterFor(current, now);
-		if (cannonBefore > 0)
-		{
-			current.recordCannonDamage(cannonBefore);
-		}
 		debug.log("fight START %s (npc %d, index %d, maxHp %d) group=%s room=%s raid=%s world=%d",
 			current.getTargetName(), npc.getId(), npc.getIndex(), maxHp,
 			current.getGroupName(), current.encounterName(), raidType, client.getWorld());
@@ -7305,7 +7214,7 @@ public class PvmPerformancePlugin extends Plugin
 		debug.log("fight END %s (npc %d) %s: attempts=%d made=%d damage=%d thrallDamage=%d cannonDamage=%d hits=%d "
 				+ "ticksLost=%d combatTicks=%d expDamage=%.1f",
 			current.getTargetName(), current.getTargetId(), reason, current.getAttempts(), current.getAttacksMade(),
-			current.getDamageDealt(), current.getThrallDamage(), current.getCannonDamage(), current.getHits(),
+			current.getDamageDealt(), current.getThrallDamage(), 0, current.getHits(),
 			current.getTicksLost(), current.getCombatTicks(), current.getSumExpectedAverageHit());
 		debug.log("%s", luckLine(current));
 		// T-209: how many of the party were at it: counts only, never a name (logs end up in fixtures).
