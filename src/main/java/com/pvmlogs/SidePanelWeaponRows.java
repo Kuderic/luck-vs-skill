@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.FightTimeline.*;
 import static com.pvmlogs.SidePanelModel.*;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,13 +23,13 @@ final class SidePanelWeaponRows
 
 	private Object scope;
 	private int settledCount;
-	private FightTimeline.Attack lastSettled;
+	private Attack lastSettled;
 	private final Map<String, WeaponRow> settled = new LinkedHashMap<>();
 	/** Attacks added up on the last build, for tests: the tail, plus any newly settled. */
 	private int added;
 
 	/** The rows for {@code view} of the scope {@code scopeKey}: grouped by name shown, in the order first thrown. */
-	List<WeaponRow> rows(Object scopeKey, FightTimeline.View view)
+	List<WeaponRow> rows(Object scopeKey, View view)
 	{
 		added = 0;
 		if (view == null)
@@ -36,7 +37,7 @@ final class SidePanelWeaponRows
 			reset(null);
 			return new ArrayList<>();
 		}
-		final List<FightTimeline.Attack> attacks = view.attacks;
+		final List<Attack> attacks = view.attacks;
 		// Another scope, or a list that isn't the one the sums came from (shorter, or another attack where the last
 		// settled one was): start over.
 		if (!scopeKey.equals(scope) || attacks.size() < settledCount
@@ -88,7 +89,7 @@ final class SidePanelWeaponRows
 	 * Ticks are where each attack was booked, which trails the throw by its weapon's lag: switching between weapons of
 	 * different lags moves a tick between them.
 	 */
-	static int ticks(FightTimeline.View view, int i)
+	static int ticks(View view, int i)
 	{
 		return ticks(view, i, lastLanded(view));
 	}
@@ -101,14 +102,14 @@ final class SidePanelWeaponRows
 	 * expected aren't booked yet. So a rate reads its gear's from the first landed hit, with no sawtooth. An attack whose
 	 * speed isn't known (0), or one on an unscored tick, counts as before.
 	 */
-	static int ticks(FightTimeline.View view, int i, int landed)
+	static int ticks(View view, int i, int landed)
 	{
 		if (i > landed)
 		{
 			return 0;
 		}
 		final int n = heldTicks(view, i);
-		final FightTimeline.Attack a = view.attacks.get(i);
+		final Attack a = view.attacks.get(i);
 		if (i == view.attacks.size() - 1 && a.speed > 0 && scoredAttack(view, a))
 		{
 			return Math.max(n, a.speed);
@@ -117,7 +118,7 @@ final class SidePanelWeaponRows
 	}
 
 	/** The view's attacks grouped by the name shown and whether it was the special, in the order first thrown. */
-	static List<WeaponRow> rows(FightTimeline.View view)
+	static List<WeaponRow> rows(View view)
 	{
 		final Map<String, WeaponRow> byKey = new LinkedHashMap<>();
 		final int landed = view == null ? -1 : lastLanded(view);
@@ -133,7 +134,7 @@ final class SidePanelWeaponRows
 	 * and those after it, less what the timeline drew for them; once the fight has {@code ended}, every attack has landed. Added to the scored clock, it gives the time every landed
 	 * attack's whole cooldown takes, with the idle, eating and mechanic ticks where they are. 0 with no attack.
 	 */
-	static int rateTicks(FightTimeline.View view, boolean ended)
+	static int rateTicks(View view, boolean ended)
 	{
 		if (view == null || view.attacks.isEmpty())
 		{
@@ -160,12 +161,12 @@ final class SidePanelWeaponRows
 	 * T-200: the index of the latest attack that has landed (its expected, a hit or damage booked, or thrown more than
 	 * {@link #MAX_FLIGHT} ticks before the view's last tick), or -1.
 	 */
-	static int lastLanded(FightTimeline.View view)
+	static int lastLanded(View view)
 	{
 		final int last = view.startTick + view.states.length - 1;
 		for (int i = view.attacks.size() - 1; i >= 0; i--)
 		{
-			final FightTimeline.Attack a = view.attacks.get(i);
+			final Attack a = view.attacks.get(i);
 			if (a.mean >= 0 || a.hits > 0 || a.damage > 0 || last - a.tick > MAX_FLIGHT)
 			{
 				return i;
@@ -175,17 +176,17 @@ final class SidePanelWeaponRows
 	}
 
 	/** T-200: whether the attack's own tick is drawn as an attack or a special (not on an unscored tick). */
-	private static boolean scoredAttack(FightTimeline.View view, FightTimeline.Attack a)
+	private static boolean scoredAttack(View view, Attack a)
 	{
 		final int k = a.tick - view.startTick;
-		return k >= 0 && k < view.states.length && (view.states[k] == FightTimeline.ATTACK
-			|| view.states[k] == FightTimeline.SPECIAL);
+		return k >= 0 && k < view.states.length && (view.states[k] == ATTACK
+			|| view.states[k] == SPECIAL);
 	}
 
 	/** T-085's count: the ticks drawn as the attack, the special or cooldown from attack {@code i} to the next. */
-	private static int heldTicks(FightTimeline.View view, int i)
+	private static int heldTicks(View view, int i)
 	{
-		final List<FightTimeline.Attack> attacks = view.attacks;
+		final List<Attack> attacks = view.attacks;
 		final int from = attacks.get(i).tick - view.startTick;
 		final int to = Math.min(view.states.length, i + 1 < attacks.size() ? attacks.get(i + 1).tick - view.startTick
 			: view.states.length);
@@ -193,7 +194,7 @@ final class SidePanelWeaponRows
 		for (int k = Math.max(0, from); k < to; k++)
 		{
 			final byte s = view.states[k];
-			if (s == FightTimeline.ATTACK || s == FightTimeline.SPECIAL || s == FightTimeline.COOLDOWN)
+			if (s == ATTACK || s == SPECIAL || s == COOLDOWN)
 			{
 				n++;
 			}
@@ -202,13 +203,13 @@ final class SidePanelWeaponRows
 	}
 
 	/** One attack into its row with no ticks: for rows read without their view. */
-	static void add(Map<String, WeaponRow> rows, FightTimeline.Attack a)
+	static void add(Map<String, WeaponRow> rows, Attack a)
 	{
 		add(rows, a, 0);
 	}
 
 	/** One attack into its row, as {@link SidePanelModel#weaponRows} adds it, with the ticks spent on it (T-085). */
-	static void add(Map<String, WeaponRow> rows, FightTimeline.Attack a, int ticks)
+	static void add(Map<String, WeaponRow> rows, Attack a, int ticks)
 	{
 		final String label = LedgerRows.attackLabel(a.key);
 		final String name = label == null ? a.key : label;
@@ -246,7 +247,7 @@ final class SidePanelWeaponRows
 		{
 			w.spell = a.spell;
 		}
-		if (a.style != FightTimeline.Style.UNKNOWN)
+		if (a.style != Style.UNKNOWN)
 		{
 			w.style = a.style;
 		}

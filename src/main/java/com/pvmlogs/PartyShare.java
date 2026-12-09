@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.LuckVsSkillUpdate.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -88,13 +89,13 @@ final class PartyShare
 		u.d = n.damage;
 		// T-134: the player's other damage, so the Party meter shows all of it.
 		u.o = n.other;
-		u.e = LuckVsSkillUpdate.wire(n.expected);
+		u.e = wire(n.expected);
 		u.st = Math.max(0, scope.scoredCombatTicks());
 		u.a = Math.max(0, scope.attacksMade());
 		u.ct = Math.max(0, scope.combatTicks());
-		u.kill = kind == LuckVsSkillUpdate.ROOM_END && room.isKilled();
-		u.p = LuckVsSkillUpdate.wire(n.percentile);
-		u.ls = u.p < 0 || Double.isNaN(n.luck) ? 0 : LuckVsSkillUpdate.wire(n.luck);
+		u.kill = kind == ROOM_END && room.isKilled();
+		u.p = wire(n.percentile);
+		u.ls = u.p < 0 || Double.isNaN(n.luck) ? 0 : wire(n.luck);
 		// T-239: Execution, uptime, idle ticks, the setup's costs and shares and the damage taken are no longer worked
 		// out: left as the update's unknowns (-1, or 0 for the counts).
 		u.w = rows(attacks);
@@ -106,17 +107,17 @@ final class PartyShare
 	 * special; biggest damage first; at most {@link LuckVsSkillUpdate#MAX_ROWS},
 	 * the rest summed into one with item and spell -1.
 	 */
-	static List<LuckVsSkillUpdate.Row> rows(Iterable<FightTimeline.Attack> attacks)
+	static List<Row> rows(Iterable<FightTimeline.Attack> attacks)
 	{
-		final Map<String, LuckVsSkillUpdate.Row> byKey = new LinkedHashMap<>();
+		final Map<String, Row> byKey = new LinkedHashMap<>();
 		if (attacks != null)
 		{
 			for (FightTimeline.Attack a : attacks)
 			{
 				final int spell = a.spell == null ? 0 : a.spell.getVarbitValue();
-				final LuckVsSkillUpdate.Row row = byKey.computeIfAbsent(a.itemId + "/" + spell + "/" + a.special, k ->
+				final Row row = byKey.computeIfAbsent(a.itemId + "/" + spell + "/" + a.special, k ->
 				{
-					final LuckVsSkillUpdate.Row r = new LuckVsSkillUpdate.Row();
+					final Row r = new Row();
 					r.i = a.itemId;
 					r.s = spell;
 					r.x = a.special;
@@ -125,20 +126,20 @@ final class PartyShare
 				add(row, a);
 			}
 		}
-		final List<LuckVsSkillUpdate.Row> all = new ArrayList<>(byKey.values());
-		all.sort(Comparator.comparingInt((LuckVsSkillUpdate.Row r) -> r.d).reversed());
-		final List<LuckVsSkillUpdate.Row> out = new ArrayList<>();
-		LuckVsSkillUpdate.Row rest = null;
-		for (LuckVsSkillUpdate.Row r : all)
+		final List<Row> all = new ArrayList<>(byKey.values());
+		all.sort(Comparator.comparingInt((Row r) -> r.d).reversed());
+		final List<Row> out = new ArrayList<>();
+		Row rest = null;
+		for (Row r : all)
 		{
-			if (out.size() < LuckVsSkillUpdate.MAX_ROWS - 1 || all.size() <= LuckVsSkillUpdate.MAX_ROWS)
+			if (out.size() < MAX_ROWS - 1 || all.size() <= MAX_ROWS)
 			{
 				out.add(r);
 				continue;
 			}
 			if (rest == null)
 			{
-				rest = new LuckVsSkillUpdate.Row();
+				rest = new Row();
 				out.add(rest);
 			}
 			rest.a += r.a;
@@ -146,14 +147,14 @@ final class PartyShare
 			rest.d += r.d;
 			rest.e += r.e;
 		}
-		for (LuckVsSkillUpdate.Row r : out)
+		for (Row r : out)
 		{
-			r.e = LuckVsSkillUpdate.wire(r.e);
+			r.e = wire(r.e);
 		}
 		return out;
 	}
 
-	private static void add(LuckVsSkillUpdate.Row row, FightTimeline.Attack a)
+	private static void add(Row row, FightTimeline.Attack a)
 	{
 		row.a++;
 		if (a.damage > 0)
