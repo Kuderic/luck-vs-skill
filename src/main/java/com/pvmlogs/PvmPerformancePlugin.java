@@ -190,9 +190,6 @@ public class PvmPerformancePlugin extends Plugin
 	private OverlayManager overlayManager;
 
 	@Inject
-	private PvmPerformanceOverlay overlay;
-
-	@Inject
 	private LoadoutOverlay loadoutOverlay;
 
 	@Inject
@@ -778,7 +775,6 @@ public class PvmPerformancePlugin extends Plugin
 		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, client.getTickCount()), health.maxHp(index)});
 		timelines.setEnabled(config.panelCharts());
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
-		overlayManager.add(overlay);
 		overlayManager.add(loadoutOverlay);
 
 		panel = new PvmPerformancePanel(this);
@@ -835,7 +831,6 @@ public class PvmPerformancePlugin extends Plugin
 		wsClient.unregisterMessage(LuckVsSkillRoom.class);
 		partyBoard.clear();
 		partyRoom = null;
-		overlayManager.remove(overlay);
 		overlayManager.remove(loadoutOverlay);
 		clientToolbar.removeNavigation(navButton);
 		panel = null;
@@ -8801,7 +8796,7 @@ public class PvmPerformancePlugin extends Plugin
 	Encounter getDisplayEncounter()
 	{
 		// T-213: from the first throw known, not its booking, so a fight opened on a throw isn't shown as not begun.
-		if (currentEncounter != null && PvmPerformanceOverlay.isUnderway(currentEncounter))
+		if (currentEncounter != null && LoadoutOverlay.isUnderway(currentEncounter))
 		{
 			return currentEncounter;
 		}

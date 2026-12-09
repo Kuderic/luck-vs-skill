@@ -13,95 +13,15 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * T-033 item 6: the side panel's figures are the overlay's. Each state is built
- * from the overlay's own fixture scopes ({@link LedgerExamples}) and every
- * tile, part and word is checked against what {@link LedgerRows} puts on the
- * overlay for the same scope, so the two can't drift apart. Then the time
- * budget's arithmetic (spec section 4) and the luck-removed average.
+ * The side panel's model, built from the fixture scopes ({@link LedgerExamples}),
+ * and the luck-removed average. T-241: the checks against the fight overlay's
+ * rows went with the overlay.
  */
 public class SidePanelModelTest
 {
 	private static PanelSnapshot.FightTab tab(SidePanelModel.Input in)
 	{
 		return SidePanelModel.fight(in);
-	}
-
-	/** The overlay's rows for this scope and state, with every setting on. */
-	private static List<LedgerRows.Row> overlay(LedgerRows.Scope s, LedgerRows.State state)
-	{
-		return LedgerRows.build(s, state, new LedgerRows.Settings());
-	}
-
-	private static LedgerRows.Row row(List<LedgerRows.Row> rows, String left)
-	{
-		for (LedgerRows.Row r : rows)
-		{
-			if (r.left.equals(left))
-			{
-				return r;
-			}
-		}
-		throw new AssertionError("no overlay row " + left + " in " + rows);
-	}
-
-	private static LedgerRows.Numbers n0(SidePanelModel.Input in)
-	{
-		return new LedgerRows.Numbers(in.scope);
-	}
-
-	/**
-	 * The figures say what the overlay says. T-202: no tiles in any view; a room's are on its card, and every view's
-	 * sections carry theirs in their headers' lines.
-	 */
-	private static void sameAsOverlay(SidePanelModel.Input in, LedgerRows.State state)
-	{
-		final PanelSnapshot.FightTab t = tab(in);
-		assertNull(t.tiles);
-		final List<LedgerRows.Row> rows = overlay(in.scope, state);
-		final LedgerRows.Numbers n = n0(in);
-
-		// The overlay's "bottom 20% (14 s slower)": the band is Luck's line (after the fight) and the card's word.
-		final LedgerRows.Row luck = row(rows, "Luck");
-		if (!Double.isNaN(n.percentile))
-		{
-			assertTrue(luck.right, luck.right.startsWith(LedgerRows.band(n.percentile) + " ("));
-		}
-
-		// Damage's line holds the overlay's total.
-		final String damage = row(rows, "Damage/expected").right.split(" ")[0];
-		assertTrue(t.summaries.get("damage").text, t.summaries.get("damage").text.replace(",", "")
-			.contains(damage.replace(",", "").split("/")[0]));
-
-		// The card's DPS reads the same Numbers the overlay's rows do (T-200's rate).
-		if (t.card != null)
-		{
-			final SidePanelModel.Rate r = SidePanelModel.rate(n, in);
-			assertEquals(Double.isNaN(r.dps) ? null : LedgerRows.oneDecimal(r.dps), t.card.dps);
-		}
-	}
-
-	@Test
-	public void liveFiguresAreTheOverlays()
-	{
-		sameAsOverlay(SidePanelExamples.live(), LedgerRows.State.fight("Vardorvis", false, false, false));
-	}
-
-	@Test
-	public void killFiguresAreTheOverlays()
-	{
-		sameAsOverlay(SidePanelExamples.dead(), LedgerRows.State.fight("Vardorvis", true, true, false));
-	}
-
-	@Test
-	public void endedFiguresAreTheOverlays()
-	{
-		sameAsOverlay(SidePanelExamples.ended(), LedgerRows.State.fight("Vardorvis", true, false, false));
-	}
-
-	@Test
-	public void raidFiguresAreTheOverlays()
-	{
-		sameAsOverlay(SidePanelExamples.raid(), LedgerRows.State.raid("Tombs of Amascut", 3, false, false));
 	}
 
 	@Test
@@ -207,24 +127,6 @@ public class SidePanelModelTest
 		final Encounter room = new Encounter(BOSS, null, 0L);
 		room.add(kill(100, 0, true, true));
 		return room;
-	}
-
-	@Test
-	public void luckRemovedTakesTheSameKillsAsYourAverage()
-	{
-		// No luck in any of them, so each kill's T* is its clock and the two spreads must be the same: an old-build kill and a
-		// fight that wasn't a kill are left out of both.
-		final List<Fight> history = newestFirst(kill(110, 0, true, true), kill(300, 0, false, true),
-			kill(120, 0, true, true), kill(50, 0, true, false), kill(115, 0, true, true), kill(130, 0, true, true),
-			kill(125, 0, true, true));
-		final Encounter room = current();
-		final LedgerHistory.Average a = LedgerHistory.of(history, room);
-		final LedgerHistory.Spread r = SidePanelModel.luckRemoved(history, room);
-		assertNotNull(a);
-		assertNotNull(r);
-		assertEquals(a.actual.median, r.median, 1e-9);
-		assertEquals(a.actual.lowerQuartile, r.lowerQuartile, 1e-9);
-		assertEquals(a.actual.upperQuartile, r.upperQuartile, 1e-9);
 	}
 
 	@Test

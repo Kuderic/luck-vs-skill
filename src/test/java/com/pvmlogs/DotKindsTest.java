@@ -6,17 +6,16 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import net.runelite.api.HitsplatID;
 import org.junit.Test;
 
 /**
  * T-062: burn, poison, venom and bleed recorded by kind, dealt and taken; summed
- * per scope; saved; an old kill's total as one DoT line; the overlay's rows.
+ * per scope; saved; an old kill's totals. T-241: the fight overlay's rows,
+ * and their tests, are gone.
  */
 public class DotKindsTest
 {
@@ -135,13 +134,7 @@ public class DotKindsTest
 		room.add(zulrah());
 		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
 		raid.add(room);
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordDotDamage(6, HitsplatID.VENOM);
-		trip.recordDotDamage(8, HitsplatID.VENOM);
-		trip.recordDotDamage(10, HitsplatID.BURN);
-		trip.recordDotTaken(9, HitsplatID.POISON);
-		trip.recordDotTaken(6, HitsplatID.VENOM);
-		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid), LedgerRows.of(trip)))
+		for (LedgerRows.Scope scope : Arrays.asList(LedgerRows.of(room), LedgerRows.of(raid)))
 		{
 			assertEquals(map("venom", 14, "burn", 10), scope.dotDamageByKind());
 			assertEquals(map("poison", 9, "venom", 6), scope.dotTakenByKind());
@@ -177,94 +170,6 @@ public class DotKindsTest
 		assertEquals(40, f.getDotDamage());
 		assertTrue(f.getDotDamageByKind().isEmpty());
 		assertTrue(f.getDotTakenByKind().isEmpty());
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		room.add(f);
-		final List<LedgerRows.Row> rows = after(LedgerRows.of(room));
-		assertTrue(rows.contains(d(" DoT dmg", "40")));
-		assertTrue(rows.contains(d(" DoT taken", "27")));
-		assertNone(rows, " burn dmg", " poison dmg", " venom dmg", " bleed dmg", " burn/poison dmg", " burn/poison taken");
-	}
-
-	@Test
-	public void aRoomMixingOldAndNewKillsShowsTheKindsThenTheRest()
-	{
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		room.add(oldKill());
-		final Fight f = new Fight("Vardorvis", 12223, 2, 700, 0L, null, 0);
-		f.recordAttackMade(false, 1.0);
-		f.recordDotDamage(20, HitsplatID.BURN);
-		f.recordDotTaken(9, HitsplatID.BLEED, 1L);
-		room.add(f);
-		final List<String> dot = dotRows(after(LedgerRows.of(room)));
-		assertEquals(Arrays.asList(" burn dmg 20", " DoT dmg 40", " bleed taken 9", " DoT taken 27"), dot);
-	}
-
-	@Test
-	public void aTripMixingOldAndNewKillsShowsTheKindsThenTheRest()
-	{
-		// The trip lives in memory, so its "old" part is DoT booked with no kind.
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordDotDamage(40);
-		trip.recordDotDamage(15, HitsplatID.VENOM);
-		trip.recordDotDamage(5, HitsplatID.BURN);
-		trip.recordDotTaken(27);
-		trip.recordDotTaken(4, HitsplatID.POISON);
-		final List<LedgerRows.Row> rows = LedgerRows.build(LedgerRows.of(trip), LedgerRows.State.trip(2, false, false),
-			new LedgerRows.Settings());
-		assertEquals(Arrays.asList(" burn dmg 5", " venom dmg 15", " DoT dmg 40", " poison taken 4", " DoT taken 27"),
-			dotRows(rows));
-	}
-
-	// ---- the rows ----
-
-	@Test
-	public void theRowsGoInTheBriefsOrderAndAKindWithNothingHasNone()
-	{
-		final LedgerExamples.FakeScope s = LedgerExamples.kill();
-		s.dotDamage = 70;
-		s.dotDamageByKind.put("bleed", 10);
-		s.dotDamageByKind.put("venom", 20);
-		s.dotDamageByKind.put("burn", 40);
-		s.dotDamageByKind.put("poison", 0);
-		s.dotTaken = 31;
-		s.dotTakenByKind.put("venom", 6);
-		s.dotTakenByKind.put("poison", 25);
-		final List<String> dot = dotRows(after(s));
-		assertEquals(Arrays.asList(" burn dmg 40", " venom dmg 20", " bleed dmg 10", " poison taken 25",
-			" venom taken 6"), dot);
-	}
-
-	@Test
-	public void theRowsSitWhereBurnPoisonDidInTheSummary()
-	{
-		final LedgerExamples.FakeScope s = LedgerExamples.kill();
-		s.dotDamage = 30;
-		s.dotDamageByKind.put("venom", 30);
-		s.dotTaken = 25;
-		s.dotTakenByKind.put("poison", 25);
-		s.biggestHitTaken = 41;
-		final List<LedgerRows.Row> rows = after(s);
-		final List<String> left = new ArrayList<>();
-		for (LedgerRows.Row row : rows)
-		{
-			left.add(row.left);
-		}
-		// Dealt after thrall and before the boss's heals; taken after the heals and before the biggest hit.
-		assertEquals(left.indexOf(" thrall dmg") + 1, left.indexOf(" venom dmg"));
-		assertEquals(left.indexOf(" venom dmg") + 1, left.indexOf(" boss healed"));
-		assertEquals(left.indexOf(" boss healed") + 1, left.indexOf(" poison taken"));
-		assertEquals(left.indexOf(" poison taken") + 1, left.indexOf(" largest hit taken"));
-	}
-
-	@Test
-	public void noDotRowsWhileTheFightRuns()
-	{
-		final Encounter room = new Encounter("Zulrah", null, 0L);
-		room.add(zulrah());
-		final List<LedgerRows.Row> rows = LedgerRows.build(LedgerRows.of(room),
-			LedgerRows.State.fight("Zulrah", false, false, false), new LedgerRows.Settings());
-		assertTrue(dotRows(rows).isEmpty());
-		assertNone(rows, " DoT dmg", " DoT taken");
 	}
 
 	@Test
@@ -292,39 +197,4 @@ public class DotKindsTest
 	}
 
 	// ---- helpers ----
-
-	private static List<LedgerRows.Row> after(LedgerRows.Scope scope)
-	{
-		return LedgerRows.build(scope, LedgerRows.State.fight("Zulrah", true, true, false), new LedgerRows.Settings());
-	}
-
-	private static LedgerRows.Row d(String left, String right)
-	{
-		return new LedgerRows.Row(left, right, LedgerRows.FontRole.DETAIL, LedgerRows.FontRole.DETAIL,
-			LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, null, null);
-	}
-
-	/** The DoT rows as "label value", in order. */
-	private static List<String> dotRows(List<LedgerRows.Row> rows)
-	{
-		final List<String> out = new ArrayList<>();
-		for (LedgerRows.Row row : rows)
-		{
-			if (row.left.endsWith(" dmg") && !row.left.equals(" thrall dmg") && !row.left.equals(" recoil/veng dmg")
-				|| row.left.endsWith(" taken") && !row.left.equals(" damage taken")
-				&& !row.left.equals(" largest hit taken"))
-			{
-				out.add(row.left + " " + row.right);
-			}
-		}
-		return out;
-	}
-
-	private static void assertNone(List<LedgerRows.Row> rows, String... labels)
-	{
-		for (String label : labels)
-		{
-			assertFalse(label, rows.stream().anyMatch(row -> row.left.equals(label)));
-		}
-	}
 }

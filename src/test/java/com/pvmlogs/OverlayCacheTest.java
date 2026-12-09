@@ -22,7 +22,8 @@ import org.junit.Test;
 
 /**
  * T-047: an overlay drawn from its cache looks exactly as RuneLite draws it,
- * and is rebuilt only when what it shows changes.
+ * and is rebuilt only when what it shows changes. T-241: drawn over the DPS
+ * box's rows ({@link DpsBoxPictures}), the fight overlay's being gone.
  */
 public class OverlayCacheTest
 {
@@ -32,7 +33,7 @@ public class OverlayCacheTest
 	/** An overlay panel as ours are: the rows added, the width set, then OverlayPanel.render. */
 	private static final class Panel extends OverlayPanel
 	{
-		PvmPerformanceOverlay.Lines lines;
+		LoadoutOverlay.Lines lines;
 
 		Dimension paint(Graphics2D g)
 		{
@@ -96,14 +97,14 @@ public class OverlayCacheTest
 		for (int i = 0; i < 2; i++)
 		{
 			final Graphics2D g = overlayGraphics(before, font, scale);
-			old.lines = PvmPerformanceOverlay.lines(g, rows, saved);
+			old.lines = LoadoutOverlay.lines(g, rows, saved);
 			oldSize = old.paint(g);
 			g.dispose();
 		}
 		final BufferedImage expected = scene();
 		{
 			final Graphics2D g = overlayGraphics(expected, font, scale);
-			old.lines = PvmPerformanceOverlay.lines(g, rows, saved);
+			old.lines = LoadoutOverlay.lines(g, rows, saved);
 			oldSize = old.paint(g);
 			g.dispose();
 		}
@@ -119,9 +120,9 @@ public class OverlayCacheTest
 		{
 			actual = scene();
 			final Graphics2D g = overlayGraphics(actual, font, scale);
-			ours.lines = PvmPerformanceOverlay.lines(g, rows, saved);
-			final PvmPerformanceOverlay.Lines lines = ours.lines;
-			size = cache.draw(g, lines.look(saved), PvmPerformanceOverlay.background(ours), ours::paint);
+			ours.lines = LoadoutOverlay.lines(g, rows, saved);
+			final LoadoutOverlay.Lines lines = ours.lines;
+			size = cache.draw(g, lines.look(saved), LoadoutOverlay.background(ours), ours::paint);
 			g.dispose();
 		}
 		assertEquals(what, 1, cache.builds());
@@ -134,7 +135,7 @@ public class OverlayCacheTest
 	@Test
 	public void everyStateLooksAsRuneLiteDrawsIt()
 	{
-		final Map<String, List<LedgerRows.Row>> states = LedgerPictures.states();
+		final Map<String, List<LedgerRows.Row>> states = DpsBoxPictures.rows();
 		for (Map.Entry<String, List<LedgerRows.Row>> state : states.entrySet())
 		{
 			for (Font font : FONTS)
@@ -164,8 +165,8 @@ public class OverlayCacheTest
 	@Test
 	public void aSavedWidthStillFitsTheRows()
 	{
-		// T-016/#18: a panel saved narrower than its rows shortens the attack's name; T-029: Luck's band drops its seconds.
-		final List<LedgerRows.Row> rows = LedgerPictures.states().get("12-saved-width");
+		// T-016/#18: a panel saved narrower than its rows shortens the attack's name.
+		final List<LedgerRows.Row> rows = DpsBoxPictures.rows().get("9-spell");
 		for (Font font : FONTS)
 		{
 			compare("saved width " + font.getName(), rows, font, 1, null, new Dimension(160, 0));
@@ -176,8 +177,8 @@ public class OverlayCacheTest
 		tentacle.attack = "Abyssal tentacle (or)";
 		final List<LedgerRows.Row> wide = LedgerRows.loadout(tentacle, false);
 		// T-073: the name has a row of its own, so it takes a narrower box than #18's 130 px to cut it.
-		final PvmPerformanceOverlay.Lines narrow = PvmPerformanceOverlay.lines(g, wide, new Dimension(90, 0));
-		final PvmPerformanceOverlay.Lines full = PvmPerformanceOverlay.lines(g, wide, null);
+		final LoadoutOverlay.Lines narrow = LoadoutOverlay.lines(g, wide, new Dimension(90, 0));
+		final LoadoutOverlay.Lines full = LoadoutOverlay.lines(g, wide, null);
 		// The cache keys on the fitted rows, so the fallback is what it draws.
 		assertNotEquals(full.rows, narrow.rows);
 		assertNotEquals(full.look(null), narrow.look(new Dimension(90, 0)));
@@ -193,9 +194,9 @@ public class OverlayCacheTest
 
 		Dimension frame(Graphics2D g, List<LedgerRows.Row> rows)
 		{
-			panel.lines = PvmPerformanceOverlay.lines(g, rows, null);
-			final PvmPerformanceOverlay.Lines lines = panel.lines;
-			return cache.draw(g, lines.look(panel.getPreferredSize()), PvmPerformanceOverlay.background(panel), gg -> {
+			panel.lines = LoadoutOverlay.lines(g, rows, null);
+			final LoadoutOverlay.Lines lines = panel.lines;
+			return cache.draw(g, lines.look(panel.getPreferredSize()), LoadoutOverlay.background(panel), gg -> {
 				paints++;
 				return panel.paint(gg);
 			});
@@ -208,7 +209,7 @@ public class OverlayCacheTest
 		final BufferedImage img = scene();
 		final Graphics2D g = overlayGraphics(img, FontManager.getRunescapeFont(), 1);
 		final Counted c = new Counted();
-		final List<LedgerRows.Row> rows = LedgerPictures.states().get("3-dead");
+		final List<LedgerRows.Row> rows = DpsBoxPictures.rows().get("1-fight");
 		c.frame(g, rows);
 		assertEquals(1, c.cache.builds());
 		// The build paints twice, then never again while nothing changes: frames, and ticks that build new but equal
@@ -228,29 +229,29 @@ public class OverlayCacheTest
 		final BufferedImage img = scene();
 		final Graphics2D g = overlayGraphics(img, FontManager.getRunescapeFont(), 1);
 		final Counted c = new Counted();
-		final Map<String, List<LedgerRows.Row>> states = LedgerPictures.states();
-		c.frame(g, states.get("2-mid"));
+		final Map<String, List<LedgerRows.Row>> states = DpsBoxPictures.rows();
+		c.frame(g, states.get("6-burn"));
 		// The rows change (a tick of the fight: the clock, a hit).
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(2, c.cache.builds());
 		// The player's font.
 		g.setFont(FontManager.getRunescapeSmallFont());
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(3, c.cache.builds());
 		// The player's overlay colour.
 		c.panel.setPreferredColor(new Color(10, 10, 10, 200));
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(4, c.cache.builds());
 		// The saved size.
 		c.panel.setPreferredSize(new Dimension(220, 0));
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(5, c.cache.builds());
 		// The UI scale.
 		g.scale(2, 2);
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(6, c.cache.builds());
 		// And nothing changed: no rebuild.
-		c.frame(g, states.get("3-dead"));
+		c.frame(g, states.get("1-fight"));
 		assertEquals(6, c.cache.builds());
 	}
 
@@ -267,7 +268,7 @@ public class OverlayCacheTest
 	/** A panel with a child that isn't text, for #49's review: rows, then a progress bar and a small image. */
 	private static final class PanelWithShapes extends OverlayPanel
 	{
-		PvmPerformanceOverlay.Lines lines;
+		LoadoutOverlay.Lines lines;
 
 		Dimension paint(Graphics2D g)
 		{
@@ -293,7 +294,7 @@ public class OverlayCacheTest
 	public void aRowThatDrawsShapesOrImagesIsDrawnTheOrdinaryWay()
 	{
 		// #49's review: the cache replays only the background and the text, so a bar or an icon would have vanished.
-		final List<LedgerRows.Row> rows = LedgerPictures.states().get("2-mid");
+		final List<LedgerRows.Row> rows = DpsBoxPictures.rows().get("6-burn");
 		for (Color colour : new Color[]{null, new Color(30, 30, 30)})
 		{
 			final BufferedImage expected = scene();
@@ -302,7 +303,7 @@ public class OverlayCacheTest
 			for (int i = 0; i < 3; i++)
 			{
 				final Graphics2D g = overlayGraphics(i < 2 ? scene() : expected, FontManager.getRunescapeFont(), 1);
-				old.lines = PvmPerformanceOverlay.lines(g, rows, null);
+				old.lines = LoadoutOverlay.lines(g, rows, null);
 				old.paint(g);
 				g.dispose();
 			}
@@ -314,9 +315,9 @@ public class OverlayCacheTest
 			{
 				actual = scene();
 				final Graphics2D g = overlayGraphics(actual, FontManager.getRunescapeFont(), 1);
-				ours.lines = PvmPerformanceOverlay.lines(g, rows, null);
-				final PvmPerformanceOverlay.Lines lines = ours.lines;
-				cache.draw(g, lines.look(null), PvmPerformanceOverlay.background(ours), ours::paint);
+				ours.lines = LoadoutOverlay.lines(g, rows, null);
+				final LoadoutOverlay.Lines lines = ours.lines;
+				cache.draw(g, lines.look(null), LoadoutOverlay.background(ours), ours::paint);
 				g.dispose();
 			}
 			assertEquals(1, cache.builds());
@@ -350,9 +351,9 @@ public class OverlayCacheTest
 	public void aUiScaleThatIsntWholeIsExactToo()
 	{
 		// Scaled, an opaque colour replays the text like a see-through one (the border's edge reaches past the box).
-		compare("x1.5 opaque", LedgerPictures.states().get("3-dead"), FontManager.getRunescapeFont(), 1.5,
+		compare("x1.5 opaque", DpsBoxPictures.rows().get("1-fight"), FontManager.getRunescapeFont(), 1.5,
 			new Color(30, 30, 30), null);
-		compare("x1.25 see-through", LedgerPictures.states().get("2-mid"), FontManager.getRunescapeFont(), 1.25, null,
+		compare("x1.25 see-through", DpsBoxPictures.rows().get("6-burn"), FontManager.getRunescapeFont(), 1.25, null,
 			null);
 	}
 
@@ -360,8 +361,8 @@ public class OverlayCacheTest
 	public void theLinesCarryARowForEachComponent()
 	{
 		final Graphics2D g = overlayGraphics(scene(), FontManager.getRunescapeFont(), 1);
-		final PvmPerformanceOverlay.Lines lines = PvmPerformanceOverlay.lines(g, LedgerPictures.states().get("3-dead"), null);
+		final LoadoutOverlay.Lines lines = LoadoutOverlay.lines(g, DpsBoxPictures.rows().get("1-fight"), null);
 		assertEquals(lines.rows.size(), lines.components.size());
-		assertEquals(LedgerPictures.states().get("3-dead"), lines.rows);
+		assertEquals(DpsBoxPictures.rows().get("1-fight"), lines.rows);
 	}
 }

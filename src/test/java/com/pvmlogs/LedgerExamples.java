@@ -2,7 +2,7 @@ package com.pvmlogs;
 
 /**
  * The overlay spec's worked examples (claude/specs/overlay-design.md section 8)
- * as fake scopes, shared by {@link LedgerRowsTest} and {@link LedgerPictures}.
+ * as fake scopes, shared by {@link LedgerRowsTest} and the side panel's tests.
  * During the fight and Dead are Eric's real Vardorvis fight and kill; the rest
  * are the spec's illustrative figures, which add up.
  */

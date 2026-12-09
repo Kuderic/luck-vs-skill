@@ -36,13 +36,13 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  *   ./gradlew shadowJar
  *   java -Djava.awt.headless=true -cp build/libs/pvm-logs-*-all.jar com.pvmlogs.ReadmePictures [out dir]
  * </pre>
- * The out dir defaults to {@code docs/images}. It reads the render harnesses ({@link LedgerPictures},
- * {@link SidePanelPictures} and their examples) without changing them.
+ * The out dir defaults to {@code docs/images}. It reads the render harness ({@link SidePanelPictures} and its
+ * examples) without changing it.
  * <ul>
- * <li>The overlays: rows turned into line components by {@link PvmPerformanceOverlay#lines} as the overlay does, in
- * RuneLite's own {@link PanelComponent} with its standard background, over a neutral dark scene (the overlays are
- * see-through). The fight overlay, its loadout and the Fight tab all come from one simulated kill, {@link Graardor};
- * the ruled kill is {@link #ruledKill()}'s Vardorvis. All with a new install's settings ({@link #asInstalled()}).</li>
+ * <li>The DPS box: rows turned into line components by {@link LoadoutOverlay#lines} as the overlay does, in
+ * RuneLite's own {@link PanelComponent} with its standard background, over a neutral dark scene (the box is
+ * see-through). The box and the Fight tab come from one simulated kill, {@link Graardor}. T-241: the fight overlay's
+ * pictures are gone with it.</li>
  * <li>The side panel's party, from {@link SidePanelPictures}.</li>
  * <li>A GIF of the Fight tab through a simulated kill, redrawn every {@link PvmPerformancePanel#UPDATE_TICKS} ticks as
  * the panel updates, then the view after the kill, all cut to {@link #MAX_GIF_HEIGHT}.</li>
@@ -76,9 +76,8 @@ public final class ReadmePictures
 		RuneLiteLAF.setup();
 
 		final Graardor g = new Graardor();
-		png(out, "overlay-mid-fight", overlays(g.mid, LedgerRows.loadout(g.versus(tentacle()), false)));
-		png(out, "overlay-after-kill", overlays(g.dead));
-		png(out, "overlay-ruled-kill", overlays(ruledKill()));
+		// T-241: the fight overlay is gone; the DPS box stays.
+		png(out, "overlay-mid-fight", overlays(LedgerRows.loadout(g.versus(tentacle()), false)));
 		png(out, "overlay-loadout", overlays(LedgerRows.loadout(g.versus(hammer()), false)));
 
 		png(out, "panel-fight", fightTab(g.panel));
@@ -116,8 +115,6 @@ public final class ReadmePictures
 		static final int HP = 255;
 		static final int DEFENCE = 250;
 		static final int MAGIC = 80;
-		final List<LedgerRows.Row> mid;
-		final List<LedgerRows.Row> dead;
 		final SidePanelModel.Input panel;
 		/**
 		 * T-197: the Fight tab's live kill card, about half way through the same kill, drawn then: the input reads the kill
@@ -128,7 +125,6 @@ public final class ReadmePictures
 
 		Graardor()
 		{
-			final LedgerRows.Settings all = asInstalled();
 			final Kill kill = Kill.graardor();
 			fight = kill.fight;
 			// Mid-fight: about half its hitpoints gone.
@@ -136,21 +132,12 @@ public final class ReadmePictures
 			{
 				kill.run(1);
 			}
-			final int drained = kill.defenceNow();
-			mid = LedgerRows.build(LedgerRows.of(kill.room), LedgerRows.State.fight(kill.boss, false, false, false)
-				.withDrain(new LedgerRows.LiveDrain(drained, DEFENCE, 0, MAGIC, MAGIC, 0)), all);
 			live = fightTab(SidePanelKillCardExamples.on(kill.input(new SidePanelWeaponRows())));
 			while (!kill.over())
 			{
 				kill.run(1);
 			}
 			kill.end();
-			// Your usual here, a few seconds slower than this kill.
-			final int seconds = (int) Math.round(kill.tick * 0.6);
-			final LedgerHistory.Average usual = new LedgerHistory.Average(
-				new LedgerHistory.Spread(seconds + 6, seconds + 1, seconds + 12), 10);
-			dead = LedgerRows.build(LedgerRows.of(kill.room), LedgerRows.State.fight(kill.boss, true, true, false)
-				.withAverage(usual), all);
 			panel = kill.input(new SidePanelWeaponRows());
 			panel.ended = true;
 			panel.killed = true;
@@ -166,45 +153,6 @@ public final class ReadmePictures
 			l.versusRgb = LoadoutOverlay.versusColour(fight);
 			return l;
 		}
-	}
-
-	/**
-	 * The fight overlay's settings as a new install has them (T-073: Execution's parts "Costing only"), so the pictures
-	 * show what a new player sees.
-	 */
-	static LedgerRows.Settings asInstalled()
-	{
-		final PvmPerformanceConfig fresh = new PvmPerformanceConfig()
-		{
-		};
-		final LedgerRows.Settings s = new LedgerRows.Settings();
-		s.luck = fresh.overlayLuck();
-		s.parts = fresh.overlayParts();
-		s.details = fresh.overlayDetails();
-		return s;
-	}
-
-	/**
-	 * After a kill at a boss with attack rules (T-043): {@link LedgerPictures}' "14-ruled" Vardorvis figures, with the
-	 * bleed taken by kind (T-062) and a new install's settings.
-	 */
-	static List<LedgerRows.Row> ruledKill()
-	{
-		final LedgerExamples.FakeScope ruled = LedgerExamples.kill();
-		ruled.combatTicks = 216;
-		ruled.ticksLost = 25 + 27;
-		ruled.ticksLostEating = 27;
-		ruled.damageTaken = 263;
-		ruled.avoidableEatingTicks = 21.6;
-		ruled.damageTakenAvoidable = 141;
-		ruled.dotTaken = 27;
-		ruled.dotTakenByKind.put("bleed", 27);
-		ruled.biggestHitTaken = 41;
-		ruled.damageTakenUnprotected = 85;
-		ruled.damageVariance = 11436;
-		ruled.setup(0.98, 0.85, 2.352, 0);
-		return LedgerRows.build(ruled, LedgerRows.State.fight("Vardorvis", true, true, false)
-			.withAverage(new LedgerHistory.Average(new LedgerHistory.Spread(119, 115, 125), 10)), asInstalled());
 	}
 
 	/** The DPS overlay's tentacle mid-fight at Graardor, its Defence drained to 175: no special, so no spec rows. */
@@ -248,7 +196,7 @@ public final class ReadmePictures
 		{
 			@SuppressWarnings("unchecked")
 			final List<LedgerRows.Row> rows = (List<LedgerRows.Row>) box;
-			final PvmPerformanceOverlay.Lines lines = PvmPerformanceOverlay.lines(probe, rows, null);
+			final LoadoutOverlay.Lines lines = LoadoutOverlay.lines(probe, rows, null);
 			final PanelComponent panel = new PanelComponent();
 			panel.getChildren().addAll(lines.components);
 			panel.setPreferredSize(new Dimension(lines.width, 0));

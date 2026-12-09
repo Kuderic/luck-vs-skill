@@ -1510,13 +1510,12 @@ final class SidePanelModel
 	// ---- T-095: a run of monsters ----
 
 	/**
-	 * T-095: a run's own clock, the overlay's (T-094, {@link PvmPerformanceOverlay#runState}): from its start, through
-	 * its respawn waits, to {@code now} while it runs, else to its last attack. Kills/hr is over it, so the panel and
-	 * the overlay give one rate.
+	 * T-095: a run's own clock (T-094): from its start, through its respawn waits, to {@code now} while it runs, else to
+	 * its last attack.
 	 */
 	static double runSeconds(Encounter room, long now)
 	{
-		return PvmPerformanceOverlay.runState(room, false, now).runSeconds;
+		return (room.isOver() ? room.durationMillis() : Math.max(0, now - room.getStartMillis())) / 1000.0;
 	}
 
 	/**

@@ -32,7 +32,7 @@ public class SidePanelSkillWordTest
 {
 	/** The files whose string literals the player reads: the panel, the overlay's rows and the settings' text. */
 	private static final List<String> USER_FACING = Arrays.asList("LedgerRows.java", "PvmPerformanceConfig.java",
-		"PvmPerformanceOverlay.java", "PanelSnapshot.java", "ExecutionParts.java");
+		"PanelSnapshot.java", "ExecutionParts.java");
 
 	/** Literals that are code names (fold keys, section ids), never shown. */
 	private static final List<String> CODE_NAMES = Arrays.asList("execution", "tripExecution");

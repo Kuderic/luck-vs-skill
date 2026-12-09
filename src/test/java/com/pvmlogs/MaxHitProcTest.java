@@ -178,7 +178,7 @@ public class MaxHitProcTest
 		final Graphics2D probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		probe.setFont(FontManager.getRunescapeFont());
 		final List<Row> rows = LedgerRows.loadout(hydra(100, 54, Collections.singletonList(ruby(100))), false);
-		final PvmPerformanceOverlay.Lines narrow = PvmPerformanceOverlay.lines(probe, rows, new Dimension(100, 0));
+		final LoadoutOverlay.Lines narrow = LoadoutOverlay.lines(probe, rows, new Dimension(100, 0));
 		probe.dispose();
 		final Row proc = narrow.rows.stream().filter(r -> r.leftColour == MUTED).findFirst().orElse(null);
 		assertTrue(narrow.rows.toString(), proc != null);
