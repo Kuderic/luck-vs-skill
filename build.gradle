@@ -120,12 +120,72 @@ tasks.register('run', JavaExec) {
 	// only silenced for that one package, so everything -ea is actually there to catch still fires.
 	jvmArgs "-ea", "-da:net.runelite.client.plugins.gpu..."
 	args "--developer-mode", "--debug"
-	// T-133: gradlew run -PrepaintTiming times Swing's whole repaint pass after each side panel update, into the PERF
-	// block (SidePanelRepaintTiming). Dev only, off unless asked for.
-	if (project.hasProperty('repaintTiming'))
-	{
-		systemProperty 'luckvsskill.repaintTiming', 'true'
+}
+
+// T-250: the side-by-side check. `gradlew runOracle` is `gradlew run` with the full edition loaded beside this one:
+// another branch's src/main (origin/master unless -PoracleRef=<ref> says otherwise), taken with `git archive` and moved
+// by OracleEdition to com.pvmlogs.oracle with names of its own ("Luck vs Skill (master)", settings group
+// luckvsskilloracle, data folder luck-vs-skill-oracle). Dev only: none of it is in src/main, and the Plugin Hub builds
+// src/main with its own build file. Nothing here runs unless one of these tasks is asked for.
+def oracleRef = project.findProperty('oracleRef') ?: 'origin/master'
+def oracleDir = layout.buildDirectory.dir('oracle')
+
+sourceSets {
+	oracle {
+		java.srcDir(oracleDir.map { it.dir('src/java') })
+		resources.srcDir(oracleDir.map { it.dir('src/resources') })
 	}
+}
+
+configurations {
+	oracleCompileOnly.extendsFrom(compileOnly)
+	oracleAnnotationProcessor.extendsFrom(annotationProcessor)
+}
+
+tasks.register('oracleSource', JavaExec) {
+	description = 'Copies the full edition\'s src/main (-PoracleRef, origin/master by default) into build/oracle, moved to com.pvmlogs.oracle.'
+	dependsOn 'testClasses'
+	outputs.dir(oracleDir.map { it.dir('src') })
+	outputs.upToDateWhen { false }
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.pvmlogs.OracleEdition'
+	doFirst {
+		def zip = oracleDir.get().file('source.zip').asFile
+		zip.parentFile.mkdirs()
+		def commit = git(['rev-parse', '--short=7', oracleRef + '^{commit}'])
+		if (commit == null)
+		{
+			throw new GradleException("oracleSource: git can't find ${oracleRef}. Run `git fetch` first, or name another "
+				+ "ref with -PoracleRef=<branch or commit>.")
+		}
+		def archive = new ProcessBuilder(['git', 'archive', '--format=zip', '-o', zip.absolutePath, oracleRef, 'src/main'])
+			.directory(projectDir).redirectErrorStream(true).start()
+		archive.outputStream.close()
+		def said = archive.inputStream.getText('UTF-8')
+		if (archive.waitFor() != 0)
+		{
+			throw new GradleException("oracleSource: git archive ${oracleRef} failed: ${said}")
+		}
+		args zip.absolutePath, oracleDir.get().dir('src').asFile.absolutePath, oracleRef, commit,
+			git(['log', '-1', '--format=%cI', oracleRef]) ?: ''
+		logger.lifecycle("oracleSource: the full edition is ${oracleRef} at ${commit}")
+	}
+}
+
+tasks.named('compileOracleJava') {
+	dependsOn 'oracleSource'
+}
+tasks.named('processOracleResources') {
+	dependsOn 'oracleSource'
+}
+
+tasks.register('runOracle', JavaExec) {
+	description = 'The dev client with this edition and the full edition (-PoracleRef) side by side.'
+	classpath = sourceSets.test.runtimeClasspath + sourceSets.oracle.runtimeClasspath
+	mainClass = 'com.pvmlogs.OracleLauncher'
+	// As `run`, for the same reasons.
+	jvmArgs "-ea", "-da:net.runelite.client.plugins.gpu..."
+	args "--developer-mode", "--debug"
 }
 
 tasks.register('shadowJar', Jar) {

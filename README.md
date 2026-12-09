@@ -168,9 +168,15 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Party echo (testing the party meter alone):** set `LUCKVSSKILL_PARTY_ECHO=true` before `run` (PowerShell: `$env:LUCKVSSKILL_PARTY_ECHO="true"`) to see your own figures back as "You (echo)". Off by default, since in a real party it shows your damage twice.
 
-**Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
+**Side by side with the full edition (slim branch only):** `.\gradlew.bat runOracle` (or `./gradlew runOracle`) starts the dev client with this edition and the full one from `master` loaded together, so both see the same fights. The full one shows as **Luck vs Skill (master)**, with its own settings and its own folder, `plugin-data\luck-vs-skill-oracle\`. Run `git fetch` first; `-PoracleRef=<branch or commit>` loads another one. Turn on **Debug logging** in both plugins' settings, play, then compare the two logs:
 
-**Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
+```
+python scripts/oracle_compare.py "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill" "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill-oracle"
+```
+
+It pairs the fights and flags any whose expected damage is more than 2% apart or whose luck percentile is more than 5 points apart (a folder means its newest `pvm-debug-*.log`).
+
+**Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
 
 **README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg: converted to full-colour RGB before an even-pixel crop inside the panel's edge, then scaled to the panel's 242 px at 100% (Lanczos). The animation is an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) with a GIF beside it, each frame kept only while the panel shows it. Every frame is checked for names before it's committed, since the repo is public.
 ```
