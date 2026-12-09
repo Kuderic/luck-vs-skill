@@ -1,147 +1,128 @@
 # Luck vs Skill
 
-> **This branch is the slim edition, work in progress; the full plugin is on `master`.**
+A RuneLite plugin for bossing. It works out what each of your attacks should do, from your gear, levels, boosts and prayers against the monster's defence, and shows you three things with it:
 
-A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills, for you and your RuneLite party. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
+- **An accurate DPS box:** your weapon's DPS, max hit and accuracy against the monster you're fighting, following its drained Defence, its phase and raid scaling.
+- **Party DPS:** in a RuneLite party, each member's damage next to the damage their attacks should have done, so you can see who did the most with luck taken out.
+- **Luck for every kill:** how your damage compares with all the ways the same attacks could have rolled, and the seconds the dice saved or cost you.
 
-It works out what each of your attacks should have done, from your gear, levels, boosts and prayers against the boss's defence, and compares that with what you actually hit. The gap between your kill and a perfect one splits into two parts: **Luck** (the dice) and **Skill** (the time you weren't attacking, or were attacking without the right setup).
-
-<img src="docs/images/recorded-kill-257.webp" alt="Video: the side panel through the end of an Alchemical Hydra kill: the card and damage update as the hits land, then the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="242">
-
-An Alchemical Hydra kill on the side panel: the last hits land (at double speed), then the kill, 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill-257.gif">GIF</a>).
-
-## Bossing with friends
-In a RuneLite party, the Fight tab opens on a **Party** section above your own card.
-
-<img src="docs/images/panel-party.png" alt="The Fight tab in a party of three at Zebak after the kill: each member's damage, luck and skill, and the party's damage over time" width="242">
-
-- **During the fight:** a row for each member who's in it, with their DPS as it runs, their luck so far on a small track and their Skill so far. Each member's own figures only: nothing about the boss, and no grade until the kill.
-- **After the kill:** each member's damage, luck and skill side by side, and the party's damage over time, charted by the figure you pick. Click a member to open their Fight tab: their card and sections, as they see them.
-- **Members who don't run the plugin** are listed by name and picture, and the damage nobody shared is split among those who were in the fight, as an estimate.
-- **How sharing works:** each member's plugin sends only their own figures, through RuneLite's own party service, to the party they joined. It's on by default; one setting, **Share with my RuneLite party**, turns it off. Exactly what's sent is under [What it sends](#what-it-sends).
-
-The picture is drawn by the plugin's own code from a made-up room with invented names.
-
-## What it shows
-
-### The kill card
-The side panel's Fight tab opens on a card with three numbers: your **Time**, your **Luck** and your **Skill**, with your DPS against expected under them (`DPS 7.5 · exp 7.6`). Damage is open below it; the rest folds, one click away, each section one card with its number on its folded line.
+There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
 <table>
 <tr>
-<td><img src="docs/images/panel-fight.png" alt="The side panel's Fight tab after a General Graardor kill: the kill card with time 0:34, average luck, and grade A at 98%" width="242"></td>
-<td><img src="docs/images/panel-fight-live.png" alt="The side panel's Fight tab during the same kill: the clock, luck so far on its track, Skill so far with the last ten attacks" width="242"></td>
+<td><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage"></td>
+<td><img src="docs/images/panel-party.png" alt="The side panel in a party of three at Zebak after the kill: each member's damage, expected damage and luck, the members without the plugin as others, then your own damage by weapon" width="242"></td>
 </tr>
-<tr><td>After the kill</td><td>During the fight</td></tr>
+<tr><td>The DPS overlay</td><td>The side panel in a party</td></tr>
 </table>
 
-- **Time:** the kill's clock, and your usual time at this boss (the median of your last kills like this one). A new best gets a gold **PB**.
-- **Skill:** how close you came to a perfect fight (always attacking, with your best gear on hand, the right prayer and your boosts), and the seconds the rest cost you. The letter is your **grade**:
-  - it's against your own last 50 kills at this boss, scored the same way: **S** is your top 5%, **A** the next 25%, **B** the middle 60%, **C** your bottom 10%. Until you have 10 kills it uses fixed bands (S from 99.5%, A from 97.5%, B from 90%);
-  - it comes from skill only, never from luck. Hover it to see what the next grade would have taken.
-- **Luck:** where your damage falls among all the ways the same attacks could have rolled: **top N%** when the dice were kind, **bottom N%** when they weren't, **average** for the middle half; a marker on the track shows where; and the seconds it saved or cost. It's coloured in three strengths of violet, never in Skill's colours: luck isn't skill.
-- **Badges** show on the card when a kill earns one:
-  - **100th kill** (and every hundredth, by the game's kill count);
-  - **Flawless:** no avoidable damage taken (only at bosses with attack rules, so far Vardorvis);
-  - **Clean run:** not one idle tick, and your prayer, gear and boosts as good as they could be;
-  - **3 A's in a row** (and longer streaks): grade A or better on your last three kills here.
+## The DPS overlay
+A box over the game with your current weapon's **DPS**, **max hit** and **accuracy** against the monster it names, and its special attack's max hit, accuracy and expected damage.
 
-During the fight the card updates as your hits land: the clock, your luck so far as a word and a marker on its track, your Skill so far with your **last ten attacks** as cells under it (each on time, or how late it went out after your weapon was ready), and your DPS against expected, counted over the time your attacks took. No grade, usual time or PB until the kill. Every number explains itself in its tooltip, and the sign is the same everywhere: + is time gained, − time lost.
+- **It's worked out the way the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does it:** your gear and set effects, the slayer helmet on task, golembane weapons against golems, flat armour, bolt procs, your boosts and prayers.
+- **It follows the fight:**
+  - **Drained Defence:** your special attacks and your party's (a warhammer, a godsword, an arclight) lower the target's Defence, and the box follows, within each boss's floors and caps, and as the Defence comes back.
+  - **The boss's phase:** a boss whose stats change between forms or phases is read as the form it's in.
+  - **Raid scaling:** bosses in the Chambers of Xeric and the Tombs of Amascut are scaled for party size and raid level.
+- **It stays up outside fights,** against the last monster you fought. After a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay**.
 
-**Celebrations** (on by default) is the kill-end moment: the die roll and the flash on the card as a kill ends. Turn it off under the plugin's Side panel settings and the card shows settled; the Fight tab is otherwise the same.
+<img src="docs/images/overlay-mid-fight.png" alt="The DPS overlay for an Abyssal tentacle against General Graardor">
 
-### Below the card
-- **Damage:** your damage against expected in its header (`234 · exp 240`); each weapon, spell and special with its DPS against expected (`6.8 dps · exp 7.2`), to judge which weapon does best against a boss or its adds; your thrall, cannon, burn and the rest apart; at a boss with adds, the boss, its adds or both. A timeline of your actual damage against expected, which folds away if you'd rather not watch it move.
-- **Luck, Where the time went, Skill:** the luck curve; one time bar splitting the kill's time into best play, what skill lost and what luck saved or cost (`skill −0.7 s · luck −1 s`), with the time a boss's shield held you back (the Alchemical Hydra's) shown apart; uptime, prayer, gear and stat boost, and your attack rhythm.
-- **Defence:** when your special attacks (or your party's) lower the boss's Defence, the Defence left, each special against its chance, and what the drain was worth. A missed special counts as bad luck.
-- **Damage taken,** after the fight by kind. At a boss with attack rules (Vardorvis so far), the food you ate because of damage you could have avoided counts against your skill, and damage taken says how much was avoidable.
-- **Your party:** the Party section above, when you're in a RuneLite party ([Bossing with friends](#bossing-with-friends)). Discord pictures show when RuneLite's Discord plugin provides them.
+## Party DPS
+In a RuneLite party, the side panel opens on a **Party** section above your own figures.
 
-### History and Trip
-**History** shows your progress at each boss: your personal bests (fastest kill, fastest with average luck, best Skill), how your grades spread, your streaks and badges, and your kill time against your time with average luck, kill by kill. Then every saved kill with its time, luck and grade, your bosses and your monster runs, and Tools (CSV export, a new trip, saving a debug log). **Trip** sums the session's kills.
+- **A row for each member in the fight,** with their **damage** (DPS while the fight runs), their **expected** damage and their **luck** on a small track. Click `dmg`, `exp` or `luck` to rank by that figure: ranking by expected shows who played the strongest attacks, whatever the dice did.
+- **Members who don't run the plugin** are listed too. The damage nobody shared goes to **others**, as an estimate.
+- **How sharing works:** each member's plugin sends only their own figures, through RuneLite's own party service, to the party they joined. It's on by default; **Share with my RuneLite party** turns it off. Exactly what's sent is under [What it sends](#what-it-sends).
+
+Discord pictures show when RuneLite's Discord plugin provides them. The party picture is drawn by the plugin's own code from a made-up room with invented names.
+
+## Luck for every kill
+Below the party, the side panel shows the kill on a card:
 
 <table>
 <tr>
-<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra, from a recording: personal bests, grades against the last 50, badges, and the kills with their luck and grades" width="242"></td>
-<td><img src="docs/images/panel-trip.png" alt="The side panel's Trip tab" width="242"></td>
+<td><img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, DPS 7.5 against 7.4 expected, and the damage by weapon" width="242"></td>
+<td><img src="docs/images/panel-fight-live.png" alt="The side panel during the same kill: the clock at 0:22, luck so far, and the damage by weapon so far" width="242"></td>
 </tr>
-<tr><td>History</td><td>Trip</td></tr>
+<tr><td>After the kill</td><td>During the fight (<a href="docs/images/panel-fight-live.gif">animated</a>)</td></tr>
 </table>
 
-### The fight overlay
-Live during the fight, the breakdown after the kill: damage against expected, Luck, Skill (uptime, prayer, gear and stat boost), and your usual time.
+- **Time:** the kill's clock.
+- **Luck:** where your damage falls among all the ways the same attacks could have rolled: **top N%** when the dice were kind, **bottom N%** when they weren't, **average** for the middle half. A marker on the track shows where, and the seconds it saved or cost.
+- **DPS against expected** (`DPS 7.5 · exp 7.4`), counted over the time your attacks took.
+- **Damage:** your damage against expected (`234 · exp 234`), then each weapon, spell and special with its DPS against expected, to judge which does best against a boss or its adds. At a boss with adds, switch between the boss, its adds or both.
 
-<table>
-<tr>
-<td><img src="docs/images/overlay-mid-fight.png" alt="The fight overlay mid-fight at General Graardor, with the Defence a special took and the DPS overlay under it"></td>
-<td><img src="docs/images/overlay-after-kill.png" alt="The fight overlay after a General Graardor kill"></td>
-</tr>
-<tr>
-<td>Mid-fight, with the DPS overlay under it</td>
-<td>After the kill: the drain's worth, and your usual time</td>
-</tr>
-</table>
+The card updates as your hits land. Every number explains itself in its tooltip.
 
-After a kill at a boss with attack rules, Skill gains an **avoidable eating** line and damage taken says how much was avoidable:
+**Your thrall's hits are kept out of your damage** (your XP drops show which splats were yours), and it gets its own row.
 
-<img src="docs/images/overlay-ruled-kill.png" alt="The fight overlay after a Vardorvis kill, with avoidable eating and avoidable damage taken">
+Bosses with parts, phases or adds are one kill each; weak adds are swatted in passing without opening a fight. Only bosses open a fight; the DPS overlay works against any monster.
 
-### The DPS overlay
-Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
+## Settings
+| Section | Setting | Default | What it does |
+|---|---|---|---|
+| DPS overlay | Show DPS overlay | on | The box itself. Drag it anywhere. |
+| | Always show DPS overlay | on | Keep it up outside fights, against the last monster you fought. |
+| | DPS overlay simplifies after (s) | 60 | With Always show on: after this long without an attack, only the max hits. 0 never simplifies. |
+| | Bosses only | on | Show the box only while fighting a boss, or anything in a boss's room. |
+| | Keep last fight up (s) | 60 | How long a finished fight stays on the box. 0 keeps it until your next fight. |
+| Side panel | Update during fights | on | Update every tick while you fight. Off: the panel fills in when the fight ends, for slower PCs. |
+| | Larger text | on | Bigger text in the side panel. |
+| | Smooth font | on | Your system's font, sharp at Windows' 125% and 150% scaling. Off: the game's own font. |
+| | Share with my RuneLite party | on | Send your own figures to your RuneLite party (below). |
+| Data & debugging | Debug logging | off | Write everything the plugin sees to a file, for chasing a problem. |
 
-<img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor, with its special attack">
-
-### What it never shows during a fight
-Nothing about the boss's attacks or when to do anything, and no comparison with your own average while you fight: only your own output, as Jagex's rules for third-party clients require. Your usual time, your grade and anything judged from the boss's behaviour (Cerberus's stall, for one) come once the fight is over.
-
-### Also
-- Counts your thrall's and your cannon's hits apart from your own, and burn, poison, venom, bleed, recoil, vengeance and the boss healing apart from your weapon.
-- Knows the bonuses and defences the DPS calculator does, golembane weapons against golems and flat armour included, and bosses' own damage changes, such as the Alchemical Hydra's shield until it's vented.
-- Bosses with parts, phases or adds are one kill each; weak adds, and a raid's weak monsters outside its rooms, are swatted in passing without opening a fight. A run of monsters of one kind is one room, with a lighter view.
-- Downtime the boss forces on you (a stun, a dive, a burrow, the Hydra's form changes, dodging her lightning and fire) and strategies the guides teach (holding Cerberus above 400) aren't held against your uptime, up to a measured allowance. An attack that went out late (your XP drop shows when) counts its late ticks as lost.
-- Scales bosses for party size and raid level in the Chambers of Xeric and the Tombs of Amascut.
-- Exports fights to CSV.
-
-The side panel draws its text in your system's font, a size larger, so it stays sharp at Windows' 125% and 150% scaling: **Smooth font** and **Larger text**, under the plugin's Side panel settings. Turn both off for the game's own RuneScape font at its usual size.
-
-The videos and the History picture are recorded from a real Alchemical Hydra trip on the release candidate, the side panel only. The other pictures are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop, in the RuneScape font at its usual size (the look with Smooth font and Larger text off): the overlays are see-through in game, and the boss icons, the game's own, don't show in the drawn ones.
+The drawn pictures here use the game's own font at its usual size (Larger text and Smooth font off).
 
 ## What it sends
 One download, your own numbers to your RuneLite party if you're in one, and nothing uploaded anywhere else.
-- **Monster stats:** when the plugin starts and its copy is missing or more than 7 days old, it downloads `monsters.json`, the monster data of the [OSRS Wiki's DPS calculator](https://github.com/weirdgloop/osrs-dps-calc), from GitHub (`raw.githubusercontent.com`). It uses RuneLite's own web client and identifies itself only as `RuneLite plugin luck-vs-skill`. Like any download, GitHub sees your IP address; nothing about your account goes with it. The copy is kept in your data folder; if the download fails, the plugin uses the copy it has.
-- **Your RuneLite party** (on by default): only while you're in a party, and only through RuneLite's own party service to that party's members. Turn off **Share with my RuneLite party** (Side panel settings) and nothing is sent; others' numbers still show.
-  - **During a boss fight,** at most every 5 ticks, and once as the room ends: the room's name and start, the raid's name if you're in one; your weapon damage and its expected damage, other damage of yours (thrall, burn and the like), attacks, combat ticks and the clock; Luck (its percentile and seconds), Skill, uptime and idle ticks, what your stat boost, gear and prayer cost; the damage and hits you took; and up to 8 attack rows, each a weapon or spell by its game id with its attacks, landings, damage and expected damage.
-  - **As a room ends,** your Fight tab for it, so members can click into your fight: the same figures as the card and sections show them, the damage by source and the timeline.
-  - Never your name (members see it from RuneLite's party, as in any party plugin), your armour, location, stats, account or history.
+- **Monster stats:**
+  - **When:** the plugin starts and its copy is missing or more than 7 days old.
+  - **What:** `monsters.json`, the monster data of the [OSRS Wiki's DPS calculator](https://github.com/weirdgloop/osrs-dps-calc), from GitHub (`raw.githubusercontent.com`). It uses RuneLite's own web client and identifies itself only as `RuneLite plugin luck-vs-skill`.
+  - **What GitHub sees:** your IP address, as with any download. Nothing about your account goes with it.
+  - **The copy** is kept in your data folder. If the download fails, the plugin uses the copy it has.
+- **Your RuneLite party** (on by default): only while you're in a party, and only through RuneLite's own party service to that party's members. Turn off **Share with my RuneLite party** and nothing is sent; others' numbers still show.
+  - **During a boss fight,** at most every 5 ticks, and once as the room ends:
+    - the room's name and start, and the raid's name if you're in one;
+    - your damage and its expected damage, and other damage of yours (thrall and the like);
+    - your attacks, combat ticks and the kill;
+    - your luck (its percentile and seconds);
+    - up to 8 attack rows, each a weapon or spell by its game id, with its attacks, landings, damage and expected damage.
+  - **Never sent:** your name (members see it from RuneLite's party, as in any party plugin), your armour, location, stats or account.
+  - The plugin also reads the special attacks your party members' clients announce (RuneLite's Special Attack Counter and Better Party Defence send them), to follow the Defence they drain.
 - **Everything else stays on your computer,** in `~/.runelite/plugin-data/luck-vs-skill/`:
-  - `history.json`, your saved fights, and `history-last-good.json`, a copy kept from the last time it loaded;
-  - `records.json`, your bests, grades and badges at each boss, and `records-last-good.json`;
-  - each of those is written as a `.tmp` beside it first, so a crash can't leave it half-written; a file that won't read is kept as `history-unreadable-<time>.json` or `records-unreadable-<time>.json` rather than written over;
   - `monsters.json`, the downloaded monster stats;
-  - `install-id`, a random id for this install, not tied to your account and not sent anywhere;
-  - debug logs (`pvm-debug-*.log`) only while **Debug logging** is on or when you press **Save debug log**, `calibration-*.txt` only when you press **Calibration report** (shown with Debug logging on), and CSV exports (`pvm-*.csv`) only when you export.
+  - debug logs (`pvm-debug-*.log`), only while **Debug logging** is on or when you press **Save log** or **Save debug log**.
   - Boss icons come from the game client itself.
 
+## What it never shows during a fight
+Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Nothing about the boss's attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.
+
 ## Known limits
-- **Checked against real kills** (read in debug logs, each kill's damage reconciled with the boss's hitpoints): Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus, and the Tombs of Amascut's Kephri, Ba-Ba, Zebak and the Wardens.
-- **Fixed in 1.0 and waiting for a check in a log:** Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha.
-- Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
+- **Thralls and cannons:** a thrall's damage is kept out of yours, but a cannon's counts as yours.
+- **Drained Defence:**
+  - specials by players outside your party aren't seen;
+  - a party member's specials are seen only when their client sends them: RuneLite's Special Attack Counter or Better Party Defence must be on for them;
+  - a draining special that misses isn't counted as bad luck: luck covers the damage dice only.
+- **Checked against real kills:** the expected-damage engine was checked against debug logs, each kill's damage reconciled with the boss's hitpoints, at these bosses:
+  - Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus;
+  - and in the Tombs of Amascut, Kephri, Ba-Ba, Zebak and the Wardens.
+
+  Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha were fixed from logs and wait for a check. Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
 - **In the Tombs with a party,** a boss's hitpoints are read from its health bar; a monster without one is counted at its one-player hitpoints.
 - **Not modelled:**
-  - the Awakened Desert Treasure II mechanics beyond their stats (the Awakened Leviathan's stun and pathfinder, for example);
+  - the Awakened Desert Treasure II mechanics beyond their stats;
   - Umbra's and Glacies' Vows (Leagues only) and Defence-lowering spells;
-  - burn from burning claws in *expected* damage (it's counted once it lands);
+  - burn from burning claws in *expected* damage;
   - the Theatre of Blood hasn't been checked; shields and poise there (Verzik's first phase) may count as damage.
-- **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements), and that it starts coming back at the first drain.
+- **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements).
 - **Thralls:** a zombie thrall's timing hasn't been confirmed in a log, and in a group where teammates summon at the same moment, a teammate's thrall could be taken for yours.
-- **Rules about the boss's attacks** (for avoidable damage, avoidable eating and Flawless) exist for Vardorvis only.
-- **Grades** need a few kills at a boss to mean much: the first 10 use fixed bands.
-- **The Alchemical Hydra's allowances** (her form changes, lightning and fire) were measured from one player's 91 kills.
 
 ## Where it came from
 Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker), and builds on his combat model. It fixed the build against current RuneLite and counts thrall hits apart from your own ([Arodab's issue #1](https://github.com/Arodab/pvm-performance-tracker/issues/1)).
 
-It is its own plugin, with its own settings and its own folder: nothing it does reads, moves or changes PvM Performance Tracker's settings or fight history, so the two can be installed side by side. Fight history, exports and logs live in `~/.runelite/plugin-data/luck-vs-skill/`.
+It's its own plugin, with its own settings and its own folder. Nothing it does reads, moves or changes PvM Performance Tracker's settings or fight history, so the two can be installed side by side.
 
 ## Changes
 See [`CHANGELOG.md`](CHANGELOG.md).
@@ -163,22 +144,23 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
    .\gradlew.bat run
    ```
 4. **Log in:** in the client's sidebar, open the Jagex account panel → **Add Jagex Account** → sign in → pick your character → **Play Now**. If an old `.runelite\credentials.properties` exists, delete it first.
-5. **Capture a debug log:** after a fight, press **Save debug log** on the side panel's Fight tab (or **Save log** under History → Tools). It writes the last few thousand lines. For a whole session, turn on **Debug logging** in the plugin's settings instead.
-6. **Find the files** in `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`: `pvm-debug-recent-*.log` (the button), `pvm-debug-*.log` (the setting), `history.json` and CSV exports.
+5. **Capture a debug log:** turn on **Debug logging** in the plugin's settings, and everything from then on goes to a file. Or press **Save log** under the side panel's Tools (shown before the first kill), or **Save debug log** on a boss-data warning, for the last few thousand lines.
+6. **Find the files** in `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`: `pvm-debug-recent-*.log` (the button) and `pvm-debug-*.log` (the setting).
 
 **Party echo (testing the party meter alone):** set `LUCKVSSKILL_PARTY_ECHO=true` before `run` (PowerShell: `$env:LUCKVSSKILL_PARTY_ECHO="true"`) to see your own figures back as "You (echo)". Off by default, since in a real party it shows your damage twice.
 
-**Side by side with the full edition (slim branch only):** `.\gradlew.bat runOracle` (or `./gradlew runOracle`) starts the dev client with this edition and the full one from `master` loaded together, so both see the same fights. The full one shows as **Luck vs Skill (master)**, with its own settings and its own folder, `plugin-data\luck-vs-skill-oracle\`. Run `git fetch` first; `-PoracleRef=<branch or commit>` loads another one. Turn on **Debug logging** in both plugins' settings, play, then compare the two logs:
+**Side by side with the full edition:** the full plugin, with the features under [Planned](#planned), is on the `master` branch.
+- **Run both:** `.\gradlew.bat runOracle` (or `./gradlew runOracle`) starts the dev client with this edition and the full one loaded together, so both see the same fights. Run `git fetch` first; `-PoracleRef=<branch or commit>` loads another one.
+- **The full one** shows as **Luck vs Skill (master)**, with its own settings and its own folder, `plugin-data\luck-vs-skill-oracle\`.
+- **Compare:** turn on **Debug logging** in both plugins' settings, play, then compare the two logs:
+  ```
+  python scripts/oracle_compare.py "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill" "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill-oracle"
+  ```
+  It pairs the fights and flags any whose expected damage is more than 2% apart or whose luck percentile is more than 5 points apart (a folder means its newest `pvm-debug-*.log`).
 
-```
-python scripts/oracle_compare.py "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill" "%USERPROFILE%\.runelite\plugin-data\luck-vs-skill-oracle"
-```
+**Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request, and counts the plugin's size the way the Plugin Hub's review does (`scripts/hub-token-count.py`).
 
-It pairs the fights and flags any whose expected damage is more than 2% apart or whose luck percentile is more than 5 points apart (a folder means its newest `pvm-debug-*.log`).
-
-**Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
-
-**README pictures:** the drawn ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files. The `recorded-*` files are cut from a screen recording with ffmpeg: converted to full-colour RGB before an even-pixel crop inside the panel's edge, then scaled to the panel's 242 px at 100% (Lanczos). The animation is an animated WebP for the page (runelite.net shows a `.gif` as a link, not a picture) with a GIF beside it, each frame kept only while the panel shows it. Every frame is checked for names before it's committed, since the repo is public.
+**README pictures:** the ones in `docs/images/` come from one generator, `ReadmePictures` (test code), which draws with the plugin's own overlay and panel code. Run it again whenever the look changes; the same code gives the same files.
 ```
 ./gradlew shadowJar
 java -Djava.awt.headless=true -cp build/libs/pvm-logs-unspecified-all.jar com.pvmlogs.ReadmePictures
@@ -196,5 +178,12 @@ java "-Djava.awt.headless=true" -cp build\libs\pvm-logs-unspecified-all.jar com.
 - Special thanks to Kinomoto and zLost for a ton of valuable feedback and ideas for the plugin;
 - Portions of the combat math were ported from the LlemonDuck dps-calculator (BSD-2);
 - Monster stats come from the [OSRS Wiki](https://oldschool.runescape.wiki)'s [DPS calculator](https://github.com/weirdgloop/osrs-dps-calc) and its contributors (downloaded at runtime, never bundled), and game facts from the Wiki;
-- Chambers of Xeric scaling math taken from **GearScape**.
+- Chambers of Xeric scaling math taken from **GearScape**;
 - Defence drain tracking follows RuneLite's Special Attack Counter and was checked against Better Party Defence (with OSParty) and Party Defence Tracker, all BSD-2; notices in `THIRD-PARTY.md`.
+
+## Planned
+From the full version, and may come back later:
+- **Kill history and personal bests:** every kill saved, with your bests and progress at each boss.
+- **Skill grading:** how close you came to a perfect fight, graded against your own kills.
+- **The in-fight overlay:** damage against expected, luck and the breakdown over the game while you fight.
+- **CSV export** of your fights.
