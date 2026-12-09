@@ -28,13 +28,12 @@ public class SidePanelMonsterRunTest
 		assertEquals(PanelSnapshot.State.LIVE, t.state);
 		assertEquals(labels(t.tiles), "Kills, Kills/hr, DPS, Damage");
 		assertEquals("12", tile(t.tiles, "Kills").value.text);
-		// Kills over the run's own clock, the overlay's (T-094): 3:40, its start to now, the respawn wait and all, where
+		// Kills over the run's own clock (T-094): 3:40, its start to now, the respawn wait and all, where
 		// the combat clock is 3:11.
 		assertEquals(220.0, in.runSeconds, 1e-9);
 		assertEquals("3:40", t.header.clock.text);
 		assertEquals(String.valueOf(Math.round(12 * 3600 / 220.0)), tile(t.tiles, "Kills/hr").value.text);
 		assertEquals("over 3:40", tile(t.tiles, "Kills/hr").sub.text);
-		assertEquals(LedgerRows.State.run(DEMON, 12, 220, false, false).runSeconds, in.runSeconds, 1e-9);
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		assertEquals(LedgerRows.oneDecimal(n.dps), tile(t.tiles, "DPS").value.text);
 		assertEquals("expected " + LedgerRows.oneDecimal(n.expected / n.scoredClock), tile(t.tiles, "DPS").sub.text);

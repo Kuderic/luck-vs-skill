@@ -93,20 +93,6 @@ public class SidePanelDpsTest
 		}
 		assertEquals(LedgerRows.oneDecimal(n.dps), dps.value.text);
 		assertEquals("expected " + LedgerRows.oneDecimal(n.expectedDps), dps.sub.text);
-		// The overlay's run row.
-		final List<LedgerRows.Row> rows = LedgerRows.build(in.scope, LedgerRows.State.run(SidePanelRunExamples.DEMON, 12,
-			190, false, false), new LedgerRows.Settings());
-		boolean found = false;
-		for (LedgerRows.Row r : rows)
-		{
-			if ("DPS".equals(r.left))
-			{
-				found = true;
-				assertEquals(LedgerRows.oneDecimal(n.dps) + " (expected " + LedgerRows.oneDecimal(n.expectedDps) + ")",
-					r.right);
-			}
-		}
-		assertTrue(found);
 	}
 
 	// ---- The Party meter ----

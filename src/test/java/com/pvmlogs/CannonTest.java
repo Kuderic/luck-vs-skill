@@ -243,15 +243,11 @@ public class CannonTest
 		final Fight back = gson.fromJson(gson.toJson(f), Fight.class);
 		assertEquals(23, back.getCannonDamage());
 		assertEquals(5, back.getThrallDamage());
-		// In the room's and the trip's other damage, as the thrall's.
+		// In the room's other damage, as the thrall's.
 		final Encounter room = new Encounter("Drake", null, 1000L);
 		room.add(back);
 		assertEquals(23, room.getCannonDamage());
 		assertEquals(28, LedgerRows.of(room).scoredOtherDamage());
-		final SessionTotals trip = new SessionTotals(1000L);
-		trip.recordCannonDamage(23);
-		trip.recordThrallDamage(5);
-		assertEquals(28, LedgerRows.of(trip).scoredOtherDamage());
 	}
 
 	@Test

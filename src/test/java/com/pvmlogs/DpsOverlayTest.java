@@ -183,7 +183,7 @@ public class DpsOverlayTest
 			FontManager.getRunescapeSmallFont()))
 		{
 			g.setFont(font);
-			final PvmPerformanceOverlay.Lines narrow = PvmPerformanceOverlay.lines(g, rows, new Dimension(110, 0));
+			final LoadoutOverlay.Lines narrow = LoadoutOverlay.lines(g, rows, new Dimension(110, 0));
 			final Row expected = narrow.rows.get(narrow.rows.size() - 1);
 			assertEquals(font.getName(), " expected", expected.left);
 			assertEquals(font.getName(), "26.0 dmg", expected.right);
@@ -274,8 +274,8 @@ public class DpsOverlayTest
 		l.attack = "Toxic blowpipe";
 		l.versus = "Eldric the Fire Queen";
 		final List<Row> rows = LedgerRows.loadout(l, false);
-		final PvmPerformanceOverlay.Lines full = PvmPerformanceOverlay.lines(g, rows, null);
-		final PvmPerformanceOverlay.Lines narrow = PvmPerformanceOverlay.lines(g, rows, new Dimension(110, 0));
+		final LoadoutOverlay.Lines full = LoadoutOverlay.lines(g, rows, null);
+		final LoadoutOverlay.Lines narrow = LoadoutOverlay.lines(g, rows, new Dimension(110, 0));
 		assertNotEquals(full.rows.get(1).left, narrow.rows.get(1).left);
 		assertTrue(narrow.rows.get(1).left.startsWith(" vs "));
 		assertTrue(narrow.rows.get(1).left.endsWith("…"));
@@ -294,16 +294,16 @@ public class DpsOverlayTest
 		final Font regular = FontManager.getRunescapeFont();
 		final Font bold = FontManager.getRunescapeBoldFont();
 		final Font small = FontManager.getRunescapeSmallFont();
-		final PvmPerformanceOverlay.FontRoles inRegular = PvmPerformanceOverlay.FontRoles.of(regular);
+		final LoadoutOverlay.FontRoles inRegular = LoadoutOverlay.FontRoles.of(regular);
 		assertEquals(bold, inRegular.get(EMPHASIS));
 		assertEquals(regular, inRegular.get(VALUE));
-		final PvmPerformanceOverlay.FontRoles inBold = PvmPerformanceOverlay.FontRoles.of(bold);
+		final LoadoutOverlay.FontRoles inBold = LoadoutOverlay.FontRoles.of(bold);
 		assertEquals(bold, inBold.get(EMPHASIS));
 		assertEquals(regular, inBold.get(VALUE));
-		final PvmPerformanceOverlay.FontRoles inSmall = PvmPerformanceOverlay.FontRoles.of(small);
+		final LoadoutOverlay.FontRoles inSmall = LoadoutOverlay.FontRoles.of(small);
 		assertEquals(small, inSmall.get(VALUE));
 		final Font other = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
-		assertFalse(PvmPerformanceOverlay.FontRoles.of(other).get(VALUE).isBold());
-		assertTrue(PvmPerformanceOverlay.FontRoles.of(other).get(EMPHASIS).isBold());
+		assertFalse(LoadoutOverlay.FontRoles.of(other).get(VALUE).isBold());
+		assertTrue(LoadoutOverlay.FontRoles.of(other).get(EMPHASIS).isBold());
 	}
 }

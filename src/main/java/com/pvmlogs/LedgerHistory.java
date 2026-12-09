@@ -1,24 +1,13 @@
 package com.pvmlogs;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Your usual time on a boss, for the overlay's Summary: the median clock of
- * your recent kills of it, worked out from the saved fights with the same
- * formulas as the rows. No client in here.
- * <p>
- * Only kills recorded by a build whose expected side can be trusted count
- * (Eric, 2026-10-26: "from new kills only"). Older history has its expected
- * damage from older models - Vardorvis read 98% accuracy before T-001 - and an
- * average of those would be wrong. The mark of a new kill is a boost share:
- * only builds with T-010, which came after T-001's boss-stat fixes, save one.
- * The Analyzer (workstream 03) will re-score old kills properly.
+ * Saved fights rebuilt into rooms, and which of them count as kills like
+ * another (the side panel's reads). No client in here. T-241: the overlay's
+ * "your average" that this was written for is gone.
  */
 final class LedgerHistory
 {
@@ -98,69 +87,6 @@ final class LedgerHistory
 		{
 			return new Spread(quantile(sorted, 0.5), quantile(sorted, 0.25), quantile(sorted, 0.75));
 		}
-	}
-
-	/** Your usual kill: the clock's median and quartiles over your recent like kills. */
-	static final class Average
-	{
-		final Spread actual;
-		final int kills;
-
-		Average(Spread actual, int kills)
-		{
-			this.actual = actual;
-			this.kills = kills;
-		}
-	}
-
-	/** Your average on kills like the room on show, which is left out of its own average. */
-	static Average of(List<Fight> history, Encounter current)
-	{
-		return current == null ? null : of(history, Like.of(current), current.getFights());
-	}
-
-	/**
-	 * Your average on kills like {@code like}, or null with fewer than
-	 * {@link LedgerRows#AVERAGE_FROM_KILLS} of them to go on.
-	 *
-	 * @param history the saved fights, newest first, as the plugin keeps them
-	 * @param current fights to leave out: the room on show
-	 */
-	static Average of(List<Fight> history, Like like, Collection<Fight> current)
-	{
-		if (history == null || like == null || like.name == null)
-		{
-			return null;
-		}
-		final Set<Fight> exclude = Collections.newSetFromMap(new IdentityHashMap<>());
-		if (current != null)
-		{
-			exclude.addAll(current);
-		}
-		final double[] clocks = new double[LedgerRows.AVERAGE_OF_LAST];
-		int n = 0;
-		final List<Encounter> rooms = rooms(history, like.name);
-		for (int i = rooms.size() - 1; i >= 0 && n < clocks.length; i--)
-		{
-			final Encounter room = rooms.get(i);
-			if (!like.matches(room) || !counts(room, exclude))
-			{
-				continue;
-			}
-			// Kills whose luck is known, as before: the same kills the expected side could be trusted on.
-			final LedgerRows.Numbers numbers = new LedgerRows.Numbers(LedgerRows.of(room));
-			if (!Double.isNaN(numbers.luck))
-			{
-				clocks[n++] = numbers.clock;
-			}
-		}
-		if (n < LedgerRows.AVERAGE_FROM_KILLS)
-		{
-			return null;
-		}
-		final double[] actual = Arrays.copyOf(clocks, n);
-		Arrays.sort(actual);
-		return new Average(Spread.of(actual), n);
 	}
 
 	/**

@@ -2,36 +2,23 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Function;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
 /**
  * T-070: the after-fight view waits for the room's kill. An add's death, one
- * titan down or Dawn falling ends that fight while the room runs on: the
- * overlay reads as running (no "(dead)", no Summary, no " your average") until
- * the room's kill. Ungrouped bosses are unchanged.
+ * titan down or Dawn falling ends that fight while the room runs on: it
+ * reads as running ({@link LoadoutOverlay#isOver}) until the room's kill.
+ * Ungrouped bosses are unchanged. T-241: the fight overlay's rows these tests
+ * also read are gone; what's left is the room's rule.
  */
 public class RoomOverTest
 {
-	/** An average to hand the room view, so a test can see whether it was asked for. */
-	private static final LedgerHistory.Average AVERAGE = new LedgerHistory.Average(
-		new LedgerHistory.Spread(119, 115, 125), 10);
-
-	private final List<Encounter> askedForAverage = new ArrayList<>();
-	private final Function<Encounter, LedgerHistory.Average> average = room ->
-	{
-		askedForAverage.add(room);
-		return AVERAGE;
-	};
-
 	private static Fight fight(String name, int npcId, int index, RaidType raid)
 	{
 		final Fight f = new Fight(name, npcId, index, 300, 0L, raid, raid == null ? 0 : 1);
@@ -51,39 +38,17 @@ public class RoomOverTest
 		return fight(name, npcId, index, null);
 	}
 
-	private LedgerRows.State state(Fight onShow, Encounter room)
-	{
-		return PvmPerformanceOverlay.roomState(onShow, room, false, average);
-	}
-
-	private List<LedgerRows.Row> rows(Fight onShow, Encounter room)
-	{
-		return LedgerRows.build(LedgerRows.of(room), state(onShow, room), new LedgerRows.Settings());
-	}
-
-	/** The room view reads as running: no "(dead)" or "(ended)", no Summary, no average asked for. */
+	/** The room reads as running (T-070): the fight on show isn't over while its room runs on. */
 	private void assertRunning(Fight onShow, Encounter room)
 	{
-		final LedgerRows.State s = state(onShow, room);
-		assertFalse(s.ended);
-		assertFalse(s.killed);
-		assertNull(s.average);
-		final List<LedgerRows.Row> rows = rows(onShow, room);
-		assertEquals(room.getName(), rows.get(0).left);
-		assertFalse(rows.stream().anyMatch(r -> r.left.equals("Summary") || r.left.equals(" your average")));
-		assertTrue(askedForAverage.isEmpty());
+		assertFalse(LoadoutOverlay.isOver(onShow, room));
 	}
 
-	/** The room view after its kill: "(dead)", the Summary and " your average". */
+	/** The room after its kill: over, and killed. */
 	private void assertKilled(Fight onShow, Encounter room)
 	{
-		final LedgerRows.State s = state(onShow, room);
-		assertTrue(s.ended);
-		assertTrue(s.killed);
-		final List<LedgerRows.Row> rows = rows(onShow, room);
-		assertEquals(room.getName() + " (dead)", rows.get(0).left);
-		assertTrue(rows.stream().anyMatch(r -> r.left.equals("Summary")));
-		assertTrue(rows.stream().anyMatch(r -> r.left.equals(" your average")));
+		assertTrue(LoadoutOverlay.isOver(onShow, room));
+		assertTrue(room.isKilled());
 	}
 
 	// ---- the Abyssal Sire: a respiratory system dead ----
@@ -210,11 +175,7 @@ public class RoomOverTest
 		room.end(30L);
 		assertTrue(room.isOver());
 		assertFalse(room.isKilled());
-		final LedgerRows.State s = state(lung, room);
-		assertTrue(s.ended);
-		assertFalse(s.killed);
-		assertNull(s.average);
-		assertEquals("Abyssal Sire (ended)", rows(lung, room).get(0).left);
+		assertTrue(LoadoutOverlay.isOver(lung, room));
 	}
 
 	// ---- ungrouped bosses: unchanged ----
@@ -238,17 +199,16 @@ public class RoomOverTest
 		left.add(walkedOff);
 		assertTrue(left.isOver());
 		assertFalse(left.isKilled());
-		assertEquals("Vorkath (ended)", rows(walkedOff, left).get(0).left);
 	}
 
 	@Test
 	public void withNoRoomTheFightAloneDecides()
 	{
 		final Fight f = fight("Vorkath", NpcIds.GOBLIN, 1);
-		assertFalse(PvmPerformanceOverlay.isOver(f, null));
+		assertFalse(LoadoutOverlay.isOver(f, null));
 		f.end(true, 10L);
-		assertTrue(PvmPerformanceOverlay.isOver(f, null));
-		assertFalse(PvmPerformanceOverlay.isOver(null, null));
+		assertTrue(LoadoutOverlay.isOver(f, null));
+		assertFalse(LoadoutOverlay.isOver(null, null));
 	}
 
 	// ---- raids: no loot, so the kill is the deaths ----
@@ -272,11 +232,7 @@ public class RoomOverTest
 		rangedAgain.end(true, 20L);
 		assertTrue(room.isKilled());
 		assertTrue(room.isOver());
-		// The room view after a raid room's kill: "(dead)", and no average inside a raid.
-		final LedgerRows.State s = state(rangedAgain, room);
-		assertTrue(s.ended && s.killed);
-		assertNull(s.average);
-		assertTrue(askedForAverage.isEmpty());
+		assertTrue(LoadoutOverlay.isOver(rangedAgain, room));
 	}
 
 	@Test
@@ -345,6 +301,5 @@ public class RoomOverTest
 		addOnly.add(lung);
 		assertFalse(addOnly.isKilled());
 		assertFalse(LedgerHistory.counts(addOnly, Collections.emptySet()));
-		assertEquals(Arrays.asList(), askedForAverage);
 	}
 }

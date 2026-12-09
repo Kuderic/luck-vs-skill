@@ -44,13 +44,13 @@ public class ThrowKnownTest
 		fight.noteThrowKnown(2026);
 		assertEquals(0, fight.getAttempts());
 		assertTrue(fight.isThrowKnown());
-		assertTrue(PvmPerformanceOverlay.isUnderway(room));
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room));
+		assertTrue(LoadoutOverlay.isUnderway(room));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 		// The first throw known counts; the booking changes nothing.
 		fight.noteThrowKnown(2031);
 		assertEquals(2026, fight.getFirstThrowTick());
 		fight.recordAttackMade(false, 1.0, false);
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 	}
 
 	@Test
@@ -61,7 +61,7 @@ public class ThrowKnownTest
 		final Fight fight = hydra();
 		final Encounter room = room(fight);
 		fight.noteThrowKnown(3236);
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 	}
 
 	@Test
@@ -71,15 +71,15 @@ public class ThrowKnownTest
 		final Encounter room = room(fight);
 		// Targeted, nothing thrown: the pre-attack screen, the loadout and the last fight.
 		assertFalse(fight.isThrowKnown());
-		assertFalse(PvmPerformanceOverlay.isUnderway(room));
-		assertTrue(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room));
+		assertFalse(LoadoutOverlay.isUnderway(room));
+		assertTrue(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 		// Shown against the last room, the kill, as the plugin shows it until this one begins: still the pre-attack screen.
 		final Fight killed = hydra();
 		killed.recordAttackMade(false, 1.0, false);
-		assertTrue(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room(killed)));
+		assertTrue(LoadoutOverlay.isBeforeFirstAttack(fight, room(killed)));
 		// The throw: live, before its booking.
 		fight.noteThrowKnown(2026);
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(fight, room));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(fight, room));
 	}
 
 	@Test
@@ -91,11 +91,11 @@ public class ThrowKnownTest
 		final Encounter room = room(obelisk);
 		final Fight warden = new Fight("Tumeken's Warden", 11757, 2, 320, 2_000L, null, 0);
 		room.add(warden);
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(warden, room));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(warden, room));
 		// An ended fight is never before its first attack.
 		final Fight looked = hydra();
 		looked.end(false, 3_000L);
-		assertFalse(PvmPerformanceOverlay.isBeforeFirstAttack(looked, room(looked)));
+		assertFalse(LoadoutOverlay.isBeforeFirstAttack(looked, room(looked)));
 	}
 
 	@Test
@@ -122,18 +122,6 @@ public class ThrowKnownTest
 		assertEquals("0.0", tab.card.dps);
 		assertEquals(null, tab.card.expDps);
 		assertEquals("no data", tab.card.luckWord.text);
-		// The overlay's live rows too.
-		final LedgerRows.State state = PvmPerformanceOverlay.roomState(fight, room, false, r -> null);
-		for (LedgerRows.Row r : LedgerRows.build(LedgerRows.of(room), state, new LedgerRows.Settings()))
-		{
-			assertFalse(r.left + " | " + r.right, text(r.left).contains("NaN") || text(r.right).contains("NaN")
-				|| "null".equals(r.left) || "null".equals(r.right) || text(r.right).contains("null"));
-		}
-	}
-
-	private static String text(String s)
-	{
-		return s == null ? "" : s;
 	}
 
 	/** Every string the panel would show, walked from the snapshot: none NaN, none "null". */

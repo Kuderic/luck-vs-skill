@@ -355,11 +355,11 @@ class PvmPerformancePanel extends PluginPanel
 		final Raid raid = plugin.getCurrentRaid();
 		final boolean whole = raid != null && wholeRaid();
 		final Encounter room = roomOnShow(display, raid, whole);
-		final boolean pre = fight != null && PvmPerformanceOverlay.isBeforeFirstAttack(fight, display);
+		final boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
 
 		final SessionTotals trip = plugin.getSession();
 		// T-068 part 2 (T-070): over by the overlay's rule, the room's, so an add's or one titan's death isn't the end.
-		final boolean over = PvmPerformanceOverlay.isOver(fight, display);
+		final boolean over = LoadoutOverlay.isOver(fight, display);
 		// T-125: the party's board changes whatever the player is doing.
 		final PartyBoard board = plugin.getPartyBoard();
 		final boolean fighting = fight != null && !over && !pre;
@@ -501,7 +501,7 @@ class PvmPerformancePanel extends PluginPanel
 			SidePanelModel.fillRaid(in, raid);
 			charts(in, raid, FightTimeline.raid(raid, plugin.getTimelines()));
 			// As the overlay's raid view: over when the fight on show and its room are (T-070).
-			in.ended = PvmPerformanceOverlay.isOver(fight, display);
+			in.ended = LoadoutOverlay.isOver(fight, display);
 			in.warning = plugin.getStatsWarning(fight);
 			// T-044: only an ended scope shows them, so they're looked up once it has.
 			if (in.ended)
@@ -719,7 +719,7 @@ class PvmPerformancePanel extends PluginPanel
 		});
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(raidScope ? LedgerRows.of(raid) : LedgerRows.of(room));
 		in.seconds = n.clock;
-		in.live = raidScope ? !PvmPerformanceOverlay.isOver(fight, display) : !roomEnded(room, fight);
+		in.live = raidScope ? !LoadoutOverlay.isOver(fight, display) : !roomEnded(room, fight);
 		final List<Encounter> rooms = raidScope ? raid.getEncounters() : java.util.Collections.singletonList(room);
 		in.scope = raidScope ? raid.getName() : room.getName();
 		// T-209: who of the party was in the fight, for others' split (and T-208's rows): over the raid, any room of it.
@@ -1092,7 +1092,7 @@ class PvmPerformancePanel extends PluginPanel
 	 */
 	static boolean roomEnded(Encounter room, Fight fight)
 	{
-		return !contains(room, fight) || PvmPerformanceOverlay.isOver(fight, room);
+		return !contains(room, fight) || LoadoutOverlay.isOver(fight, room);
 	}
 
 	private static boolean contains(Encounter room, Fight fight)

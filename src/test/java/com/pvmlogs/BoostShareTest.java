@@ -169,14 +169,4 @@ public class BoostShareTest
 		assertEquals(-1, session.boostShare(), 1e-9);
 		assertEquals(-1, session.boostCostShare(), 1e-9);
 	}
-
-	@Test
-	public void theOverlayShowsTheCostBesideTheFigure()
-	{
-		assertEquals("84% (-1.2%)", PvmPerformanceOverlay.withCost("84%", 0.012));
-		assertEquals("3/28 (-0.4%)", PvmPerformanceOverlay.withCost("3/28", 0.004));
-		// Nothing lost, or nothing to price against: no bracket.
-		assertEquals("100%", PvmPerformanceOverlay.withCost("100%", 0));
-		assertEquals("28/28", PvmPerformanceOverlay.withCost("28/28", -1));
-	}
 }
