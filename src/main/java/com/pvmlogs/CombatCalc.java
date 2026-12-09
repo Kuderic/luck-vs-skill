@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -2261,51 +2262,7 @@ class CombatCalc
 
 	private double meleeAccuracyPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getAttackMultiplier();
-		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
-		{
-			return 1.50;
-		}
-		if (prayerActive(Prayer.RP_DECIMATE))
-		{
-			return 1.30;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_STRENGTH))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.ZEAL))
-		{
-			return 1.25;
-		}
-		if (prayerActive(Prayer.PIETY))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.CHIVALRY))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.INCREDIBLE_REFLEXES))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.IMPROVED_REFLEXES))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.CLARITY_OF_THOUGHT))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("meleeAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	// The selected combat option: the weapon's category paired with the option index, never null. Category from the name
@@ -4859,47 +4816,7 @@ class CombatCalc
 
 	private double meleePrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getStrengthMultiplier();
-		}
-		if (prayerActive(Prayer.RP_DECIMATE))
-		{
-			return 1.27;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_STRENGTH))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.ZEAL))
-		{
-			return 1.28;
-		}
-		if (prayerActive(Prayer.PIETY))
-		{
-			return 1.23;
-		}
-		if (prayerActive(Prayer.CHIVALRY))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.ULTIMATE_STRENGTH))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.SUPERHUMAN_STRENGTH))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.BURST_OF_STRENGTH))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("meleeStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
 	}
 
 	// Expected damage if the attack had been set up properly: the configured prayer up and stats at full boost, everything
@@ -5513,50 +5430,41 @@ class CombatCalc
 		return client.getServerVarbitValue(varbit) == 1;
 	}
 
-	// Magic attack prayer multiplier.
-	private double magicAccuracyPrayer()
+	// T-243: the offensive prayers each style reads, best first, as data/active-prayers.json lists them.
+	private static final Map<String, List<Map.Entry<Prayer, Double>>> ACTIVE_PRAYERS = new HashMap<>();
+
+	/** The table's figure for the first of its prayers that's on, or {@code none}; the ideal's when the prayer is intended. */
+	private double activePrayer(String table, double none, java.util.function.ToDoubleFunction<PrayerIdeal.Goal> ideal)
 	{
 		if (intendedPrayer())
 		{
-			return prayerGoal().getAttackMultiplier();
+			return ideal.applyAsDouble(prayerGoal());
 		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
+		for (Map.Entry<Prayer, Double> row : ACTIVE_PRAYERS.computeIfAbsent(table, CombatCalc::activePrayers))
 		{
-			return 1.50;
+			if (prayerActive(row.getKey()))
+			{
+				return row.getValue();
+			}
 		}
-		if (prayerActive(Prayer.RP_VAPORISE))
+		return none;
+	}
+
+	private static List<Map.Entry<Prayer, Double>> activePrayers(String table)
+	{
+		final List<Map.Entry<Prayer, Double>> rows = new ArrayList<>();
+		for (JsonElement e : GameData.array("active-prayers.json", table))
 		{
-			return 1.30;
+			rows.add(new java.util.AbstractMap.SimpleImmutableEntry<>(Prayer.valueOf(e.getAsJsonArray().get(0).getAsString()),
+				e.getAsJsonArray().get(1).getAsDouble()));
 		}
-		if (prayerActive(Prayer.RP_ANCIENT_WILL))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.AUGURY))
-		{
-			return 1.25;
-		}
-		if (prayerActive(Prayer.MYSTIC_VIGOUR))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.MYSTIC_MIGHT))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.MYSTIC_LORE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.MYSTIC_WILL))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return rows;
+	}
+
+	// Magic attack prayer multiplier.
+	private double magicAccuracyPrayer()
+	{
+		return activePrayer("magicAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	/**
@@ -5565,127 +5473,18 @@ class CombatCalc
 	 */
 	private double magicDamagePrayerPercent()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getMagicDamagePercent();
-		}
-		if (prayerActive(Prayer.AUGURY))
-		{
-			return 4.0;
-		}
-		if (prayerActive(Prayer.RP_VAPORISE))
-		{
-			return 4.0;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_WILL))
-		{
-			return 3.0;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 2.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_VIGOUR))
-		{
-			return 3.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_MIGHT))
-		{
-			return 2.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_LORE))
-		{
-			return 1.0;
-		}
-		// Mystic Will is deliberately absent: the wiki's magic damage table lists Lore, Might, Vigour and Augury only.
-		return 0.0;
+		return activePrayer("magicDamagePercent", 0.0, PrayerIdeal.Goal::getMagicDamagePercent);
 	}
 
 	/** Ranged attack prayer multiplier. Rigour gives less here than it does to strength. */
 	private double rangedAccuracyPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getAttackMultiplier();
-		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
-		{
-			return 1.50;
-		}
-		if (prayerActive(Prayer.RP_ANNIHILATE))
-		{
-			return 1.30;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_SIGHT))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.RIGOUR))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.DEADEYE))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.EAGLE_EYE))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.HAWK_EYE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.SHARP_EYE))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("rangedAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	private double rangedPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getStrengthMultiplier();
-		}
-		if (prayerActive(Prayer.RP_ANNIHILATE))
-		{
-			return 1.27;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_SIGHT))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.RIGOUR))
-		{
-			return 1.23;
-		}
-		if (prayerActive(Prayer.DEADEYE))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.EAGLE_EYE))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.HAWK_EYE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.SHARP_EYE))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("rangedStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
 	}
 
 	/** Sum of the melee (str) or ranged (rstr) strength bonus across worn gear. */
