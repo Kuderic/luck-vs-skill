@@ -102,15 +102,15 @@ class DamageModifiers
 			return;
 		}
 		int now = client.getTickCount();
-		tracker.onHitOverMax(npc.getIndex(), boss.name, boss.damageModifiers, hit, max, now);
-		spread(npc, boss, now, "opened on npc " + npc.getId());
+		tracker.onHitOverMax(npc.getIndex(), boss.damageModifiers, now);
+		spread(npc, boss, now);
 	}
 
 	/**
 	 * T-226: the boss's {@link BossRules.StateRule#wholeBoss} states as they now stand on {@code from}, carried to its
 	 * other npcs in the scene: opened where open, closed where closed.
 	 */
-	private void spread(NPC from, BossRules.Boss boss, int tick, String signal)
+	private void spread(NPC from, BossRules.Boss boss, int tick)
 	{
 		if (boss.damageModifiers == null || boss.damageModifiers.states == null || client.getTopLevelWorldView() == null)
 		{
@@ -131,11 +131,11 @@ class DamageModifiers
 				}
 				if (open)
 				{
-					tracker.openWith(other.getIndex(), boss.name, boss.damageModifiers, s, tick, signal);
+					tracker.openWith(other.getIndex(), boss.damageModifiers, s, tick);
 				}
 				else
 				{
-					tracker.closeWith(other.getIndex(), s, tick, signal);
+					tracker.closeWith(other.getIndex(), s, tick);
 				}
 			}
 		}
@@ -153,7 +153,7 @@ class DamageModifiers
 		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && npc.getAnimation() >= 0)
 		{
-			tracker.onBossAnim(npc.getIndex(), boss.name, boss.damageModifiers, npc.getAnimation(),
+			tracker.onBossAnim(npc.getIndex(), boss.damageModifiers, npc.getAnimation(),
 				client.getTickCount());
 		}
 	}
@@ -164,11 +164,11 @@ class DamageModifiers
 		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
-			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
+			tracker.onNpcId(npc.getIndex(), boss.damageModifiers, npc.getId(), client.getTickCount());
 			// T-226: the Hueycoatl's braziers go out with her defeat, for the body too.
 			if (endsWholeBoss(boss, npc.getId()))
 			{
-				spread(npc, boss, client.getTickCount(), "npc " + npc.getId());
+				spread(npc, boss, client.getTickCount());
 			}
 		}
 	}
@@ -201,7 +201,7 @@ class DamageModifiers
 		BossRules.Boss boss = npc == null || spell == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
-			tracker.onPlayerSpell(npc.getIndex(), boss.name, boss.damageModifiers, spell.name(), landTick);
+			tracker.onPlayerSpell(npc.getIndex(), boss.damageModifiers, spell.name(), landTick);
 		}
 	}
 
@@ -226,7 +226,7 @@ class DamageModifiers
 		{
 			names.add(m.name);
 		}
-		tracker.onModifiersLanded(npc.getIndex(), boss.name, boss.damageModifiers, names, now);
+		tracker.onModifiersLanded(npc.getIndex(), boss.damageModifiers, names, now);
 	}
 
 	/** The window of the boss's state open or set to open now, as {start, end}; null for none (T-074). */
@@ -241,7 +241,7 @@ class DamageModifiers
 		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && boss.damageModifiers.stacks != null)
 		{
-			tracker.onBossDot(npc.getIndex(), boss.name, boss.damageModifiers, kind, amount, client.getTickCount());
+			tracker.onBossDot(npc.getIndex(), boss.damageModifiers, kind, amount, client.getTickCount());
 		}
 	}
 
@@ -307,8 +307,7 @@ class DamageModifiers
 				if (other != null && other != target && bossFor(other.getId()) == boss
 					&& tracker.openOn(other.getIndex(), s.name, tick))
 				{
-					tracker.openWith(target.getIndex(), boss.name, boss.damageModifiers, s, tick,
-						"open on npc " + other.getId());
+					tracker.openWith(target.getIndex(), boss.damageModifiers, s, tick);
 					break;
 				}
 			}
@@ -324,7 +323,7 @@ class DamageModifiers
 	{
 		if (ModifierTracker.opensOnNpcId(boss.damageModifiers))
 		{
-			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
+			tracker.onNpcId(npc.getIndex(), boss.damageModifiers, npc.getId(), client.getTickCount());
 		}
 	}
 
@@ -347,7 +346,7 @@ class DamageModifiers
 		}
 		if (ModifierTracker.listensForMessages(boss.damageModifiers))
 		{
-			tracker.onGameMessage(target.getIndex(), boss.name, boss.damageModifiers, message, client.getTickCount());
+			tracker.onGameMessage(target.getIndex(), boss.damageModifiers, message, client.getTickCount());
 		}
 	}
 
@@ -362,7 +361,7 @@ class DamageModifiers
 		{
 			return;
 		}
-		tracker.onOverheadText(npc.getIndex(), boss.name, boss.damageModifiers, text, client.getTickCount());
+		tracker.onOverheadText(npc.getIndex(), boss.damageModifiers, text, client.getTickCount());
 	}
 
 	/** T-215: the stats warnings raised on {@code npcIndex} (a state's end missed), for the fight's record at its end. */
@@ -374,7 +373,7 @@ class DamageModifiers
 	/** T-211: one of the player's hits on {@code npcIndex} landed over the max expected for it (a MAX EXCEEDED line). */
 	void onMaxExceeded(int npcIndex, int hit, int max)
 	{
-		tracker.onMaxExceeded(npcIndex, hit, max, client.getTickCount());
+		tracker.onMaxExceeded(npcIndex, client.getTickCount());
 	}
 
 	// T-152: the fight's target, where its state opens on its hitpoints.
@@ -388,7 +387,7 @@ class DamageModifiers
 		int[] hp = hitpoints.apply(target.getIndex());
 		if (hp != null)
 		{
-			tracker.onHitpoints(target.getIndex(), boss.name, boss.damageModifiers, hp[0], hp[1], client.getTickCount());
+			tracker.onHitpoints(target.getIndex(), boss.damageModifiers, hp[0], hp[1], client.getTickCount());
 		}
 	}
 

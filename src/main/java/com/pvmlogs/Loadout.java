@@ -1,13 +1,11 @@
 package com.pvmlogs;
 
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.function.IntFunction;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
-import net.runelite.api.gameval.ItemID;
 
 // A set of worn items, by slot, and the ammo in a worn Dizana's quiver (T-182).
 final class Loadout
@@ -125,11 +123,7 @@ final class Loadout
 	 * its slot there "if the quiver is in the inventory or equipped"; the uncharged and locked versions open and fill too.
 	 * RuneLite's own ammo plugin tells a quiver by an item param rather than ids; ids are what a test can build.
 	 */
-	private static final Set<Integer> QUIVER_CAPES = new HashSet<>(Arrays.asList(
-		ItemID.DIZANAS_QUIVER_UNCHARGED, ItemID.DIZANAS_QUIVER_UNCHARGED_TROUVER,
-		ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER,
-		ItemID.DIZANAS_QUIVER_INFINITE, ItemID.DIZANAS_QUIVER_INFINITE_TROUVER,
-		ItemID.SKILLCAPE_MAX_DIZANAS, ItemID.SKILLCAPE_MAX_DIZANAS_TROUVER));
+	private static final Set<Integer> QUIVER_CAPES = GameData.idSet("gear-sets.json", "quiverCapes");
 
 	/** Whether this cape is a Dizana's quiver with its own ammo slot. */
 	static boolean hasQuiverSlot(int capeId)

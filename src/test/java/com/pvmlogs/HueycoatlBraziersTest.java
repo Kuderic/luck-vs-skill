@@ -69,13 +69,13 @@ public class HueycoatlBraziersTest
 	@Test
 	public void offUntilAHitOverTheMaxThenThirtyPercentOnTheHeadAndBody()
 	{
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14009, 100);
+		tracker.onNpcId(HEAD, rules(), 14009, 100);
 		// Off: nothing applies, the 24 max stays 24.
 		assertEquals(Collections.emptyList(), on(HEAD, 14009, 110));
 		assertEquals(24, ModifierTracker.max(on(HEAD, 14009, 110), 24, 1));
 
 		// A 27 on a 24 max at [140]: lit from then.
-		tracker.onHitOverMax(HEAD, "The Hueycoatl", rules(), 27, 24, 140);
+		tracker.onHitOverMax(HEAD, rules(), 140);
 		final List<BossRules.ModifierRule> head = on(HEAD, 14009, 141);
 		assertEquals(1, head.size());
 		assertEquals("braziers", head.get(0).name);
@@ -84,9 +84,9 @@ public class HueycoatlBraziersTest
 		assertEquals(61, ModifierTracker.max(head, 47, 0));
 
 		// The body takes it too, carried over as DamageModifiers.spread does; the tail never (its hitsplats re-roll).
-		tracker.openWith(BODY, "The Hueycoatl", rules(), lit(), 141, "opened on npc 14009");
+		tracker.openWith(BODY, rules(), lit(), 141);
 		assertEquals(1, on(BODY, 14017, 142).size());
-		tracker.openWith(TAIL, "The Hueycoatl", rules(), lit(), 141, "opened on npc 14009");
+		tracker.openWith(TAIL, rules(), lit(), 141);
 		assertEquals(Collections.emptyList(), on(TAIL, 14014, 142));
 
 		// The moments: every roll of a 23 and a 24 max through the 1.3, each rounded down: 26.1% more on average, by a
@@ -100,20 +100,20 @@ public class HueycoatlBraziersTest
 	@Test
 	public void herDefeatPutsThemOut()
 	{
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14009, 100);
-		tracker.onHitOverMax(HEAD, "The Hueycoatl", rules(), 28, 24, 140);
+		tracker.onNpcId(HEAD, rules(), 14009, 100);
+		tracker.onHitOverMax(HEAD, rules(), 140);
 		// Through the invulnerable phase: still lit (Eric's second head phases show it from their first ticks).
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14011, 200);
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14009, 300);
+		tracker.onNpcId(HEAD, rules(), 14011, 200);
+		tracker.onNpcId(HEAD, rules(), 14009, 300);
 		assertEquals(1, on(HEAD, 14009, 301).size());
 		// Defeated: out, and the body with her (spread closes it there).
-		tracker.openWith(BODY, "The Hueycoatl", rules(), lit(), 141, "opened on npc 14009");
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14012, 400);
-		tracker.closeWith(BODY, lit(), 400, "npc 14012");
+		tracker.openWith(BODY, rules(), lit(), 141);
+		tracker.onNpcId(HEAD, rules(), 14012, 400);
+		tracker.closeWith(BODY, lit(), 400);
 		assertEquals(Collections.emptyList(), on(HEAD, 14009, 401));
 		assertEquals(Collections.emptyList(), on(BODY, 14017, 401));
 		// The next kill starts unlit.
-		tracker.onNpcId(HEAD, "The Hueycoatl", rules(), 14009, 500);
+		tracker.onNpcId(HEAD, rules(), 14009, 500);
 		assertEquals(Collections.emptyList(), on(HEAD, 14009, 501));
 	}
 

@@ -42,7 +42,7 @@ public class HydraShieldTest
 
 	private void form(int npcId, int tick)
 	{
-		tracker.onNpcId(INDEX, "Alchemical Hydra", rules(), npcId, tick);
+		tracker.onNpcId(INDEX, rules(), npcId, tick);
 	}
 
 	private boolean shielded(int npcId, int tick)
@@ -76,7 +76,7 @@ public class HydraShieldTest
 
 	private void roar(int tick)
 	{
-		tracker.onOverheadText(INDEX, "Alchemical Hydra", rules(), ROAR, tick);
+		tracker.onOverheadText(INDEX, rules(), ROAR, tick);
 	}
 
 	@Test
@@ -85,8 +85,8 @@ public class HydraShieldTest
 		// T-215: she shouts as the vent sprays her (Eric's logs of 2026-11-11: 84 hits before it, 93% at 13 or under).
 		form(8615, 100);
 		// Other text, and her other messages, leave it open.
-		tracker.onOverheadText(INDEX, "Alchemical Hydra", rules(), "Hiss!", 108);
-		tracker.onGameMessage(INDEX, "Alchemical Hydra", rules(), "The chemicals are absorbed by the Alchemical Hydra, empowering it further!", 108);
+		tracker.onOverheadText(INDEX, rules(), "Hiss!", 108);
+		tracker.onGameMessage(INDEX, rules(), "The chemicals are absorbed by the Alchemical Hydra, empowering it further!", 108);
 		assertTrue(shielded(8615, 108));
 		roar(109);
 		assertFalse(shielded(8615, 109));
@@ -116,8 +116,8 @@ public class HydraShieldTest
 		assertTrue(shielded(8620, 211));
 		// Sprayed before the first attack: the roar before the fight counts for the form it starts in.
 		final ModifierTracker fresh = new ModifierTracker();
-		fresh.onOverheadText(9, "Alchemical Hydra", rules(), ROAR, 50);
-		fresh.onNpcId(9, "Alchemical Hydra", rules(), 8615, 60);
+		fresh.onOverheadText(9, rules(), ROAR, 50);
+		fresh.onNpcId(9, rules(), 8615, 60);
 		assertFalse(fresh.isOpen(9, "unweakened", 61));
 		// Never in the enraged phase: a roar then opens nothing.
 		form(8618, 300);
@@ -131,18 +131,18 @@ public class HydraShieldTest
 	{
 		// T-215: that close waited for a high roll and read lucky (41 kills, luck median about 83%).
 		form(8615, 100);
-		tracker.onMaxExceeded(INDEX, 43, 25, 118);
+		tracker.onMaxExceeded(INDEX, 118);
 		assertTrue(shielded(8615, 118));
 		assertEquals(Collections.singleton("the Hydra's weakening was missed in a phase, so her shield's timing isn't known"),
 			tracker.warnings(INDEX));
 		// Once, however many.
-		tracker.onMaxExceeded(INDEX, 50, 25, 123);
+		tracker.onMaxExceeded(INDEX, 123);
 		assertEquals(1, tracker.warnings(INDEX).size());
 		// After her roar, a big hit is no warning.
 		final ModifierTracker other = new ModifierTracker();
-		other.onNpcId(9, "Alchemical Hydra", rules(), 8615, 100);
-		other.onOverheadText(9, "Alchemical Hydra", rules(), ROAR, 105);
-		other.onMaxExceeded(9, 43, 25, 110);
+		other.onNpcId(9, rules(), 8615, 100);
+		other.onOverheadText(9, rules(), ROAR, 105);
+		other.onMaxExceeded(9, 110);
 		assertTrue(other.warnings(9).isEmpty());
 		// Never weakened: the transition closes it.
 		form(8616, 140);
@@ -167,13 +167,13 @@ public class HydraShieldTest
 		s.endHeardBeforeStart = true;
 		final BossRules.DamageModifierRules r = new BossRules.DamageModifierRules();
 		r.states = Collections.singletonList(s);
-		tracker.onNpcId(5, "Guard", r, 2001, 10);
-		tracker.onGameMessage(5, "Guard", r, "The guard drops its shield.", 12);
+		tracker.onNpcId(5, r, 2001, 10);
+		tracker.onGameMessage(5, r, "The guard drops its shield.", 12);
 		assertFalse(tracker.isOpen(5, "guarded", 12));
 		// Heard while closed, it counts for the next opening.
-		tracker.onGameMessage(5, "Guard", r, "The guard drops its shield.", 20);
-		tracker.onNpcId(5, "Guard", r, 2000, 21);
-		tracker.onNpcId(5, "Guard", r, 2001, 22);
+		tracker.onGameMessage(5, r, "The guard drops its shield.", 20);
+		tracker.onNpcId(5, r, 2000, 21);
+		tracker.onNpcId(5, r, 2001, 22);
 		assertFalse(tracker.isOpen(5, "guarded", 23));
 	}
 
@@ -255,17 +255,17 @@ public class HydraShieldTest
 		assertTrue(ModifierTracker.opensOnNpcId(r));
 		assertTrue(ModifierTracker.listensForMessages(r));
 
-		tracker.onNpcId(7, "Warden", r, 1000, 10);
+		tracker.onNpcId(7, r, 1000, 10);
 		assertFalse(tracker.isOpen(7, "warded", 11));
-		tracker.onNpcId(7, "Warden", r, 1001, 12);
+		tracker.onNpcId(7, r, 1001, 12);
 		assertTrue(tracker.isOpen(7, "warded", 13));
 		assertEquals(30, ModifierTracker.max(tracker.applying(7, r, 1001, "MELEE", 13, false, NOWHERE), 61));
 		// Case ignored (the plugin hands it the message with its tags removed).
-		tracker.onGameMessage(7, "Warden", r, "The WARD SHATTERS!", 20);
+		tracker.onGameMessage(7, r, "The WARD SHATTERS!", 20);
 		assertFalse(tracker.isOpen(7, "warded", 20));
-		tracker.onGameMessage(7, "Warden", r, "The warden raises a ward.", 30);
+		tracker.onGameMessage(7, r, "The warden raises a ward.", 30);
 		assertTrue(tracker.isOpen(7, "warded", 31));
-		tracker.onNpcId(7, "Warden", r, 1002, 40);
+		tracker.onNpcId(7, r, 1002, 40);
 		assertFalse(tracker.isOpen(7, "warded", 40));
 		// A state with none of the new triggers is untouched by messages and forms.
 		final BossRules.DamageModifierRules plain = new BossRules.DamageModifierRules();
@@ -281,7 +281,7 @@ public class HydraShieldTest
 
 	private void message(String text, int tick)
 	{
-		tracker.onGameMessage(INDEX, "Alchemical Hydra", rules(), text, tick);
+		tracker.onGameMessage(INDEX, rules(), text, tick);
 	}
 
 	@Test
@@ -300,7 +300,7 @@ public class HydraShieldTest
 		message(NEUTRALISED, 150);
 		message(ABSORBED, 152);
 		// No warning: the message ended each phase.
-		tracker.onMaxExceeded(INDEX, 50, 25, 151);
+		tracker.onMaxExceeded(INDEX, 151);
 		assertTrue(tracker.warnings(INDEX).isEmpty());
 	}
 
@@ -308,7 +308,7 @@ public class HydraShieldTest
 	public void aFightWithNeitherSignalStaysUnsure()
 	{
 		form(8615, 100);
-		tracker.onMaxExceeded(INDEX, 44, 25, 110);
+		tracker.onMaxExceeded(INDEX, 110);
 		assertEquals(1, tracker.warnings(INDEX).size());
 		assertTrue(shielded(8615, 111));
 	}

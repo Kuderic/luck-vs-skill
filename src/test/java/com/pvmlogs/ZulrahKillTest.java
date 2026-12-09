@@ -132,9 +132,9 @@ public class ZulrahKillTest
 		assertTrue(RULES.forNpc(TANZANITE) == zulrah);
 		final ModifierTracker tracker = new ModifierTracker();
 		// The log's [5231] sink and [5234] emerge, the form changing to Tanzanite on the emerge.
-		tracker.onBossAnim(33278, "Zulrah", zulrah.damageModifiers, 5072, 5231);
+		tracker.onBossAnim(33278, zulrah.damageModifiers, 5072, 5231);
 		assertTrue(tracker.isOpen(33278, "diving", 5233));
-		tracker.onBossAnim(33278, "Zulrah", zulrah.damageModifiers, 5073, 5234);
+		tracker.onBossAnim(33278, zulrah.damageModifiers, 5073, 5234);
 		assertFalse(tracker.isOpen(33278, "diving", 5234));
 		// No damage modifier rides on it.
 		assertTrue(tracker.applying(33278, zulrah.damageModifiers, TANZANITE, "RANGED", 5232, true, (id, r) -> false)

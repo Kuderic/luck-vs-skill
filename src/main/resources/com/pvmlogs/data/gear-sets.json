@@ -189,5 +189,23 @@
     {"id": 33200, "name": "BR_BONE_CLAWS"}
    ]
   }
+ ],
+ "sunfireCapes": [
+  {"id": 28951, "name": "DIZANAS_QUIVER_CHARGED"},
+  {"id": 28953, "name": "DIZANAS_QUIVER_CHARGED_TROUVER"},
+  {"id": 28955, "name": "DIZANAS_QUIVER_INFINITE"},
+  {"id": 28957, "name": "DIZANAS_QUIVER_INFINITE_TROUVER"},
+  {"id": 28902, "name": "SKILLCAPE_MAX_DIZANAS"},
+  {"id": 28906, "name": "SKILLCAPE_MAX_DIZANAS_TROUVER"}
+ ],
+ "quiverCapes": [
+  {"id": 28947, "name": "DIZANAS_QUIVER_UNCHARGED"},
+  {"id": 28949, "name": "DIZANAS_QUIVER_UNCHARGED_TROUVER"},
+  {"id": 28951, "name": "DIZANAS_QUIVER_CHARGED"},
+  {"id": 28953, "name": "DIZANAS_QUIVER_CHARGED_TROUVER"},
+  {"id": 28955, "name": "DIZANAS_QUIVER_INFINITE"},
+  {"id": 28957, "name": "DIZANAS_QUIVER_INFINITE_TROUVER"},
+  {"id": 28902, "name": "SKILLCAPE_MAX_DIZANAS"},
+  {"id": 28906, "name": "SKILLCAPE_MAX_DIZANAS_TROUVER"}
  ]
 }

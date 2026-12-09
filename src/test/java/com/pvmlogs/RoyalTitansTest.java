@@ -93,7 +93,7 @@ public class RoyalTitansTest
 	{
 		final ModifierTracker tracker = new ModifierTracker();
 		// ICE_GIANT_EDRIC_KING_ATTACK_AOE01 at [7353]: the charge.
-		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
+		tracker.onBossAnim(ELDRIC_INDEX, modifiers(), 11979, 7353);
 		// [7361] and [7365]: Eric's two bow shots at Eldric, inside the blast.
 		for (int thrown : new int[] {7361, 7365})
 		{
@@ -115,7 +115,7 @@ public class RoyalTitansTest
 		// Branda's own blast is hers: Eldric's doesn't open it.
 		assertTrue(applying(tracker, BRANDA_INDEX, BRANDA, "RANGED", 7361, true).isEmpty());
 		// FIRE_GIANT_BRANDA_QUEEN_ATTACK_AOE01 at [7295].
-		tracker.onBossAnim(BRANDA_INDEX, NAME, modifiers(), 11981, 7295);
+		tracker.onBossAnim(BRANDA_INDEX, modifiers(), 11981, 7295);
 		assertEquals(1, applying(tracker, BRANDA_INDEX, BRANDA, "RANGED", 7301, true).size());
 	}
 
@@ -123,7 +123,7 @@ public class RoyalTitansTest
 	public void magicAndMeleeAreUnchanged()
 	{
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
+		tracker.onBossAnim(ELDRIC_INDEX, modifiers(), 11979, 7353);
 		for (String style : new String[] {"MELEE", "MAGIC"})
 		{
 			for (Boolean inMelee : new Boolean[] {true, false})
@@ -156,7 +156,7 @@ public class RoyalTitansTest
 	public void ericsKillReplayed()
 	{
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
+		tracker.onBossAnim(ELDRIC_INDEX, modifiers(), 11979, 7353);
 		// The 14 shots: Branda's 12 each before her next melee animation (11974), so out of her melee distance (the log has
 		// no tiles: inferred from Eric switching to his tentacle each time she came in); Eldric's 2 inside his blast.
 		final int[] brandaShots = {7168, 7172, 7176, 7180, 7185, 7189, 7231, 7235, 7247, 7251, 7255, 7259};

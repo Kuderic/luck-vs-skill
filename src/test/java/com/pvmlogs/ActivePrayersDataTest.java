@@ -22,6 +22,25 @@ public class ActivePrayersDataTest
 		pin("rangedStrength", "RP_ANNIHILATE=1.27", "RP_ANCIENT_SIGHT=1.2", "RP_TRINITAS=1.15", "RIGOUR=1.23", "DEADEYE=1.18", "EAGLE_EYE=1.15", "HAWK_EYE=1.1", "SHARP_EYE=1.05");
 	}
 
+	/** T-256: the prayers the expected vs line names, in the order of the arrays CombatCalc had before. */
+	@Test
+	public void offensiveListsMatchTheOldArrays()
+	{
+		names("meleeOffensive", "RP_INTENSIFY", "RP_DECIMATE", "RP_ANCIENT_STRENGTH", "RP_TRINITAS", "ZEAL", "PIETY", "CHIVALRY", "INCREDIBLE_REFLEXES", "IMPROVED_REFLEXES", "CLARITY_OF_THOUGHT", "ULTIMATE_STRENGTH", "SUPERHUMAN_STRENGTH", "BURST_OF_STRENGTH");
+		names("rangedOffensive", "RP_INTENSIFY", "RP_ANNIHILATE", "RP_ANCIENT_SIGHT", "RP_TRINITAS", "RIGOUR", "DEADEYE", "EAGLE_EYE", "HAWK_EYE", "SHARP_EYE");
+		names("magicOffensive", "RP_INTENSIFY", "RP_VAPORISE", "RP_ANCIENT_WILL", "RP_TRINITAS", "AUGURY", "MYSTIC_VIGOUR", "MYSTIC_MIGHT", "MYSTIC_LORE", "MYSTIC_WILL");
+	}
+
+	private static void names(String table, String... old)
+	{
+		final List<String> rows = new ArrayList<>();
+		for (JsonElement row : GameData.array("active-prayers.json", table))
+		{
+			rows.add(Prayer.valueOf(row.getAsString()).name());
+		}
+		assertEquals(table, Arrays.asList(old), rows);
+	}
+
 	private static void pin(String table, String... old)
 	{
 		final List<String> rows = new ArrayList<>();

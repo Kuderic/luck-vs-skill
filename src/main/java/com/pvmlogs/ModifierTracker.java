@@ -53,7 +53,6 @@ final class ModifierTracker
 
 	private static final class Boss
 	{
-		final String name;
 		final BossRules.DamageModifierRules rules;
 		final Map<String, Window> windows = new HashMap<>();
 		/** Each count it carries (T-087): {how many, the tick the splat that showed it landed}. */
@@ -62,13 +61,12 @@ final class ModifierTracker
 		/** T-152: its hitpoints share at the last reading, for {@link BossRules.StateRule#startOnHeal}; -1 before one. */
 		double lastShare = -1;
 		/** T-215: states whose end signal came while they were closed ({@link BossRules.StateRule#endHeardBeforeStart}). */
-		final Map<String, String> endedEarly = new HashMap<>();
+		final java.util.Set<String> endedEarly = new java.util.HashSet<>();
 		/** T-215: the warnings a hit over the max raised while a state held ({@link BossRules.StateRule#warnOnMaxExceeded}). */
 		final java.util.Set<String> warnings = new java.util.LinkedHashSet<>();
 
-		Boss(String name, BossRules.DamageModifierRules rules)
+		Boss(BossRules.DamageModifierRules rules)
 		{
-			this.name = name;
 			this.rules = rules;
 		}
 	}
@@ -105,12 +103,12 @@ final class ModifierTracker
 		return -1;
 	}
 
-	private Boss boss(int npcIndex, String name, BossRules.DamageModifierRules rules)
+	private Boss boss(int npcIndex, BossRules.DamageModifierRules rules)
 	{
 		Boss b = bosses.get(npcIndex);
 		if (b == null || b.rules != rules)
 		{
-			b = new Boss(name, rules);
+			b = new Boss(rules);
 			bosses.put(npcIndex, b);
 		}
 		return b;
@@ -126,7 +124,7 @@ final class ModifierTracker
 		return rules == null || rules.modifiers == null ? Collections.emptyList() : rules.modifiers;
 	}
 
-	private Window open(Boss b, BossRules.StateRule s, int tick, String signal)
+	private Window open(Boss b, BossRules.StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
@@ -144,7 +142,7 @@ final class ModifierTracker
 		return opened;
 	}
 
-	private void close(Boss b, BossRules.StateRule s, int tick, String signal)
+	private void close(Boss b, BossRules.StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w == null || !w.openAt(tick) || tick < w.start + s.minTicks)
@@ -156,26 +154,25 @@ final class ModifierTracker
 	}
 
 	/** T-211: a game message (tags removed) while the boss is fought: the states it opens and closes. */
-	void onGameMessage(int npcIndex, String name, BossRules.DamageModifierRules rules, String message, int tick)
+	void onGameMessage(int npcIndex, BossRules.DamageModifierRules rules, String message, int tick)
 	{
 		if (message == null)
 		{
 			return;
 		}
-		Boss b = boss(npcIndex, name, rules);
-		String signal = "the message \"" + message + "\"";
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.endOnGameMessage, message))
 			{
-				end(b, s, tick, signal);
+				end(b, s, tick);
 			}
 		}
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.startOnGameMessage, message))
 			{
-				open(b, s, tick, signal);
+				open(b, s, tick);
 			}
 		}
 	}
@@ -184,26 +181,25 @@ final class ModifierTracker
 	 * T-215: the boss's overhead text, in a fight or before one: the states it opens and closes. The Alchemical Hydra
 	 * shouts "Roaaaaaaaaaaar!" as the vent sprays her: before it, Eric's hits fit the shield; after it, they don't.
 	 */
-	void onOverheadText(int npcIndex, String name, BossRules.DamageModifierRules rules, String text, int tick)
+	void onOverheadText(int npcIndex, BossRules.DamageModifierRules rules, String text, int tick)
 	{
 		if (text == null)
 		{
 			return;
 		}
-		Boss b = boss(npcIndex, name, rules);
-		String signal = "it said \"" + text + "\"";
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.endOnOverheadText, text))
 			{
-				end(b, s, tick, signal);
+				end(b, s, tick);
 			}
 		}
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (matches(s.startOnOverheadText, text))
 			{
-				open(b, s, tick, signal);
+				open(b, s, tick);
 			}
 		}
 	}
@@ -212,16 +208,16 @@ final class ModifierTracker
 	 * T-215: an end signal: closes the state if it's open; if not, and its end counts before its start, its next opening
 	 * opens and closes at once.
 	 */
-	private void end(Boss b, BossRules.StateRule s, int tick, String signal)
+	private void end(Boss b, BossRules.StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
 		{
-			close(b, s, tick, signal);
+			close(b, s, tick);
 		}
-		else if (s.endHeardBeforeStart && !b.endedEarly.containsKey(s.name))
+		else if (s.endHeardBeforeStart)
 		{
-			b.endedEarly.put(s.name, signal);
+			b.endedEarly.add(s.name);
 		}
 	}
 
@@ -275,14 +271,14 @@ final class ModifierTracker
 	 * T-226: one of the player's hitsplats on the boss, from an ordinary attack, landed over the most one hitsplat of it
 	 * could deal: the states that open on that open (the Hueycoatl's braziers, which nothing else shows).
 	 */
-	void onHitOverMax(int npcIndex, String name, BossRules.DamageModifierRules rules, int hit, int max, int tick)
+	void onHitOverMax(int npcIndex, BossRules.DamageModifierRules rules, int tick)
 	{
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnHitOverMax)
 			{
-				open(b, s, tick, String.format("a hitsplat of %d, over the %d one hitsplat could deal without it", hit, max));
+				open(b, s, tick);
 			}
 		}
 	}
@@ -296,19 +292,18 @@ final class ModifierTracker
 	}
 
 	/** T-226: a {@link BossRules.StateRule#wholeBoss} state opened on another of the boss's npcs: opened on this one too. */
-	void openWith(int npcIndex, String name, BossRules.DamageModifierRules rules, BossRules.StateRule s, int tick,
-		String signal)
+	void openWith(int npcIndex, BossRules.DamageModifierRules rules, BossRules.StateRule s, int tick)
 	{
-		open(boss(npcIndex, name, rules), s, tick, signal);
+		open(boss(npcIndex, rules), s, tick);
 	}
 
 	/** T-226: a {@link BossRules.StateRule#wholeBoss} state closed on another of the boss's npcs: closed on this one too. */
-	void closeWith(int npcIndex, BossRules.StateRule s, int tick, String signal)
+	void closeWith(int npcIndex, BossRules.StateRule s, int tick)
 	{
 		Boss b = bosses.get(npcIndex);
 		if (b != null)
 		{
-			close(b, s, tick, signal);
+			close(b, s, tick);
 		}
 	}
 
@@ -346,7 +341,7 @@ final class ModifierTracker
 	 * T-211: one of the player's hits on the boss landed over the max expected for its attack: a state whose modifier
 	 * shrinks the max ({@link BossRules.StateRule#endOnMaxExceeded}) can't be holding.
 	 */
-	void onMaxExceeded(int npcIndex, int hit, int max, int tick)
+	void onMaxExceeded(int npcIndex, int tick)
 	{
 		Boss b = bosses.get(npcIndex);
 		if (b == null)
@@ -359,7 +354,7 @@ final class ModifierTracker
 			boolean holds = w != null && w.openAt(tick);
 			if (s.endOnMaxExceeded)
 			{
-				close(b, s, tick, String.format("a hit of %d over the max of %d", hit, max));
+				close(b, s, tick);
 			}
 			else if (holds && s.warnOnMaxExceeded != null)
 			{
@@ -370,14 +365,14 @@ final class ModifierTracker
 	}
 
 	/** The player's own cast of {@code spell} lands on the boss on {@code landTick}. */
-	void onPlayerSpell(int npcIndex, String name, BossRules.DamageModifierRules rules, String spell, int landTick)
+	void onPlayerSpell(int npcIndex, BossRules.DamageModifierRules rules, String spell, int landTick)
 	{
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnPlayerSpell != null && s.startOnPlayerSpell.contains(spell))
 			{
-				Window opened = open(b, s, landTick, "your " + spell);
+				Window opened = open(b, s, landTick);
 				if (opened != null)
 				{
 					opened.spareThrownBefore = s.resetsAttackDelay;
@@ -390,24 +385,23 @@ final class ModifierTracker
 	 * T-152: the boss's hitpoints, read once a tick ({@code left} of {@code full}): a state that opens on them
 	 * ({@link BossRules.StateRule#startOnHpAtMost}, {@link BossRules.StateRule#startOnHeal}) opens, and stays open.
 	 */
-	void onHitpoints(int npcIndex, String name, BossRules.DamageModifierRules rules, int left, int full, int tick)
+	void onHitpoints(int npcIndex, BossRules.DamageModifierRules rules, int left, int full, int tick)
 	{
 		if (left < 0 || full <= 0 || !opensOnHitpoints(rules))
 		{
 			return;
 		}
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		double share = (double) left / full;
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnHpAtMost != null && share <= s.startOnHpAtMost)
 			{
-				open(b, s, tick, String.format("%d of %d hitpoints, at most %.0f%%", left, full, 100 * s.startOnHpAtMost));
+				open(b, s, tick);
 			}
 			else if (s.startOnHeal != null && b.lastShare >= 0 && share - b.lastShare >= s.startOnHeal)
 			{
-				open(b, s, tick, String.format("healed %.0f%% to %d of %d hitpoints", 100 * (share - b.lastShare), left,
-					full));
+				open(b, s, tick);
 			}
 		}
 		b.lastShare = share;
@@ -427,19 +421,18 @@ final class ModifierTracker
 	}
 
 	/** The boss started an animation. */
-	void onBossAnim(int npcIndex, String name, BossRules.DamageModifierRules rules, int anim, int tick)
+	void onBossAnim(int npcIndex, BossRules.DamageModifierRules rules, int anim, int tick)
 	{
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (contains(s.endOnBossAnim, anim))
 			{
-				close(b, s, tick, "anim " + anim);
+				close(b, s, tick);
 			}
 			if (contains(s.startOnBossAnim, anim))
 			{
-				open(b, s, tick + Math.max(0, s.startDelay), "anim " + anim
-					+ (s.startDelay > 0 ? " at tick " + tick + ", " + s.startDelay + " ticks on" : ""));
+				open(b, s, tick + Math.max(0, s.startDelay));
 			}
 		}
 	}
@@ -453,7 +446,7 @@ final class ModifierTracker
 	 * A damage-over-time splat of this kind ({@code burn}) landed on the boss
 	 * (T-087): it shows how many of the counts read off it the boss carries.
 	 */
-	void onBossDot(int npcIndex, String name, BossRules.DamageModifierRules rules, String kind, int amount, int tick)
+	void onBossDot(int npcIndex, BossRules.DamageModifierRules rules, String kind, int amount, int tick)
 	{
 		if (kind == null)
 		{
@@ -466,7 +459,7 @@ final class ModifierTracker
 			{
 				continue;
 			}
-			b = b == null ? boss(npcIndex, name, rules) : b;
+			b = b == null ? boss(npcIndex, rules) : b;
 			int count = Math.max(0, Math.min(r.max > 0 ? r.max : Integer.MAX_VALUE, amount));
 			b.stacks.put(r.name, new int[]{count, tick});
 		}
@@ -492,34 +485,34 @@ final class ModifierTracker
 	}
 
 	/** One of the player's attacks landed with these modifiers: the windows they start and end. */
-	void onModifiersLanded(int npcIndex, String name, BossRules.DamageModifierRules rules, List<String> landed,
+	void onModifiersLanded(int npcIndex, BossRules.DamageModifierRules rules, List<String> landed,
 		int tick)
 	{
 		if (landed.isEmpty())
 		{
 			return;
 		}
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.endOnModifierLanded != null && landed.contains(s.endOnModifierLanded))
 			{
-				close(b, s, tick, "a hit with " + s.endOnModifierLanded);
+				close(b, s, tick);
 			}
 		}
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnModifierLanded != null && landed.contains(s.startOnModifierLanded))
 			{
-				open(b, s, tick, "a hit with " + s.startOnModifierLanded);
+				open(b, s, tick);
 			}
 		}
 	}
 
 	/** The boss wears {@code npcId} from {@code tick}: logs the id-keyed modifiers turning on and off. */
-	void onNpcId(int npcIndex, String name, BossRules.DamageModifierRules rules, int npcId, int tick)
+	void onNpcId(int npcIndex, BossRules.DamageModifierRules rules, int npcId, int tick)
 	{
-		Boss b = boss(npcIndex, name, rules);
+		Boss b = boss(npcIndex, rules);
 		int was = b.npcId;
 		b.npcId = npcId;
 		if (was == npcId)
@@ -531,7 +524,7 @@ final class ModifierTracker
 		{
 			if (contains(s.endOnNpcId, npcId))
 			{
-				close(b, s, tick, "npc " + npcId);
+				close(b, s, tick);
 				// T-215: an end heard before this counted for the phase now over.
 				b.endedEarly.remove(s.name);
 			}
@@ -540,10 +533,10 @@ final class ModifierTracker
 		{
 			if (contains(s.startOnNpcId, npcId))
 			{
-				String early = b.endedEarly.remove(s.name);
-				if (open(b, s, tick, "npc " + npcId) != null && early != null)
+				boolean early = b.endedEarly.remove(s.name);
+				if (open(b, s, tick) != null && early)
 				{
-					close(b, s, tick, early + ", heard before it opened");
+					close(b, s, tick);
 				}
 			}
 		}

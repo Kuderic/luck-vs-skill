@@ -63,5 +63,9 @@
   ["EAGLE_EYE", 1.15],
   ["HAWK_EYE", 1.1],
   ["SHARP_EYE", 1.05]
- ]
+ ],
+ "offensiveAbout": "T-256: the offensive prayers the expected vs line names for each style, in this order, the prayers up joined by +.",
+ "meleeOffensive": ["RP_INTENSIFY", "RP_DECIMATE", "RP_ANCIENT_STRENGTH", "RP_TRINITAS", "ZEAL", "PIETY", "CHIVALRY", "INCREDIBLE_REFLEXES", "IMPROVED_REFLEXES", "CLARITY_OF_THOUGHT", "ULTIMATE_STRENGTH", "SUPERHUMAN_STRENGTH", "BURST_OF_STRENGTH"],
+ "rangedOffensive": ["RP_INTENSIFY", "RP_ANNIHILATE", "RP_ANCIENT_SIGHT", "RP_TRINITAS", "RIGOUR", "DEADEYE", "EAGLE_EYE", "HAWK_EYE", "SHARP_EYE"],
+ "magicOffensive": ["RP_INTENSIFY", "RP_VAPORISE", "RP_ANCIENT_WILL", "RP_TRINITAS", "AUGURY", "MYSTIC_VIGOUR", "MYSTIC_MIGHT", "MYSTIC_LORE", "MYSTIC_WILL"]
 }

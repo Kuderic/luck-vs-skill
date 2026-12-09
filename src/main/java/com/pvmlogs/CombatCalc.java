@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -2467,10 +2468,7 @@ class CombatCalc
 	}
 
 	// A charged quiver, a blessed (infinite) one, and the max cape, each with its trouver version (gameval names).
-	private static final Set<Integer> SUNFIRE_CAPES = new HashSet<>(java.util.Arrays.asList(
-		ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER,
-		ItemID.DIZANAS_QUIVER_INFINITE, ItemID.DIZANAS_QUIVER_INFINITE_TROUVER,
-		ItemID.SKILLCAPE_MAX_DIZANAS, ItemID.SKILLCAPE_MAX_DIZANAS_TROUVER));
+	private static final Set<Integer> SUNFIRE_CAPES = GameData.idSet("gear-sets.json", "sunfireCapes");
 
 	private ItemEquipmentStats weaponStats()
 	{
@@ -4232,33 +4230,16 @@ class CombatCalc
 			lines.add("Spec max hit " + spec);
 		}
 
-		// Kept for bug reports: these raw values are what expose a misread. Every raid varbit that might say "I am in a
-		// raid", so the ones that clear on leaving can be told from the ones that do not - ToA's raid level and ToB's
-		// progress both persist.
-		lines.add(String.format("(raid: cox indungeon %d, cox timer %d, tob progress %d,"
-				+ " tob wave %d/%d, tob party %d, toa level %d, toa partystatus %d)",
-			client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON),
-			client.getVarbitValue(VarbitID.RAIDS_TIMER),
-			client.getVarbitValue(VarbitID.TOB_PROGRESS),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_WAVEPROGRESS_VAL),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_WAVEPROGRESS_MAX),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_PARTYSTATUS),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS)));
-		// Two more that may separate a lobby from a running raid, and may explain why the level will not refresh without a
-		// relog.
-		lines.add(String.format("(toa path %d, toa level frozen %d)",
-			client.getVarbitValue(VarbitID.TOA_CLIENT_CURRENT_PATH),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL_STOP_AUTO_UPDATING)));
-		lines.add(String.format("(instanced %b, toa raid level varbit %d, stale unless instanced)",
-			client.isInInstancedRegion(),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL)));
-		lines.add(String.format("(category varbit %d, com mode %d, cox tier %d, cox timer %d, salts %d)",
-			client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY),
-			client.getVarpValue(VarPlayerID.COM_MODE),
-			client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIER),
-			client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIMER),
-			client.getVarbitValue(VarbitID.STATRENEWAL_POTION_TIMER)));
+		// Kept for bug reports: these raw values are what expose a misread (the list and why each is there: the json).
+		StringBuilder raw = new StringBuilder("(instanced " + client.isInInstancedRegion());
+		for (JsonElement e : GameData.array("loadout-varbits.json", "raw"))
+		{
+			JsonObject r = e.getAsJsonObject();
+			int varbit = GameData.id(r, "varbit");
+			raw.append(", ").append(GameData.str(r, "label")).append(' ')
+				.append(varbit >= 0 ? client.getVarbitValue(varbit) : client.getVarpValue(GameData.id(r, "varp")));
+		}
+		lines.add(raw.append(')').toString());
 		return lines;
 	}
 
@@ -4325,16 +4306,6 @@ class CombatCalc
 		return line.toString();
 	}
 
-	// T-221: the prayers each style's two halves are read from (meleeAccuracyPrayer and meleePrayer, and so on), for the
-	// log. Both halves of one tick come from the same reads, so a line names what the figures used.
-	private static final Prayer[] MELEE_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_DECIMATE, Prayer.RP_ANCIENT_STRENGTH,
-		Prayer.RP_TRINITAS, Prayer.ZEAL, Prayer.PIETY, Prayer.CHIVALRY, Prayer.INCREDIBLE_REFLEXES, Prayer.IMPROVED_REFLEXES,
-		Prayer.CLARITY_OF_THOUGHT, Prayer.ULTIMATE_STRENGTH, Prayer.SUPERHUMAN_STRENGTH, Prayer.BURST_OF_STRENGTH};
-	private static final Prayer[] RANGED_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_ANNIHILATE, Prayer.RP_ANCIENT_SIGHT,
-		Prayer.RP_TRINITAS, Prayer.RIGOUR, Prayer.DEADEYE, Prayer.EAGLE_EYE, Prayer.HAWK_EYE, Prayer.SHARP_EYE};
-	private static final Prayer[] MAGIC_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_VAPORISE, Prayer.RP_ANCIENT_WILL,
-		Prayer.RP_TRINITAS, Prayer.AUGURY, Prayer.MYSTIC_VIGOUR, Prayer.MYSTIC_MIGHT, Prayer.MYSTIC_LORE, Prayer.MYSTIC_WILL};
-
 	/** T-221: the style the figures are worked out for, {@code stab/aggressive (Lunge)}. */
 	String styleLabel()
 	{
@@ -4349,11 +4320,12 @@ class CombatCalc
 	String offensivePrayerLabel()
 	{
 		AttackType type = attackStyle().getAttackType();
-		Prayer[] read = type == AttackType.MAGIC ? MAGIC_OFFENSIVE
-			: type == AttackType.RANGED ? RANGED_OFFENSIVE : MELEE_OFFENSIVE;
 		StringBuilder up = new StringBuilder();
-		for (Prayer p : read)
+		// T-221: the prayers each style's two halves are read from, as data/active-prayers.json lists them.
+		for (JsonElement e : GameData.array("active-prayers.json", type == AttackType.MAGIC ? "magicOffensive"
+			: type == AttackType.RANGED ? "rangedOffensive" : "meleeOffensive"))
 		{
+			Prayer p = Prayer.valueOf(e.getAsString());
 			if (prayerActive(p))
 			{
 				up.append(up.length() == 0 ? "" : " + ").append(prayerName(p));
