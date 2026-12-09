@@ -16,7 +16,7 @@ import org.junit.Test;
 public class MaxHitCheckTest
 {
 	private final List<String> hits = new ArrayList<>();
-	private final MaxHitCheck check = new MaxHitCheck(null);
+	private final MaxHitCheck check = new MaxHitCheck();
 	private final Fight fight = new Fight("The Leviathan", 12214, 61375, 900, 0L, null, 0);
 
 	@Before
@@ -27,7 +27,7 @@ public class MaxHitCheckTest
 
 	private void scored(Fight f, int npcIndex, int tick, int max, boolean checkable)
 	{
-		check.scored(f, npcIndex, tick, max, checkable, () -> "bow", null);
+		check.scored(npcIndex, tick, max, checkable);
 	}
 
 	/** The Leviathan's 41 at [1575] against a max of 39. */

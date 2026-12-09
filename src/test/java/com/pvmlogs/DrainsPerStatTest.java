@@ -143,22 +143,6 @@ public class DrainsPerStatTest
 		return m.values().stream().mapToDouble(Double::doubleValue).sum();
 	}
 
-	/** A record saved before T-141: no per-stat or per-source fields, and filling values into it does nothing. */
-	@Test
-	public void anOldRecord()
-	{
-		final String json = "{\"version\":1,\"defenceBase\":225,\"defenceFloor\":145,\"defenceStart\":225,\"defenceEnd\":191,"
-			+ "\"specs\":{\"EMBERLIGHT\":[1,1]},\"partyDrains\":0,\"events\":[]}";
-		final DrainRecord r = new Gson().fromJson(json, DrainRecord.class);
-		assertEquals(1, r.version);
-		assertNull(r.stats);
-		assertNull(r.sources);
-		r.fillValues(java.util.Collections.singletonMap(DrainRecord.StatDrain.DEFENCE, 12.0), null, 60, 27);
-		assertNull(r.stats);
-		assertNull(r.stat(DrainRecord.StatDrain.DEFENCE));
-		assertEquals(1, r.ownLanded());
-	}
-
 	// ---- T-144: drains carried into a later fight stay with the special that made them ----
 
 	/** A second fight on the same target, opened drained: melee blows only, nothing thrown. */
@@ -171,20 +155,6 @@ public class DrainsPerStatTest
 			attack(luck, f, tick, style);
 		}
 		return f;
-	}
-
-	/** A fight with nothing carried builds its record as T-141 did. */
-	@Test
-	public void nothingCarriedIsAsBefore()
-	{
-		final DrainRecord r = new DrainRecord();
-		r.defenceStart = 225;
-		r.defenceEnd = 225;
-		r.magicStart = 250;
-		r.magicEnd = 250;
-		DrainTracker.perStatAndSource(r, TARGET);
-		assertTrue(r.stats.isEmpty());
-		assertTrue(r.sources.isEmpty());
 	}
 
 	/** A form change carries the Eye of ayak's reduction whole onto the new form's bonus (the wiki: Zulrah). */

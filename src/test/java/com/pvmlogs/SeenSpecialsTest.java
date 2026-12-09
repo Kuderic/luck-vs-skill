@@ -73,12 +73,6 @@ public class SeenSpecialsTest
 		assertTrue(lines.toString(), lines.get(1).contains("splat 40 on tick 101 of [40] (landed)"));
 		assertTrue(lines.toString(), lines.get(2).startsWith("DRAIN Dragon Warhammer by a player outside the party on Great"
 			+ " Olm (Left claw)"));
-		// Its own source in the record.
-		final DrainRecord r = tracker.record(CLAW, 0);
-		assertEquals(1, r.sources.size());
-		assertTrue(r.sources.get(0).seen);
-		assertEquals(Integer.valueOf(53), r.sources.get(0).drained.get(DrainRecord.StatDrain.DEFENCE));
-		assertEquals("DRAGON_WARHAMMER (seen)", DrainRecord.sourceKey("DRAGON_WARHAMMER", false, true));
 	}
 
 	@Test

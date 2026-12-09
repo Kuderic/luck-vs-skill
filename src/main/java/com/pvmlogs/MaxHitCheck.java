@@ -2,8 +2,6 @@ package com.pvmlogs;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * A max-hit check (T-056): one of the player's ordinary hits bigger than the max the plugin expected for that attack.
@@ -42,11 +40,6 @@ final class MaxHitCheck
 
 	private Exceeded onExceeded = (npcIndex, hit, max) -> { };
 
-	/** T-244: {@code log} is no longer written (the MAX EXCEEDED line is gone); kept until the plugin's call drops it. */
-	MaxHitCheck(Consumer<String> log)
-	{
-	}
-
 	/** T-211: who to tell of a hit over its max (a boss state that can't hold through one, the Hydra's shield). */
 	void setOnExceeded(Exceeded onExceeded)
 	{
@@ -62,10 +55,9 @@ final class MaxHitCheck
 
 	/**
 	 * An attack scored on this tick against the npc: its expected max, and whether that max is one splat's
-	 * ({@code checkable}: not a special, not a multi-hit weapon). T-244: {@code fight}, {@code describe} and {@code dart}
-	 * only fed the log line and are no longer read; kept until the plugin's calls drop them.
+	 * ({@code checkable}: not a special, not a multi-hit weapon).
 	 */
-	void scored(Fight fight, int npcIndex, int tick, int max, boolean checkable, Supplier<String> describe, String dart)
+	void scored(int npcIndex, int tick, int max, boolean checkable)
 	{
 		roll(tick);
 		scored.add(new Scored(npcIndex, max, checkable));
@@ -101,10 +93,5 @@ final class MaxHitCheck
 		scored.clear();
 		splats.clear();
 		tick = now;
-	}
-
-	/** T-244: nothing is counted per fight any more; kept until the plugin's call goes. */
-	void forget(Fight fight)
-	{
 	}
 }

@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import org.junit.Test;
 
 /**
@@ -109,7 +108,6 @@ public class HydraShieldTest
 		assertFalse(shielded(8619, 160));
 		assertTrue(lines.toString(), lines.contains(
 			"SHIELD Alchemical Hydra phase 2: 9 ticks, 0 attacks shielded (it said \"" + ROAR + "\")"));
-		assertEquals(Collections.singletonMap("shield", 18), tracker.shownTicks(INDEX, 200));
 	}
 
 	@Test
@@ -158,13 +156,10 @@ public class HydraShieldTest
 		other.onOverheadText(9, "Alchemical Hydra", rules(), ROAR, 105);
 		other.onMaxExceeded(9, 43, 25, 110);
 		assertTrue(other.warnings(9).isEmpty());
-		// Never weakened: the transition closes it, and a still-open window counts to now.
+		// Never weakened: the transition closes it.
 		form(8616, 140);
 		form(8619, 200);
-		assertEquals(Integer.valueOf(40 + 10), tracker.shownTicks(INDEX, 210).get("shield"));
 		form(8617, 230);
-		assertEquals(Integer.valueOf(40 + 30), tracker.shownTicks(INDEX, 400).get("shield"));
-		assertTrue(tracker.shownTicks(1, 400).isEmpty());
 		assertTrue(tracker.warnings(1).isEmpty());
 		// The rule itself: no close on a hit over the max, the roar, the early roar counted.
 		final BossRules.StateRule state = rules().states.get(0);
@@ -299,8 +294,6 @@ public class HydraShieldTest
 		assertTrue(tracker.isOpen(7, "warded", 31));
 		tracker.onNpcId(7, "Warden", r, 1002, 40);
 		assertFalse(tracker.isOpen(7, "warded", 40));
-		final Map<String, Integer> shown = tracker.shownTicks(7, 50);
-		assertEquals(Collections.singletonMap("ward", 8 + 10), shown);
 		// A state with none of the new triggers is untouched by messages and forms.
 		final BossRules.DamageModifierRules plain = new BossRules.DamageModifierRules();
 		assertFalse(ModifierTracker.opensOnNpcId(plain));

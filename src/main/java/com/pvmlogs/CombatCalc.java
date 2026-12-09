@@ -5,7 +5,6 @@ import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -18,8 +17,6 @@ import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.coords.WorldArea;
@@ -336,11 +333,6 @@ class CombatCalc
 		memoTick = Integer.MIN_VALUE;
 	}
 
-	/** T-244: nothing reads the inventory any more (the gear search is gone); kept until the plugin's call goes. */
-	void invalidateInventory()
-	{
-	}
-
 	private void expireMemo()
 	{
 		int tick = client.getTickCount();
@@ -460,13 +452,6 @@ class CombatCalc
 	String describeWorn()
 	{
 		return "GEAR worn: " + describe(gear());
-	}
-
-	/** The gear worn now, described only when asked: what a MAX EXCEEDED line names. */
-	java.util.function.Supplier<String> wornNow()
-	{
-		Loadout snapshot = gear();
-		return () -> describe(snapshot);
 	}
 
 	/** Whether the ordinary attack's max is one hitsplat's: not a scythe, dark bow or other multi-hit weapon (T-056). */
@@ -2344,15 +2329,6 @@ class CombatCalc
 	BlowpipeDart getLoadedDart()
 	{
 		return loadedDart;
-	}
-
-	/**
-	 * T-150: the dart the max is worked out with, and how it was learned ("Adamant (remembered for this account)"), while
-	 * a blowpipe is held; null otherwise. For the stale-dart line beside a MAX EXCEEDED.
-	 */
-	String blowpipeDartInUse()
-	{
-		return blowpipeDart() == null ? null : loadedDart + " (" + loadedDartSource + ")";
 	}
 
 	/**
@@ -4477,225 +4453,33 @@ class CombatCalc
 		return activePrayer("meleeStrength", 1.0);
 	}
 
-	/**
-	 * The level a skill rolls at. Computing the ideal, this is the base plus the
-	 * full boost of the potion expected here, so a decayed or undrunk dose shows
-	 * up as the damage it costs.
-	 */
+	/** The level a skill rolls at. */
 	private int boostedLevel(Skill skill)
 	{
 		return client.getBoostedSkillLevel(skill);
 	}
 
-	// The full boost the attack is measured against, on every stat the style rolls on - attack as well as strength for
-	// melee - so the accuracy a dose buys is counted and not just the damage. Since T-015 it is worked out, not set: the
-	// strongest boost on hand or seen this fight (idealBoost). A player who brought nothing reads as fully boosted at their
-	// base level - intended: not bringing a potion shows in the kill time, not in Execution - and an attack below its base
-	// still costs, because the ideal is never below the base.
-	private int maxBoost(Skill skill, int base)
-	{
-		int boost = idealBoost(skill).boost;
-		// The boost ACTUALLY up is one of those things, whatever it is. Raising, never lowering, so the ideal stays a
-		// ceiling (a boost the table does not know would otherwise read over 100%) and a decayed dose still costs.
-		boost = Math.max(boost, client.getBoostedSkillLevel(skill) - base);
-		// Raid boosts that re-apply on a timer: still running is still on hand, whatever the inventory says.
-		if (client.getVarbitValue(VarbitID.STATRENEWAL_POTION_TIMER) > 0)
-		{
-			boost = Math.max(boost, base * 16 / 100 + 11);
-		}
-		if (client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIMER) > 0)
-		{
-			boost = Math.max(boost, chambersOverloadBoost(base));
-		}
-		return boost;
-	}
-
-	// The skills the ideal boost is worked out for.
-	private static final Skill[] BOOSTED_SKILLS = {Skill.ATTACK, Skill.STRENGTH, Skill.RANGED, Skill.MAGIC};
-	// The highest boost seen on each this fight: a pre-pot, or a dose drunk with none left. Reset at each fight's start.
-	private final Map<Skill, Integer> fightPeakBoost = new EnumMap<>(Skill.class);
-	// Worked out once a tick: the inventory cannot change within one, and the gear search asks dozens of times.
-	private int memoIdealTick = Integer.MIN_VALUE;
-	private final Map<Skill, IdealBoost.Result> memoIdealBoost = new EnumMap<>(Skill.class);
-
 	/** A new fight: what was seen in the last one no longer counts. */
 	void startFight()
 	{
-		fightPeakBoost.clear();
 		versionsLoggedThisFight.clear();
-		memoIdealTick = Integer.MIN_VALUE;
 		slayerKey = null;
-	}
-
-	/** Notes this tick's boosts, so a dose seen once stays the standard for the rest of the fight. Called every tick. */
-	void noteBoosts()
-	{
-		for (Skill skill : BOOSTED_SKILLS)
-		{
-			int boost = client.getBoostedSkillLevel(skill) - client.getRealSkillLevel(skill);
-			fightPeakBoost.merge(skill, Math.max(0, boost), Math::max);
-		}
-	}
-
-	/** The strongest boost on hand for this stat, and where it came from. See IdealBoost. */
-	IdealBoost.Result idealBoost(Skill skill)
-	{
-		int tick = client.getTickCount();
-		if (tick != memoIdealTick)
-		{
-			memoIdealTick = tick;
-			memoIdealBoost.clear();
-		}
-		IdealBoost.Result result = memoIdealBoost.get(skill);
-		if (result == null)
-		{
-			ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-			int[] ids = null;
-			if (inventory != null)
-			{
-				Item[] items = inventory.getItems();
-				ids = new int[items.length];
-				for (int i = 0; i < items.length; i++)
-				{
-					ids[i] = items[i] == null ? -1 : items[i].getId();
-				}
-			}
-			// The imbued and saturated hearts share one cooldown; ready when it reads nought (RuneLite's timers plugin reads
-			// the same varbit, in units of ten ticks).
-			final boolean heartReady = client.getVarbitValue(VarbitID.IMBUED_HEART_TIMER) == 0;
-			result = IdealBoost.best(skill, client.getRealSkillLevel(skill), client.getRealSkillLevel(Skill.HERBLORE), ids,
-				heartReady, fightPeakBoost.getOrDefault(skill, 0));
-			memoIdealBoost.put(skill, result);
-		}
-		return result;
 	}
 
 	/**
 	 * What the plugin worked out about the player's setup instead of asking
-	 * (T-015), as one line for the fight-start log: each style's ideal boost and
-	 * where it came from, its ideal prayer and why, whether this npc is on task,
-	 * and the blowpipe dart.
+	 * (T-015), as one line for the saved log's header: whether this npc is on task,
+	 * the blowpipe dart and the buffs.
 	 */
 	String describeWorkedOut(int npcId)
 	{
 		StringBuilder line = new StringBuilder("SETUP worked out:");
-		line.append(" melee ").append(boostText(Skill.ATTACK)).append(" / ").append(boostText(Skill.STRENGTH))
-			.append(", prayer ").append(prayerText(PrayerIdeal.Style.MELEE));
-		line.append("; ranged ").append(boostText(Skill.RANGED))
-			.append(", prayer ").append(prayerText(PrayerIdeal.Style.RANGED));
-		line.append("; magic ").append(boostText(Skill.MAGIC))
-			.append(", prayer ").append(prayerText(PrayerIdeal.Style.MAGIC));
-		line.append("; on task ").append(slayerVerdict(npcId));
+		line.append(" on task ").append(slayerVerdict(npcId));
 		line.append("; blowpipe dart ").append(loadedDart).append(" (").append(loadedDartSource).append(')');
 		line.append("; ").append(gearBonuses.describeBuffs());
 		return line.toString();
 	}
 
-	private String boostText(Skill skill)
-	{
-		IdealBoost.Result ideal = idealBoost(skill);
-		String source = ideal.source == IdealBoost.SEEN_THIS_FIGHT ? "seen this fight"
-			: ideal.source == IdealBoost.NOTHING ? "nothing on hand"
-			: itemName.apply(ideal.source);
-		return String.format("%s %+d (%s)", skill.getName(), ideal.boost, source);
-	}
-
-	private String prayerText(PrayerIdeal.Style style)
-	{
-		PrayerIdeal.Goal goal = prayerGoal(style);
-		return goal.getName() + " (" + goal.why + ")";
-	}
-
-	/** Whether any stat the style in hand rolls on is below its base level: drained, or brewed down. */
-	boolean isDrained()
-	{
-		switch (attackStyle().getAttackType())
-		{
-			case MAGIC:
-				return drained(Skill.MAGIC);
-			case RANGED:
-				return drained(Skill.RANGED);
-			default:
-				return drained(Skill.ATTACK) || drained(Skill.STRENGTH);
-		}
-	}
-
-	private boolean drained(Skill skill)
-	{
-		return client.getBoostedSkillLevel(skill) < client.getRealSkillLevel(skill);
-	}
-
-	// The Chambers overload the player brewed. The tiers are far apart - at 99 they give 13, 17 and 21
-	// - so treating them alike misjudges the standard.
-	private int chambersOverloadBoost(int base)
-	{
-		switch (client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIER))
-		{
-			case 1: // Overload (-)
-				return base / 10 + 4;
-			case 3: // Overload (+)
-				return base * 16 / 100 + 6;
-			default: // Overload
-				return base * 13 / 100 + 5;
-		}
-	}
-
-	/** The prayer the player means to be using for the style in hand. */
-	private PrayerIdeal.Goal prayerGoal()
-	{
-		switch (attackStyle().getAttackType())
-		{
-			case MAGIC:
-				return prayerGoal(PrayerIdeal.Style.MAGIC);
-			case RANGED:
-				return prayerGoal(PrayerIdeal.Style.RANGED);
-			default:
-				return prayerGoal(PrayerIdeal.Style.MELEE);
-		}
-	}
-
-	// The strongest prayer for the style the player can use now (T-015): unlocks from their varbits, levels from the base
-	// levels, and the active book. Worked out once a tick per style.
-	private int memoPrayerTick = Integer.MIN_VALUE;
-	private final Map<PrayerIdeal.Style, PrayerIdeal.Goal> memoPrayerGoal = new EnumMap<>(PrayerIdeal.Style.class);
-
-	PrayerIdeal.Goal prayerGoal(PrayerIdeal.Style style)
-	{
-		int tick = client.getTickCount();
-		if (tick != memoPrayerTick)
-		{
-			memoPrayerTick = tick;
-			memoPrayerGoal.clear();
-		}
-		PrayerIdeal.Goal goal = memoPrayerGoal.get(style);
-		if (goal == null)
-		{
-			goal = PrayerIdeal.best(style, prayerPlayer());
-			memoPrayerGoal.put(style, goal);
-		}
-		return goal;
-	}
-
-	private PrayerIdeal.Player prayerPlayer()
-	{
-		PrayerIdeal.Player p = new PrayerIdeal.Player();
-		p.prayer = client.getRealSkillLevel(Skill.PRAYER);
-		p.defence = client.getRealSkillLevel(Skill.DEFENCE);
-		p.attack = client.getRealSkillLevel(Skill.ATTACK);
-		p.strength = client.getRealSkillLevel(Skill.STRENGTH);
-		// King's Ransom's Knight Waves: states 0-7 are in progress (Quest Helper's steps), 8 is done.
-		p.knightWaves = client.getVarbitValue(VarbitID.KR_KNIGHTWAVES_STATE) >= 8;
-		p.zeal = client.getVarbitValue(VarbitID.PRAYER_ZEAL_UNLOCKED) != 0;
-		p.rigour = client.getVarbitValue(VarbitID.PRAYER_RIGOUR_UNLOCKED) != 0;
-		p.augury = client.getVarbitValue(VarbitID.PRAYER_AUGURY_UNLOCKED) != 0;
-		p.deadeye = client.getVarbitValue(VarbitID.PRAYER_DEADEYE_UNLOCKED) != 0;
-		p.mysticVigour = client.getVarbitValue(VarbitID.PRAYER_MYSTIC_VIGOUR_UNLOCKED) != 0;
-		// 1 is the Ruinous Powers book, as RuneLite's prayer plugin reads it.
-		p.ruinousBook = client.getVarbitValue(VarbitID.PRAYERBOOK) == 1;
-		return p;
-	}
-
-	// Whether the prayer that was up is at least the one intended for the style.
 	// T-221: the prayers each style's two halves are read from (meleeAccuracyPrayer and meleePrayer, and so on), for the
 	// log. Both halves of one tick come from the same reads, so a line names what the figures used.
 	private static final Prayer[] MELEE_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_DECIMATE, Prayer.RP_ANCIENT_STRENGTH,
@@ -4743,66 +4527,6 @@ class CombatCalc
 			out.append(out.length() == 0 ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : " " + word);
 		}
 		return out.toString();
-	}
-
-	// Whether every combat stat the current style rolls on is at the full boost the best potion here would give.
-	boolean isPotted()
-	{
-		switch (attackStyle().getAttackType())
-		{
-			case MAGIC:
-				return isPotted(Skill.MAGIC);
-			case RANGED:
-				return isPotted(Skill.RANGED);
-			default:
-				return isPotted(Skill.ATTACK) && isPotted(Skill.STRENGTH);
-		}
-	}
-
-	private boolean isPotted(Skill skill)
-	{
-		int base = client.getRealSkillLevel(skill);
-		return client.getBoostedSkillLevel(skill) >= base + maxBoost(skill, base);
-	}
-
-	/**
-	 * How much of the full boost the stats this style rolls on hold, from 0 to
-	 * 1: melee's attack and strength averaged, ranged and magic their one skill.
-	 * Unlike isPotted, a super combat decayed by a level reads as most of a dose
-	 * rather than none of one.
-	 */
-	double boostShare()
-	{
-		switch (attackStyle().getAttackType())
-		{
-			case MAGIC:
-				return boostShare(Skill.MAGIC);
-			case RANGED:
-				return boostShare(Skill.RANGED);
-			default:
-				return (boostShare(Skill.ATTACK) + boostShare(Skill.STRENGTH)) / 2;
-		}
-	}
-
-	private double boostShare(Skill skill)
-	{
-		int base = client.getRealSkillLevel(skill);
-		return boostShare(client.getBoostedSkillLevel(skill), base, maxBoost(skill, base));
-	}
-
-	/**
-	 * The share of a full boost one stat holds: what it is above its base over
-	 * what the full boost would put it above, clamped to 0..1. Drained below the
-	 * base is none of it. With no boost expected at all, a stat at or above its
-	 * base holds all of nothing - the same call isPotted makes.
-	 */
-	static double boostShare(int boosted, int base, int maxBoost)
-	{
-		if (maxBoost <= 0)
-		{
-			return boosted >= base ? 1 : 0;
-		}
-		return Math.max(0, Math.min(1, (double) (boosted - base) / maxBoost));
 	}
 
 	// Whether a prayer was active for what the server is resolving now. Reads the varbit directly; Client.isPrayerActive

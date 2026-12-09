@@ -147,66 +147,6 @@ class DamageModifiers
 		}
 	}
 
-	// T-226: the fight target the probe's lines are counted for, and how many it has had.
-	private int probeTarget = -1;
-	private int probeLines;
-
-	private BossRules.SignalProbe probeOf(NPC target)
-	{
-		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
-		return boss == null ? null : boss.signalProbe;
-	}
-
-	/** T-226: whether the fight's target is a boss whose fights log what could be a state's signal. */
-	boolean probing(NPC target)
-	{
-		return probeOf(target) != null;
-	}
-
-	/** T-226: whether this npc's overhead text and animations are logged in the target's fights (the Hueycoatl's seer). */
-	boolean probesNpc(NPC target, int npcId)
-	{
-		BossRules.SignalProbe probe = probeOf(target);
-		if (probe == null || probe.npcIds == null)
-		{
-			return false;
-		}
-		for (int id : probe.npcIds)
-		{
-			if (id == npcId)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * T-226: one thing seen in a fight with a probing boss, logged as {@code PROBE tick N (boss, npc id): what}, at most
-	 * the probe's lines a fight (counted from the target's last change). The caller passes nothing that names a player.
-	 */
-	void probe(NPC target, String what)
-	{
-		BossRules.SignalProbe probe = probeOf(target);
-		if (probe == null)
-		{
-			return;
-		}
-		if (target.getIndex() != probeTarget)
-		{
-			probeTarget = target.getIndex();
-			probeLines = 0;
-		}
-		int limit = probe.linesPerFight > 0 ? probe.linesPerFight : 200;
-		if (probeLines >= limit)
-		{
-			return;
-		}
-		probeLines++;
-		log.accept(String.format("PROBE tick %d (%s, npc %d): %s%s", client.getTickCount(), bossFor(target.getId()).name,
-			target.getId(), what, probeLines == limit ? " (the fight's last probe line)" : ""));
-	}
-
 	/** Whether this npc has any damage modifiers: the hooks below do nothing for one that has none. */
 	boolean hasModifiers(NPC npc)
 	{
@@ -421,11 +361,6 @@ class DamageModifiers
 			return;
 		}
 		boolean listens = ModifierTracker.listensForMessages(boss.damageModifiers);
-		if (boss.signalProbe != null && namesNoPlayer(message))
-		{
-			// T-226: every message with no sender, while the signal is looked for.
-			probe(target, "game message" + (type == null ? "" : " (" + type + ")") + ": " + message);
-		}
 		if (!listens && !ModifierTracker.hasShown(boss.damageModifiers))
 		{
 			return;
@@ -498,15 +433,6 @@ class DamageModifiers
 	void onMaxExceeded(int npcIndex, int hit, int max)
 	{
 		tracker.onMaxExceeded(npcIndex, hit, max, client.getTickCount());
-	}
-
-	/**
-	 * T-211: the ticks the boss's shown states were open, by what each is shown as ("shield"), for the fight's record at
-	 * its end. Empty for a boss with none.
-	 */
-	Map<String, Integer> shownTicks(int npcIndex)
-	{
-		return tracker.shownTicks(npcIndex, client.getTickCount());
 	}
 
 	// T-152: the fight's target, where its state opens on its hitpoints.
