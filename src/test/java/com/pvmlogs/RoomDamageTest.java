@@ -3,7 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -117,8 +116,6 @@ public class RoomDamageTest
 		room.add(fight);
 		assertTrue("the kill reads solo", LedgerHistory.Like.of(room).solo);
 		assertTrue(new LedgerHistory.Like(NAME, 1020, true).matches(room));
-		assertEquals("a Ruptura araxyte's explosion", RoomDamage.sourceOf(araxxor, 80, 720, s -> false));
-		assertEquals("a Ruptura araxyte's explosion", RoomDamage.sourceOf(araxxor, 64, 720, s -> false));
 	}
 
 	@Test
@@ -160,14 +157,12 @@ public class RoomDamageTest
 		for (int amount = 8; amount <= 12; amount++)
 		{
 			assertEquals(HitsplatKind.ROOM, splat(fight, health, amount, 0, tick++));
-			assertEquals("his own cleave", RoomDamage.sourceOf(araxxor, amount, 200, "enraged"::equals));
 		}
 		assertEquals(50, fight.getRoomDamage());
 		assertEquals(0, fight.getOthersDamage());
 		assertEquals(before, withoutRoom(fight));
 		assertEquals(220 - 50, health.remaining(INDEX, tick));
-		// Not enraged, an 8-12 isn't his cleave: still the room's (no other player), but nothing names it.
-		assertNull(RoomDamage.sourceOf(araxxor, 10, 900, s -> false));
+		// Not enraged, an 8-12 isn't his cleave, but with no other player it's still the room's.
 		assertEquals(HitsplatKind.ROOM, RoomDamage.kindOf(HitsplatKind.OTHER_PLAYER, 0));
 	}
 
@@ -180,14 +175,6 @@ public class RoomDamageTest
 		final TargetHealth health = health(1020 - 56);
 		assertEquals(HitsplatKind.ROOM, splat(fight, health, 56, 0, 101));
 		assertEquals(0, health.remaining(INDEX, 101));
-		assertEquals("a Ruptura araxyte's explosion, the killing splat at the 56 left",
-			RoomDamage.sourceOf(araxxor, 56, 56, s -> false));
-		// [1362]: a 22 with 22 left, under the explosion's least: an explosion capped. Over the cleave's 12, so not that.
-		assertEquals("a Ruptura araxyte's explosion, the killing splat at the 22 left",
-			RoomDamage.sourceOf(araxxor, 22, 22, "enraged"::equals));
-		// A 4 that finished him enraged fits either.
-		assertEquals("a Ruptura araxyte's explosion or his own cleave, the killing splat at the 4 left",
-			RoomDamage.sourceOf(araxxor, 4, 4, "enraged"::equals));
 		// The kill is still the player's: none of their numbers move, and it reads solo.
 		fight.end(true, 60_000L);
 		assertEquals(before.get("damageDealt"), withoutRoom(fight).get("damageDealt"));
@@ -197,8 +184,6 @@ public class RoomDamageTest
 		final Encounter room = new Encounter(NAME, null, 0L);
 		room.add(fight);
 		assertTrue(LedgerHistory.Like.of(room).solo);
-		// A splat under the explosion's least that didn't kill him isn't one.
-		assertNull(RoomDamage.sourceOf(araxxor, 22, 300, s -> false));
 	}
 
 	@Test
@@ -225,6 +210,5 @@ public class RoomDamageTest
 			assertEquals(r.name, 2, r.amounts.length);
 			assertTrue(r.name, r.amounts[0] > 0 && r.amounts[0] <= r.amounts[1]);
 		}
-		assertNull(RoomDamage.sourceOf(null, 80, 500, s -> true));
 	}
 }

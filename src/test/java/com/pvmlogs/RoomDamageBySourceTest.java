@@ -79,8 +79,6 @@ public class RoomDamageBySourceTest
 		want.put(CLEAVE, 10);
 		want.put(EXPLOSION, 80);
 		assertEquals(want, f.getRoomDamageBySource());
-		assertEquals(" (hit himself 10, araxyte explosions 80)", RoomDamage.reconcileSplit(f.getRoomDamageBySource(),
-			araxxor));
 	}
 
 	@Test

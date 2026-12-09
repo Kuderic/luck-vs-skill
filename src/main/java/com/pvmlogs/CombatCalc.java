@@ -143,18 +143,6 @@ class CombatCalc
 	private final ManualCast manualCast = new ManualCast();
 	// Whether the attack currently being described was proven by a hitsplat.
 	private boolean meleeProvenAttack;
-	// Which setup the level and prayer reads answer for, as two switches that work apart: the prayer read is the one up or
-	// the one intended for the style, and the levels are the real ones or the base plus the full boost expected here.
-	// REAL is what the player had; IDEAL is the intended prayer at full boost; PRAYER_HELD is the intended prayer at the
-	// real boost, for a prayer flicked within the tick; BOOSTED is the prayer as it was at full boost, which is what prices
-	// the missing boost on its own.
-	private static final int INTENDED_PRAYER = 1;
-	private static final int FULL_BOOST = 2;
-	private static final int REAL = 0;
-	private static final int PRAYER_HELD = INTENDED_PRAYER;
-	private static final int BOOSTED = FULL_BOOST;
-	private static final int IDEAL = INTENDED_PRAYER | FULL_BOOST;
-	private int mode = REAL;
 	// The index of the NPC the figures are being computed against, so the defence read can account for what has been
 	// drained off it.
 	private int targetIndex = -1;
@@ -328,89 +316,29 @@ class CombatCalc
 	}
 
 	// Held for the tick. Equipment, varbits and the combat option cannot change within one, and an attack tick asks for
-	// the gear multipliers a dozen times. The ideal figures share it safely: they change levels, not gear.
+	// the gear multipliers a dozen times.
 	private int memoTick = Integer.MIN_VALUE;
-	// Each figure held for the tick under its name, the mode and npc in the name where it turns on them.
+	// Each figure held for the tick under its name, the npc in the name where it turns on it.
 	private final Map<String, Object> memo = new HashMap<>();
 	private Loadout memoLoadout;
 	// T-182: the item in Dizana's quiver's own ammo slot, -1 for none, QUIVER_UNREAD until first asked. Read from its varps
 	// once and then on their change (onVarpChanged), not every tick.
 	private static final int QUIVER_UNREAD = -2;
 	private int quiverAmmo = QUIVER_UNREAD;
-	// The gear search's answer, which outlives the tick memo: the answer names item ids, and a switch only moves one
-	// between the hand and the bag, so it keeps describing what the player should be wearing while they wear it.
-	private int memoBestGearNpc = Integer.MIN_VALUE;
-	private Loadout memoBestGear;
-	// What the answer was worked out under: the weapon because it is pinned, the style because which attack bonus counts
-	// turns on it, and the signature because the search can only offer what is there.
-	private int memoBestGearWeapon = Integer.MIN_VALUE;
-	private AttackStyle memoBestGearStyle;
-	private long memoBestGearAvailable = Long.MIN_VALUE;
-	// Every equippable item on the player, worn and carried together, and whether a container has said anything moved
-	// since it was last counted.
-	private long availableSignature;
-	private boolean availableStale = true;
 
 	/**
 	 * Drops everything held once its tick has passed, and when the worn items
 	 * change: a weapon swapped part way through a tick left every figure already
-	 * worked out answering for the weapon before it. The gear search's answer is
-	 * NOT dropped here - see bestGear.
+	 * worked out answering for the weapon before it.
 	 */
 	void invalidateGear()
 	{
 		memoTick = Integer.MIN_VALUE;
-		availableStale = true;
 	}
 
-	/**
-	 * Something moved in the inventory. Only a note that the count is worth
-	 * taking again - it waits until the search asks, because this fires on every
-	 * bite and sip.
-	 */
+	/** T-244: nothing reads the inventory any more (the gear search is gone); kept until the plugin's call goes. */
 	void invalidateInventory()
 	{
-		availableStale = true;
-	}
-
-	/**
-	 * How many of what the player could put on, worn and carried together. A
-	 * switch leaves it alone, which is the point: an item on the arm is one no
-	 * longer in the bag.
-	 */
-	private long availableEquippableSignature()
-	{
-		if (!availableStale)
-		{
-			return availableSignature;
-		}
-		availableStale = false;
-		// Order-independent, so items shuffled between slots or containers are not a change. Cheap next to the search it
-		// avoids.
-		long signature = 0;
-		for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
-		{
-			int id = gear().id(slot);
-			if (id >= 0)
-			{
-				signature += (long) id * 2654435761L;
-			}
-		}
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		if (inventory != null)
-		{
-			for (Item item : inventory.getItems())
-			{
-				// Food and potions fall out here, and a dose drunk changes the item's id, so counting ids alone would throw the
-				// answer away.
-				if (equipmentStats(item.getId()) != null)
-				{
-					signature += (long) item.getId() * 2654435761L;
-				}
-			}
-		}
-		availableSignature = signature;
-		return signature;
 	}
 
 	private void expireMemo()
@@ -547,68 +475,6 @@ class CombatCalc
 		return ordinaryShape() == OrdinaryShape.ONE;
 	}
 
-	// Points every figure at a different loadout. Everything derived from the gear goes with it, or the swap is half
-	// applied - the bonuses and the max hit are memoised per tick.
-	private void useLoadout(Loadout gear)
-	{
-		memo.clear();
-		memoLoadout = gear;
-	}
-
-	// Expected damage for a loadout that is not being worn. Restores what was there afterwards, memo included, so a search
-	// leaves no trace.
-	private double averageHitWith(Loadout gear, int npcId, int as)
-	{
-		Loadout worn = memoLoadout;
-		int was = mode;
-		try
-		{
-			useLoadout(gear);
-			mode = as;
-			return averageHit(npcId);
-		}
-		finally
-		{
-			mode = was;
-			useLoadout(worn);
-		}
-	}
-
-	/**
-	 * How far the attack going out now reaches, in tiles (T-097: the Giant
-	 * Mole's chase). From the wiki's Attack range: "almost all melee weapons
-	 * have an attack range of 1", halberds 2; "all combat offensive and curse
-	 * spells have an attack range of 10", powered staves mostly 7 (6 to 8);
-	 * shortbows and crossbows 7, longbows 10, thrown weapons 4 (darts 3,
-	 * blowpipes 5), chinchompas 9; long-range "usually gives 2 tiles greater
-	 * range ... up to a 10 tile limit".
-	 */
-	int attackReach()
-	{
-		AttackStyle style = attackStyle();
-		return reachOf(style.getAttackType(), weaponCategory(), style.getCombatStyle(),
-			poweredStaffMaxHit() > 0 && activeManualCast() == null);
-	}
-
-	/** The reach of an attack of this type, weapon and style (T-097); see {@link #attackReach}. */
-	static int reachOf(AttackType type, WeaponCategory category, CombatStyle style, boolean poweredStaff)
-	{
-		int base;
-		if (type == AttackType.MAGIC)
-		{
-			base = poweredStaff ? 7 : 10;
-		}
-		else if (type == AttackType.RANGED)
-		{
-			base = category == WeaponCategory.CHINCHOMPAS ? 9 : category == WeaponCategory.THROWN ? 4 : 7;
-		}
-		else
-		{
-			return category == WeaponCategory.POLEARM ? 2 : 1;
-		}
-		return style == CombatStyle.LONGRANGE ? Math.min(10, base + 2) : base;
-	}
-
 	private AttackStyle attackStyle()
 	{
 		return memo("style", this::resolveAttackStyle);
@@ -629,13 +495,10 @@ class CombatCalc
 		return memo("strength " + melee, () -> computeEquipmentBonus(melee));
 	}
 
-	/**
-	 * Held per mode rather than once: the levels and prayers behind it are
-	 * substituted while working out what an attack should have been.
-	 */
+	/** Held for the tick. */
 	private int baseMaxHit()
 	{
-		return memo("base " + mode, this::computeBaseMaxHit);
+		return memo("base", this::computeBaseMaxHit);
 	}
 
 	private GearBonus gearBonus(int npcId)
@@ -870,32 +733,7 @@ class CombatCalc
 		{
 			return mods;
 		}
-		lastPoisePercent = ModifierTracker.wardensPoisePercent(lastAttackRoll, lastDefenceRoll);
-		lastPoiseRolls[0] = lastAttackRoll;
-		lastPoiseRolls[1] = lastDefenceRoll;
-		return ModifierTracker.withPoise(mods, lastPoisePercent);
-	}
-
-	// T-172: the share, and the rolls it came from, the last poise was worked out at: for the scored line.
-	private int lastPoisePercent = -1;
-	private final int[] lastPoiseRolls = {-1, -1};
-
-	/**
-	 * T-172: the Wardens' P2 poise band as the last attack's figures had it, for the log: the share m, the attack and
-	 * defence rolls it came from, the max it was a share of, and the band. Null where there's no poise. In Eric's duo raid
-	 * of 2026-11-04 eight max-poise splats (type 55) came one above the band's top, 20 on 19 and 17 on 16, the bowfa's 30
-	 * on 30 not; a top rounded up, a max one higher or a share one higher each fit, and the log gave none of the three.
-	 */
-	String poiseBand(int npcId)
-	{
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		if (lastPoisePercent < 0 || mods.isEmpty() || !ModifierTracker.isPoiseBand(mods))
-		{
-			return null;
-		}
-		int max = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		return String.format("poise %d%% (attack roll %d, defence roll %d) of max %d: %d to %d", lastPoisePercent,
-			lastPoiseRolls[0], lastPoiseRolls[1], max, ModifierTracker.rollFloor(mods, max), ModifierTracker.max(mods, max));
+		return ModifierTracker.withPoise(mods, ModifierTracker.wardensPoisePercent(lastAttackRoll, lastDefenceRoll));
 	}
 
 	/** T-152: the boss's modifiers that apply to a special too (the Wardens' P2 and core); empty for most. */
@@ -1365,7 +1203,6 @@ class CombatCalc
 		DamageMoments moments = averageHitMoments(npcId);
 		return moments == null ? -1 : moments.mean;
 	}
-
 
 	/** One ordinary attack's damage as moments: {@link #averageHit}'s working, with the second moment beside it. */
 	DamageMoments averageHitMoments(int npcId)
@@ -1997,8 +1834,6 @@ class CombatCalc
 		return RaidScaling.defence(client, npc.getDefenceLevel(), npc.getName(), partyHitpoints.highest());
 	}
 
-
-
 	/**
 	 * How a magic attack of mine ended, which says whether the next against
 	 * that enemy rolls twice. A miss arms, a hit spends, and misses do not
@@ -2082,7 +1917,6 @@ class CombatCalc
 			weapon != null && weapon.isTwoHanded());
 	}
 
-
 	/**
 	 * The attack roll, floored at zero: a bonus below -64 turns the term
 	 * negative, and hitChanceFrom then returns a negative chance, which callers
@@ -2148,7 +1982,7 @@ class CombatCalc
 
 	private double meleeAccuracyPrayer()
 	{
-		return activePrayer("meleeAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
+		return activePrayer("meleeAccuracy", 1.0);
 	}
 
 	// The selected combat option: the weapon's category paired with the option index, never null. Category from the name
@@ -2194,7 +2028,6 @@ class CombatCalc
 		return stale ? null
 			: WeaponCategory.forVarbit(client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY));
 	}
-
 
 	private String combatTabCategory()
 	{
@@ -3554,23 +3387,6 @@ class CombatCalc
 	}
 
 	/**
-	 * What one activation of the equipped special is expected to deal here.
-	 *
-	 * <p>This is the special's counterpart to {@link #averageHit}, and the two
-	 * are not interchangeable: a special has its own accuracy, its own per-hit
-	 * maxima and, for the claws and the Voidwaker, its own shape of damage roll.
-	 * Booking a special with the ordinary figure understates a godsword and
-	 * badly understates anything capped - a Dawnbringer on Verzik's first phase
-	 * expects three where it deals fifty, because the cap belongs to her
-	 * ordinary hitsplats and not to the special that is exempt from it.
-	 */
-	double specialAttackAverageHit(int npcId)
-	{
-		DamageMoments moments = specialAttackMoments(npcId);
-		return moments == null ? -1 : moments.mean;
-	}
-
-	/**
 	 * T-149: a one-roll special's figures given that it lands: {land 1, mean, variance}. Its damage is the roll's on a
 	 * landing and nothing on a miss, so its mean and second moment over its land chance are those of a landing (as
 	 * {@link SpecOutcomes#outcomes} splits them). Tekton's first warhammer or elder maul. Unchanged where the land chance
@@ -3608,7 +3424,6 @@ class CombatCalc
 		}
 		return out;
 	}
-
 
 	// T-050: figuresAt's slots.
 	static final int AT_MEAN = 0;
@@ -3667,7 +3482,11 @@ class CombatCalc
 		}
 	}
 
-	/** One special's damage as moments: {@link #specialAttackAverageHit}'s working, with the second moment beside it. */
+	/**
+	 * One activation of the equipped special's damage as moments, the special's counterpart to {@link #averageHit}: a
+	 * special has its own accuracy, its own per-hit maxima and, for the claws and the Voidwaker, its own shape of damage
+	 * roll, and a boss's splat cap (Verzik's first phase) doesn't hold it.
+	 */
 	DamageMoments specialAttackMoments(int npcId)
 	{
 		SpecialAttack spec = specialAttack();
@@ -4385,11 +4204,11 @@ class CombatCalc
 
 	/**
 	 * The magic formula for this target, filled in (T-026): see {@link MagicDamage}.
-	 * Held per mode for the tick, like the base max hit.
+	 * Held for the tick, like the base max hit.
 	 */
 	private MagicDamage magicModel(int npcId)
 	{
-		return memo("magic " + mode + " " + npcId, () ->
+		return memo("magic " + npcId, () ->
 		{
 			MagicDamage m = new MagicDamage();
 			Spell spell = castSpell();
@@ -4399,7 +4218,7 @@ class CombatCalc
 			m.weaknessPercent = elementalWeakness(npcId);
 			// What the formula does not place itself: the dragon hunter wand, the revenant sceptres, leafy targets.
 			m.others = gearBonus(npcId).getDamage();
-			memo.put("magic why " + mode, gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask));
+			memo.put("magic why", gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask));
 			return m;
 		});
 	}
@@ -4559,7 +4378,7 @@ class CombatCalc
 			GearBonus bonus = gearBonus(npcId);
 			MagicDamage magic = magicModel(npcId);
 			@SuppressWarnings("unchecked")
-			final List<String> applied = (List<String>) memo.get("magic why " + mode);
+			final List<String> applied = (List<String>) memo.get("magic why");
 			lines.add(String.format("Gear multipliers: accuracy x%.3f, other damage x%.3f; magic bonuses: %s",
 				bonus.getAccuracy(), bonus.getDamage(),
 				applied == null || applied.isEmpty() ? "none" : String.join("; ", applied)));
@@ -4655,114 +4474,7 @@ class CombatCalc
 
 	private double meleePrayer()
 	{
-		return activePrayer("meleeStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
-	}
-
-
-
-
-	// The best gear against this target, held until the weapon, the combat style or what the player has on them moves.
-	// Deliberately not the worn items: switching into the answer must not throw it away, or the search runs on every
-	// attack of a fight fought properly. Not keyed on the spell either, which changes the figure but rarely the gear that
-	// maximises it.
-	private Loadout bestGear(int npcId)
-	{
-		Loadout worn = gear();
-		int weaponId = worn.id(EquipmentInventorySlot.WEAPON);
-		AttackStyle style = attackStyle();
-		long available = availableEquippableSignature();
-		if (memoBestGear != null && memoBestGearNpc == npcId && memoBestGearWeapon == weaponId
-			&& memoBestGearStyle == style && memoBestGearAvailable == available)
-		{
-			// Kept only while it still beats what is worn. The search is greedy, so an answer reached from one set is not
-			// guaranteed to beat a different set reached later - void put on after the fact is exactly that - and a stale answer
-			// would mark a player down for doing the right thing.
-			if (!memoBestGear.sameItems(worn)
-				&& damagePerTick(worn, npcId, IDEAL)
-				> damagePerTick(memoBestGear, npcId, IDEAL) - GearSearch.MEANINGFUL)
-			{
-				memoBestGear = worn;
-			}
-			return memoBestGear;
-		}
-		ItemEquipmentStats weapon = weaponStats();
-		memoBestGearNpc = npcId;
-		memoBestGearWeapon = weaponId;
-		memoBestGearStyle = style;
-		memoBestGearAvailable = available;
-		memoBestGear = GearSearch.best(worn, carriedCandidates(), weapon != null && weapon.isTwoHanded(),
-			candidate -> damagePerTick(candidate, npcId, IDEAL));
-		return memoBestGear;
-	}
-
-	// Expected damage per tick for a loadout, so loadouts that swing at different speeds compare fairly.
-	private double damagePerTick(Loadout gear, int npcId, int as)
-	{
-		return GearSearch.perTick(averageHitWith(gear, npcId, as), attackSpeedWith(gear));
-	}
-
-	// The attack speed a loadout would have, style included. Restores what was there afterwards, as averageHitWith does.
-	private int attackSpeedWith(Loadout gear)
-	{
-		Loadout worn = memoLoadout;
-		try
-		{
-			useLoadout(gear);
-			return attackSpeedTicks();
-		}
-		finally
-		{
-			useLoadout(worn);
-		}
-	}
-
-	// Everything carried that could be equipped, paired with its slot. The bank is deliberately out: the question is what
-	// could have been switched to without leaving.
-	private List<GearSearch.Candidate> carriedCandidates()
-	{
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		if (inventory == null)
-		{
-			return Collections.emptyList();
-		}
-		List<GearSearch.Candidate> candidates = new ArrayList<>();
-		for (Item item : inventory.getItems())
-		{
-			ItemEquipmentStats stats = equipmentStats(item.getId());
-			if (stats == null)
-			{
-				continue;
-			}
-			EquipmentInventorySlot slot = SLOT_BY_INDEX.get(stats.getSlot());
-			if (slot != null)
-			{
-				candidates.add(new GearSearch.Candidate(slot, item.getId()));
-			}
-		}
-		return candidates;
-	}
-
-	/**
-	 * Expected damage for the attack as it was really set up. A prayer flicked
-	 * within the tick counts as held: it was up while the server resolved it.
-	 */
-	double actualAverageHit(int npcId, boolean prayerHeld)
-	{
-		return averageHitAs(npcId, prayerHeld ? PRAYER_HELD : REAL);
-	}
-
-
-	private double averageHitAs(int npcId, int as)
-	{
-		mode = as;
-		try
-		{
-			return averageHit(npcId);
-		}
-		finally
-		{
-			mode = REAL;
-		}
+		return activePrayer("meleeStrength", 1.0);
 	}
 
 	/**
@@ -4772,12 +4484,7 @@ class CombatCalc
 	 */
 	private int boostedLevel(Skill skill)
 	{
-		if (!fullBoost())
-		{
-			return client.getBoostedSkillLevel(skill);
-		}
-		int base = client.getRealSkillLevel(skill);
-		return base + maxBoost(skill, base);
+		return client.getBoostedSkillLevel(skill);
 	}
 
 	// The full boost the attack is measured against, on every stat the style rolls on - attack as well as strength for
@@ -5012,10 +4719,6 @@ class CombatCalc
 	 */
 	String offensivePrayerLabel()
 	{
-		if (intendedPrayer())
-		{
-			return String.valueOf(prayerGoal());
-		}
 		AttackType type = attackStyle().getAttackType();
 		Prayer[] read = type == AttackType.MAGIC ? MAGIC_OFFENSIVE
 			: type == AttackType.RANGED ? RANGED_OFFENSIVE : MELEE_OFFENSIVE;
@@ -5040,29 +4743,6 @@ class CombatCalc
 			out.append(out.length() == 0 ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : " " + word);
 		}
 		return out.toString();
-	}
-
-	boolean hasOffensivePrayer()
-	{
-		PrayerIdeal.Goal goal = prayerGoal();
-		double attack;
-		double strength;
-		switch (attackStyle().getAttackType())
-		{
-			case MAGIC:
-				attack = magicAccuracyPrayer();
-				strength = 1.0;
-				break;
-			case RANGED:
-				attack = rangedAccuracyPrayer();
-				strength = rangedPrayer();
-				break;
-			default:
-				attack = meleeAccuracyPrayer();
-				strength = meleePrayer();
-				break;
-		}
-		return attack >= goal.getAttackMultiplier() && strength >= goal.getStrengthMultiplier();
 	}
 
 	// Whether every combat stat the current style rolls on is at the full boost the best potion here would give.
@@ -5125,18 +4805,6 @@ class CombatCalc
 		return Math.max(0, Math.min(1, (double) (boosted - base) / maxBoost));
 	}
 
-	// Whether the intended prayer stands in for whatever was really up.
-	private boolean intendedPrayer()
-	{
-		return (mode & INTENDED_PRAYER) != 0;
-	}
-
-	// Whether the levels read are the base plus the full boost, rather than what the stats really were.
-	private boolean fullBoost()
-	{
-		return (mode & FULL_BOOST) != 0;
-	}
-
 	// Whether a prayer was active for what the server is resolving now. Reads the varbit directly; Client.isPrayerActive
 	// is deprecated with no replacement.
 	private boolean prayerActive(Prayer prayer)
@@ -5152,12 +4820,8 @@ class CombatCalc
 	private static final Map<String, List<Map.Entry<Prayer, Double>>> ACTIVE_PRAYERS = new HashMap<>();
 
 	/** The table's figure for the first of its prayers that's on, or {@code none}; the ideal's when the prayer is intended. */
-	private double activePrayer(String table, double none, java.util.function.ToDoubleFunction<PrayerIdeal.Goal> ideal)
+	private double activePrayer(String table, double none)
 	{
-		if (intendedPrayer())
-		{
-			return ideal.applyAsDouble(prayerGoal());
-		}
 		for (Map.Entry<Prayer, Double> row : ACTIVE_PRAYERS.computeIfAbsent(table, CombatCalc::activePrayers))
 		{
 			if (prayerActive(row.getKey()))
@@ -5182,7 +4846,7 @@ class CombatCalc
 	// Magic attack prayer multiplier.
 	private double magicAccuracyPrayer()
 	{
-		return activePrayer("magicAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
+		return activePrayer("magicAccuracy", 1.0);
 	}
 
 	/**
@@ -5191,18 +4855,18 @@ class CombatCalc
 	 */
 	private double magicDamagePrayerPercent()
 	{
-		return activePrayer("magicDamagePercent", 0.0, PrayerIdeal.Goal::getMagicDamagePercent);
+		return activePrayer("magicDamagePercent", 0.0);
 	}
 
 	/** Ranged attack prayer multiplier. Rigour gives less here than it does to strength. */
 	private double rangedAccuracyPrayer()
 	{
-		return activePrayer("rangedAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
+		return activePrayer("rangedAccuracy", 1.0);
 	}
 
 	private double rangedPrayer()
 	{
-		return activePrayer("rangedStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
+		return activePrayer("rangedStrength", 1.0);
 	}
 
 	/** Sum of the melee (str) or ranged (rstr) strength bonus across worn gear. */

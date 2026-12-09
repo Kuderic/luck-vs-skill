@@ -750,13 +750,6 @@ class TargetHealth
 		return e == null ? -1 : e.hudMax;
 	}
 
-	/** The last bar reading for this npc, or -1 if the bar has never named it. */
-	int lastHudHp(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? -1 : e.hudHp;
-	}
-
 	/**
 	 * T-177: what a boss bar reading of {@code hp} of {@code base}, naming {@code npcId}, shows taken from this npc since
 	 * its last reading that the count hasn't seen: its last reading, less what was counted since, less this one. 0 where

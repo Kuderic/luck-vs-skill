@@ -3,7 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -66,21 +65,4 @@ public class AttackNamesTest
 		assertNull(CombatCalc.spellAtThrow(null, 1131, null));
 	}
 
-	@Test
-	public void aSavedSpellNamedSpecialWithOneWeaponShowsTheWeapon()
-	{
-		assertEquals("Eye of Ayak (special)",
-			SpecialAttack.savedKey("Dark Demonbane (special)", Collections.singletonList("Eye of Ayak")));
-		// Already the weapon's, an ordinary attack's, or no single weapon to go by: as saved.
-		assertEquals("Eye of Ayak (special)",
-			SpecialAttack.savedKey("Eye of Ayak (special)", Collections.singletonList("Eye of Ayak")));
-		assertEquals("Dark Demonbane", SpecialAttack.savedKey("Dark Demonbane", Collections.singletonList("Eye of Ayak")));
-		assertEquals("Dark Demonbane (special)",
-			SpecialAttack.savedKey("Dark Demonbane (special)", Arrays.asList("Eye of Ayak", "Dragon claws")));
-		assertEquals("Dark Demonbane (special)", SpecialAttack.savedKey("Dark Demonbane (special)", null));
-		// Not a spell's name: as saved.
-		assertEquals("Purging staff (special)",
-			SpecialAttack.savedKey("Purging staff (special)", Collections.singletonList("Eye of Ayak")));
-		assertNull(SpecialAttack.savedKey(null, Collections.singletonList("Eye of Ayak")));
-	}
 }

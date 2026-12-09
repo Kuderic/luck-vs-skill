@@ -34,9 +34,9 @@ final class RoomDamage
 	}
 
 	/**
-	 * T-131: the rule a room splat is booked under, for Details' rows: the one whose amounts hold it, of those that fit
-	 * as {@link #sourceOf} has them; with none holding it, of those it fits as a capped killing splat, the one with the
-	 * smallest least (the smallest hit that could have been capped). The log names both. In Eric's 10:35 log
+	 * T-131: the rule a room splat is booked under, for Details' rows: of the rules whose state (if any) is open, the one
+	 * whose amounts hold it; with none holding it, of those it fits as a killing splat capped at what the boss had left,
+	 * the one with the smallest least (the smallest hit that could have been capped). In Eric's 10:35 log
 	 * ({@code pvm-debug-20261031-103506}, [2170]) a 6 with 6 left, enraged, fits the explosion and his cleave; it came
 	 * on his cleave's 4 ticks ([2158], [2162], [2166]) just after its animation, so the cleave. Null for none.
 	 */
@@ -163,23 +163,6 @@ final class RoomDamage
 		return out;
 	}
 
-	/** T-131: RECONCILE's split of its {@code room} term, {@code  (hit himself 90, araxyte explosions 47)}; empty for none. */
-	static String reconcileSplit(Map<String, Integer> bySource, List<BossRules.RoomDamageRule> rules)
-	{
-		if (bySource == null || bySource.isEmpty())
-		{
-			return "";
-		}
-		List<String> parts = new ArrayList<>();
-		for (Map.Entry<String, Integer> e : bySource.entrySet())
-		{
-			BossRules.RoomDamageRule rule = OTHER.equals(e.getKey()) ? null : rule(rules, e.getKey());
-			parts.add((rule == null ? OTHER.equals(e.getKey()) ? OTHER : e.getKey()
-				: rule.label != null ? rule.label : rule.name) + " " + e.getValue());
-		}
-		return " (" + String.join(", ", parts) + ")";
-	}
-
 	private static BossRules.RoomDamageRule rule(List<BossRules.RoomDamageRule> rules, String name)
 	{
 		if (rules != null && name != null)
@@ -248,41 +231,4 @@ final class RoomDamage
 		return kind == HitsplatKind.OTHER_PLAYER && otherPlayers <= 0 ? HitsplatKind.ROOM : kind;
 	}
 
-	/**
-	 * The names of the boss's room-damage sources this splat fits, joined with
-	 * "or"; null for none. It fits a rule whose state (if any) is open and whose
-	 * amounts hold it, or, below the lowest, a killing splat capped at what the
-	 * boss had left.
-	 *
-	 * @param left  what the boss had left before the splat, or -1 if unknown
-	 * @param open  whether a damage-modifier state is open on the boss now
-	 */
-	static String sourceOf(List<BossRules.RoomDamageRule> rules, int amount, int left, Predicate<String> open)
-	{
-		if (rules == null)
-		{
-			return null;
-		}
-		List<String> names = new ArrayList<>();
-		for (BossRules.RoomDamageRule r : rules)
-		{
-			if (r.amounts == null || r.amounts.length != 2 || r.state != null && !open.test(r.state))
-			{
-				continue;
-			}
-			boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
-			boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
-			if (inRange || cappedKill)
-			{
-				names.add(r.name);
-			}
-		}
-		if (names.isEmpty())
-		{
-			return null;
-		}
-		String joined = String.join(" or ", names);
-		// All he had left: it killed him, capped at those hitpoints or not (a smaller one below the range was).
-		return amount == left ? joined + ", the killing splat at the " + left + " left" : joined;
-	}
 }

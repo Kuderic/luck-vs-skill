@@ -302,7 +302,6 @@ class DamageModifiers
 		return npc == null ? null : tracker.window(npc.getIndex(), state, client.getTickCount());
 	}
 
-
 	/** A damage-over-time splat of this kind landed on the npc (T-087: the Maggot King's burn stacks). */
 	void onBossDot(NPC npc, String kind, int amount)
 	{
@@ -493,15 +492,6 @@ class DamageModifiers
 	java.util.Set<String> warnings(int npcIndex)
 	{
 		return tracker.warnings(npcIndex);
-	}
-
-	/** T-211: whether the fight's target is a boss whose game messages and overhead text are logged. */
-	boolean logsMessages(NPC target)
-	{
-		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
-		return boss != null && (ModifierTracker.listensForMessages(boss.damageModifiers)
-			|| ModifierTracker.listensForOverheadText(boss.damageModifiers)
-			|| ModifierTracker.hasShown(boss.damageModifiers));
 	}
 
 	/** T-211: one of the player's hits on {@code npcIndex} landed over the max expected for it (a MAX EXCEEDED line). */
@@ -860,53 +850,6 @@ class DamageModifiers
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * The MOD line for the player's ranged attack at this npc thrown on {@code tick}
-	 * (T-120), from the figures worked out that tick; null for any other attack, or
-	 * a boss without an outOfMelee rule.
-	 */
-	String meleeDistanceLine(int npcIndex, int tick)
-	{
-		MeleeSeen seen = meleeSeen.get(tick);
-		if (seen == null || seen.npcIndex != npcIndex || seen.style != CombatCalc.Style.RANGED)
-		{
-			return null;
-		}
-		StringBuilder boosts = new StringBuilder();
-		for (BossRules.ModifierRule m : seen.mods)
-		{
-			if (m.attackRoll != null && m.attackRoll.length == 2
-				&& (m.attackTypes == null || m.attackTypes.contains("RANGED")))
-			{
-				boosts.append(boosts.length() == 0 ? "" : ", ").append(m.name).append(" x")
-					.append(m.attackRoll[0] / Math.max(1, m.attackRoll[1]));
-			}
-		}
-		String engaged = seen.engaged == null ? ""
-			: (seen.engaged.others > 0 ? ", " + seen.engaged.others + " other player(s) in its melee distance" : "")
-			+ (seen.engaged.approaching ? ", it moved back towards the players" : "");
-		return String.format("MOD %s: ranged attack thrown on tick %d, the player %s%s: %s", seen.npcName, tick,
-			describeDistance(seen.distance), engaged,
-			boosts.length() == 0 ? "no accuracy boost" : "ranged accuracy " + boosts);
-	}
-
-	static String describeDistance(int distance)
-	{
-		if (distance == IN_MELEE)
-		{
-			return "next to its footprint (in melee distance)";
-		}
-		if (distance == DIAGONAL)
-		{
-			return "diagonal to its footprint (out of melee distance)";
-		}
-		if (distance == 0)
-		{
-			return "under it (out of melee distance)";
-		}
-		return distance + " tiles from its footprint (out of melee distance)";
 	}
 
 	// The player's distance from the npc's footprint, as meleeDistance(...) has it; NO_DISTANCE when either isn't known.
