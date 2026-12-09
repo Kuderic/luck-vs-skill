@@ -5,4 +5,5 @@
 # On master it is only shown, never enforced: master's count on 5d1123b was 531,397.
 # T-242 (end of wave 2): slim's count 353,231, rounded up to the next 1,000.
 # T-249 part 1: slim's count 258,960 at e0a557c, rounded up to the next 1,000.
-259,000
+# T-249 part 2: slim's count 231,287 at a423840, rounded up to the next 1,000.
+232,000
