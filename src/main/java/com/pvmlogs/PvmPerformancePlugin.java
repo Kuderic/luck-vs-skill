@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,9 +21,6 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
-import net.runelite.api.EquipmentInventorySlot;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
@@ -61,7 +57,6 @@ import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.OverheadTextChanged;
 import net.runelite.api.events.ProjectileMoved;
 import net.runelite.api.events.VarbitChanged;
-import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
@@ -222,8 +217,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	@Inject
 	private DefenceDrain drain;
-	// T-160: what lands on a splashed special's target over its window, for the log.
-	private final SplashCheck splashCheck = new SplashCheck();
 
 	// The bosses' damage modifiers (T-057): the windows that change the player's damage.
 	@Inject
@@ -543,92 +536,22 @@ public class PvmPerformancePlugin extends Plugin
 	// T-166: the spell the attack on each recent tick casts (null for none), from the same reading as that tick's figures: a
 	// cast is booked ticks later, by which time the style can read the next weapon's.
 	private final Map<Integer, Spell> spellByTick = new HashMap<>();
-	// This tick's splats counted beyond their attack's splats, logged once the tick's re-judging is done.
-	private final List<ExtraSplat> extrasThisTick = new ArrayList<>();
-	// Recoil and vengeance (T-017 Part B): which hits taken they have answered. The ring worn at the end of each recent
-	// tick, since the ring of recoil can shatter on the very hit whose recoil is still to land; and whether vengeance was
-	// up, so its varbit falling marks the rebound.
-	private final Reflect reflect = new Reflect();
-	private final Map<Integer, Integer> ringByTick = new HashMap<>();
 	// The recent ticks the worn items changed on, oldest first.
 	private final java.util.ArrayDeque<Integer> gearChangeTicks = new java.util.ArrayDeque<>();
-	private boolean vengeanceUp;
 
-	/** A splat counted beyond what its attack deals, waiting for the tick's re-judging before it is logged. */
-	private static final class ExtraSplat
-	{
-		final AttackSplats.Burst burst;
-		final String npcName;
-		final int amount;
-		final int tick;
-
-		ExtraSplat(AttackSplats.Burst burst, String npcName, int amount, int tick)
-		{
-			this.burst = burst;
-			this.npcName = npcName;
-			this.amount = amount;
-			this.tick = tick;
-		}
-	}
 	// The attack speed in force on each recent tick, so the wait after an attack is the throwing weapon's and not that of
 	// whatever replaced it.
 	private final Map<Integer, Integer> speedByTick = new HashMap<>();
 
-	// Issue #1: the player's damage counted from the experience it paid, and our thrall, so the thrall's hitsplats can
-	// be told from the player's. See XpLedger and ThrallTracker.
+	// The experience each attack paid, which proves a throw the plugin didn't see go out (T-021, T-136). See XpLedger.
 	private final XpLedger xpLedger = new XpLedger();
+	// T-255: the most a thrall's splat carries (a greater thrall's, OSRS Wiki).
+	static final int THRALL_MAX_HIT = 3;
 	// The id the fight's target wore on each recent tick, so an attack is judged by the phase it was thrown at (T-020).
 	private final TargetIdHistory targetIds = new TargetIdHistory();
-	private final ThrallTracker thralls = new ThrallTracker();
 	// Each combat skill's experience as last seen, so a StatChanged can be read as a gain.
 	private final int[] lastSkillXp = new int[XpLedger.SKILLS.length];
 	private static final int MAX_XP = 200_000_000;
-	// This tick's splats that went down the player's path, so a thrall projectile whose splat was given to the player can
-	// be put right before the tick's attack is booked. Cleared every tick.
-	private final List<PlayerSplatRecord> playerSplatsThisTick = new ArrayList<>();
-	// The one being processed now, filled in as the player's path decides what it was.
-	private PlayerSplatRecord splatInFlight;
-
-	/** One splat the player's path took, with what it changed - enough to give it back. */
-	private static final class PlayerSplatRecord
-	{
-		final int npcIndex;
-		final int amount;
-		// Weighed by the thrall gate, and how thrall-like it looked. Only these can be re-judged.
-		final boolean judged;
-		final double thrallProbability;
-		final Integer previousSeen;
-		final int previousAttackSeenTick;
-		boolean landed;
-		boolean booked;
-		boolean fromFlight;
-		boolean done;
-		// Taken back from the player at the end of its tick, to the thrall or as a reflection.
-		boolean takenBack;
-		// What the reflection check needs (T-017 Part B): whether the experience paid for exactly this splat, as the
-		// ledger saw it when the splat landed, and whether its npc could be what hit the player.
-		boolean xpExact;
-		boolean couldBeReflected;
-
-		PlayerSplatRecord(int npcIndex, int amount, boolean judged, double thrallProbability, Integer previousSeen,
-			int previousAttackSeenTick)
-		{
-			this.npcIndex = npcIndex;
-			this.amount = amount;
-			this.judged = judged;
-			this.thrallProbability = thrallProbability;
-			this.previousSeen = previousSeen;
-			this.previousAttackSeenTick = previousAttackSeenTick;
-		}
-	}
-
-	// Splats at or above this probability of being the thrall's are taken as its own.
-	private static final double THRALL_THRESHOLD = 0.5;
-	// How close the only thrall in view must be to be taken for ours when its summon was never seen.
-	private static final int THRALL_FALLBACK_RADIUS = 3;
-	// Animations a thrall plays that are not attacks.
-	private static final Set<Integer> THRALL_NON_ATTACK_ANIMATIONS = GameData.idSet(DATA, "thrallNonAttackAnimations");
-
 	// Every fight's attack-by-attack and tick-by-tick record this session, for the side panel's charts (T-035). Fed from
 	// Fight's own counting; the hooks below add what each attack was and whose each splat is.
 	private final FightTimeline.Store timelines = new FightTimeline.Store();
@@ -673,11 +596,6 @@ public class PvmPerformancePlugin extends Plugin
 	private Fight current;
 	// The most recently finished fight, kept so the overlay lingers briefly.
 	private Fight lastFinished;
-
-	// Every hit splat on me by the tick it landed, 0s included, kept HITS_ON_ME_TICKS: what recoil and vengeance are
-	// matched against (T-017 Part B).
-	private final Map<Integer, List<Integer>> hitsOnMe = new HashMap<>();
-	private static final int HITS_ON_ME_TICKS = 8;
 
 	// My in-flight projectiles, each credited once. Keyed by start cycle, id and target rather than by the Projectile,
 	// whose identity the client recycles.
@@ -793,7 +711,6 @@ public class PvmPerformancePlugin extends Plugin
 		current = null;
 		lastFinished = null;
 		countedProjectiles.clear();
-		hitsOnMe.clear();
 		recentTiles.clear();
 		expectedByTick.clear();
 		rowIndexByTick.clear();
@@ -810,14 +727,10 @@ public class PvmPerformancePlugin extends Plugin
 		weaponByTick.clear();
 		meleeByTick.clear();
 		spellByTick.clear();
-		extrasThisTick.clear();
 		engagedNpcs.clear();
-		ringByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
 		splatMaxByTick.clear();
-		reflect.clear();
-		vengeanceUp = false;
 		lastHitsplatTick.clear();
 		burstLanded.clear();
 		bursts.clear();
@@ -825,7 +738,6 @@ public class PvmPerformancePlugin extends Plugin
 		drain.clear();
 		damageModifiers.clear();
 		health.clear();
-		thralls.clear();
 		xpLedger.clear();
 		targetIds.clear();
 		java.util.Arrays.fill(lastSkillXp, 0);
@@ -871,13 +783,6 @@ public class PvmPerformancePlugin extends Plugin
 		final Actor actor = event.getActor();
 		final Hitsplat hitsplat = event.getHitsplat();
 		final long now = System.currentTimeMillis();
-		// T-160: anyone's splat on the target of a special booked as a splash, over its landing window.
-		if (actor instanceof NPC)
-		{
-			splashCheck.splat(((NPC) actor).getIndex(), client.getTickCount(), hitsplat.getAmount(),
-				hitsplat.getHitsplatType(), hitsplat.isMine() ? "mine" : hitsplat.isOthers() ? "others'" : "no owner");
-		}
-
 		if (actor instanceof NPC && hitsplat.isMine() && !EncounterGroup.isIgnored(((NPC) actor).getId()))
 		{
 			final NPC npc = (NPC) actor;
@@ -885,7 +790,7 @@ public class PvmPerformancePlugin extends Plugin
 			// the player's on her. The attack's own splat is the one on the core, beside it.
 			final boolean passedOn = coreDamagePassedOn(npc.getId(), hitsplat.getAmount());
 			// Every splat of mine, before anything judges it (T-049): a special's own is picked from them by its tick and the
-			// order they arrive in, as RuneLite's special attack counter picks it, so a thrall's is never taken.
+			// order they arrive in, as RuneLite's special attack counter picks it.
 			if (!passedOn)
 			{
 				drain.onMyHitsplat(npc, hitsplat.getAmount());
@@ -909,60 +814,19 @@ public class PvmPerformancePlugin extends Plugin
 				onSplatNoAttackMade(npc, hitsplat);
 				return;
 			}
-			// Recoil and vengeance first (T-017 Part B): they are isMine() too, and a small recoil would otherwise go to the
-			// thrall gate, or book a blow.
-			final boolean couldBeReflected = !passedOn && hitsplat.getAmount() > 0 && couldHaveHitMe(npc);
-			final boolean xpExact = xpLedger.trusted()
-				&& xpLedger.coverage(hitsplat.getAmount(), client.getTickCount()) == XpLedger.Coverage.EXACT;
 			// The tick the attack this splat finishes was thrown on, from the experience it paid: asked before the splat spends
 			// it. What books a shot whose projectile was never taken as mine (T-021).
 			final int paidOnTick = xpLedger.attackTickFor(hitsplat.getAmount(), client.getTickCount());
 			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
 			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
 			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), client.getTickCount());
-			if (couldBeReflected && !xpExact)
+			// T-255: nothing tells a thrall's splat from the player's now (isMine() passes both). One small enough to be a
+			// thrall's while one is out teaches the ledger nothing; the core's passed-on damage was paid by the core's splat.
+			final boolean thrallSized = hitsplat.getAmount() <= THRALL_MAX_HIT
+				&& client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1;
+			if (!passedOn)
 			{
-				final Reflect.Match match = reflect.claim(client.getTickCount(), hitsplat.getAmount(), this::hitsTakenOn,
-					recoilWorn(client.getTickCount()), hpLeftBefore(npc));
-				if (match != null)
-				{
-					onReflectedSplat(npc, hitsplat, match);
-					return;
-				}
-			}
-			// Issue #1. isMine() passes our thrall's splats too, and nothing on the splat says whose it is, so with a thrall
-			// out each small one is weighed before anything else hears of it. A thrall's splat opens no fight, books no
-			// attack and counts no hit; it still takes the target's health down.
-			splatInFlight = null;
-			if (passedOn)
-			{
-				// Paid for by the core's splat, which spends the experience; never a thrall's (a multiple of five, at least 5).
-			}
-			// A projectile our thrall set off before it went still lands as its own (T-101), and no thrall of ours is out to
-			// weigh it: in Eric's 21:40 log its 0 on Araxxor was taken as the player's, opened a fight there and took the
-			// crossbow shot aimed at a Mirrorback with it.
-			else if (thralls.lastProjectileLands(npc.getIndex(), hitsplat.getAmount(), client.getTickCount()))
-			{
-				creditThrall(npc, hitsplat.getAmount(), client.getTickCount());
-				return;
-			}
-			else if (thralls.hasThrall() && hitsplat.getAmount() <= thralls.maxHit())
-			{
-				final double p = judgedThralls(npc, hitsplat.getAmount(), now);
-				if (p >= THRALL_THRESHOLD)
-				{
-					return;
-				}
-				xpLedger.spend(hitsplat.getAmount(), client.getTickCount(), false, npc.getId());
-				splatInFlight = new PlayerSplatRecord(npc.getIndex(), hitsplat.getAmount(), true, p,
-					lastHitsplatTick.get(npc.getIndex()), lastAttackSeenTick);
-			}
-			else
-			{
-				// Too big for a thrall, or none out: certainly the player's, so it is what the ledger checks itself on.
-				xpLedger.spend(hitsplat.getAmount(), client.getTickCount(), true, npc.getId());
-				splatInFlight = new PlayerSplatRecord(npc.getIndex(), hitsplat.getAmount(), false, 0,
-					lastHitsplatTick.get(npc.getIndex()), lastAttackSeenTick);
+				xpLedger.spend(hitsplat.getAmount(), client.getTickCount(), !thrallSized, npc.getId());
 			}
 			// T-226: a hitsplat of an ordinary attack over the most one could deal opens a state with no signal of its own (the
 			// Hueycoatl's braziers, +30%).
@@ -1146,23 +1010,23 @@ public class PvmPerformancePlugin extends Plugin
 			// A ranged or magic splat that arrived as no projectile of mine: one whose projectile was not taken as mine, which
 			// target switching causes (T-021: the Abyssal Sire's respiratory systems on 78, 82 and 100, each paid for by a
 			// Ranged drop four ticks before). Booked from the drop's tick when the experience paid for it.
-			// T-171: never a splat our thrall's projectile is due to land: a thrall's 1-3 is no shot of the player's.
-			final boolean thrallDue = thralls.hasThrall() && hitsplat.getAmount() <= thralls.maxHit()
-				&& thralls.projectileDueOn(npc.getIndex(), tick);
-			final int shot = arrivedFromFlight || thrallDue ? Integer.MIN_VALUE
-				: unseenShotThrown(npc.getIndex(), tick, paidOnTick);
+			final int shot = arrivedFromFlight ? Integer.MIN_VALUE : unseenShotThrown(npc.getIndex(), tick, paidOnTick);
 			// Paid for by Ranged or Magic, it was a shot or a cast whatever is in hand now (T-136: a Purging staff cast at the
 			// Judge of Yama, landing with the Emberlight back in hand, was booked as a melee blow two ticks after its throw).
 			final boolean paidAsShot = shot != Integer.MIN_VALUE && paidByShot;
 			final boolean melee = (meleeRecently || unbookedCast) && !paidAsShot;
-			final boolean firstOfBurst = !burstBooked.contains(npc.getIndex());
 			final int unseenShot = melee ? Integer.MIN_VALUE : shot;
-			final boolean booked = !arrivedFromFlight && (melee || unseenShot != Integer.MIN_VALUE)
-				&& burstBooked.add(npc.getIndex());
 			// A melee blow seen after switching off the melee weapon is still a melee blow, a tick old (T-065); only a cast the
 			// animation route missed is as late as its spell.
 			final int bookingLag = unseenShot != Integer.MIN_VALUE ? tick - unseenShot
 				: combatCalc.isMeleeEquipped() || !unbookedCast ? MELEE_BOOKING_LAG : castLag;
+			// T-255: a thrall-sized splat that would book a blow thrown while the weapon was still on cooldown is no blow: the
+			// thrall's (T-003). Its damage counts; it books nothing. Not where a slam is punished (T-086): that blow doesn't
+			// wait for the cooldown.
+			final boolean booked = !arrivedFromFlight && (melee || unseenShot != Integer.MIN_VALUE)
+				&& !(melee && thrallSized && punishRuleFor(npc.getId()) == null
+				&& thrownInCooldown(tick - bookingLag, attackDueTick, lastAttackFromProjectile))
+				&& burstBooked.add(npc.getIndex());
 			if (booked)
 			{
 				recordAttackObserved(false, npc, bookingLag, melee);
@@ -1188,18 +1052,6 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			countSplat(npc, tick, hitsplat.getAmount(), booked ? tick - bookingLag : Integer.MIN_VALUE, flight);
 			attributeForTimeline(current, npc.getIndex());
-			// What the player's path made of it, kept for this tick in case the thrall's projectile says otherwise.
-			if (splatInFlight != null && splatInFlight.npcIndex == npc.getIndex())
-			{
-				splatInFlight.landed = landedAttack;
-				splatInFlight.booked = booked;
-				splatInFlight.fromFlight = arrivedFromFlight;
-				splatInFlight.xpExact = xpExact;
-				splatInFlight.couldBeReflected = couldBeReflected;
-				splatInFlight.done = true;
-				playerSplatsThisTick.add(splatInFlight);
-			}
-			splatInFlight = null;
 		}
 		else if (actor instanceof NPC && !hitsplat.isMine())
 		{
@@ -1230,6 +1082,17 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		final int most = Math.max(maxHit, specialMaxHit);
 		return most > 0 && amount >= NOT_AN_ATTACK_LEAST && amount > NOT_AN_ATTACK_TIMES * most;
+	}
+
+	/**
+	 * T-255: whether a blow thrown on {@code thrownTick} went out while the weapon was still on cooldown from the last
+	 * attack booked, which is due on {@code attackDueTick} ({@code Integer.MIN_VALUE} for none): no blow of the
+	 * player's. A projectile's own tick is known a tick less exactly, so after one the window opens a tick early
+	 * (T-003, as the thrall check judged it).
+	 */
+	static boolean thrownInCooldown(int thrownTick, int attackDueTick, boolean lastFromProjectile)
+	{
+		return attackDueTick != Integer.MIN_VALUE && thrownTick < attackDueTick - (lastFromProjectile ? 1 : 0);
 	}
 
 	/** T-153: whether a landed attack counts as one in its fight: not in an unscored one, where none was expected. */
@@ -1351,21 +1214,6 @@ public class PvmPerformancePlugin extends Plugin
 		return passedOn > 0 ? passedOn / 5 : 0;
 	}
 
-	// T-177: the P2 warden's collapse before her core comes out, and how long it plays before she turns.
-	static final int WARDEN_COLLAPSE_ANIM = 9670;
-	static final int WARDEN_COLLAPSE_TICKS = 8;
-
-	/**
-	 * T-177: whether this is the P2 warden, her core in, starting her collapse. In all five of Eric's collapses (11-04
-	 * [84267] and [84385]; 11-05 [3304], [3394] and [3515]) a 0 came on her 3 to 7 ticks after our thrall's last projectile
-	 * at her was due to land, on the tick she turned, with its projectile having found no splat: three of them with no attack
-	 * of the player's in the air. They were judged his at thrall rate 0.001, against poise's certain hit.
-	 */
-	static boolean wardenCollapses(int npcId, int anim)
-	{
-		return anim == WARDEN_COLLAPSE_ANIM && WardensPhase2.kindOf(npcId) == WardensPhase2.Kind.POISE;
-	}
-
 	/** T-153: a splat of {@link #notAnAttack}: counted on the target, in no one's damage, and opening no fight. */
 	private void onSplatNoAttackMade(NPC npc, Hitsplat hitsplat)
 	{
@@ -1376,20 +1224,12 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * A splat on the local player (T-018), classified by {@link HitsplatKind#onPlayer}: a hit is kept by its tick for
-	 * recoil and vengeance, and a hit or damage over time keeps an open fight going. Heals and splats that leave
-	 * hitpoints alone count nowhere.
+	 * A splat on the local player (T-018), classified by {@link HitsplatKind#onPlayer}: a hit or damage over time keeps
+	 * an open fight going. Heals and splats that leave hitpoints alone count nowhere.
 	 */
 	private void onSplatOnMe(Hitsplat hitsplat, long now)
 	{
-		final int tick = client.getTickCount();
-		final int amount = hitsplat.getAmount();
 		final HitsplatKind kind = HitsplatKind.onPlayer(hitsplat.getHitsplatType());
-		if (kind == HitsplatKind.HIT_TAKEN)
-		{
-			hitsOnMe.computeIfAbsent(tick, t -> new ArrayList<>(2)).add(Math.max(0, amount));
-			hitsOnMe.keySet().removeIf(t -> tick - t > HITS_ON_ME_TICKS);
-		}
 		if (current == null || current.isEnded())
 		{
 			return;
@@ -1412,88 +1252,6 @@ public class PvmPerformancePlugin extends Plugin
 			fight.addStatsWarning(warning);
 		}
 	}
-
-	/** Each hit splat on me on {@code tick}, 0s included, for recoil and vengeance (T-017 Part B). */
-	List<Integer> hitsTakenOn(int tick)
-	{
-		final List<Integer> hits = hitsOnMe.get(tick);
-		return hits == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(hits));
-	}
-
-	/**
-	 * A splat of mine matched to a hit I took as its recoil or vengeance (T-017
-	 * Part B). Real damage on the npc, so its health goes down; but no attack threw
-	 * it, so it opens no fight, books no attack, counts no hit and is not weapon
-	 * damage. Counted only on the fight's own target: reflected onto anything else,
-	 * it is logged and left.
-	 */
-	private void onReflectedSplat(NPC npc, Hitsplat hitsplat, Reflect.Match match)
-	{
-		final int amount = hitsplat.getAmount();
-		final int tick = client.getTickCount();
-		final boolean ours = current != null && !current.isEnded() && current.getTargetIndex() == npc.getIndex();
-		if (!ours)
-		{
-			return;
-		}
-		if (HitsplatKind.of(true, false, hitsplat.getHitsplatType()) == HitsplatKind.PLAYER)
-		{
-			damageByIndex.merge(npc.getIndex(), amount, Integer::sum);
-			health.damage(npc.getIndex(), npc.getId(), amount, tick);
-		}
-		current.recordReflectDamage(amount);
-	}
-
-	/**
-	 * Whether this npc could be what hit me, so a splat of mine on it could be my
-	 * recoil or vengeance: the fight's target, or anything aimed at me.
-	 */
-	private boolean couldHaveHitMe(NPC npc)
-	{
-		final Player me = client.getLocalPlayer();
-		return (current != null && !current.isEnded() && current.getTargetIndex() == npc.getIndex())
-			|| (me != null && npc.getInteracting() == me && !isFollower(npc));
-	}
-
-	/**
-	 * T-135: the player's pet, which follows them, interacting with them, and never attacks: never a source of a hit
-	 * taken. In Eric's 14:02 log at Yama, 60 TAKEN lines named the corrupted youngllef (npc 8738) among what hit him.
-	 */
-	private boolean isFollower(NPC npc)
-	{
-		final NPCComposition c = npc.getComposition();
-		return npc == client.getFollower() || c != null && c.isFollower();
-	}
-
-	/**
-	 * Whether a recoil ring was worn on this tick or the one before: a ring of
-	 * recoil shatters on the hit that uses its last charge, before that hit's
-	 * recoil has landed.
-	 */
-	private boolean recoilWorn(int tick)
-	{
-		if (Reflect.isRecoilRing(wornRingId()))
-		{
-			return true;
-		}
-		for (int t = tick - Reflect.WINDOW_TICKS - 1; t <= tick; t++)
-		{
-			final Integer ring = ringByTick.get(t);
-			if (ring != null && Reflect.isRecoilRing(ring))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private int wornRingId()
-	{
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		final Item ring = worn == null ? null : worn.getItem(EquipmentInventorySlot.RING.getSlotIdx());
-		return ring == null ? -1 : ring.getId();
-	}
-
 
 	/**
 	 * A splat on the fight's target that {@code isMine()} does not claim: burn,
@@ -1657,63 +1415,9 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * Weighs one small splat while our thrall is out, and takes it as the
-	 * thrall's if that is likelier than not. Every judgement is logged with the
-	 * evidence behind it.
-	 *
-	 * @return the probability it was the thrall's; at or above THRALL_THRESHOLD it has been dealt with as such
-	 */
-	private double judgedThralls(NPC npc, int amount, long now)
-	{
-		final int tick = client.getTickCount();
-		final ThrallTracker.Evidence e = new ThrallTracker.Evidence();
-		e.amount = amount;
-		e.tick = tick;
-		e.targetIndex = npc.getIndex();
-		e.player = playerSplatFor(npc, tick);
-		e.xp = xpLedger.coverage(amount, tick);
-		e.xpTrusted = xpLedger.trusted();
-		if (expectedForNpcId == npc.getId())
-		{
-			e.playerAccuracy = expectedAccuracy;
-			e.playerMaxHit = expectedMaxHit;
-		}
-		final double p = thralls.probability(e);
-		final boolean isThralls = p >= THRALL_THRESHOLD;
-		if (!isThralls)
-		{
-			return p;
-		}
-		thralls.noteThrallSplat(npc.getIndex(), tick);
-		creditThrall(npc, amount, tick);
-		return p;
-	}
-
-	// A thrall's splat: real damage, so it counts towards what the target has left - but none of it is the player's.
-	private void creditThrall(NPC npc, int amount, int tick)
-	{
-		// T-160: nor a special's hit, for its drain.
-		drain.onThrallSplat(npc, amount);
-		splashCheck.thrall(npc.getIndex(), tick, amount);
-		if (current != null && !current.isEnded())
-		{
-			damageByIndex.merge(npc.getIndex(), amount, Integer::sum);
-			health.damage(npc.getIndex(), npc.getId(), amount, tick);
-			// T-108: the thrall's splat on the room's boss while the player is on an add is the boss fight's, not the add's.
-			final Fight boss = roomBossFight(npc);
-			final Fight fight = boss != null ? boss : current;
-			fight.recordThrallDamage(amount);
-		}
-	}
-
-	/**
 	 * Counts a splat the player's path kept against the attack it belongs to
 	 * (T-017). A booked blow or a projectile arriving starts an attack's count;
-	 * a splat beside it on its tick, or on the next, is one more of its splats,
-	 * and one beyond what the weapon deals is logged as an extra (once the
-	 * tick's re-judging is done, see reportExtras). Without our thrall out, that
-	 * extra is still the player's for now: T-017 Part B (recoil, vengeance)
-	 * decides where those go.
+	 * a splat beside it on its tick, or on the next, is one more of its splats.
 	 *
 	 * @param bookedThrownTick the tick a blow this splat booked was thrown on,
 	 *                         or {@code Integer.MIN_VALUE} if it booked none
@@ -1743,10 +1447,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		refreshSpecial(burst);
-		if (!burst.give(tick))
-		{
-			extrasThisTick.add(new ExtraSplat(burst, npc.getName(), amount, tick));
-		}
+		burst.give(tick);
 	}
 
 	/**
@@ -1803,46 +1504,10 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
-	/**
-	 * What the player could have done to put a splat on this npc now. The facts
-	 * are gathered here; the judgement is ThrallTracker.classifyPlayer, which the
-	 * replay tests share.
-	 */
-	private ThrallTracker.PlayerSplat playerSplatFor(NPC npc, int tick)
-	{
-		final int index = npc.getIndex();
-		// Their own attack landing here: a scythe's second and third splats, a claw special's, a dual macuahuitl's second
-		// hit a tick after its first - but only as many as the attack deals (T-017). A tentacle hits once.
-		final AttackSplats.Burst burst = bursts.get(index);
-		if (burst != null)
-		{
-			refreshSpecial(burst);
-		}
-		final AttackSplats.State state = burst == null ? AttackSplats.State.NONE : burst.stateOn(tick);
-		boolean projectileDue = false;
-		final List<PendingHit> landing = pendingMineHits.get(index);
-		if (landing != null)
-		{
-			for (PendingHit due : landing)
-			{
-				projectileDue |= Math.abs(due.lands - tick) <= FLIGHT_SLACK_TICKS;
-			}
-		}
-		for (PendingCast cast : castsAwaiting)
-		{
-			projectileDue |= cast.npcIndex == index && Math.abs(cast.resolveTick - tick) <= FLIGHT_SLACK_TICKS;
-		}
-		final boolean melee = combatCalc.isMeleeEquipped() || withinTicks(tick, lastMeleeTick, MELEE_SWAP_GRACE_TICKS);
-		// The weapon's own due tick from the last booking: a blow thrown before it is impossible, which is what stops a
-		// thrall's splat booking an attack inside the weapon's cooldown (T-003, Vardorvis ticks 199 and 203).
-		return ThrallTracker.classifyPlayer(state, projectileDue, melee, tick, attackDueTick, lastAttackFromProjectile);
-	}
-
-	/** Closes the tick's experience into an award and keeps the thrall's state moving. Run first in the tick. */
-	private void trackThrallAndXp()
+	/** Closes the tick's experience into an award. Run first in the tick. */
+	private void trackXp()
 	{
 		final int tick = client.getTickCount();
-		rejudgeUnclaimedProjectiles(tick);
 		delayedSplats.prune(tick);
 		final boolean[] cannotReport = new boolean[XpLedger.SKILLS.length];
 		for (int i = 0; i < cannotReport.length; i++)
@@ -1877,265 +1542,6 @@ public class PvmPerformancePlugin extends Plugin
 			bookSplash(award, tick);
 		}
 		xpLedger.expire(tick);
-
-		// The varbit, polled as well as watched, so a thrall already out when tracking began is known to be active.
-		final boolean active = client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1;
-		if (active != thralls.varbitActive())
-		{
-			thralls.onResurrectionVarbit(active, tick);
-		}
-		thralls.tick(tick);
-		if (active && !thralls.hasThrall() && client.getTopLevelWorldView() != null)
-		{
-			NPC only = null;
-			int seen = 0;
-			for (NPC npc : client.getTopLevelWorldView().npcs())
-			{
-				if (npc != null && Thralls.isThrall(npc.getId()))
-				{
-					only = npc;
-					seen++;
-				}
-			}
-			// Only one in view, and beside the player, where ours follows them: a teammate's thrall is never claimed for
-			// want of seeing our own.
-			if (seen == 1 && distanceFromMe(only) <= THRALL_FALLBACK_RADIUS)
-			{
-				thralls.onOnlyCandidate(only.getIndex(), only.getId(), tick);
-			}
-		}
-		thralls.drainNotes();
-	}
-
-	/**
-	 * Puts right a splat the player was given that the thrall's projectile says
-	 * was its own. A projectile of ours always brings its splat on the tick it is
-	 * first seen (223 of 223 in the Vardorvis logs), but that splat can arrive
-	 * before anything else that tick says whose it is: a 0 landed ahead of the
-	 * player's 21 on 351 and was judged the player's miss. Done here, at the top
-	 * of the tick, because the attack is only booked further down: an undo now
-	 * reverses exactly what the splat did, and nothing has been built on it yet.
-	 *
-	 * <p>Only a splat the thrall gate weighed, and one that did not arrive as one
-	 * of the player's projectiles, is taken back. A splat that spent experience
-	 * stays spent: that award is already marked as not certain, which is all the
-	 * ledger learns from.
-	 */
-	private void rejudgeUnclaimedProjectiles(int tick)
-	{
-		try
-		{
-			if (!thralls.hasThrall())
-			{
-				return;
-			}
-			for (int target : thralls.unclaimedProjectileTargets(tick))
-			{
-				PlayerSplatRecord pick = null;
-				for (PlayerSplatRecord r : playerSplatsThisTick)
-				{
-					if (r.npcIndex == target && r.judged && r.done && !r.takenBack && !r.fromFlight
-						&& r.amount <= thralls.maxHit()
-						&& (pick == null || r.thrallProbability > pick.thrallProbability))
-					{
-						pick = r;
-					}
-				}
-				if (pick != null)
-				{
-					giveToThrall(pick, tick);
-				}
-			}
-		}
-		finally
-		{
-			try
-			{
-				rejudgeReflections(tick);
-			}
-			finally
-			{
-				playerSplatsThisTick.clear();
-				splatInFlight = null;
-				reportExtras();
-			}
-		}
-	}
-
-	/**
-	 * Logs the tick's splats counted beyond their attack's splats (T-017), once
-	 * the re-judging above is done: when the thrall's 0 lands ahead of the
-	 * player's 45, the 0 takes the blow's place and the 45 reads as an extra
-	 * until the thrall's unclaimed projectile hands the 0 back. Only the extras
-	 * still standing are logged.
-	 */
-	private void reportExtras()
-	{
-		if (extrasThisTick.isEmpty())
-		{
-			return;
-		}
-		final Map<AttackSplats.Burst, List<ExtraSplat>> byAttack = new LinkedHashMap<>();
-		for (ExtraSplat extra : extrasThisTick)
-		{
-			byAttack.computeIfAbsent(extra.burst, k -> new ArrayList<>()).add(extra);
-		}
-		extrasThisTick.clear();
-		for (Map.Entry<AttackSplats.Burst, List<ExtraSplat>> attack : byAttack.entrySet())
-		{
-			final AttackSplats.Burst burst = attack.getKey();
-			final List<ExtraSplat> extras = attack.getValue();
-			final int count = burst.splats().count;
-			final int standing = Math.min(extras.size(), burst.given() - count);
-			for (int i = extras.size() - standing; i < extras.size(); i++)
-			{
-				final ExtraSplat extra = extras.get(i);
-			}
-		}
-	}
-
-	private void giveToThrall(PlayerSplatRecord r, int tick)
-	{
-		takeBackFromPlayer(r, tick);
-		if (current != null && !current.isEnded())
-		{
-			current.recordThrallDamage(r.amount);
-		}
-		thralls.noteThrallSplat(r.npcIndex, tick);
-		// T-160: nor a special's hit, for its drain.
-		drain.onThrallSplat(r.npcIndex, r.amount);
-		splashCheck.thrall(r.npcIndex, tick, r.amount);
-	}
-
-	/**
-	 * Undoes what a splat given to the player did, within the tick it landed: its
-	 * damage dealt and hit, and, when nothing else of the player's landed on that
-	 * npc this tick, the blow it booked and the burst it began. Health is left
-	 * alone: the splat was real damage on the npc whoever dealt it.
-	 *
-	 * @return what happened to the blow, for the log line
-	 */
-	private String takeBackFromPlayer(PlayerSplatRecord r, int tick)
-	{
-		r.takenBack = true;
-		boolean otherSplat = false;
-		boolean otherLanded = false;
-		for (PlayerSplatRecord o : playerSplatsThisTick)
-		{
-			if (o != r && o.npcIndex == r.npcIndex && o.done && !o.takenBack)
-			{
-				otherSplat = true;
-				otherLanded |= o.amount > 0;
-			}
-		}
-		// If another of the player's splats landed beside it, that one is what made the attack a hit.
-		final boolean hitTaken = r.landed && !otherLanded;
-		if (current != null && !current.isEnded())
-		{
-			current.revokeDamageDealt(r.amount, hitTaken);
-		}
-		// Nothing else of the player's landed on that npc this tick, so there was no blow: its booking goes, and the
-		// burst it began with it.
-		final boolean unbooked = r.booked && !otherSplat && attackObservedTick == tick;
-		if (otherSplat)
-		{
-			// The attack stays, one splat short of what was counted against it.
-			final AttackSplats.Burst burst = bursts.get(r.npcIndex);
-			if (burst != null)
-			{
-				burst.takeBack();
-			}
-		}
-		else
-		{
-			if (unbooked)
-			{
-				attackObservedTick = -1;
-				lastAttackSeenTick = r.previousAttackSeenTick;
-			}
-			burstBooked.remove(r.npcIndex);
-			burstLanded.remove(r.npcIndex);
-			bursts.remove(r.npcIndex);
-			if (r.previousSeen == null)
-			{
-				lastHitsplatTick.remove(r.npcIndex);
-			}
-			else
-			{
-				lastHitsplatTick.put(r.npcIndex, r.previousSeen);
-			}
-		}
-		return unbooked ? "; the blow it booked is withdrawn" : otherSplat ? "; the player's other splat keeps the blow" : "";
-	}
-
-	/**
-	 * Recoil and vengeance whose evidence came later in the tick than their splat
-	 * (T-017 Part B): the hit on the player, or vengeance's varbit, can arrive
-	 * after the splat it set off. Each player's splat this tick not yet taken back
-	 * is asked again, and a match is taken back from the player as reflected
-	 * damage. Run at the top of the tick, after the thrall's re-judging and before
-	 * the tick's blow is booked.
-	 */
-	private void rejudgeReflections(int tick)
-	{
-		for (PlayerSplatRecord r : playerSplatsThisTick)
-		{
-			if (!r.done || r.takenBack || r.fromFlight || !r.couldBeReflected || r.xpExact)
-			{
-				continue;
-			}
-			final Reflect.Match match = reflect.claim(tick, r.amount, this::hitsTakenOn, recoilWorn(tick));
-			if (match == null)
-			{
-				continue;
-			}
-			takeBackFromPlayer(r, tick);
-			if (current != null && !current.isEnded() && current.getTargetIndex() == r.npcIndex)
-			{
-				current.recordReflectDamage(r.amount);
-			}
-		}
-	}
-
-	/**
-	 * The thrall a projectile naming no source set off from beside: the nearest
-	 * within a couple of tiles of where it started, or -1. Ours are seen this way
-	 * in practice, and so is anyone else's, which this is what tells apart.
-	 */
-	private int thrallLeftFrom(Projectile projectile)
-	{
-		if (client.getTopLevelWorldView() == null)
-		{
-			return -1;
-		}
-		final int reach = ThrallTracker.PROJECTILE_SOURCE_RADIUS * LOCAL_TILE_SIZE;
-		int best = -1;
-		int bestDistance = Integer.MAX_VALUE;
-		for (NPC npc : client.getTopLevelWorldView().npcs())
-		{
-			if (npc == null || !Thralls.isThrall(npc.getId()) || npc.getLocalLocation() == null)
-			{
-				continue;
-			}
-			final int dx = Math.abs(projectile.getX1() - npc.getLocalLocation().getX());
-			final int dy = Math.abs(projectile.getY1() - npc.getLocalLocation().getY());
-			if (dx <= reach && dy <= reach && Math.max(dx, dy) < bestDistance)
-			{
-				best = npc.getIndex();
-				bestDistance = Math.max(dx, dy);
-			}
-		}
-		return best;
-	}
-
-	private int distanceFromMe(Actor actor)
-	{
-		final Player me = client.getLocalPlayer();
-		if (me == null || me.getWorldLocation() == null || actor.getWorldLocation() == null)
-		{
-			return Integer.MAX_VALUE;
-		}
-		return me.getWorldLocation().distanceTo2D(actor.getWorldLocation());
 	}
 
 	/**
@@ -2259,14 +1665,10 @@ public class PvmPerformancePlugin extends Plugin
 			return; // this projectile was already counted on an earlier frame
 		}
 		final Actor source = projectile.getSourceActor();
-		if ((source instanceof NPC && Thralls.isThrall(((NPC) source).getId()))
-			|| (source == null && Thralls.PROJECTILES.contains(projectile.getId())))
+		// A thrall's projectile is nobody's attack of mine. Ours name no source in practice and set off beside the player,
+		// so "from my tile" would take some for his shots. (T-255: its splat counts as the player's.)
+		if (source == null && Thralls.PROJECTILES.contains(projectile.getId()))
 		{
-			final int lands = landingTick(projectile);
-			// Ours name no source in practice, so the thrall it left from beside decides. Either way it is nobody's attack of
-			// mine.
-			thralls.onThrallProjectile(source instanceof NPC ? ((NPC) source).getIndex() : thrallLeftFrom(projectile),
-				((NPC) target).getIndex(), client.getTickCount(), lands);
 			return;
 		}
 		// T-204: a cannonball is never an attack of the player's, whoever's cannon fired it. It sets off beside the player
@@ -2755,7 +2157,6 @@ public class PvmPerformancePlugin extends Plugin
 		weaponByTick.put(client.getTickCount(), combatCalc.equippedWeaponId());
 		meleeByTick.put(client.getTickCount(), combatCalc.isMeleeEquipped());
 		spellByTick.put(client.getTickCount(), combatCalc.timelineSpell());
-		ringByTick.put(client.getTickCount(), wornRingId());
 		if (combatCalc.isMeleeEquipped())
 		{
 			lastMeleeTick = client.getTickCount();
@@ -2766,7 +2167,6 @@ public class PvmPerformancePlugin extends Plugin
 			weaponByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 			meleeByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 			spellByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
-			ringByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 		}
 		if (shown != null)
 		{
@@ -2979,7 +2379,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-160: it drains nothing, whatever lands on its tick; and what does land is logged once its window is over.
 		drain.onSplashedSpecial(p.npc.getIndex(), p.tick);
-		splashCheck.watch(p.special.getDisplayName(), p.npc.getIndex(), p.tick);
 		if (current == null || current.isEnded() || current.getTargetIndex() != p.npc.getIndex())
 		{
 			return;
@@ -3884,7 +3283,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		if (Thralls.isThrall(npc.getId()))
 		{
-			thralls.onThrallSpawned(npc.getIndex(), npc.getId(), distanceFromMe(npc), client.getTickCount());
 			lastThrallSpawnTick = client.getTickCount();
 		}
 		final OlmPhase phase = OlmPhase.forNpc(npc.getId());
@@ -4007,25 +3405,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			damageModifiers.onNpcAnimation((NPC) event.getActor());
 		}
-		if (event.getActor() instanceof NPC && Thralls.isThrall(((NPC) event.getActor()).getId()))
-		{
-			final NPC thrall = (NPC) event.getActor();
-			// A thrall names no target ("interacting nothing" throughout the Vardorvis log), so the window opens on whatever
-			// it hits.
-			final Actor at = thrall.getInteracting();
-			if (thrall.getAnimation() != IDLE_ANIMATION && !THRALL_NON_ATTACK_ANIMATIONS.contains(thrall.getAnimation()))
-			{
-				thralls.onThrallAttackAnimation(thrall.getIndex(), at instanceof NPC ? ((NPC) at).getIndex() : -1,
-					client.getTickCount());
-			}
-			return;
-		}
 		final Player me = client.getLocalPlayer();
-		if (event.getActor() == me && me.getAnimation() == AnimationID.HUMAN_SPELLCAST_RESURRECT)
-		{
-			// A recast replaces the thrall without the varbit ever dropping, so the cast itself marks the summon.
-			thralls.onSummonCast(client.getTickCount());
-		}
 		if (event.getActor() != me || me.getAnimation() == IDLE_ANIMATION)
 		{
 			return;
@@ -4419,12 +3799,6 @@ public class PvmPerformancePlugin extends Plugin
 		final int anim = npc.getAnimation();
 		lastBossAnim = anim;
 		bossAnimTicks.put(anim, tick);
-		// T-177: the P2 warden's collapse before her core comes out: our thrall's projectile at her lands as a 0 when she
-		// turns.
-		if (wardenCollapses(npc.getId(), anim))
-		{
-			thralls.holdThroughCollapse(npc.getIndex(), tick, tick + WARDEN_COLLAPSE_TICKS);
-		}
 		final BossRules.MeleePunish punish = punishRuleFor(npc.getId());
 		if (punish != null && anim == punish.onBossAnim)
 		{
@@ -4723,7 +4097,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int left = health.remaining(index, client.getTickCount());
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
-			: current.getDamageDealt() + current.getThrallDamage() > 0;
+			: current.getDamageDealt() > 0;
 		return BossAway.resumable(raidType != null, false, EncounterGroup.isUnscored(current.getTargetId()),
 			targetDead, hurt);
 	}
@@ -4976,17 +4350,6 @@ public class PvmPerformancePlugin extends Plugin
 		return known == null ? -1 : known;
 	}
 
-	/**
-	 * What an npc had left before the splat being judged, from the monster data
-	 * and the damage counted on it; -1 when its hitpoints are unknown (T-084).
-	 */
-	private int hpLeftBefore(NPC npc)
-	{
-		final MonsterStatsProvider.MonsterStats stats = monsterStats == null ? null : monsterStats.get(npc.getId());
-		return stats == null || stats.getHitpoints() <= 0 ? -1
-			: Math.max(0, stats.getHitpoints() - damageByIndex.getOrDefault(npc.getIndex(), 0));
-	}
-
 	/** A boss that never despawns still drops loot, and that is what says it died. */
 	@Subscribe
 	public void onNpcLootReceived(NpcLootReceived event)
@@ -5184,10 +4547,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void closeOnDespawn(NPC npc, boolean killedByMessage)
 	{
-		if (Thralls.isThrall(npc.getId()))
-		{
-			thralls.onThrallDespawned(npc.getIndex(), client.getTickCount());
-		}
 		// What it had left goes too - the server can hand its index to the next spawn. The fight's own target is kept until
 		// the fight is closed below, which reconciles against it. A dead one's damage as well: a respawn on the index
 		// would otherwise start at what the last one had left.
@@ -5891,20 +5250,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleVarbitChanged(VarbitChanged event)
 	{
-		if (event.getVarbitId() == VarbitID.ARCEUUS_RESURRECTION_ACTIVE)
-		{
-			thralls.onResurrectionVarbit(event.getValue() == 1, client.getTickCount());
-		}
-		if (event.getVarbitId() == VarbitID.VENGEANCE_REBOUND)
-		{
-			// Up from the cast until a hit sets it off: it falling is the rebound (T-017 Part B).
-			final boolean up = event.getValue() == 1;
-			if (vengeanceUp && !up)
-			{
-				reflect.vengeanceFired(client.getTickCount());
-			}
-			vengeanceUp = up;
-		}
 		// Watched here because the energy falling is what says a special went out, and the player's own specials are not
 		// carried by the party message.
 		drain.onEnergyChanged();
@@ -5923,7 +5268,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
-	/** "Taste vengeance!": the player's own words as the rebound goes off, beside the varbit (T-017 Part B). */
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
 	{
@@ -5932,11 +5276,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleOverheadTextChanged(OverheadTextChanged event)
 	{
-		if (event.getActor() != null && event.getActor() == client.getLocalPlayer()
-			&& "Taste vengeance!".equals(event.getOverheadText()))
-		{
-			reflect.vengeanceFired(client.getTickCount());
-		}
 		// T-215: and handed to its states, in a fight or before one: the Hydra's roar as the vent sprays her ends her shield.
 		if (event.getActor() instanceof NPC)
 		{
@@ -6043,11 +5382,9 @@ public class PvmPerformancePlugin extends Plugin
 		noteDead(targetNpc, client.getTickCount());
 		combatCalc.onSlayerTick(client.getTickCount());
 		// First: the tick's experience has all arrived by now, and none of the splats it pays for can have.
-		trackThrallAndXp();
+		trackXp();
 		// T-145: a Soul Rend thrown last tick that has paid no experience by now splashed.
 		bookSplashedSpecial(client.getTickCount());
-		// T-160: and a splash's window over: what landed on its target.
-		splashCheck.due(client.getTickCount());
 		// The specials due this tick land their drains before anything works out an expectation (T-049).
 		drain.onGameTick();
 		// Damage-modifier windows that ran out (T-057), and the target's hitpoints for a state that opens on them (T-152).
@@ -6255,24 +5592,19 @@ public class PvmPerformancePlugin extends Plugin
 			deadSince.clear();
 			elementalKills.clear();
 			elementalsDown.clear();
-			hitsOnMe.clear();
 			recentTiles.clear();
 			lastHitsplatTick.clear();
 			burstLanded.clear();
 			bursts.clear();
-			reflect.clear();
-			ringByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
 		splatMaxByTick.clear();
-			vengeanceUp = false;
 			pendingMineHits.clear();
 			damageByIndex.clear();
 			health.clear();
 			lastHealthBarReading = Long.MIN_VALUE;
 			drain.clear();
 		damageModifiers.clear();
-			thralls.clear();
 			xpLedger.clear();
 			targetIds.clear();
 			// Whether Mark of Darkness or Charge outlasts a logout or a hop is not known here, so both read down until a
@@ -7214,7 +6546,7 @@ public class PvmPerformancePlugin extends Plugin
 		debug.log("fight END %s (npc %d) %s: attempts=%d made=%d damage=%d thrallDamage=%d cannonDamage=%d hits=%d "
 				+ "ticksLost=%d combatTicks=%d expDamage=%.1f",
 			current.getTargetName(), current.getTargetId(), reason, current.getAttempts(), current.getAttacksMade(),
-			current.getDamageDealt(), current.getThrallDamage(), 0, current.getHits(),
+			current.getDamageDealt(), 0, 0, current.getHits(),
 			current.getTicksLost(), current.getCombatTicks(), current.getSumExpectedAverageHit());
 		debug.log("%s", luckLine(current));
 		// T-209: how many of the party were at it: counts only, never a name (logs end up in fixtures).

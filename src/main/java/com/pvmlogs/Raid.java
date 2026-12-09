@@ -44,26 +44,6 @@ class Raid
 		endMillis = now;
 	}
 
-	int getThrallDamage()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getThrallDamage();
-		}
-		return total;
-	}
-
-	int getReflectDamage()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getReflectDamage();
-		}
-		return total;
-	}
-
 	int getDotDamage()
 	{
 		int total = 0;
@@ -182,8 +162,7 @@ class Raid
 		int total = 0;
 		for (Encounter encounter : encounters)
 		{
-			total += encounter.getScoredThrallDamage() + encounter.getScoredDotDamage()
-				+ encounter.getScoredReflectDamage();
+			total += encounter.getScoredDotDamage();
 		}
 		return total;
 	}

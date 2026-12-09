@@ -142,7 +142,6 @@ final class SidePanelTimelineExamples
 			}
 			cooldown = 3;
 		}
-		f.recordThrallDamage(80);
 		final Encounter room = new Encounter(boss, null, 0L);
 		room.add(f);
 		return new Built(f, store, room);

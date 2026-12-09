@@ -64,7 +64,6 @@ final class SidePanelHistoryExamples
 		{
 			f.recordDamageDealt(i < landed - 1 ? total / landed : total - (landed - 1) * (total / landed), end, true);
 		}
-		f.recordThrallDamage(60);
 		// Hits of 8 to 31 until the damage taken is reached.
 		int left = taken;
 		for (int i = 0; left > 0; i++)

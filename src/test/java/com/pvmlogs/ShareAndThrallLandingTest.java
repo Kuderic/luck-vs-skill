@@ -76,60 +76,6 @@ public class ShareAndThrallLandingTest
 		assertFalse(PvmPerformancePlugin.shareHasOwnRoll(false, ItemID.HUNTING_CROSSBOW_SUNLIGHT, null));
 	}
 
-	/** Our greater ghost, claimed as it spawned beside the player on its summon. */
-	private static ThrallTracker ourGhost(int index, int tick)
-	{
-		final ThrallTracker thralls = new ThrallTracker();
-		thralls.onSummonCast(tick);
-		thralls.onThrallSpawned(index, GHOST, 1, tick);
-		assertTrue(thralls.hasThrall());
-		return thralls;
-	}
-
-	@Test
-	public void aThrallsLastProjectileLandsAsItsOwnAfterItDespawns()
-	{
-		// [2227]: projectile 1907 at Araxxor, landing 2228, then the thrall despawns on the same tick.
-		final ThrallTracker thralls = ourGhost(49732, 2200);
-		thralls.onThrallProjectile(49732, ARAXXOR, 2227);
-		thralls.onThrallDespawned(49732, 2227);
-		assertFalse(thralls.hasThrall());
-		// Not on the Mirrorback, and nothing a greater thrall cannot deal.
-		assertFalse(thralls.lastProjectileLands(MIRRORBACK, 0, 2228));
-		assertFalse(thralls.lastProjectileLands(ARAXXOR, 4, 2228));
-		// [2228]: its 0 on Araxxor is the thrall's, once.
-		assertTrue(thralls.lastProjectileLands(ARAXXOR, 0, 2228));
-		assertFalse(thralls.lastProjectileLands(ARAXXOR, 0, 2228));
-	}
-
-	@Test
-	public void aThrallsProjectileSeenAsItWentIsItsToo()
-	{
-		// The despawn handled first and the projectile after it on that tick: still ours, by the thrall it came from.
-		final ThrallTracker thralls = ourGhost(49732, 2200);
-		thralls.onThrallDespawned(49732, 2227);
-		thralls.onThrallProjectile(49732, ARAXXOR, 2227);
-		assertTrue(thralls.lastProjectileLands(ARAXXOR, 2, 2228));
-	}
-
-	@Test
-	public void aThrallsLastProjectileIsGoneOnceItsWindowHasPassed()
-	{
-		final ThrallTracker thralls = ourGhost(49732, 2200);
-		thralls.onThrallProjectile(49732, ARAXXOR, 2227);
-		thralls.onThrallDespawned(49732, 2227);
-		assertFalse(thralls.lastProjectileLands(ARAXXOR, 0, 2230));
-		// A thrall that went with nothing in the air leaves nothing to land.
-		final ThrallTracker idle = ourGhost(1, 100);
-		idle.onThrallDespawned(1, 105);
-		assertFalse(idle.lastProjectileLands(ARAXXOR, 0, 106));
-		// A reset forgets it.
-		final ThrallTracker reset = ourGhost(1, 100);
-		reset.onThrallProjectile(1, ARAXXOR, 104);
-		reset.clear();
-		assertFalse(reset.lastProjectileLands(ARAXXOR, 0, 105));
-	}
-
 	@Test
 	public void aShotLandsOnlyOnTheNpcItWasAimedAt()
 	{

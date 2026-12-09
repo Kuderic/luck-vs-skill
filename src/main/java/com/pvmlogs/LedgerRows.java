@@ -128,8 +128,7 @@ final class LedgerRows
 	static Scope of(Encounter r)
 	{
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
-			r.getThrallDamage(), r.getReflectDamage(), r.getScoredThrallDamage()
-			+ r.getScoredDotDamage() + r.getScoredReflectDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
+			0, 0, r.getScoredDotDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
 			r.getHealed(), r.getAttacksMade());
 	}
 

@@ -171,10 +171,8 @@ final class SidePanelModel
 		{
 			if (f.isScored())
 			{
-				in.scoredThrall += Math.max(0, f.getThrallDamage());
 				in.scoredDot += Math.max(0, f.getDotDamage());
 				DotKinds.addAll(dotByKind, f.getDotDamageByKind());
-				in.scoredReflect += Math.max(0, f.getReflectDamage());
 			}
 		}
 		in.scoredDotByKind = dotByKind;

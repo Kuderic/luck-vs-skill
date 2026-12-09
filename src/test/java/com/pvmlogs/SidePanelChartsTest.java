@@ -38,7 +38,6 @@ public class SidePanelChartsTest
 	private static final Pattern SCORED = Pattern.compile(
 		"^\\s*scored as (a SPECIAL|an ordinary attack): max (\\d+), chances ([\\d.]+), avg (-?[\\d.]+)(?:, var (-?[\\d.]+))?");
 	private static final Pattern HITSPLAT = Pattern.compile("^hitsplat (\\d+) type \\d+ on .* landedAttack=(true|false)");
-	private static final Pattern REJUDGED = Pattern.compile("^RE-JUDGED hitsplat (\\d+) on .*\\(was player.*: THRALL");
 	private static final Pattern AOE = Pattern.compile("^AoE (\\d+) on .* newTarget=(true|false) landed=(true|false)");
 	private static final Pattern SPENT = Pattern.compile("^tick SPENT: .*attacking=(true|false)");
 	private static final Pattern LOST = Pattern.compile("^tick LOST(?: \\(eating \\d+/\\d+\\))?:");
@@ -104,11 +103,6 @@ public class SidePanelChartsTest
 				{
 					current.recordDamageDealt(Integer.parseInt(m.group(1)), 0L, Boolean.parseBoolean(m.group(2)));
 					r.store.of(current).attributeSplat(Integer.MIN_VALUE);
-				}
-				else if ((m = REJUDGED.matcher(body)).find())
-				{
-					final int amount = Integer.parseInt(m.group(1));
-					current.revokeDamageDealt(amount, amount > 0);
 				}
 				else if ((m = AOE.matcher(body)).find())
 				{

@@ -465,11 +465,5 @@ final class AttackSplats
 			lastTick = tick;
 			return before == State.ROOM_THIS_TICK || before == State.LATE_DUE || before == State.LATE_MAYBE;
 		}
-
-		/** Takes back a splat that was counted and then re-judged as the thrall's. */
-		void takeBack()
-		{
-			given = Math.max(1, given - 1);
-		}
 	}
 }

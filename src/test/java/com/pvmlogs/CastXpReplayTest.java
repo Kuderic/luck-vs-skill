@@ -3,10 +3,16 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.runelite.api.Skill;
 import org.junit.Test;
 
 /**
@@ -22,17 +28,73 @@ import org.junit.Test;
  * on 266, the Vengeance cast. Its varbit rose on the same tick as the drop, on
  * both casts (266 and 325).</li>
  * </ul>
+ *
+ * <p>T-255: the replay that booked blows and judged the thrall went with the XP check, and with it the count of
+ * contradictions (the line is gone from this edition's log). What the ledger itself does is replayed here: each
+ * tick's drops closed into an award, the cast's Magic named and taken out of it.
  */
 public class CastXpReplayTest
 {
 	private static final String CLAWS = "/com/pvmlogs/replay/vardorvis-claws-recoil-veng-20261026-2308.log";
 	private static final String SIRE = "/com/pvmlogs/replay/sire-recoil-veng-20261027-1455.log";
+	private static final Pattern LINE = Pattern.compile("^\\[(\\d+)\\] xp drop ([A-Z]+) \\+(\\d+)");
+	private static final int MAGIC = XpLedger.indexOf(Skill.MAGIC);
+
+	/** The ledger's cast lines over a log, and the ticks a cast's Magic was still in the tick's award (none, ever). */
+	private static final class Replay
+	{
+		final List<String> casts = new ArrayList<>();
+		final List<Integer> castsLeftInAnAward = new ArrayList<>();
+
+		Replay(String log, double multiplier) throws IOException
+		{
+			final XpLedger ledger = new XpLedger();
+			int open = Integer.MIN_VALUE;
+			try (BufferedReader in = new BufferedReader(new InputStreamReader(
+				CastXpReplayTest.class.getResourceAsStream(log), StandardCharsets.UTF_8)))
+			{
+				for (String line = in.readLine(); line != null; line = in.readLine())
+				{
+					final Matcher m = LINE.matcher(line);
+					if (!m.find())
+					{
+						continue;
+					}
+					final int tick = Integer.parseInt(m.group(1));
+					if (tick != open && open != Integer.MIN_VALUE)
+					{
+						close(ledger, open, multiplier);
+					}
+					open = tick;
+					ledger.add(Skill.valueOf(m.group(2)), Integer.parseInt(m.group(3)));
+				}
+			}
+			if (open != Integer.MIN_VALUE)
+			{
+				close(ledger, open, multiplier);
+			}
+		}
+
+		private void close(XpLedger ledger, int tick, double multiplier)
+		{
+			final XpLedger.Award award = ledger.close(tick, 1, multiplier, null);
+			if (ledger.castNote() != null)
+			{
+				casts.add(ledger.castNote());
+				if (award != null && award.gains[MAGIC] != 0)
+				{
+					castsLeftInAnAward.add(tick);
+				}
+			}
+			ledger.expire(tick);
+		}
+	}
 
 	@Test
-	public void theThrallDeathChargeAndVengeanceRaiseNoContradiction() throws IOException
+	public void theThrallDeathChargeAndVengeanceMakeNoAward() throws IOException
 	{
-		final ThrallReplay r = new ThrallReplay(1.55, 0.45, 47, 4).run(CLAWS);
-		assertEquals(Collections.emptyList(), r.contradictions);
+		final Replay r = new Replay(CLAWS, 1.55);
+		assertEquals(new ArrayList<Integer>(), r.castsLeftInAnAward);
 		assertCast(r.casts, 283, "Resurrect Greater thrall (+88 Magic)");
 		assertCast(r.casts, 284, "Death Charge (+90 Magic)");
 		assertCast(r.casts, 1386, "Death Charge (+90 Magic)");
@@ -43,21 +105,21 @@ public class CastXpReplayTest
 	@Test
 	public void theSireVengeanceCastOn266IsNotAnAttack() throws IOException
 	{
-		// As logged: x1.125 on the Sire, a 61 max at about 0.75 with Piety, a speed-4 weapon.
-		final ThrallReplay r = new ThrallReplay(1.125, 0.75, 61, 4).run(SIRE);
-		assertFalse(r.contradictions.toString(), r.contradictions.contains(266));
+		// As logged: x1.125 on the Sire.
+		final Replay r = new Replay(SIRE, 1.125);
+		assertFalse(r.castsLeftInAnAward.toString(), r.castsLeftInAnAward.contains(266));
 		assertCast(r.casts, 266, "Vengeance (+112 Magic)");
 		assertCast(r.casts, 325, "Vengeance (+112 Magic)");
 	}
 
 	@Test
-	public void thrallAndDeathChargeCastsAcrossTheVardorvisLogsRaiseNone() throws IOException
+	public void thrallAndDeathChargeCastsAcrossTheVardorvisLogsMakeNone() throws IOException
 	{
 		for (String log : Arrays.asList("vardorvis-8-kills-20261026.log", "vardorvis-4-kills-ghost-20261026-1526.log",
 			"vardorvis-zombie-eats-20261026-1934.log"))
 		{
-			final ThrallReplay r = new ThrallReplay(1.7, 0.45, 47, 4).run("/com/pvmlogs/replay/" + log);
-			assertEquals(log, Collections.emptyList(), r.contradictions);
+			final Replay r = new Replay("/com/pvmlogs/replay/" + log, 1.7);
+			assertEquals(log, new ArrayList<Integer>(), r.castsLeftInAnAward);
 			assertFalse(log, r.casts.isEmpty());
 		}
 	}
