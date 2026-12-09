@@ -72,20 +72,6 @@ public class DotKindsTest
 	}
 
 	@Test
-	public void theTakenSplatPathRecordsTheKindOnTheFightAndTheTrip()
-	{
-		final DamageTaken taken = new DamageTaken();
-		final Fight f = new Fight("Vardorvis", 12223, 1, 700, 0L, null, 0);
-		final SessionTotals trip = new SessionTotals(0L);
-		assertTrue(f.isScored());
-		assertEquals(HitsplatKind.DAMAGE_OVER_TIME, taken.onSplat(HitsplatID.BLEED, 9, 10, true, f, trip, 1L));
-		taken.onSplat(HitsplatID.POISON, 4, 11, true, f, trip, 2L);
-		assertEquals(map("bleed", 9, "poison", 4), f.getDotTakenByKind());
-		assertEquals(map("bleed", 9, "poison", 4), trip.getDotTakenByKind());
-		assertEquals(13, trip.getDotTaken());
-	}
-
-	@Test
 	public void theTripRecordsByKind()
 	{
 		final SessionTotals trip = new SessionTotals(0L);

@@ -41,7 +41,7 @@ public class BabaAndAkkhaOneCountTest
 		final Fight onHer = new Fight("Ba-Ba", NpcID.TOA_BABA, BABA, 990, 0L, null, 1509);
 		// Her form changing on her index keeps her fight; a switch to her coffin form is within her room, counts kept.
 		assertTrue(PvmPerformancePlugin.switchesWithinRoom(room, onHer, NpcID.TOA_BABA_COFFIN));
-		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(room, onHer, NpcID.TOA_BABA_COFFIN, false));
+		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(room, onHer, NpcID.TOA_BABA_COFFIN));
 		// The count on her index, through all five pieces of her bar.
 		final TargetHealth h = new TargetHealth();
 		h.setTableMaxHp(BABA, NpcID.TOA_BABA, 990, 1509);

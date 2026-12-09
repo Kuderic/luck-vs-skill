@@ -109,9 +109,9 @@ public class UnlistedAddsTest
 		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD,
 			UnlistedAdds.judge(false, false, "Undead cow", "Undead cow", 8, 8, new UnlistedAdds.Spawn(1, 1), 2, 1));
 		// The plugin's test for a boss's fight: not a monster, outside a raid.
-		assertTrue(MonsterRooms.isMonster("Undead cow", 2992, false, null));
-		assertFalse(MonsterRooms.isMonster("Venenatis", 6610, false, null));
-		assertFalse(MonsterRooms.isMonster("Cerberus", 5862, false, null));
+		assertTrue(PvmPerformancePlugin.isMonster("Undead cow", 2992, false, null));
+		assertFalse(PvmPerformancePlugin.isMonster("Venenatis", 6610, false, null));
+		assertFalse(PvmPerformancePlugin.isMonster("Cerberus", 5862, false, null));
 	}
 
 	@Test

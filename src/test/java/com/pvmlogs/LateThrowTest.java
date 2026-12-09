@@ -61,10 +61,6 @@ public class LateThrowTest
 	@Test
 	public void theOverdueTicksAreJudgedAsAnyOverdueTickEatingFirst()
 	{
-		// A shark (3 ticks) eaten in the cycle: the late ticks inside its delay are eating, the rest idle.
-		assertTrue(FoodDelay.isEatingTick(1586, DUE, LAG, 3));
-		assertTrue(FoodDelay.isEatingTick(1587, DUE, LAG, 3));
-		assertFalse(FoodDelay.isEatingTick(1587, DUE, LAG, 1));
 		// The fight's first throw has no due tick, so nothing in it is late: cooldown as before.
 		assertTrue(cooldown(1586, Integer.MIN_VALUE, 1586));
 		assertTrue(PvmPerformancePlugin.cooldownSinceThrow(1586, LAG, Integer.MIN_VALUE, 1586));

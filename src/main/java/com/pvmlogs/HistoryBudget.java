@@ -44,7 +44,7 @@ final class HistoryBudget
 	static boolean isMonster(Fight fight, BossRules rules)
 	{
 		return fight.isMonsterRoom()
-			|| MonsterRooms.isMonster(fight.getTargetName(), fight.getTargetId(), fight.getRaidName() != null, rules);
+			|| PvmPerformancePlugin.isMonster(fight.getTargetName(), fight.getTargetId(), fight.getRaidName() != null, rules);
 	}
 
 	/**

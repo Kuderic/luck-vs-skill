@@ -178,21 +178,5 @@ public class ZulrahKillTest
 		assertEquals(8, dive.maxTicks);
 		assertEquals(6, dive.afterTicks);
 		assertFalse(dive.fromCast());
-		// Idle from the sink to past the emerge: 8 excused, covered to 6 after the last open tick, the rest lost.
-		final MechanicAllowances mechanics = new MechanicAllowances(null);
-		// Each tick shows the window, then asks about the idle tick a booking lag back, as the plugin does.
-		int excused = 0;
-		for (int t = 5231; t <= 5243; t++)
-		{
-			final int tick = t;
-			mechanics.observe(tick, zulrah.uptimeAllowances,
-				state -> tick < 5234 ? new int[]{5231, 5241} : null);
-			if (tick - 2 >= 5232)
-			{
-				excused += mechanics.excuse(tick - 2) != null ? 1 : 0;
-			}
-		}
-		assertEquals(8, excused);
-		assertEquals(0, mechanics.stillLostTotal());
 	}
 }

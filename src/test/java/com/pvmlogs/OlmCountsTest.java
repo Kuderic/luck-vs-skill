@@ -63,12 +63,12 @@ public class OlmCountsTest
 		final Fight onClaw = new Fight("Great Olm (Right claw)", NpcID.OLM_HAND_RIGHT, RIGHT, 600, 0L,
 			RaidType.CHAMBERS_OF_XERIC, 1);
 		final Fight onHead = new Fight("Great Olm", NpcID.OLM_HEAD, HEAD, 800, 0L, RaidType.CHAMBERS_OF_XERIC, 1);
-		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(hands, onClaw, NpcID.OLM_HEAD, false));
+		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(hands, onClaw, NpcID.OLM_HEAD));
 		assertTrue("[161973]: the head to the claw at 4 left",
-			PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.OLM_HAND_RIGHT, false));
-		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.OLM_HAND_LEFT, false));
+			PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.OLM_HAND_RIGHT));
+		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.OLM_HAND_LEFT));
 		// Nothing else joins them.
-		assertFalse(PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.RAIDS_SCAVENGER_BEAST_A, false));
+		assertFalse(PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.RAIDS_SCAVENGER_BEAST_A));
 		// So the claw's 598 is on its index when the 4 lands: 602 against its 600.
 		final TargetHealth h = new TargetHealth();
 		h.setTableMaxHp(RIGHT, NpcID.OLM_HAND_RIGHT, 600, 161736);

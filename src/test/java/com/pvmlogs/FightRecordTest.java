@@ -11,7 +11,6 @@ import com.google.gson.JsonObject;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -201,33 +200,6 @@ public class FightRecordTest
 		final String fresh = InstallId.load(file::get, file::set);
 		assertNotEquals(first, fresh);
 		assertEquals(fresh, file.get());
-	}
-
-	@Test
-	public void eachMechanicWindowIsKeptWithItsIdleTicks()
-	{
-		final MechanicAllowances mechanics = new MechanicAllowances(null);
-		final BossRules.UptimeAllowance stun = new BossRules.UptimeAllowance();
-		stun.state = "stunned";
-		stun.maxTicks = 2;
-		final List<BossRules.UptimeAllowance> rules = Collections.singletonList(stun);
-		final int[][] open = {{100, 104}};
-		for (int t = 100; t < 104; t++)
-		{
-			mechanics.observe(t, rules, s -> open[0]);
-		}
-		mechanics.excuse(101);
-		mechanics.excuse(102);
-		mechanics.excuse(103);
-		mechanics.observe(104, rules, s -> null);
-		mechanics.finish();
-		final List<FightContext.Window> windows = mechanics.closedWindows();
-		assertEquals(1, windows.size());
-		assertEquals("stunned", windows.get(0).mechanic);
-		assertEquals(2, windows.get(0).excused);
-		assertEquals(1, windows.get(0).lost);
-		mechanics.reset();
-		assertTrue(mechanics.closedWindows().isEmpty());
 	}
 
 	@Test

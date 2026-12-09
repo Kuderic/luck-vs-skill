@@ -297,7 +297,8 @@ final class SidePanelExamples
 		by.put("bleed", 30);
 		by.put("spike", 49);
 		in.takenByAttack = by;
-		in.avoidableAttacks = SidePanelModel.avoidableAttacks(AvoidableReplayTest.vardorvis());
+		in.avoidableAttacks = SidePanelModel.avoidableAttacks(
+			BossRules.attacksFor(BossRules.load(new com.google.gson.Gson(), null).forNpc(12223), 700));
 		return in;
 	}
 

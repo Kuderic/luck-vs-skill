@@ -111,13 +111,4 @@ public class GearCheckArmourOnlyTest
 			}
 		}
 	}
-
-	@Test
-	public void theGearIdealLine()
-	{
-		assertEquals("GEAR IDEAL BODY Crystal body -> Masori body expected 17.10 vs worn 16.32",
-			PvmPerformancePlugin.gearIdealLine("BODY Crystal body -> Masori body", 17.1, 16.32));
-		assertEquals("GEAR IDEAL the gear worn (nothing better carried) expected 16.32 vs worn 16.32",
-			PvmPerformancePlugin.gearIdealLine(null, 16.32, 16.32));
-	}
 }

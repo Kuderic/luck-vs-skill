@@ -2392,10 +2392,6 @@ final class SidePanelModel
 			{
 				out.add(r.name);
 			}
-			else if ("offPrayer".equals(r.avoidable))
-			{
-				out.add(r.name + AttackClassifier.OFF_PRAYER);
-			}
 		}
 		return out;
 	}

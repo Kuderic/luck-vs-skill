@@ -238,8 +238,7 @@ class Encounter
 	 * fight - and so it costs nothing on a room holding hundreds of them.
 	 */
 	private boolean engaged;
-	// When the room's last attack was booked (T-089): a run of monsters ends at it, once nothing has been attacked for
-	// MonsterRooms.PAUSE_MILLIS. 0 before the first.
+	// When the room's last attack was booked (T-089). 0 before the first.
 	private long lastAttackMillis;
 
 	void noteAttack(long now)
