@@ -343,12 +343,6 @@ final class SpecOutcomes
 		return (branched ? expected() : realizedMean) - undrainedMean;
 	}
 
-	/** E(realized) - E(averaged): the part of luck that came from the specials, positive when they landed better than average. */
-	double specLuckDamage()
-	{
-		return -expectedShift();
-	}
-
 	int states()
 	{
 		return branches.size();

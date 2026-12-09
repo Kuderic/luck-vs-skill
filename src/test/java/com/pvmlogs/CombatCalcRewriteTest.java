@@ -192,7 +192,9 @@ public class CombatCalcRewriteTest
 		"onNpcDiedForSlayer", "onSlayerTick", "invalidateGear", "invalidateInventory", "onVarpChanged", "setLiveFigures",
 		"checkVersions", "noteTargetDamageTaken", "setTarget", "noteMagicResolved", "forgetConflictionCharge",
 		"recordManualCast", "dropManualCast", "noteAttackKind", "noteAttackThrown", "setBlowpipeDart", "startFight",
-		"noteBoosts", "wornNow", "figuresAt", "splatsPerAttack", "describeLoadout"));
+		"noteBoosts", "wornNow", "figuresAt", "splatsPerAttack", "describeLoadout",
+		// T-244: the saved log's SETUP line, which loses Skill's boost and prayer goals.
+		"describeWorkedOut"));
 
 	private static List<Method> figures(Class<?> type)
 	{

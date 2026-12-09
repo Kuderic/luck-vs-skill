@@ -292,8 +292,8 @@ public class DrainTrackerTest
 		assertEquals(0, r.defenceFloor);
 		assertEquals(2, r.specs.get("DRAGON_WARHAMMER")[0]);
 		assertEquals(1, r.specs.get("DRAGON_WARHAMMER")[1]);
-		assertEquals(2, r.ownThrown());
-		assertEquals(1, r.ownLanded());
+		assertEquals(2, ownThrown(r));
+		assertEquals(1, ownLanded(r));
 		assertEquals(1, r.partyDrains);
 		assertEquals(3, r.events.size());
 		assertNull(tracker.record(OTHER, 0));
@@ -301,7 +301,7 @@ public class DrainTrackerTest
 		final DrainRecord quiet = tracker.record(BOSS, 200);
 		assertEquals(78, quiet.defenceStart);
 		assertEquals(78, quiet.defenceEnd);
-		assertEquals(0, quiet.ownThrown());
+		assertEquals(0, ownThrown(quiet));
 	}
 
 	/** A record for a target nothing was thrown at, started from what the glue knows of it. */
@@ -369,7 +369,7 @@ public class DrainTrackerTest
 		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
 			"DRAIN REGEN Boss (npc 12345, index 7): tick 121, defence 141 -> 142 of 200"));
 		// Regeneration is not a special: the record counts one thrown.
-		assertEquals(1, tracker.record(BOSS, 0).ownThrown());
+		assertEquals(1, ownThrown(tracker.record(BOSS, 0)));
 		assertEquals(142, tracker.record(BOSS, 0).defenceEnd);
 	}
 
@@ -426,7 +426,7 @@ public class DrainTrackerTest
 		assertFalse(tracker.hasCarried());
 		// The fight opened on the first actor still finds them.
 		assertEquals(140, tracker.record(BOSS, 0).defenceEnd);
-		assertEquals(1, tracker.record(BOSS, 0).ownThrown());
+		assertEquals(1, ownThrown(tracker.record(BOSS, 0)));
 		// Her last phase, on yet another actor.
 		tracker.forget(OTHER, "Kephri", 150);
 		tracker.adopt("Kephri", 11, BOSS_ID + 2, "Kephri", boss(), 151, true);
@@ -457,5 +457,16 @@ public class DrainTrackerTest
 		tracker.track(BOSS, BOSS_ID, "Kephri", boss());
 		tracker.forget(BOSS, "Kephri", 110);
 		assertFalse(tracker.hasCarried());
+	}
+
+	// T-244: the record's own counts, summed here now that DrainRecord no longer sums them (nothing in the plugin read them).
+	private static int ownThrown(DrainRecord r)
+	{
+		return r.specs.values().stream().mapToInt(c -> c[0]).sum();
+	}
+
+	private static int ownLanded(DrainRecord r)
+	{
+		return r.specs.values().stream().mapToInt(c -> c[1]).sum();
 	}
 }

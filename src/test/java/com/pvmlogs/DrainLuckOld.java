@@ -534,15 +534,15 @@ final class DrainLuckOld
 		final DrainRule.Target base = t.target;
 		if (t.events.isEmpty())
 		{
-			add(out, DrainRecord.StatDrain.DEFENCE, BEFORE, base.defence - t.state.defence);
-			add(out, DrainRecord.StatDrain.MAGIC, BEFORE, base.magic - t.state.magic);
-			add(out, DrainRecord.StatDrain.MAGIC_DEFENCE, BEFORE, DrainRule.magicDefenceReduction(t.state, base));
+			add(out, "defence", BEFORE, base.defence - t.state.defence);
+			add(out, "magic", BEFORE, base.magic - t.state.magic);
+			add(out, "magicDefence", BEFORE, DrainRule.magicDefenceReduction(t.state, base));
 			return out;
 		}
 		final DrainEvent first = t.events.get(0);
-		add(out, DrainRecord.StatDrain.DEFENCE, BEFORE, base.defence - first.defenceBefore);
-		add(out, DrainRecord.StatDrain.MAGIC, BEFORE, base.magic - first.magicBefore);
-		add(out, DrainRecord.StatDrain.MAGIC_DEFENCE, BEFORE, base.magicDefence - first.magicDefenceBefore);
+		add(out, "defence", BEFORE, base.defence - first.defenceBefore);
+		add(out, "magic", BEFORE, base.magic - first.magicBefore);
+		add(out, "magicDefence", BEFORE, base.magicDefence - first.magicDefenceBefore);
 		for (DrainEvent ev : t.events)
 		{
 			if (ev.isReset())
@@ -554,10 +554,10 @@ final class DrainLuckOld
 			{
 				continue;
 			}
-			final String source = DrainRecord.sourceKey(ev.weapon, ev.own, ev.seen);
-			add(out, DrainRecord.StatDrain.DEFENCE, source, ev.defenceBefore - ev.defenceAfter);
-			add(out, DrainRecord.StatDrain.MAGIC, source, ev.magicBefore - ev.magicAfter);
-			add(out, DrainRecord.StatDrain.MAGIC_DEFENCE, source, ev.magicDefenceBefore - ev.magicDefenceAfter);
+			final String source = sourceKey(ev.weapon, ev.own, ev.seen);
+			add(out, "defence", source, ev.defenceBefore - ev.defenceAfter);
+			add(out, "magic", source, ev.magicBefore - ev.magicAfter);
+			add(out, "magicDefence", source, ev.magicDefenceBefore - ev.magicDefenceAfter);
 		}
 		return out;
 	}
@@ -569,8 +569,8 @@ final class DrainLuckOld
 			into.computeIfAbsent(stat, k -> new LinkedHashMap<>()).merge(source, amount, Integer::sum);
 		}
 	}
-	private static final String[] STATS = {DrainRecord.StatDrain.DEFENCE, DrainRecord.StatDrain.MAGIC,
-		DrainRecord.StatDrain.MAGIC_DEFENCE};
+	private static final String[] STATS = {"defence", "magic",
+		"magicDefence"};
 
 	private static void took(Entry e, String stat, String source, int amount)
 	{
@@ -609,10 +609,10 @@ final class DrainLuckOld
 			{
 				continue;
 			}
-			final String source = DrainRecord.sourceKey(ev.weapon, ev.own, ev.seen);
-			took(e, DrainRecord.StatDrain.DEFENCE, source, ev.defenceBefore - ev.defenceAfter);
-			took(e, DrainRecord.StatDrain.MAGIC, source, ev.magicBefore - ev.magicAfter);
-			took(e, DrainRecord.StatDrain.MAGIC_DEFENCE, source, ev.magicDefenceBefore - ev.magicDefenceAfter);
+			final String source = sourceKey(ev.weapon, ev.own, ev.seen);
+			took(e, "defence", source, ev.defenceBefore - ev.defenceAfter);
+			took(e, "magic", source, ev.magicBefore - ev.magicAfter);
+			took(e, "magicDefence", source, ev.magicDefenceBefore - ev.magicDefenceAfter);
 		}
 	}
 
@@ -621,9 +621,9 @@ final class DrainLuckOld
 	{
 		switch (stat)
 		{
-			case DrainRecord.StatDrain.DEFENCE:
+			case "defence":
 				return Math.max(0, base.defence - s.defence);
-			case DrainRecord.StatDrain.MAGIC:
+			case "magic":
 				return Math.max(0, base.magic - s.magic);
 			default:
 				return DrainRule.magicDefenceReduction(s, base);
@@ -635,9 +635,9 @@ final class DrainLuckOld
 	{
 		switch (stat)
 		{
-			case DrainRecord.StatDrain.DEFENCE:
+			case "defence":
 				return new DrainRule.State(s.defence + back, s.magic, s.magicDefence, s.attack, s.strength, s.ranged);
-			case DrainRecord.StatDrain.MAGIC:
+			case "magic":
 				return new DrainRule.State(s.defence, s.magic + back, s.magicDefence, s.attack, s.strength, s.ranged);
 			default:
 				return new DrainRule.State(s.defence, s.magic, s.magicDefence + back, s.attack, s.strength, s.ranged);
@@ -842,5 +842,11 @@ final class DrainLuckOld
 	{
 		entries.clear();
 		order.clear();
+	}
+
+	// T-244: DrainRecord.sourceKey as it was, now that the record's per-source part is gone from the plugin.
+	private static String sourceKey(String weapon, boolean own, boolean seen)
+	{
+		return own ? weapon : weapon + (seen ? " (seen)" : " (party)");
 	}
 }

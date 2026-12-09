@@ -259,9 +259,6 @@ public class DrainLuckTest
 		assertEquals(20, room.getDrainValueDamage(), 1e-12);
 		assertEquals(5, room.getSpecLuckDamage(), 1e-12);
 		assertEquals(195, room.sumExpectedAverageHit(), 1e-12);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		assertEquals(25, raid.getDrainValueExpected(), 1e-12);
 		// Seconds as luck's: 100 scored ticks (60 s), 195 expected and nothing else: 5 damage is 60 x 5 / 195.
 		assertEquals(60 * 5 / 195.0, DrainValue.seconds(5, 100, 195, 0), 1e-12);
 		assertTrue(Double.isNaN(DrainValue.seconds(5, 0, 195, 0)));
