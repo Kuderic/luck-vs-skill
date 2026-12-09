@@ -8,7 +8,6 @@ import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.client.game.ItemManager;
 
 // A set of worn items, by slot, and the ammo in a worn Dizana's quiver (T-182).
 final class Loadout
@@ -30,14 +29,14 @@ final class Loadout
 		this.quiver = quiver;
 	}
 
-	/** What the player is wearing, or an empty loadout if that cannot be read. */
-	static Loadout worn(ItemManager itemManager, ItemContainer equipment)
+	/** What the player is wearing, named by this table (null: no names), or an empty loadout if that cannot be read. */
+	static Loadout worn(IntFunction<String> namer, ItemContainer equipment)
 	{
-		return worn(itemManager, equipment, -1);
+		return worn(namer, equipment, -1);
 	}
 
 	/** As above, with the item in a Dizana's quiver's own ammo slot (-1 for none). */
-	static Loadout worn(ItemManager itemManager, ItemContainer equipment, int quiverAmmo)
+	static Loadout worn(IntFunction<String> namer, ItemContainer equipment, int quiverAmmo)
 	{
 		int[] ids = new int[SLOTS];
 		Arrays.fill(ids, -1);
@@ -49,8 +48,7 @@ final class Loadout
 				ids[slot] = item == null ? -1 : item.getId();
 			}
 		}
-		return new Loadout(itemManager == null ? null : id -> itemManager.getItemComposition(id).getName(), ids,
-			quiverAmmo);
+		return new Loadout(namer, ids, quiverAmmo);
 	}
 
 	/** Nothing worn, with names from this table: for tests, which have no item manager. */
