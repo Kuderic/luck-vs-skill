@@ -102,12 +102,6 @@ public class LeviathanStunFollowupsTest
 		// One thrown after the stun has started is capped from the front, as before.
 		assertEquals(Collections.singletonList("stunned, from the front"), names(602, 605, false, NOWHERE));
 		assertEquals(10, ModifierTracker.max(mods(602, 605, false, NOWHERE), 44));
-		// Booked on 600 as thrown on 598 at the bow's 4: due 602. Nothing is thrown while the player runs behind it, so
-		// 604 on reads as lost, as any idle tick does.
-		final int lag = PvmPerformancePlugin.pendingBookingLag(true, false);
-		assertFalse(PvmPerformancePlugin.attackOverdue(599, due, lag));
-		assertFalse(PvmPerformancePlugin.attackOverdue(603, 598 + 4, lag));
-		assertTrue(PvmPerformancePlugin.attackOverdue(604, 598 + 4, lag));
 
 		// The wound shot, thrown on 608 from behind, landing on 610. The figures worked out on its throw's tick carry the
 		// wound: it cannot miss, and hits at least 28 of a 44 max.

@@ -134,18 +134,6 @@ public class FightTimelineTest
 	}
 
 	@Test
-	public void offRecordsNothing()
-	{
-		store.setEnabled(false);
-		final Fight fight = fight("Vardorvis", NpcIds.GOBLIN);
-		assertNull(store.of(fight));
-		assertNull(fight.getTimeline());
-		fight.recordAttackMade(false);
-		fight.recordDamageDealt(10, 0L, true);
-		assertEquals(0, store.size());
-	}
-
-	@Test
 	public void theStoreKeepsTheLastFiftyAndStaysSmall()
 	{
 		Fight first = null;

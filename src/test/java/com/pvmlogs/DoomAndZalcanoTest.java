@@ -126,7 +126,6 @@ public class DoomAndZalcanoTest
 		}
 		f.recordDamageDealt(damage, clock + 1, true);
 		f.end(true, clock + 255_600L);
-		f.context().build = "e654d8a";
 		return f;
 	}
 

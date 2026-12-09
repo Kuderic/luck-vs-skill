@@ -53,13 +53,6 @@ public class YamaFollowUpsTest
 		// A special without a speed of its own keeps the weapon's; a stun's reset still wins.
 		assertEquals(5, PvmPerformancePlugin.speedAfter(5, SpecialAttack.PURGING_STAFF, false));
 		assertEquals(1, PvmPerformancePlugin.speedAfter(1, SpecialAttack.EYE_OF_AYAK, true));
-		// Its XP proves the throw for its own five ticks: [7610]-[7612] were lost against the staff's three.
-		for (int now = 7610; now <= 7612; now++)
-		{
-			assertTrue("tick " + now, PvmPerformancePlugin.throwProvenByXp(now, 7608, 7608,
-				PvmPerformancePlugin.speedAfter(3, SpecialAttack.EYE_OF_AYAK, false)));
-		}
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(7613, 7608, 7608, 5));
 	}
 
 	// ---- 2 and 6c. The flares' second splats ----

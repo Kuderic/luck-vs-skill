@@ -4,8 +4,6 @@ import com.google.gson.Gson;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -223,10 +221,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	// From getPluginDirectory() at startUp; read by the executor's writes. Null if RuneLite couldn't give one.
 	private volatile Filepath dataDirectory;
-	// T-110: the rules and monster data the fights are scored with, as short names. Read once at start-up, off the client
-	// thread.
-	private volatile String rulesRecord;
-	private volatile String monstersRecord;
 
 	@Inject
 	private ClientThread clientThread;
@@ -789,7 +783,6 @@ public class PvmPerformancePlugin extends Plugin
 		dataDirectory = openDataDirectory();
 		debug.setDirectory(dataDirectory);
 		monsterStats.startUp(dataDirectory);
-		executor.execute(this::loadRecordIds);
 		if (config.debugLogging())
 		{
 			debug.start();
@@ -1831,13 +1824,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** The players in the scene besides the local player (T-106): whether another's splat can be another player's. */
 	private int otherPlayersNear()
 	{
-		final int n = othersIn(client.getTopLevelWorldView().players(), client.getLocalPlayer());
-		// The most the fight's record has seen (T-110): counted only where it already is, never on a tick of its own.
-		if (current != null && !current.isEnded() && current.getContext() != null)
-		{
-			current.getContext().seePlayers(n);
-		}
-		return n;
+		return othersIn(client.getTopLevelWorldView().players(), client.getLocalPlayer());
 	}
 
 	/** The players in a scene besides {@code me} (T-106, T-110). */
@@ -3430,33 +3417,6 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-136: whether an XP drop on {@code xpTick} proves an attack thrown since
-	 * the weapon came free whose booking hasn't arrived: then the ticks after it
-	 * are the weapon's cooldown, not lost. A Purging staff cast at Yama is booked
-	 * from its splat 3 ticks after the throw, against a booking lag of 2, so every
-	 * cast lost a tick the tick before its splat (89 of 99 attacks in Eric's
-	 * first Yama log). Only for as long as the weapon's speed from the drop, so a
-	 * throw never booked (a splash with no splat) can't hide idle time past it.
-	 */
-	static boolean throwProvenByXp(int now, int dueTick, int xpTick, int speed)
-	{
-		return xpTick != Integer.MIN_VALUE && (dueTick == Integer.MIN_VALUE || xpTick >= dueTick - 1) && xpTick <= now
-			&& now < xpTick + Math.max(1, speed);
-	}
-
-	/**
-	 * T-210: whether the attack tick {@code now} judges ({@code now - lag}, the tick a booking arriving now was thrown on)
-	 * is on or after the throw a proof shows: only then is it that throw's cooldown. A throw proven after the due tick
-	 * leaves the ticks before it overdue: thrown on 1586 against a due 1584 (lag 2), ticks 1586 and 1587 judge 1584 and
-	 * 1585, which went by with nothing thrown (Eric's Hydra log of 2026-11-11, KC 1: 24 such ticks a kill read as
-	 * cooldown). With no due tick yet (the fight's first attack) nothing can be late, so it's cooldown as before.
-	 */
-	static boolean cooldownSinceThrow(int now, int lag, int dueTick, int proofTick)
-	{
-		return dueTick == Integer.MIN_VALUE || proofTick != Integer.MIN_VALUE && now - lag >= proofTick;
-	}
-
-	/**
 	 * T-213: the open fight's first throw at {@code npcIndex} is known on {@code tick}, before its booking: the fight is
 	 * under way, and the panel and overlay show it live, not as "no attacks yet". A throw at another npc changes nothing.
 	 */
@@ -3470,20 +3430,6 @@ public class PvmPerformancePlugin extends Plugin
 		current.noteThrowKnown(tick);
 		debug.log("fight UNDER WAY %s: the throw on %d known by its %s, before its booking", current.getTargetName(), tick,
 			by);
-	}
-
-	static boolean attackOverdue(int now, int dueTick, int bookingLag)
-	{
-		return now >= dueTick + bookingLag;
-	}
-
-	/**
-	 * How long a booking might still take: the longer of what the last attack
-	 * needs and what the weapon in hand would need.
-	 */
-	static int pendingBookingLag(boolean lastAttackWasProjectile, boolean meleeEquippedNow)
-	{
-		return lastAttackWasProjectile || !meleeEquippedNow ? PROJECTILE_BOOKING_LAG : MELEE_BOOKING_LAG;
 	}
 
 	/**
@@ -3717,9 +3663,8 @@ public class PvmPerformancePlugin extends Plugin
 				? client.getTickCount() : attackOriginTick + 1);
 		if (special)
 		{
-			// The special's weapon, for the fight's record (T-110), and the name the Damage card gives it (T-166).
+			// The special's weapon, the name the Damage card gives it (T-166).
 			final String specWeaponName = combatCalc.itemLabel(specWeaponId);
-			fight.context().specWeapons = FightContext.addOnce(fight.context().specWeapons, specWeaponName);
 			// Spent: one activation books one attack, so the next attack inside the window cannot claim it too.
 			unspentSpecDrops.remove(specDrop);
 			specWeaponByDrop.remove(specDrop);
@@ -4423,47 +4368,6 @@ public class PvmPerformancePlugin extends Plugin
 		return drain == null ? null : drain.tracked(npcIndex);
 	}
 
-	// What the attack just booked into this fight was (T-035): named as the loadout names it, from the weapon held on the
-	// tick it was thrown.
-	/**
-	 * T-110: the setup the fight's record keeps from its attacks - what was
-	 * worn at the first, and each ammunition or autocast used. From state the
-	 * booking already read; nothing per tick.
-	 */
-	private void recordAttackSetup(Fight fight, boolean mechanic)
-	{
-		final FightContext c = fight.context();
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		if (c.armour == null && worn != null)
-		{
-			final Item[] items = worn.getItems();
-			final int[] ids = new int[items.length];
-			for (int i = 0; i < items.length; i++)
-			{
-				ids[i] = items[i] == null ? -1 : items[i].getId();
-			}
-			c.armour = FightContext.sortedIds(ids);
-		}
-		if (mechanic)
-		{
-			return;
-		}
-		final Spell spell = combatCalc.timelineSpell();
-		if (spell != null)
-		{
-			c.ammoOrSpell = FightContext.addOnce(c.ammoOrSpell, spell.getDisplayName());
-		}
-		else if (!combatCalc.isMeleeEquipped() && worn != null)
-		{
-			// T-182: the ammo fired, which may be in Dizana's quiver rather than the ammo slot.
-			final int ammo = combatCalc.firedAmmo();
-			if (ammo > 0)
-			{
-				c.ammoOrSpell = FightContext.addOnce(c.ammoOrSpell, combatCalc.itemLabel(ammo));
-			}
-		}
-	}
-
 	private void describeForTimeline(Fight fight, int thrownTick, int heldTick)
 	{
 		final FightTimeline line = timelines.of(fight);
@@ -4502,21 +4406,6 @@ public class PvmPerformancePlugin extends Plugin
 	SessionTotals getSession()
 	{
 		return session;
-	}
-
-	/**
-	 * The saved fights the overlay's " vs your average" row reads (T-014): none, since edition D saves no kills (T-240).
-	 * Kept for the fight overlay's call until T-241 removes the overlay.
-	 */
-	List<Fight> getHistory()
-	{
-		return Collections.emptyList();
-	}
-
-	/** Starts the trip totals over, from the side panel. */
-	void resetSession()
-	{
-		session.reset(System.currentTimeMillis());
 	}
 
 	/**
@@ -5002,6 +4891,32 @@ public class PvmPerformancePlugin extends Plugin
 		return false;
 	}
 
+	/** T-245: what a cast seen from its animation at an npc other than the open fight's target books. */
+	enum CastAt
+	{
+		FIGHT, ADD, NOTHING
+	}
+
+	/**
+	 * T-245 (T-239's review note 1): a cast at a monster books an attack at an add when the boss's open fight takes it as
+	 * one ({@link #swattedAddOfOpenBoss}), as a shot or a blow at it does: the boss's fight stays open and nothing is
+	 * scored. Any other monster opens nothing (T-239). Anything else is as before: a fight of its own, or nothing at a weak
+	 * add (T-180).
+	 */
+	static CastAt castAt(boolean attackable, boolean monster, java.util.function.BooleanSupplier addOfOpenBoss,
+		java.util.function.Supplier<Swat> swat)
+	{
+		if (!attackable)
+		{
+			return CastAt.NOTHING;
+		}
+		if (monster)
+		{
+			return addOfOpenBoss.getAsBoolean() ? CastAt.ADD : CastAt.NOTHING;
+		}
+		return swat.get() == Swat.NONE ? CastAt.FIGHT : CastAt.NOTHING;
+	}
+
 	/**
 	 * Books a cast seen from its animation. A mechanic cast deals nothing, so
 	 * nothing waits for it to land.
@@ -5013,12 +4928,16 @@ public class PvmPerformancePlugin extends Plugin
 		final long now = System.currentTimeMillis();
 		if (current == null || current.isEnded() || current.getTargetIndex() != target.getIndex())
 		{
-			// T-180: a cast at a weak add opens no fight; one at a weak add in a boss's fight leaves it open.
-			if (!isFightable(target) || swatOf(target) != Swat.NONE)
+			final CastAt at = castAt(isAttackable(target), isMonster(target),
+				() -> swattedAddOfOpenBoss(target, now, false), () -> swatOf(target));
+			if (at == CastAt.NOTHING)
 			{
 				return false;
 			}
-			startFight(target, now);
+			if (at == CastAt.FIGHT)
+			{
+				startFight(target, now);
+			}
 		}
 		lastCastBookedTick = client.getTickCount();
 		if (!mechanic)
@@ -5357,13 +5276,6 @@ public class PvmPerformancePlugin extends Plugin
 	PartyBoard getPartyBoard()
 	{
 		return partyBoard;
-	}
-
-	/** T-124: the party's display name for a member, or null when the party hasn't said. */
-	String partyMemberName(long memberId)
-	{
-		final PartyMember member = partyService.getMemberById(memberId);
-		return member == null ? null : member.getDisplayName();
 	}
 
 	/** The Royal Titans' elementals, each of whose deaths to the player brings the next attack a tick sooner (T-121). */
@@ -6273,7 +6185,6 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			attacker.recordAttackMade(potted, boostShare, drained);
 			describeForTimeline(attacker, attackTick, heldTick(attackSwitchTick, attackTick));
-			recordAttackSetup(attacker, mechanic);
 			// The room remembers it too. From here every fight under it counts its ticks from the first one, rather than each
 			// waiting to be attacked in its own right.
 			if (currentEncounter != null && !currentEncounter.isEnded())
@@ -7484,87 +7395,6 @@ public class PvmPerformancePlugin extends Plugin
 		debug.log("  %s", combatCalc.describeWorkedOut(npc.getId()));
 		// What is worn, by item id (T-056): which variant of a piece a bonus missed.
 		debug.log("  %s", combatCalc.describeWorn());
-		recordFightStart(current, npc);
-	}
-
-	/**
-	 * T-110, R1: what the fight's record knows as it opens - the build and data
-	 * it is scored with, the player's base levels, the players around, the
-	 * world's types. Once per fight.
-	 */
-	private void recordFightStart(Fight fight, NPC npc)
-	{
-		final FightContext c = fight.context();
-		c.build = BuildInfo.describe();
-		c.rules = rulesRecord;
-		c.monsters = monstersRecord;
-		final Skill[] skills = {Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.RANGED, Skill.MAGIC, Skill.HITPOINTS,
-			Skill.PRAYER};
-		c.baseLevels = new int[skills.length];
-		for (int i = 0; i < skills.length; i++)
-		{
-			c.baseLevels[i] = client.getRealSkillLevel(skills[i]);
-		}
-		c.teamSizeStart = otherPlayersNear();
-		c.seePlayers(c.teamSizeStart);
-		c.worldTypes = new ArrayList<>();
-		for (net.runelite.api.WorldType type : client.getWorldType())
-		{
-			c.worldTypes.add(type.name());
-		}
-	}
-
-	/**
-	 * T-110: short names for the rules and the monster data
-	 * the fights are scored with. On the executor, once.
-	 */
-	private void loadRecordIds()
-	{
-		final Filepath dir = dataDirectory;
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		String bundled = null;
-		try (InputStream in = BossRules.class.getResourceAsStream("boss-rules.json"))
-		{
-			bundled = in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-		}
-		catch (IOException e)
-		{
-			log.debug("Luck vs Skill: could not read the bundled rules", e);
-		}
-		final String override = dir == null ? null : readText(dir.joinSegment("boss-rules.json"));
-		rulesRecord = portedCommit(rules == null ? null : rules.provenance()) + " rules " + FightContext.shortHash(bundled)
-			+ (override == null ? "" : " override " + FightContext.shortHash(override));
-		final String monsters = dir == null ? null : readText(dir.joinSegment("monsters.json"));
-		monstersRecord = monsters == null ? null : "cache " + FightContext.shortHash(monsters);
-	}
-
-	// The commit in BossRules.provenance's "repo@commit (date)", or "unknown".
-	static String portedCommit(String provenance)
-	{
-		final int at = provenance == null ? -1 : provenance.indexOf('@');
-		if (at < 0)
-		{
-			return "unknown";
-		}
-		final int end = provenance.indexOf(' ', at);
-		return provenance.substring(at + 1, end < 0 ? provenance.length() : end);
-	}
-
-	// A small file's text, or null when it doesn't exist or can't be read.
-	private static String readText(Filepath file)
-	{
-		if (file == null || !file.exists())
-		{
-			return null;
-		}
-		try (InputStream in = file.openInputStream())
-		{
-			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-		}
-		catch (IOException | RuntimeException e)
-		{
-			return null;
-		}
 	}
 
 	// Opens a fight as soon as the player targets something attackable, so the overlay is up while the first attack is
@@ -8518,7 +8348,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			debug.log("%s", dot);
 		}
-		recordFightEnd(current, ended);
 		// The target's drains over the fight (T-049).
 		current.recordDrain(drain.recordFor(targetNpc, current.getTargetIndex(), current.getStartTick()));
 		current.end(died, now);
@@ -8590,25 +8419,6 @@ public class PvmPerformancePlugin extends Plugin
 		trip(current).recordFightEnded(died, current, now);
 		lastFinished = current;
 		current = null;
-	}
-
-	/**
-	 * T-110, R1: what the fight's record keeps as the fight ends - its weapons'
-	 * sums from the timeline and the most players seen. Only for a fight
-	 * something was thrown in.
-	 */
-	private void recordFightEnd(Fight fight, FightTimeline line)
-	{
-		if (fight.getAttempts() <= 0)
-		{
-			return;
-		}
-		final FightContext c = fight.context();
-		if (line != null)
-		{
-			c.weapons = FightContext.weaponsOf(line.attacks());
-		}
-		otherPlayersNear();
 	}
 
 	/**
@@ -8889,12 +8699,6 @@ public class PvmPerformancePlugin extends Plugin
 		return expectedAccuracy;
 	}
 
-	/** Expected damage per attack vs the shown target, or -1 if unavailable. */
-	double getExpectedAverageHit()
-	{
-		return expectedAverageHit;
-	}
-
 	/** Expected damage a second for the loadout in hand; see CombatCalc.expectedDps. */
 	double getExpectedDps()
 	{
@@ -8910,11 +8714,6 @@ public class PvmPerformancePlugin extends Plugin
 	double getExpectedSpecAccuracy()
 	{
 		return expectedSpecAccuracy;
-	}
-
-	double getExpectedSpecAverageHit()
-	{
-		return expectedSpecAverageHit;
 	}
 
 	/** T-159: the special's expected damage as the overlay shows it, not capped at the hp left (-1 where there's none). */

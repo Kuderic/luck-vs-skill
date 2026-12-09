@@ -89,35 +89,6 @@ public class YamaTest
 	}
 
 	@Test
-	public void magicBookedThreeTicksLateDoesNotLoseATick()
-	{
-		// A 5-tick staff: thrown on 0, the next due on 5. The cast goes out on 5 (its Magic XP that tick) and its splat
-		// books it on 8 (+3), past the lag of 2 the lost-tick check waits for: on 7 it was LOST, every cast.
-		final int due = 5;
-		final int lag = 2;
-		final int xp = 5;
-		assertTrue(PvmPerformancePlugin.attackOverdue(7, due, lag));
-		assertTrue(PvmPerformancePlugin.throwProvenByXp(7, due, xp, 5));
-		// A cast thrown the tick before it was due (a 4-tick cast, seen 31 times in 223) proves it too.
-		assertTrue(PvmPerformancePlugin.throwProvenByXp(7, due, 4, 5));
-		// The XP of the attack before this one proves nothing.
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(7, due, 0, 5));
-	}
-
-	@Test
-	public void aRealGapStillLosesTicks()
-	{
-		final int due = 5;
-		// No XP since the last throw: idle, as before.
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(7, due, Integer.MIN_VALUE, 5));
-		// A cast on 5 that is never booked proves only its own 5 ticks: from 10 on, with no further XP, ticks are lost.
-		assertTrue(PvmPerformancePlugin.throwProvenByXp(9, due, 5, 5));
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(10, due, 5, 5));
-		// XP in the future (not yet seen) proves nothing.
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(7, due, 8, 5));
-	}
-
-	@Test
 	public void theJudgeDespawningAtZeroDied()
 	{
 		// [7712] the Judge's count reached 0; [7717] it despawned without being flagged dead, held 11 ticks as out of view.

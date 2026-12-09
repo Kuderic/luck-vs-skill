@@ -44,49 +44,11 @@ public class SplashedSoulRendTest
 	{
 		// At speed 5, from its throw on [2586].
 		assertEquals(5, PvmPerformancePlugin.speedAfter(EYE, SpecialAttack.EYE_OF_AYAK, false));
-		// Its energy fall proves the throw as experience would, also before the fight has any due tick ([2586]'s
-		// "overdue since -2147483648").
-		for (int now = 2586; now <= 2590; now++)
-		{
-			assertTrue("tick " + now, PvmPerformancePlugin.throwProvenByXp(now, Integer.MIN_VALUE, 2586, 5));
-		}
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(2591, Integer.MIN_VALUE, 2586, 5));
-		// Nothing thrown proves nothing.
-		assertFalse(PvmPerformancePlugin.throwProvenByXp(2586, Integer.MIN_VALUE, Integer.MIN_VALUE, 5));
 	}
 
 	@Test
 	public void twoInARowAsAt2586And2591()
 	{
-		// Before: nothing booked either, the due tick never set, every tick from [2586] to [2597] LOST.
-		int lostBefore = 0;
-		for (int now = 2586; now <= 2597; now++)
-		{
-			final boolean overdue = PvmPerformancePlugin.attackOverdue(now, Integer.MIN_VALUE, LAG);
-			lostBefore += overdue && !PvmPerformancePlugin.throwProvenByXp(now, Integer.MIN_VALUE, Integer.MIN_VALUE, EYE)
-				? 1 : 0;
-		}
-		assertEquals(12, lostBefore);
-		// After: each throw proved by its energy fall, each booked the tick after (due its throw + 5), the staff shot
-		// thrown on [2596] booked from its projectile on [2598].
-		int lostAfter = 0;
-		int due = Integer.MIN_VALUE;
-		int proof = Integer.MIN_VALUE;
-		for (int now = 2586; now <= 2597; now++)
-		{
-			if (now == 2586 || now == 2591)
-			{
-				proof = now;
-			}
-			if (now == 2587 || now == 2592)
-			{
-				due = now - 1 + PvmPerformancePlugin.speedAfter(EYE, SpecialAttack.EYE_OF_AYAK, false);
-			}
-			final boolean overdue = PvmPerformancePlugin.attackOverdue(now, due, LAG);
-			lostAfter += overdue && !PvmPerformancePlugin.throwProvenByXp(now, due, proof,
-				PvmPerformancePlugin.speedAfter(EYE, SpecialAttack.EYE_OF_AYAK, false)) ? 1 : 0;
-		}
-		assertEquals(0, lostAfter);
 		// Each claims its own energy fall, the second's not taken by the first.
 		final Deque<Integer> unspent = new ArrayDeque<>();
 		unspent.add(2586);
