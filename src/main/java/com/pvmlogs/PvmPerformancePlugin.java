@@ -632,12 +632,6 @@ public class PvmPerformancePlugin extends Plugin
 	// Every fight's attack-by-attack and tick-by-tick record this session, for the side panel's charts (T-035). Fed from
 	// Fight's own counting; the hooks below add what each attack was and whose each splat is.
 	private final FightTimeline.Store timelines = new FightTimeline.Store();
-	// Each fight's expected damage averaged over how the player's own draining specials could have landed (T-050), fed the
-	// bookings below and the drain tracker's events. The lambdas read the injected fields when called.
-	private final DrainLuck drainLuck = new DrainLuck(index -> drain.tracked(index),
-		(npcId, base, state) -> combatCalc.figuresAt(npcId, base, state), (expected, variance) ->
-		{
-		});
 	// Specials' splats still to come long after their hit: the ancient godsword's 25 (T-037).
 	private final AttackSplats.Delayed delayedSplats = new AttackSplats.Delayed();
 
@@ -760,6 +754,10 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-124: the party message, and the dev loopback when the dev launcher asks for it (never on a hub build).
 		wsClient.registerMessage(LuckVsSkillUpdate.class);
+		// T-254: party members' specials, so their drains don't wait on RuneLite's Special Attack Counter or Better Party
+		// Defence being on here. RuneLite's own class: registering it again is harmless, and it's never unregistered, since
+		// that would stop the counter's while it runs (Better Party Defence does the same).
+		wsClient.registerMessage(SpecialCounterUpdate.class);
 		partyEcho = PartyShare.echoEnabled(System.getProperty(PartyShare.ECHO_PROPERTY), BuildInfo.describe());
 	}
 
@@ -792,7 +790,6 @@ public class PvmPerformancePlugin extends Plugin
 		navButton = null;
 		// This session's timelines go with it (T-035): they are never saved.
 		timelines.clear();
-		drainLuck.clear();
 		current = null;
 		lastFinished = null;
 		countedProjectiles.clear();
@@ -1216,11 +1213,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		else if (actor instanceof NPC && !hitsplat.isMine())
 		{
-			if (hitsplat.isOthers())
-			{
-				// T-147: a candidate for a special seen thrown by a player outside the party.
-				drain.onOthersHitsplat((NPC) actor, hitsplat.getAmount());
-			}
 			onNotMineSplat((NPC) actor, hitsplat);
 		}
 		else if (actor != null && actor == client.getLocalPlayer())
@@ -2911,11 +2903,6 @@ public class PvmPerformancePlugin extends Plugin
 					combatCalc.setLiveFigures(false);
 				}
 			}
-			// The same figures at each state the open fight's outcome distribution holds (T-050), for the attacks made now.
-			if (current != null && !current.isEnded())
-			{
-				drainLuck.snapshot(current, targetIdOn(current, client.getTickCount()), client.getTickCount());
-			}
 			expectedByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
 			rowIndexByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
 			modifiersByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
@@ -3324,14 +3311,6 @@ public class PvmPerformancePlugin extends Plugin
 		// twice on the Damage card and left out of the draining specials ([6672] of Eric's log of 2026-11-09 15:33).
 		final int specWeaponId = special ? specialWeapon(specWeaponByDrop, specDrop,
 			weaponByTick.getOrDefault(heldTick(attackSwitchTick, attackOriginTick), combatCalc.equippedWeaponId())) : -1;
-		// The special in hand on the tick it was thrown, for its drain's outcomes (T-050).
-		final net.runelite.client.plugins.specialcounter.SpecialWeapon specWeapon = special
-			? DrainLuck.weaponFor(specWeaponId) : null;
-		// T-149: Tekton's first warhammer or elder maul to reach him always lands (wiki, Tekton). A melee blow is booked by
-		// its splat, so it lands now; one booked otherwise, the tick after it went out.
-		final boolean certain = special && drain.firstSpecialCertain(fight.getTargetIndex(), targetId,
-			fight.getTargetName(), specWeapon, attackThrownTick, attackObservedLag == MELEE_BOOKING_LAG
-				? client.getTickCount() : attackOriginTick + 1);
 		if (special)
 		{
 			// The special's weapon, the name the Damage card gives it (T-166).
@@ -3353,13 +3332,6 @@ public class PvmPerformancePlugin extends Plugin
 			averageHit = specAverageHit;
 			variance = specVariance;
 			expectedChances = specLandChance;
-			if (certain)
-			{
-				final double[] landed = CombatCalc.certainToLand(expectedChances, averageHit, variance);
-				expectedChances = landed[0];
-				averageHit = landed[1];
-				variance = landed[2];
-			}
 		}
 		// T-158: figures read for another npc: capped at its hitpoints, if at all. Taken back to uncapped, and capped at this
 		// one's as the attack lands. In Eric's log of 2026-11-02 20:17, a blowpipe dart thrown at an undead cow on [7034] was
@@ -3386,14 +3358,13 @@ public class PvmPerformancePlugin extends Plugin
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
 			fight.recordExpected(maxHit, expectedChances, at[0], at[1], shown);
-			drainLuck.booked(fight, figuresTick, client.getTickCount(), special, specWeapon, at[0], at[1], certain);
 		}
 		else
 		{
 			final FightTimeline line = timelines.of(fight);
 			final PendingSample pending = new PendingSample(fight,
 				fight.getTargetIndex(), client.getTickCount(), maxHit, expectedChances, averageHit, variance,
-				line == null ? null : line.latest(), checkable, figuresTick, special, specWeapon, capThen, certain);
+				line == null ? null : line.latest(), checkable, capThen);
 			pending.scoredNpcId = targetId;
 			pending.shown = shown;
 			pendingSamples.add(pending);
@@ -3782,27 +3753,16 @@ public class PvmPerformancePlugin extends Plugin
 		private final FightTimeline.Attack attack;
 		// Whether its max is one splat's (T-056's max-hit check).
 		private final boolean checkable;
-		// When it was thrown, whether as a special and with which (T-050).
-		private final int madeTick;
-		private final boolean special;
-		private final net.runelite.client.plugins.specialcounter.SpecialWeapon specWeapon;
 		// The hitpoints its figures were capped at (T-103); -1 unknown.
 		private final int capThen;
-		// T-149: a special certain to land (Tekton's first warhammer or elder maul), booked at a landing's figures.
-		private final boolean certain;
 		/** T-172: the npc the attack was scored against, for the Wardens' phase 2 parts; -1 unknown. */
 		private int scoredNpcId = -1;
 
 		private PendingSample(Fight fight, int npcIndex, int tick, int maxHit, double accuracy, double averageHit,
-			double variance, FightTimeline.Attack attack, boolean checkable, int madeTick, boolean special,
-			net.runelite.client.plugins.specialcounter.SpecialWeapon specWeapon, int capThen, boolean certain)
+			double variance, FightTimeline.Attack attack, boolean checkable, int capThen)
 		{
 			this.capThen = capThen;
-			this.certain = certain;
 			this.checkable = checkable;
-			this.madeTick = madeTick;
-			this.special = special;
-			this.specWeapon = specWeapon;
 			this.variance = variance;
 			this.attack = attack;
 			this.fight = fight;
@@ -3856,8 +3816,6 @@ public class PvmPerformancePlugin extends Plugin
 					line.expectNextFor(sample.attack);
 				}
 				sample.fight.recordExpected(sample.maxHit, sample.accuracy, averageHit, variance, sample.shown);
-				drainLuck.booked(sample.fight, sample.madeTick, client.getTickCount(), sample.special, sample.specWeapon,
-					averageHit, variance, sample.certain);
 			}
 			return;
 		}
@@ -4110,14 +4068,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleAnimationChanged(AnimationChanged event)
 	{
-		// T-147: another player's special at the open fight's target, from their animation and weapon: drains by players
-		// outside the RuneLite party, whose counters never reach us. Only players aimed at the target, on this event.
-		if (event.getActor() instanceof Player && event.getActor() != client.getLocalPlayer() && current != null
-			&& !current.isEnded() && event.getActor().getInteracting() instanceof NPC
-			&& ((NPC) event.getActor().getInteracting()).getIndex() == current.getTargetIndex())
-		{
-			drain.onOtherPlayerAnimation((Player) event.getActor(), (NPC) event.getActor().getInteracting());
-		}
 		if (event.getActor() instanceof NPC && current != null && !current.isEnded()
 			&& ((NPC) event.getActor()).getIndex() == current.getTargetIndex())
 		{
@@ -6180,8 +6130,6 @@ public class PvmPerformancePlugin extends Plugin
 		drain.onGameTick();
 		// Damage-modifier windows that ran out (T-057), and the target's hitpoints for a state that opens on them (T-152).
 		damageModifiers.onGameTick(targetNpc);
-		// What they and the party's did to the fights' outcome distributions (T-050).
-		drainLuck.tick(client.getTickCount());
 		RaidScaling.setTombsRaidLevel(gearBonuses.tombsRaidLevel());
 		// A buff whose fade message never came is let go once its duration is well past (T-026).
 		for (String line : gearBonuses.tickBuffs(client.getTickCount()))
@@ -6492,10 +6440,6 @@ public class PvmPerformancePlugin extends Plugin
 		unlistedAdds.reset(client.getTickCount());
 		hpAboveCountGap = 0;
 		timelines.attach(current);
-		// From the target's stats as the drains left them when the fight opened (T-050); started from its base if nothing
-		// has been thrown at it. Nothing is kept for an immune target or one without stats.
-		drain.recordFor(npc, npc.getIndex(), client.getTickCount());
-		drainLuck.start(current, drain.tracked(npc.getIndex()));
 		// A boss the monster data cannot describe says so from the first tick, not only once the fight's numbers show it.
 		if (stats != null)
 		{
@@ -7375,11 +7319,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			ended.settle();
 		}
-		// T-050: how much of that luck was the specials', and what the drains were worth.
-		drainLuck.end(current);
 		closeTargetHealth(died);
-		// The target's drains over the fight (T-049): tracked from its base if nothing was thrown.
-		drain.recordFor(targetNpc, current.getTargetIndex(), current.getStartTick());
 		current.end(died, now);
 		if (!keepCounts)
 		{

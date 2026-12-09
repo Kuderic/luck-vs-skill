@@ -1,9 +1,7 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -75,46 +73,6 @@ class DefenceDrain
 	}
 
 	/**
-	 * T-149: whether the player's special, thrown on {@code thrownTick} and landing on this npc on {@code landedTick}, is
-	 * certain to land as the first of
-	 * its kind to reach it in the kill (Tekton's first warhammer or elder maul: OSRS Wiki, <i>Tekton</i>). Anyone's
-	 * special counts as the first: one by a party member or a player outside the party (T-147) before it puts the
-	 * player's at its roll. False where the rule doesn't apply.
-	 */
-	boolean firstSpecialCertain(int npcIndex, int npcId, String name, SpecialWeapon weapon, int thrownTick,
-		int landedTick)
-	{
-		List<SpecialWeapon> weapons = firstSpecialLands(rulesFor(npcId));
-		if (weapon == null || !weapons.contains(weapon))
-		{
-			return false;
-		}
-		return tracker.reachedBefore(npcIndex, weapons, thrownTick, landedTick) == null;
-	}
-
-	/** T-149: the specials whose first to reach this boss in a kill always lands, from its rules; empty for most. */
-	static List<SpecialWeapon> firstSpecialLands(BossRules.DrainRules rules)
-	{
-		if (rules == null || rules.firstSpecialLands == null || rules.firstSpecialLands.isEmpty())
-		{
-			return Collections.emptyList();
-		}
-		List<SpecialWeapon> out = new ArrayList<>(rules.firstSpecialLands.size());
-		for (String name : rules.firstSpecialLands)
-		{
-			try
-			{
-				out.add(SpecialWeapon.valueOf(name));
-			}
-			catch (IllegalArgumentException e)
-			{
-				// A name this RuneLite doesn't have: that weapon can't be told apart, so it isn't counted.
-			}
-		}
-		return out;
-	}
-
-	/**
 	 * Notices the player's own special going out, from the energy falling. The
 	 * party message carries only what other members did, so a solo player's own
 	 * specials have to be seen here or not at all. The weapon is read now; the
@@ -159,7 +117,7 @@ class DefenceDrain
 		int now = client.getTickCount();
 		if (tracker.hasCarried())
 		{
-			adoptReplacements(now);
+			adoptReplacements();
 		}
 		if (thrownWeapon != null)
 		{
@@ -171,7 +129,7 @@ class DefenceDrain
 
 	// A boss whose actor was just replaced (Kephri's shield, a TFA boss): its stats move to the new actor. Only runs for
 	// the few ticks something is waiting.
-	private void adoptReplacements(int now)
+	private void adoptReplacements()
 	{
 		if (client.getTopLevelWorldView() == null)
 		{
@@ -187,7 +145,7 @@ class DefenceDrain
 			String key = carryKey(boss);
 			if (key != null && tracker.isCarried(key))
 			{
-				tracker.adopt(key, npc.getIndex(), npc.getId(), npc.getName(), targetFor(npc), now,
+				tracker.adopt(key, npc.getIndex(), npc.getId(), npc.getName(), targetFor(npc),
 					boss.defenceDrain.resetsOnNpc(npc.getId()));
 			}
 		}
@@ -219,63 +177,6 @@ class DefenceDrain
 		WorldPoint from = me.getWorldLocation();
 		WorldArea area = npc.getWorldArea();
 		return from == null || area == null ? 1 : area.distanceTo(from);
-	}
-
-	/**
-	 * T-147: the draining specials whose animations are known, by weapon: RuneLite's gameval {@code AnimationID}. The
-	 * others (elder maul, Emberlight, the sceptre, the Tonalztics, Seercull, the Eye of ayak, the anchor, the bone
-	 * weapons) aren't named there, so they aren't seen: no id is guessed.
-	 */
-	static final Map<SpecialWeapon, java.util.Set<Integer>> SPECIAL_ANIMATIONS = new java.util.EnumMap<>(SpecialWeapon.class);
-
-	static
-	{
-		SPECIAL_ANIMATIONS.put(SpecialWeapon.DRAGON_WARHAMMER,
-			java.util.Collections.singleton(net.runelite.api.gameval.AnimationID.DRAGON_WARHAMMER_SA_PLAYER));
-		SPECIAL_ANIMATIONS.put(SpecialWeapon.BANDOS_GODSWORD, new java.util.HashSet<>(java.util.Arrays.asList(
-			net.runelite.api.gameval.AnimationID.BGS_SPECIAL_PLAYER,
-			net.runelite.api.gameval.AnimationID.BGS_SPECIAL_ORNATE_PLAYER)));
-		java.util.Set<Integer> lights = java.util.Collections.singleton(
-			net.runelite.api.gameval.AnimationID.DARK_SPEC_PLAYER);
-		SPECIAL_ANIMATIONS.put(SpecialWeapon.DARKLIGHT, lights);
-		SPECIAL_ANIMATIONS.put(SpecialWeapon.ARCLIGHT, lights);
-	}
-
-	/** T-147: the special a player's animation and weapon show, or null: a known special animation with its weapon. */
-	static SpecialWeapon seenSpecial(int weaponItemId, int animation)
-	{
-		SpecialWeapon weapon = BY_ITEM_ID.get(weaponItemId);
-		java.util.Set<Integer> animations = weapon == null ? null : SPECIAL_ANIMATIONS.get(weapon);
-		return animations != null && animations.contains(animation) ? weapon : null;
-	}
-
-	/**
-	 * T-147: another player's animation, already known to be aimed at the open fight's target (the plugin's
-	 * AnimationChanged hook; never a scan). A draining special with its weapon in hand is handed to the tracker, its
-	 * splat due by the weapon's hit delay from where they stand. Not the player's own, whose specials are seen from the
-	 * energy falling.
-	 */
-	void onOtherPlayerAnimation(Player player, NPC target)
-	{
-		if (player == null || target == null || player == client.getLocalPlayer() || player.getPlayerComposition() == null)
-		{
-			return;
-		}
-		SpecialWeapon weapon = seenSpecial(player.getPlayerComposition().getEquipmentId(
-			net.runelite.api.kit.KitType.WEAPON), player.getAnimation());
-		if (weapon == null)
-		{
-			return;
-		}
-		int tick = client.getTickCount();
-		tracker.seenThrow(tick, weapon, player.getId(), target.getIndex(), target.getId(), target.getName(),
-			tick + weapon.getHitDelay(distance(player, target)), targetFor(target));
-	}
-
-	/** T-147: another player's splat on an npc ({@code isOthers()}), for a seen special due there now. */
-	void onOthersHitsplat(NPC npc, int amount)
-	{
-		tracker.othersSplat(npc.getIndex(), client.getTickCount(), amount);
 	}
 
 	/** T-160: one of those splats turned out to be the thrall's: no special of the player's landed with it. */
@@ -349,7 +250,7 @@ class DefenceDrain
 		}
 		BossRules.DrainRules rules = rulesFor(npc.getId());
 		boolean restores = rules != null && rules.resetsOnNpc(npc.getId()) && !rules.resetsOnNpc(tracked.npcId);
-		tracker.changed(npc.getIndex(), client.getTickCount(), npc.getId(), npc.getName(), targetFor(npc), restores);
+		tracker.changed(npc.getIndex(), npc.getId(), npc.getName(), targetFor(npc), restores);
 	}
 
 	/** A varbit changed: Sotetseg's maze restores his Defence. */
@@ -360,7 +261,7 @@ class DefenceDrain
 		{
 			return;
 		}
-		for (NPC npc : client.getTopLevelWorldView() == null ? java.util.Collections.<NPC>emptyList()
+		for (NPC npc : client.getTopLevelWorldView() == null ? Collections.<NPC>emptyList()
 			: client.getTopLevelWorldView().npcs())
 		{
 			if (npc == null || tracker.tracked(npc.getIndex()) == null)
@@ -370,7 +271,7 @@ class DefenceDrain
 			BossRules.DrainRules r = rulesFor(npc.getId());
 			if (r != null && r.resetsOnVarbit(varbitId, value))
 			{
-				tracker.reset(npc.getIndex(), client.getTickCount(), "varbit " + varbitId + " = " + value);
+				tracker.reset(npc.getIndex());
 			}
 		}
 	}
@@ -426,18 +327,6 @@ class DefenceDrain
 	DrainTracker.Tracked tracked(int npcIndex)
 	{
 		return tracker.tracked(npcIndex);
-	}
-
-	/**
-	 * Starts tracking the fight's target from its base if nothing was thrown at it. T-244: the drain record this returned
-	 * is gone (nothing read it); {@code fromTick} is kept for the plugin's two calls.
-	 */
-	void recordFor(NPC npc, int npcIndex, int fromTick)
-	{
-		if (npc != null && npc.getIndex() == npcIndex)
-		{
-			tracker.track(npcIndex, npc.getId(), npc.getName(), targetFor(npc));
-		}
 	}
 
 	/** Levels of Defence taken off this npc, 0 where nothing is tracked. */

@@ -562,10 +562,9 @@ final class SidePanelModel
 				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning));
 			}
 			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
-			// T-076: measured against the scope's expected as thrown, so the specials' luck isn't an unmatched row.
+			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
 			final int unmatched = Math.max(0, n.damage) - held;
-			final double spec = in.scope.specLuckDamage();
-			final double unmatchedExpected = Math.max(0, n.expected + (Double.isNaN(spec) ? 0 : spec)) - heldExpected;
+			final double unmatchedExpected = Math.max(0, n.expected) - heldExpected;
 			if (unmatched != 0 || Math.abs(unmatchedExpected) >= 0.5)
 			{
 				final String expected = number(Math.round(unmatchedExpected));

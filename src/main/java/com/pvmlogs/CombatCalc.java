@@ -145,10 +145,6 @@ class CombatCalc
 	private int targetIndex = -1;
 	// The NPC being fought, for the health bar the ruby bolt is a share of.
 	private NPC targetNpc;
-	// T-050: the target's levels to work the figures out at, in place of what the drain tracker says is left; null for the
-	// tracker's. Set only for the length of one figuresAt call.
-	private DrainRule.Target levelsBase;
-	private DrainRule.State levelsAt;
 	// The enemy a miss has armed the gauntlets against, or -1. Per enemy because the effect is spent on the next attack
 	// against that same one.
 	private final ConflictionCharge charge = new ConflictionCharge();
@@ -1681,9 +1677,9 @@ class CombatCalc
 		// tombsDefenceRoll; this used to scale the level, which put Akkha's Shadow's roll 14% low and the baboons' high.
 		if (RaidScaling.tombsRaidLevel(client) > 0)
 		{
-			return Math.max(0, npc.getDefenceLevel() - defenceDrained());
+			return Math.max(0, npc.getDefenceLevel() - drain.drainedFrom(targetIndex));
 		}
-		return Math.max(0, raidScaled(npc) - defenceDrained());
+		return Math.max(0, raidScaled(npc) - drain.drainedFrom(targetIndex));
 	}
 
 	/** T-152: a defence roll as the Tombs' raid level leaves it ({@link RaidScaling#tombsDefenceRoll}); outside, as it is. */
@@ -1725,24 +1721,7 @@ class CombatCalc
 			return defenceLevel(npc);
 		}
 		int magic = RaidScaling.magic(client, npc.getMagicLevel(), npc.getName(), partyHitpoints.highest());
-		return Math.max(0, magic - magicDrained());
-	}
-
-	// What has been drained off the target: the tracker's, or, inside figuresAt, the state's (T-050).
-	private int defenceDrained()
-	{
-		return levelsAt != null ? Math.max(0, levelsBase.defence - levelsAt.defence) : drain.drainedFrom(targetIndex);
-	}
-
-	private int magicDrained()
-	{
-		return levelsAt != null ? Math.max(0, levelsBase.magic - levelsAt.magic) : drain.magicDrainedFrom(targetIndex);
-	}
-
-	private int magicDefenceDrained()
-	{
-		return levelsAt != null ? Math.max(0, levelsBase.magicDefence - levelsAt.magicDefence)
-			: drain.magicDefenceDrainedFrom(targetIndex);
+		return Math.max(0, magic - drain.magicDrainedFrom(targetIndex));
 	}
 
 	/**
@@ -1756,7 +1735,7 @@ class CombatCalc
 	{
 		int bonus = magicDefenceWithChange(npc.getDefMagic(), bossMagicDefenceChange(npcId))
 			+ bossMagicDefenceFlat(npcId);
-		return DrainRule.magicDefenceBonus(bonus, magicDefenceDrained());
+		return DrainRule.magicDefenceBonus(bonus, drain.magicDefenceDrainedFrom(targetIndex));
 	}
 
 	/**
@@ -3323,102 +3302,6 @@ class CombatCalc
 		// One roll per hitsplat either way. A cascade stops at its first success and the others all roll independently, but
 		// "at least one connected" is the same arithmetic for both, so the count is all this needs.
 		return landChance(accuracy, spec.hits());
-	}
-
-	/**
-	 * T-149: a one-roll special's figures given that it lands: {land 1, mean, variance}. Its damage is the roll's on a
-	 * landing and nothing on a miss, so its mean and second moment over its land chance are those of a landing (as
-	 * {@link SpecOutcomes#outcomes} splits them). Tekton's first warhammer or elder maul. Unchanged where the land chance
-	 * isn't known or is already 1.
-	 */
-	static double[] certainToLand(double land, double mean, double variance)
-	{
-		if (land <= 0 || land >= 1 || mean < 0)
-		{
-			return new double[]{land >= 1 ? 1 : land, mean, variance};
-		}
-		double landedMean = mean / land;
-		double landedM2 = (Math.max(0, variance) + mean * mean) / land;
-		return new double[]{1, landedMean, Math.max(0, landedM2 - landedMean * landedMean)};
-	}
-
-	/**
-	 * T-149: {@link #figuresAt}'s row with its special certain to land ({@link #certainToLand}): per-roll accuracy and
-	 * land chance 1, mean and variance a landing's. A copy; null for null.
-	 */
-	static double[] certainToLand(double[] row)
-	{
-		if (row == null)
-		{
-			return null;
-		}
-		double[] out = row.clone();
-		double[] landed = certainToLand(row[AT_SPEC_LAND], row[AT_SPEC_MEAN], row[AT_SPEC_VARIANCE]);
-		if (row[AT_SPEC_MEAN] >= 0)
-		{
-			out[AT_SPEC_LAND] = landed[0];
-			out[AT_SPEC_ACCURACY] = landed[0] >= 1 ? 1 : row[AT_SPEC_ACCURACY];
-			out[AT_SPEC_MEAN] = landed[1];
-			out[AT_SPEC_VARIANCE] = row[AT_SPEC_VARIANCE] < 0 ? row[AT_SPEC_VARIANCE] : landed[2];
-		}
-		return out;
-	}
-
-	// T-050: figuresAt's slots.
-	static final int AT_MEAN = 0;
-	static final int AT_VARIANCE = 1;
-	static final int AT_SPEC_MEAN = 2;
-	static final int AT_SPEC_VARIANCE = 3;
-	static final int AT_SPEC_LAND = 4;
-	static final int AT_SPEC_ACCURACY = 5;
-	static final int AT_SPEC_MAX = 6;
-	static final int AT_CAP = 7;
-	/** T-141: the magic defence bonus a magic attack meets at the state, the target's modifiers in. */
-	static final int AT_MAGIC_DEFENCE = 8;
-	static final int AT_WIDTH = 9;
-
-	/**
-	 * The expected figures with the target's Defence, Magic and magic defence
-	 * bonus at {@code at} rather than where the drain tracker says they are
-	 * (T-050): the ordinary attack's mean and variance, the special's mean,
-	 * variance, land chance, per-roll accuracy and max, and the per-hitsplat cap.
-	 * Nothing else changes, so at the tracker's own state these are the figures
-	 * {@link #averageHitMoments} and {@link #specialAttackMoments} give. A slot is
-	 * -1 where that figure is unknown; null with no stats for the target.
-	 *
-	 * @param base the levels the drains are measured from (the tracker's target)
-	 */
-	double[] figuresAt(int npcId, DrainRule.Target base, DrainRule.State at)
-	{
-		if (monsters.get(npcId) == null || base == null || at == null)
-		{
-			return null;
-		}
-		levelsBase = base;
-		levelsAt = at;
-		try
-		{
-			double[] out = new double[AT_WIDTH];
-			DamageMoments ordinary = averageHitMoments(npcId);
-			DamageMoments special = specialAttackMoments(npcId);
-			SpecialAttack spec = specialAttack();
-			out[AT_MEAN] = ordinary == null ? -1 : ordinary.mean;
-			out[AT_VARIANCE] = ordinary == null ? -1 : ordinary.variance();
-			out[AT_SPEC_MEAN] = special == null ? -1 : special.mean;
-			out[AT_SPEC_VARIANCE] = special == null ? -1 : special.variance();
-			out[AT_SPEC_LAND] = specialAttackLandChance(npcId);
-			out[AT_SPEC_ACCURACY] = spec == null ? hitChance(npcId) : spec.alwaysHits() ? 1.0 : hitChance(npcId, spec);
-			int specMax = specialAttackMaxHit(npcId);
-			out[AT_SPEC_MAX] = specMax > 0 ? specMax : maxHit(npcId);
-			out[AT_CAP] = hitCap(npcId);
-			out[AT_MAGIC_DEFENCE] = magicDefenceBonus(monsters.get(npcId), npcId);
-			return out;
-		}
-		finally
-		{
-			levelsBase = null;
-			levelsAt = null;
-		}
 	}
 
 	/**

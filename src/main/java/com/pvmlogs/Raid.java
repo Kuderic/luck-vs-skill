@@ -188,30 +188,6 @@ class Raid
 		return total;
 	}
 
-	// T-050: the rooms' drain figures summed; NaN where none knows them.
-	private double drainSum(int which)
-	{
-		double total = 0;
-		boolean any = false;
-		for (Encounter encounter : encounters)
-		{
-			double room = which == 0 ? encounter.getDrainValueDamage() : which == 1
-				? encounter.getDrainValueExpected() : encounter.getSpecLuckDamage();
-			if (!Double.isNaN(room))
-			{
-				total += room;
-				any = true;
-			}
-		}
-		return any ? total : Double.NaN;
-	}
-
-	/** E(realized) - E(averaged): the specials' share of luck. */
-	double getSpecLuckDamage()
-	{
-		return drainSum(2);
-	}
-
 	/** The ticks of the scored fights only (T-023); see {@link Encounter#getScoredCombatTicks()}. */
 	int getScoredCombatTicks()
 	{
