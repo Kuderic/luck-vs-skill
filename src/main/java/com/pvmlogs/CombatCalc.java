@@ -2869,29 +2869,35 @@ class CombatCalc
 	 */
 	int maxHit(int npcId)
 	{
-		// What actually lands, which against Olm's hands is a third of it when the style is the wrong one for that hand.
-		final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		int cap = damageCap(npcId);
-		// The most ONE ATTACK can deal, which for a scythe is all its hits: a 51 max against a 3x3 is 51 + 25 + 12, since the
-		// halving rounds down at every step. The cap is per hit, being a limit on what one blow may land.
-		// The other multi-hit weapons too (T-032): a dark bow's two arrows, the split hits, the tonalztics' throws.
 		int total = 0;
-		// A boss's modifiers (T-057): the cap while stunned, the halving, the doubling for magic into the wound.
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-		// T-203: the target's flat armour on each hitsplat, after the boss's own modifiers and before the cap.
-		final int shift = flatArmourShift(npcId);
+		for (int max : splatMaxima(npcId))
+		{
+			total += max;
+		}
+		return total;
+	}
+
+	// Each hitsplat's max, after the boss's modifiers, flat armour and cap; the magic's second hit last.
+	private int[] splatMaxima(int npcId)
+	{
+		int cap = damageCap(npcId);
+		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		int[] maxima = shapeMaxima(ordinaryShape(), (int) (unmitigatedMaxHit(npcId) * mitigation(npcId)),
+			hitsPerAttack(npcId));
+		int shift = flatArmourShift(npcId);
+		boolean magic = weaponStyle() == Style.MAGIC;
+		int[] out = Arrays.copyOf(maxima, maxima.length + (magic ? 1 : 0));
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
 			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
-			total += Math.min(cap, max > 0 ? Math.max(0, max + shift) : max);
+			out[hit] = Math.min(cap, max > 0 ? Math.max(0, max + shift) : max);
 		}
-		if (weaponStyle() == Style.MAGIC)
+		if (magic)
 		{
-			// The twinflame staff's second spell, 40% of the first.
-			total += Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId)));
+			// The twinflame's second hit.
+			out[maxima.length] = Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId)));
 		}
-		return total;
+		return out;
 	}
 
 	/**
@@ -2901,20 +2907,10 @@ class CombatCalc
 	 */
 	int largestHitsplatMax(int npcId)
 	{
-		int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		int cap = damageCap(npcId);
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-		int shift = flatArmourShift(npcId);
 		int largest = 0;
-		for (int hit = 0; hit < maxima.length; hit++)
+		for (int max : splatMaxima(npcId))
 		{
-			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
-			largest = Math.max(largest, Math.min(cap, max > 0 ? Math.max(0, max + shift) : max));
-		}
-		if (weaponStyle() == Style.MAGIC)
-		{
-			largest = Math.max(largest, Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId))));
+			largest = Math.max(largest, max);
 		}
 		return largest;
 	}
@@ -3448,14 +3444,19 @@ class CombatCalc
 		{
 			return max <= 0 ? max : Math.max(0, max + extra + shift * (spec == null ? 1 : spec.hits()));
 		}
-		int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
-			: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
+		int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));
 		int total = 0;
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
 			total += Math.max(0, ModifierTracker.max(mods, maxima[hit], hit) + shift);
 		}
 		return total;
+	}
+
+	// What a special's own hits are worked from: the ordinary max where it multiplies that, else its own max.
+	private int specBase(int npcId, SpecialAttack spec)
+	{
+		return spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId) : unmitigatedSpecialAttackMaxHit(npcId);
 	}
 
 	private int unmitigatedSpecialAttackMaxHit(int npcId)
@@ -3705,8 +3706,7 @@ class CombatCalc
 		List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
 		if (!specMods.isEmpty() && !spec.hasFixedDamage())
 		{
-			int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
-				: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
+			int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));
 			return ModifierTracker.moments(specMods, maxima, ModifierTracker.accuracy(specMods, accuracy),
 				hitCap(npcId), push, shift);
 		}
@@ -3742,9 +3742,7 @@ class CombatCalc
 		}
 		// A special with no damage multipliers of its own - the fang, the bludgeon, the volatile staff - has already had its
 		// max worked out.
-		final int base = spec.hasDamageMultipliers()
-			? unmitigatedMaxHit(npcId)
-			: unmitigatedSpecialAttackMaxHit(npcId);
+		final int base = specBase(npcId, spec);
 		// The specials whose hits are not one roll each of the table's maxima (T-032).
 		if (spec == SpecialAttack.DARK_BOW)
 		{
