@@ -270,9 +270,4 @@ public class ShotBeforeSwitchTest
 		assertEquals(712, PvmPerformancePlugin.heldTick(Integer.MIN_VALUE, 712));
 	}
 
-	@Test
-	public void theScoredLineSaysSo()
-	{
-		assertEquals(" (as held on tick 709, before a switch)", PvmPerformancePlugin.beforeSwitchNote(709));
-	}
 }
