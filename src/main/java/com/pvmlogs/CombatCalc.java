@@ -151,7 +151,6 @@ class CombatCalc
 	private static final int PRAYER_HELD = INTENDED_PRAYER;
 	private static final int BOOSTED = FULL_BOOST;
 	private static final int IDEAL = INTENDED_PRAYER | FULL_BOOST;
-	private static final int MODES = 4;
 	private int mode = REAL;
 	// The index of the NPC the figures are being computed against, so the defence read can account for what has been
 	// drained off it.
@@ -327,32 +326,13 @@ class CombatCalc
 	// Held for the tick. Equipment, varbits and the combat option cannot change within one, and an attack tick asks for
 	// the gear multipliers a dozen times. The ideal figures share it safely: they change levels, not gear.
 	private int memoTick = Integer.MIN_VALUE;
-	private AttackStyle memoStyle;
-	private String memoWeaponName;
-	private boolean memoWeaponNameSet;
-	private final int[] memoAttackBonus = new int[AttackType.values().length];
-	private final boolean[] memoAttackBonusSet = new boolean[AttackType.values().length];
-	private final int[] memoEquipmentBonus = new int[2];
-	private final boolean[] memoEquipmentBonusSet = new boolean[2];
-	private final int[] memoBaseMaxHit = new int[MODES];
-	private final boolean[] memoBaseMaxHitSet = new boolean[MODES];
-	private int memoGearNpc = Integer.MIN_VALUE;
-	private GearBonus memoGear;
+	// Each figure held for the tick under its name, the mode and npc in the name where it turns on them.
+	private final Map<String, Object> memo = new HashMap<>();
 	private Loadout memoLoadout;
 	// T-182: the item in Dizana's quiver's own ammo slot, -1 for none, QUIVER_UNREAD until first asked. Read from its varps
 	// once and then on their change (onVarpChanged), not every tick.
 	private static final int QUIVER_UNREAD = -2;
 	private int quiverAmmo = QUIVER_UNREAD;
-	// The magic formula's parts for a target, per mode, as the base max hit is: levels and prayers differ by mode.
-	private final MagicDamage[] memoMagic = new MagicDamage[MODES];
-	private final int[] memoMagicNpc = new int[MODES];
-	private final List<String>[] memoMagicWhy = newReasonSlots();
-
-	@SuppressWarnings("unchecked")
-	private static List<String>[] newReasonSlots()
-	{
-		return (List<String>[]) new List<?>[MODES];
-	}
 	// The gear search's answer, which outlives the tick memo: the answer names item ids, and a switch only moves one
 	// between the hand and the bag, so it keeps describing what the player should be wearing while they wear it.
 	private int memoBestGearNpc = Integer.MIN_VALUE;
@@ -432,20 +412,24 @@ class CombatCalc
 	private void expireMemo()
 	{
 		final int tick = client.getTickCount();
-		if (tick == memoTick)
+		if (tick != memoTick)
 		{
-			return;
+			memoTick = tick;
+			memo.clear();
+			memoLoadout = null;
 		}
-		memoTick = tick;
-		memoStyle = null;
-		memoWeaponNameSet = false;
-		memoGearNpc = Integer.MIN_VALUE;
-		memoGear = null;
-		memoLoadout = null;
-		Arrays.fill(memoAttackBonusSet, false);
-		Arrays.fill(memoEquipmentBonusSet, false);
-		Arrays.fill(memoBaseMaxHitSet, false);
-		Arrays.fill(memoMagic, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private <T> T memo(String key, java.util.function.Supplier<T> figure)
+	{
+		expireMemo();
+		// Not computeIfAbsent: a figure asks for others while it's worked out.
+		if (!memo.containsKey(key))
+		{
+			memo.put(key, figure.get());
+		}
+		return (T) memo.get(key);
 	}
 
 	// The gear every figure is worked out for. One object rather than a container read per question, so asking what
@@ -563,15 +547,8 @@ class CombatCalc
 	// applied - the bonuses and the max hit are memoised per tick.
 	private void useLoadout(Loadout gear)
 	{
+		memo.clear();
 		memoLoadout = gear;
-		memoStyle = null;
-		memoWeaponNameSet = false;
-		memoGearNpc = Integer.MIN_VALUE;
-		memoGear = null;
-		Arrays.fill(memoAttackBonusSet, false);
-		Arrays.fill(memoEquipmentBonusSet, false);
-		Arrays.fill(memoBaseMaxHitSet, false);
-		Arrays.fill(memoMagic, null);
 	}
 
 	// Expected damage for a loadout that is not being worn. Restores what was there afterwards, memo included, so a search
@@ -630,47 +607,22 @@ class CombatCalc
 
 	private AttackStyle attackStyle()
 	{
-		expireMemo();
-		if (memoStyle == null)
-		{
-			memoStyle = resolveAttackStyle();
-		}
-		return memoStyle;
+		return memo("style", this::resolveAttackStyle);
 	}
 
 	private String weaponName()
 	{
-		expireMemo();
-		if (!memoWeaponNameSet)
-		{
-			memoWeaponName = computeWeaponName();
-			memoWeaponNameSet = true;
-		}
-		return memoWeaponName;
+		return memo("weapon", this::computeWeaponName);
 	}
 
 	private int attackBonus(AttackType type)
 	{
-		expireMemo();
-		final int slot = type.ordinal();
-		if (!memoAttackBonusSet[slot])
-		{
-			memoAttackBonus[slot] = computeAttackBonus(type);
-			memoAttackBonusSet[slot] = true;
-		}
-		return memoAttackBonus[slot];
+		return memo("bonus " + type, () -> computeAttackBonus(type));
 	}
 
 	private int equipmentBonus(boolean melee)
 	{
-		expireMemo();
-		final int slot = melee ? 0 : 1;
-		if (!memoEquipmentBonusSet[slot])
-		{
-			memoEquipmentBonus[slot] = computeEquipmentBonus(melee);
-			memoEquipmentBonusSet[slot] = true;
-		}
-		return memoEquipmentBonus[slot];
+		return memo("strength " + melee, () -> computeEquipmentBonus(melee));
 	}
 
 	/**
@@ -679,25 +631,12 @@ class CombatCalc
 	 */
 	private int baseMaxHit()
 	{
-		expireMemo();
-		final int slot = mode;
-		if (!memoBaseMaxHitSet[slot])
-		{
-			memoBaseMaxHit[slot] = computeBaseMaxHit();
-			memoBaseMaxHitSet[slot] = true;
-		}
-		return memoBaseMaxHit[slot];
+		return memo("base " + mode, this::computeBaseMaxHit);
 	}
 
 	private GearBonus gearBonus(int npcId)
 	{
-		expireMemo();
-		if (memoGear == null || memoGearNpc != npcId)
-		{
-			memoGear = computeGearBonus(npcId);
-			memoGearNpc = npcId;
-		}
-		return memoGear;
+		return memo("gear " + npcId, () -> computeGearBonus(npcId));
 	}
 
 	/** Expected hit chance (0..1), or -1 with no data. A boss's modifier can replace it (T-057: "cannot miss"). */
@@ -2380,7 +2319,7 @@ class CombatCalc
 			return; // already set the way this attack needs it
 		}
 		meleeProvenAttack = !fromProjectile;
-		memoStyle = null; // the style turns on this
+		memo.remove("style"); // the style turns on this
 	}
 
 	// Spends the manual cast once one has gone out under it. The timer alone cannot end it: it has to outlast the click-
@@ -4540,9 +4479,7 @@ class CombatCalc
 	 */
 	private MagicDamage magicModel(int npcId)
 	{
-		expireMemo();
-		final int slot = mode;
-		if (memoMagic[slot] == null || memoMagicNpc[slot] != npcId)
+		return memo("magic " + mode + " " + npcId, () ->
 		{
 			final MagicDamage m = new MagicDamage();
 			final Spell spell = castSpell();
@@ -4552,11 +4489,9 @@ class CombatCalc
 			m.weaknessPercent = elementalWeakness(npcId);
 			// What the formula does not place itself: the dragon hunter wand, the revenant sceptres, leafy targets.
 			m.others = gearBonus(npcId).getDamage();
-			memoMagicWhy[slot] = gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask);
-			memoMagic[slot] = m;
-			memoMagicNpc[slot] = npcId;
-		}
-		return memoMagic[slot];
+			memo.put("magic why " + mode, gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask));
+			return m;
+		});
 	}
 
 	/**
@@ -4713,7 +4648,8 @@ class CombatCalc
 				own ? "own attack" : "cast, passive does not apply"));
 			final GearBonus bonus = gearBonus(npcId);
 			final MagicDamage magic = magicModel(npcId);
-			final List<String> applied = memoMagicWhy[mode];
+			@SuppressWarnings("unchecked")
+			final List<String> applied = (List<String>) memo.get("magic why " + mode);
 			lines.add(String.format("Gear multipliers: accuracy x%.3f, other damage x%.3f; magic bonuses: %s",
 				bonus.getAccuracy(), bonus.getDamage(),
 				applied == null || applied.isEmpty() ? "none" : String.join("; ", applied)));

@@ -11,13 +11,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
@@ -26,6 +26,17 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
+import static com.pvmlogs.GearBonus.NONE;
+import static com.pvmlogs.GearBonus.of;
+import static com.pvmlogs.GearBonus.symmetric;
+import static net.runelite.api.EquipmentInventorySlot.AMULET;
+import static net.runelite.api.EquipmentInventorySlot.BODY;
+import static net.runelite.api.EquipmentInventorySlot.CAPE;
+import static net.runelite.api.EquipmentInventorySlot.GLOVES;
+import static net.runelite.api.EquipmentInventorySlot.HEAD;
+import static net.runelite.api.EquipmentInventorySlot.LEGS;
+import static net.runelite.api.EquipmentInventorySlot.SHIELD;
+import static net.runelite.api.EquipmentInventorySlot.WEAPON;
 
 // Resolves the gear effects that multiply the attack roll and the max hit. Multipliers and stacking rules follow the
 // LlemonDuck dps-calculator (BSD-2), (c) Paul Norton, with the newer weapons and the raid-specific rules taken from the
@@ -33,11 +44,11 @@ import net.runelite.api.gameval.VarbitID;
 @Singleton
 class GearBonusCalc
 {
-	private static final GearBonus SALVE_16 = GearBonus.symmetric(7.0 / 6.0);
-	private static final GearBonus SALVE_15 = GearBonus.symmetric(1.15);
-	private static final GearBonus SALVE_20 = GearBonus.symmetric(6.0 / 5.0);
-	private static final GearBonus BLACK_MASK_MELEE = GearBonus.symmetric(7.0 / 6.0);
-	private static final GearBonus BLACK_MASK_RANGED_MAGIC = GearBonus.symmetric(1.15);
+	private static final GearBonus SALVE_16 = symmetric(7.0 / 6.0);
+	private static final GearBonus SALVE_15 = symmetric(1.15);
+	private static final GearBonus SALVE_20 = symmetric(6.0 / 5.0);
+	private static final GearBonus BLACK_MASK_MELEE = symmetric(7.0 / 6.0);
+	private static final GearBonus BLACK_MASK_RANGED_MAGIC = symmetric(1.15);
 
 	/**
 	 * Demonbane effectiveness, in percent, for the demons that are not at 100%:
@@ -114,125 +125,80 @@ class GearBonusCalc
 	 * figure for magic is what that formula does not place - the dragon hunter
 	 * wand, the revenant sceptres, leafy targets.
 	 */
-	GearBonus compute(Loadout gear, AttackStyle style, MonsterStatsProvider.MonsterStats npc, int npcId, Spell spell,
-		boolean onSlayerTask)
+	GearBonus compute(Loadout gear, AttackStyle style, MonsterStats npc, int npcId, Spell spell, boolean onSlayerTask)
 	{
 		if (gear == null)
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
 		final AttackType type = style.getAttackType();
-		final boolean magic = type == AttackType.MAGIC;
-
-		GearBonus total = GearBonus.NONE;
-
-		// Salve and the slayer helm deliberately do not stack; salve takes priority. The dragon hunter wand is the exception
-		// to that: alone among the three dragonbane weapons its effect does not stack with salve at all, though it does stack
-		// with the slayer helm. The wand is kept as much the larger of the two; which of them the game actually drops is not
-		// documented. UNTESTED IN GAME - the case is a magic attack at Vorkath.
-		final GearBonus salve = wandSuppressesSalve(type, npc, gear)
-			? GearBonus.NONE
-			: salveBonus(type, npc, gear);
-		final GearBonus blackMask = salve.isNone() ? blackMaskBonus(type, gear, onSlayerTask) : GearBonus.NONE;
-		final GearBonus dragonHunter = dragonHunterBonus(type, npc, gear);
-		final GearBonus demonbane = demonbaneBonus(type, npc, npcId, spell, gear);
-
-		if (magic)
+		final int weapon = gear.id(WEAPON);
+		final GearBonus salve = salveBonus(type, npc, gear);
+		final GearBonus blackMask = salve.isNone() ? blackMaskBonus(type, gear, onSlayerTask) : NONE;
+		final GearBonus dragonHunter = dragonHunterBonus(type, npc, weapon);
+		final GearBonus demonbane = demonbaneBonus(type, npc, npcId, spell, weapon);
+		final GearBonus avarice = avarice(npc, gear) ? symmetric(1.2) : NONE;
+		if (type == AttackType.MAGIC)
 		{
-			// The magic formula places the damage of these itself (MagicDamage); only their accuracy multiplies here.
-			total = total.combine(accuracyOnly(salve)).combine(accuracyOnly(blackMask)).combine(dragonHunter)
-				.combine(accuracyOnly(demonbane));
-			total = total.combine(accuracyOnly(voidBonus(type, gear)));
-			total = total.combine(accuracyOnly(avariceBonus(npc, gear)));
-			total = total.combine(accuracyOnly(tomeBonus(type, spell, gear)));
-			total = total.combine(accuracyOnly(smokeStaffBonus(type, spell, gear)));
-			total = total.combine(accuracyOnly(twinflameBonus(type, spell, gear)));
-			total = total.combine(revenantBonus(type, gear));
-			total = total.combine(leafyBonus(type, npc, spell, gear));
-			return total;
+			// Only the accuracy of the salve, the black mask, demonbane, avarice and the staves: their damage is in the
+			// magic formula (fillMagic). Elite void's +5% is there too, and the tomes' damage but for water's accuracy.
+			final boolean standard = spell != null && spell.getSpellbook() == Spellbook.STANDARD;
+			return all(accuracyOnly(salve), accuracyOnly(blackMask), dragonHunter, accuracyOnly(demonbane),
+				accuracyOnly(avarice), tomePercent(spell, gear.id(SHIELD)) > 0 && "water".equals(spell.element())
+					? of(1.1, 1.0) : NONE, standard && SMOKE_STAVES.contains(weapon) ? of(1.1, 1.0) : NONE,
+				standard && weapon == ItemID.TWINFLAME_STAFF ? of(1.1, 1.0) : NONE, revenantBonus(type, gear),
+				leafyBonus(type, npc, spell, gear));
 		}
+		// The dragon hunter crossbow and the scorching bow add their damage to the black mask's rather than multiply.
+		final boolean additive = !blackMask.isNone() && (DRAGON_HUNTER_CROSSBOWS.contains(weapon)
+			|| weapon == ItemID.SCORCHING_BOW);
+		return all(salve, additive ? addDamage(blackMask, dragonHunter.combine(demonbane)) : blackMask,
+			additive ? NONE : dragonHunter, additive ? NONE : demonbane, golembaneAccuracy(type, npc, weapon),
+			crystalBonus(gear), inquisitorsBonus(type, gear), obsidianBonus(type, gear), dharoksBonus(type, gear), avarice,
+			kerisBonus(type, npc, weapon), twistedBowBonus(type, npc, weapon), revenantBonus(type, gear),
+			leafyBonus(type, npc, spell, gear), vampyreBaneBonus(type, npc, gear), chinchompaBonus(style, gear));
+	}
 
-		total = total.combine(salve);
-		// The dragon hunter crossbow and scorching bow ADD their damage to the black mask's rather than multiplying, so those
-		// pairs are folded together first.
-		if (!blackMask.isNone() && stacksAdditivelyWithBlackMask(gear))
+	private static GearBonus all(GearBonus... parts)
+	{
+		GearBonus total = NONE;
+		for (GearBonus part : parts)
 		{
-			total = total.combine(addDamage(blackMask, dragonHunter.combine(demonbane)));
+			total = total.combine(part);
 		}
-		else
-		{
-			total = total.combine(blackMask).combine(dragonHunter).combine(demonbane);
-		}
-
-		// T-203: golembane's accuracy here; its damage is floored after the rest (CombatCalc.golembaneMax), as the game does.
-		total = total.combine(golembaneAccuracy(type, npc, gear));
-		total = total.combine(voidBonus(type, gear));
-		total = total.combine(crystalBonus(gear));
-		total = total.combine(inquisitorsBonus(type, gear));
-		total = total.combine(obsidianBonus(type, gear));
-		total = total.combine(dharoksBonus(type, gear));
-		total = total.combine(avariceBonus(npc, gear));
-		total = total.combine(kerisBonus(type, npc, gear));
-		total = total.combine(twistedBowBonus(type, npc, gear));
-		total = total.combine(revenantBonus(type, gear));
-		total = total.combine(leafyBonus(type, npc, spell, gear));
-		total = total.combine(vampyreBaneBonus(type, npc, gear));
-		total = total.combine(chinchompaBonus(style, gear));
 		return total;
 	}
 
 	private static GearBonus accuracyOnly(GearBonus bonus)
 	{
-		return bonus.isNone() || bonus.getAccuracy() == 1.0 ? GearBonus.NONE : GearBonus.of(bonus.getAccuracy(), 1.0);
+		return bonus.getAccuracy() == 1.0 ? NONE : of(bonus.getAccuracy(), 1.0);
 	}
 
-	private GearBonus salveBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static GearBonus salveBonus(AttackType type, MonsterStats npc, Loadout gear)
 	{
-		final String amulet = gear.name(EquipmentInventorySlot.AMULET);
-		if (amulet == null || !amulet.startsWith("Salve amulet"))
+		final String amulet = gear.name(AMULET);
+		// The dragon hunter wand's bonus replaces the salve's on an undead dragon.
+		if (amulet == null || !amulet.startsWith("Salve amulet") || npc == null || !npc.hasAttribute("undead")
+			|| type == AttackType.MAGIC && npc.hasAttribute("dragon") && gear.id(WEAPON) == ItemID.DRAGONHUNTER_WAND)
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		if (npc == null || !npc.hasAttribute("undead"))
-		{
-			return GearBonus.NONE;
-		}
-		// "(e)" and "(ei)" are enhanced; "(i)" and "(ei)" are imbued. Only imbued does anything for ranged and magic, so
-		// plain enhanced is melee only.
 		final boolean enhanced = amulet.contains("(e");
-		final boolean imbued = amulet.contains("i)");
 		if (type.isMelee())
 		{
 			return enhanced ? SALVE_20 : SALVE_16;
 		}
-		if (!imbued)
-		{
-			return GearBonus.NONE;
-		}
-		if (enhanced)
-		{
-			return SALVE_20;
-		}
-		return type == AttackType.MAGIC ? SALVE_15 : SALVE_16;
+		return !amulet.contains("i)") ? NONE : enhanced ? SALVE_20 : type == AttackType.MAGIC ? SALVE_15 : SALVE_16;
 	}
 
-	private GearBonus blackMaskBonus(AttackType type, Loadout gear, boolean onSlayerTask)
+	private static GearBonus blackMaskBonus(AttackType type, Loadout gear, boolean onSlayerTask)
 	{
-		if (!onSlayerTask)
-		{
-			return GearBonus.NONE;
-		}
-		final String head = gear.name(EquipmentInventorySlot.HEAD);
+		final String head = onSlayerTask ? gear.name(HEAD) : null;
 		if (head == null || !(head.startsWith("Black mask") || head.toLowerCase().contains("slayer helmet")))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		if (type.isMelee())
-		{
-			return BLACK_MASK_MELEE;
-		}
-		// Only the imbued versions do anything for ranged and magic.
-		return head.endsWith("(i)") ? BLACK_MASK_RANGED_MAGIC : GearBonus.NONE;
+		return type.isMelee() ? BLACK_MASK_MELEE : head.endsWith("(i)") ? BLACK_MASK_RANGED_MAGIC : NONE;
 	}
 
 	/** No void set for this style. */
@@ -254,40 +220,24 @@ class GearBonusCalc
 	 */
 	static int voidTier(AttackType type, Loadout gear)
 	{
-		// The body and legs first: without them nothing else needs naming.
-		final String body = gear.name(EquipmentInventorySlot.BODY);
-		final String legs = gear.name(EquipmentInventorySlot.LEGS);
-		if (body == null || legs == null)
-		{
-			return VOID_NONE;
-		}
-		final String gloves = gear.name(EquipmentInventorySlot.GLOVES);
-		final String head = gear.name(EquipmentInventorySlot.HEAD);
-		if (gloves == null || head == null)
+		final String body = gear.name(BODY);
+		final String legs = gear.name(LEGS);
+		final String gloves = gear.name(GLOVES);
+		final String head = gear.name(HEAD);
+		if (body == null || legs == null || gloves == null || head == null || !gloves.startsWith("Void knight gloves"))
 		{
 			return VOID_NONE;
 		}
 		final boolean elite = body.startsWith("Elite void top") && legs.startsWith("Elite void robe");
-		final boolean regular = body.startsWith("Void knight top") && legs.startsWith("Void knight robe");
-		if ((!elite && !regular) || !gloves.startsWith("Void knight gloves"))
+		if (!elite && !(body.startsWith("Void knight top") && legs.startsWith("Void knight robe")))
 		{
 			return VOID_NONE;
 		}
-		// The helm has to match the style being used for the set to do anything.
-		final boolean helm = type == AttackType.MAGIC ? head.startsWith("Void mage helm")
-			: type == AttackType.RANGED ? head.startsWith("Void ranger helm")
-			: head.startsWith("Void melee helm");
-		return !helm ? VOID_NONE : elite ? VOID_ELITE : VOID_REGULAR;
+		// Each style has its own helm.
+		return !head.startsWith(type == AttackType.MAGIC ? "Void mage helm" : type == AttackType.RANGED
+			? "Void ranger helm" : "Void melee helm") ? VOID_NONE : elite ? VOID_ELITE : VOID_REGULAR;
 	}
 
-	private GearBonus voidBonus(AttackType type, Loadout gear)
-	{
-		// Everything void does to the accuracy and to melee and ranged damage is a scaling of the effective level and lives
-		// in CombatCalc now. What is left here is the elite set's 5% MAGIC damage, which is a damage bonus rather than a
-		// level, and so belongs with the other multipliers.
-		return type == AttackType.MAGIC && voidTier(type, gear) == VOID_ELITE
-			? GearBonus.of(1.0, 1.05) : GearBonus.NONE;
-	}
 
 	/**
 	 * The bows crystal armour works with (T-056): the crystal bow and every active
@@ -317,121 +267,52 @@ class GearBonusCalc
 	 */
 	static GearBonus crystalBonus(Loadout gear)
 	{
-		if (!CRYSTAL_BOWS.contains(gear.id(EquipmentInventorySlot.WEAPON)))
-		{
-			return GearBonus.NONE;
-		}
-		double accuracy = 0.0;
-		if (CRYSTAL_HELMS.contains(gear.id(EquipmentInventorySlot.HEAD)))
-		{
-			accuracy += 0.05;
-		}
-		if (CRYSTAL_BODIES.contains(gear.id(EquipmentInventorySlot.BODY)))
-		{
-			accuracy += 0.15;
-		}
-		if (CRYSTAL_LEGS.contains(gear.id(EquipmentInventorySlot.LEGS)))
-		{
-			accuracy += 0.10;
-		}
-		// No set bonus: each piece stands alone, and damage gains half of accuracy.
-		return accuracy == 0.0 ? GearBonus.NONE : GearBonus.of(1.0 + accuracy, 1.0 + accuracy / 2.0);
+		final double accuracy = !CRYSTAL_BOWS.contains(gear.id(WEAPON)) ? 0
+			: (CRYSTAL_HELMS.contains(gear.id(HEAD)) ? 0.05 : 0) + (CRYSTAL_BODIES.contains(gear.id(BODY)) ? 0.15 : 0)
+			+ (CRYSTAL_LEGS.contains(gear.id(LEGS)) ? 0.10 : 0);
+		// Half the accuracy bonus to damage.
+		return accuracy == 0.0 ? NONE : of(1.0 + accuracy, 1.0 + accuracy / 2.0);
 	}
 
 	static GearBonus inquisitorsBonus(AttackType type, Loadout gear)
 	{
-		if (type != AttackType.CRUSH)
-		{
-			return GearBonus.NONE;
-		}
-		// The July 2026 update folded the old set effect into the hauberk and plateskirt, so the pieces are purely additive:
-		// 0.5% for the helm, 1% each for the other two.
-		double bonus = 0.0;
-		// The BR copies are the same pieces (T-056).
-		final int head = gear.id(EquipmentInventorySlot.HEAD);
-		final int body = gear.id(EquipmentInventorySlot.BODY);
-		final int legs = gear.id(EquipmentInventorySlot.LEGS);
-		if (head == ItemID.INQUISITORS_HELM || head == ItemID.BR_INQUISITORS_HELM)
-		{
-			bonus += 0.005;
-		}
-		if (body == ItemID.INQUISITORS_BODY || body == ItemID.BR_INQUISITORS_BODY)
-		{
-			bonus += 0.01;
-		}
-		if (legs == ItemID.INQUISITORS_SKIRT || legs == ItemID.BR_INQUISITORS_SKIRT)
-		{
-			bonus += 0.01;
-		}
-		return bonus == 0.0 ? GearBonus.NONE : GearBonus.symmetric(1.0 + bonus);
+		final double bonus = type != AttackType.CRUSH ? 0
+			: (either(gear.id(HEAD), ItemID.INQUISITORS_HELM, ItemID.BR_INQUISITORS_HELM) ? 0.005 : 0)
+			+ (either(gear.id(BODY), ItemID.INQUISITORS_BODY, ItemID.BR_INQUISITORS_BODY) ? 0.01 : 0)
+			+ (either(gear.id(LEGS), ItemID.INQUISITORS_SKIRT, ItemID.BR_INQUISITORS_SKIRT) ? 0.01 : 0);
+		return bonus == 0.0 ? NONE : symmetric(1.0 + bonus);
 	}
 
 	static GearBonus obsidianBonus(AttackType type, Loadout gear)
 	{
-		if (!type.isMelee() || !isObsidianWeapon(gear.id(EquipmentInventorySlot.WEAPON)))
+		if (!type.isMelee() || !OBSIDIAN_WEAPONS.contains(gear.id(WEAPON)))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		GearBonus total = GearBonus.NONE;
-		if (gear.id(EquipmentInventorySlot.HEAD) == ItemID.OBSIDIAN_HELMET
-			&& gear.id(EquipmentInventorySlot.BODY) == ItemID.OBSIDIAN_PLATEBODY
-			&& gear.id(EquipmentInventorySlot.LEGS) == ItemID.OBSIDIAN_PLATELEGS)
-		{
-			total = total.combine(GearBonus.symmetric(1.1));
-		}
-		// The ornamented necklace (or) too (T-056).
-		final int amulet = gear.id(EquipmentInventorySlot.AMULET);
-		if (amulet == ItemID.JEWL_BESERKER_NECKLACE || amulet == ItemID.JEWL_BESERKER_NECKLACE_ORNAMENT)
-		{
-			total = total.combine(GearBonus.of(1.0, 1.2));
-		}
-		return total;
+		return all(gear.id(HEAD) == ItemID.OBSIDIAN_HELMET && gear.id(BODY) == ItemID.OBSIDIAN_PLATEBODY
+				&& gear.id(LEGS) == ItemID.OBSIDIAN_PLATELEGS ? symmetric(1.1) : NONE,
+			either(gear.id(AMULET), ItemID.JEWL_BESERKER_NECKLACE, ItemID.JEWL_BESERKER_NECKLACE_ORNAMENT)
+				? of(1.0, 1.2) : NONE);
 	}
 
-	private static boolean isObsidianWeapon(int weapon)
-	{
-		return OBSIDIAN_WEAPONS.contains(weapon);
-	}
 
-	/**
-	 * Whether the dragon hunter wand is taking salve's place for this attack.
-	 *
-	 * <p>Wiki (Dragonbane weapons): the crossbow and the lance both stack with
-	 * salve amulets, but "the dragon hunter wand's effect stacks multiplicatively
-	 * with the Slayer helm (i) or Void Knight equipment, but not the salve amulet
-	 * (i)". Multiplying them, which is what this used to do, overstates a magic
-	 * attack at Vorkath by a fifth.
-	 */
-	private boolean wandSuppressesSalve(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
-	{
-		return type == AttackType.MAGIC
-			&& npc != null
-			&& npc.hasAttribute("dragon")
-			&& gear.id(EquipmentInventorySlot.WEAPON) == ItemID.DRAGONHUNTER_WAND;
-	}
 
-	private GearBonus dragonHunterBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static GearBonus dragonHunterBonus(AttackType type, MonsterStats npc, int weapon)
 	{
 		if (npc == null || !npc.hasAttribute("dragon"))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
-		if (type.isMelee() && weapon == ItemID.DRAGONHUNTER_LANCE)
+		if (type.isMelee())
 		{
-			return GearBonus.symmetric(1.2);
+			return weapon == ItemID.DRAGONHUNTER_LANCE ? symmetric(1.2) : NONE;
 		}
-		if (type == AttackType.RANGED && isDragonHunterCrossbow(weapon))
+		if (type == AttackType.RANGED)
 		{
-			return GearBonus.of(1.30, 1.25);
+			return DRAGON_HUNTER_CROSSBOWS.contains(weapon) ? of(1.30, 1.25) : NONE;
 		}
-		if (type == AttackType.MAGIC && weapon == ItemID.DRAGONHUNTER_WAND)
-		{
-			// 75% and 40%, the buffed wand. The reference carries its launch figures, 50% and 20%, which read 51 in game where
-			// the wiki gives 58. The lance and the crossbow were checked at the same time and both match.
-			return GearBonus.of(1.75, 1.40);
-		}
-		return GearBonus.NONE;
+		// The wand's damage is applied as a multiplier on the magic max hit.
+		return weapon == ItemID.DRAGONHUNTER_WAND ? of(1.75, 1.40) : NONE;
 	}
 
 	/**
@@ -447,62 +328,39 @@ class GearBonusCalc
 	 * here.</li>
 	 * </ul>
 	 */
-	static int[] golembane(AttackType type, MonsterStatsProvider.MonsterStats npc, int weapon)
+	static int[] golembane(AttackType type, MonsterStats npc, int weapon)
 	{
 		if (type == null || !type.isMelee() || npc == null || !npc.hasAttribute("golem"))
 		{
 			return null;
 		}
-		if (weapon == ItemID.GRANITE_HAMMER)
-		{
-			return new int[]{13, 10};
-		}
-		if (weapon == ItemID.BARRONITE_MACE || weapon == ItemID.BARRONITE_MACE_TROUVER)
-		{
-			return new int[]{23, 20};
-		}
-		return null;
+		return weapon == ItemID.GRANITE_HAMMER ? new int[]{13, 10}
+			: either(weapon, ItemID.BARRONITE_MACE, ItemID.BARRONITE_MACE_TROUVER) ? new int[]{23, 20} : null;
 	}
 
-	private static GearBonus golembaneAccuracy(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static GearBonus golembaneAccuracy(AttackType type, MonsterStats npc, int weapon)
 	{
-		final int[] bane = golembane(type, npc, gear.id(EquipmentInventorySlot.WEAPON));
-		return bane == null ? GearBonus.NONE : GearBonus.of((double) bane[0] / bane[1], 1.0);
+		final int[] bane = golembane(type, npc, weapon);
+		return bane == null ? NONE : of((double) bane[0] / bane[1], 1.0);
 	}
 
 	// The Deadman copy is the same bow (T-056).
 	static boolean isTwistedBow(int weapon)
 	{
-		return weapon == ItemID.TWISTED_BOW || weapon == ItemID.DEADMAN_BLIGHTED_TWISTED_BOW;
+		return either(weapon, ItemID.TWISTED_BOW, ItemID.DEADMAN_BLIGHTED_TWISTED_BOW);
 	}
 
 	private static boolean isPurgingStaff(int weapon)
 	{
-		return weapon == ItemID.PURGING_STAFF || weapon == ItemID.BR_PURGING_STAFF;
+		return either(weapon, ItemID.PURGING_STAFF, ItemID.BR_PURGING_STAFF);
 	}
 
-	private static boolean isDragonHunterCrossbow(int weapon)
-	{
-		return DRAGON_HUNTER_CROSSBOWS.contains(weapon);
-	}
 
-	/** Whether the equipped weapon is one that adds to the black mask instead of multiplying. */
-	private boolean stacksAdditivelyWithBlackMask(Loadout gear)
-	{
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
-		return isDragonHunterCrossbow(weapon) || weapon == ItemID.SCORCHING_BOW;
-	}
 
 	/** Sums two damage bonuses rather than multiplying them; accuracy still multiplies. */
 	private static GearBonus addDamage(GearBonus a, GearBonus b)
 	{
-		if (b.isNone())
-		{
-			return a;
-		}
-		return GearBonus.of(
-			a.getAccuracy() * b.getAccuracy(),
-			1.0 + (a.getDamage() - 1.0) + (b.getDamage() - 1.0));
+		return b.isNone() ? a : of(a.getAccuracy() * b.getAccuracy(), 1.0 + (a.getDamage() - 1.0) + (b.getDamage() - 1.0));
 	}
 
 	/**
@@ -511,33 +369,21 @@ class GearBonusCalc
 	 */
 	private GearBonus dharoksBonus(AttackType type, Loadout gear)
 	{
-		if (!type.isMelee())
+		if (!type.isMelee() || !startsWith(gear.name(HEAD), "Dharok's helm")
+			|| !startsWith(gear.name(BODY), "Dharok's platebody") || !startsWith(gear.name(LEGS), "Dharok's platelegs")
+			|| !startsWith(gear.name(WEAPON), "Dharok's greataxe"))
 		{
-			return GearBonus.NONE;
-		}
-		final boolean set = startsWith(gear.name(EquipmentInventorySlot.HEAD), "Dharok's helm")
-			&& startsWith(gear.name(EquipmentInventorySlot.BODY), "Dharok's platebody")
-			&& startsWith(gear.name(EquipmentInventorySlot.LEGS), "Dharok's platelegs")
-			&& startsWith(gear.name(EquipmentInventorySlot.WEAPON), "Dharok's greataxe");
-		if (!set)
-		{
-			return GearBonus.NONE;
+			return NONE;
 		}
 		final int maxHp = client.getRealSkillLevel(Skill.HITPOINTS);
-		final int currentHp = client.getBoostedSkillLevel(Skill.HITPOINTS);
-		final int missing = Math.max(0, maxHp - currentHp);
-		return GearBonus.of(1.0, 1.0 + (missing / 100.0) * (maxHp / 100.0));
+		final int missing = Math.max(0, maxHp - client.getBoostedSkillLevel(Skill.HITPOINTS));
+		return of(1.0, 1.0 + (missing / 100.0) * (maxHp / 100.0));
 	}
 
 	/** Amulet of avarice: 20% against revenants, which carry no attribute tag. */
-	private GearBonus avariceBonus(MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static boolean avarice(MonsterStats npc, Loadout gear)
 	{
-		if (npc == null || !npc.getName().startsWith("Revenant"))
-		{
-			return GearBonus.NONE;
-		}
-		return "Amulet of avarice".equals(gear.name(EquipmentInventorySlot.AMULET))
-			? GearBonus.symmetric(1.2) : GearBonus.NONE;
+		return npc != null && npc.getName().startsWith("Revenant") && "Amulet of avarice".equals(gear.name(AMULET));
 	}
 
 	/**
@@ -545,18 +391,14 @@ class GearBonusCalc
 	 * effectiveness: Duke Sucellus resists at 70% while Yama and the ice demon
 	 * take more than the full amount.
 	 */
-	private GearBonus demonbaneBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, int npcId, Spell spell,
-		Loadout gear)
+	private GearBonus demonbaneBonus(AttackType type, MonsterStats npc, int npcId, Spell spell, int weapon)
 	{
 		if (npc == null || !npc.hasAttribute("demon"))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
-		final GearBonus raw = type == AttackType.MAGIC
-			? (spell != null && spell.isDemonbane() ? demonbaneSpellAccuracy(mark.isUp(), isPurgingStaff(weapon))
-				: GearBonus.NONE)
-			: demonbaneWeapon(type, weapon);
+		final GearBonus raw = type != AttackType.MAGIC ? demonbaneWeapon(type, weapon) : spell != null
+			&& spell.isDemonbane() ? demonbaneSpellAccuracy(mark.isUp(), isPurgingStaff(weapon)) : NONE;
 		return scaleByDemonbaneEffectiveness(raw, demonbaneEffectiveness(npcId, npc.getName()));
 	}
 
@@ -572,10 +414,9 @@ class GearBonusCalc
 	{
 		if (type.isMelee())
 		{
-			final GearBonus bane = DEMONBANE_MELEE.get(weapon);
-			return bane == null ? GearBonus.NONE : bane;
+			return DEMONBANE_MELEE.getOrDefault(weapon, NONE);
 		}
-		return type == AttackType.RANGED && weapon == ItemID.SCORCHING_BOW ? GearBonus.symmetric(1.3) : GearBonus.NONE;
+		return type == AttackType.RANGED && weapon == ItemID.SCORCHING_BOW ? symmetric(1.3) : NONE;
 	}
 
 	private static Map<Integer, GearBonus> demonbaneMelee()
@@ -586,7 +427,7 @@ class GearBonusCalc
 			final JsonObject row = e.getAsJsonObject();
 			for (int id : GameData.ids(row, "items"))
 			{
-				m.put(id, GearBonus.of(GameData.dbl(row, "accuracy", 1), GameData.dbl(row, "damage", 1)));
+				m.put(id, of(GameData.dbl(row, "accuracy", 1), GameData.dbl(row, "damage", 1)));
 			}
 		}
 		return m;
@@ -603,7 +444,7 @@ class GearBonusCalc
 	static GearBonus demonbaneSpellAccuracy(boolean markUp, boolean purgingStaff)
 	{
 		final double bonus = (markUp ? 0.40 : 0.20) * (purgingStaff ? 2 : 1);
-		return GearBonus.of(1.0 + bonus, 1.0);
+		return of(1.0 + bonus, 1.0);
 	}
 
 	/**
@@ -619,33 +460,23 @@ class GearBonusCalc
 	/** Scales only the bonus part, so a 70% bonus at 70% effectiveness becomes 49%. */
 	static GearBonus scaleByDemonbaneEffectiveness(GearBonus raw, int effectivenessPercent)
 	{
-		if (raw.isNone() || effectivenessPercent == 100)
-		{
-			return raw;
-		}
-		final double effectiveness = effectivenessPercent / 100.0;
-		return GearBonus.of(
-			1.0 + (raw.getAccuracy() - 1.0) * effectiveness,
-			1.0 + (raw.getDamage() - 1.0) * effectiveness);
+		final double e = effectivenessPercent / 100.0;
+		return raw.isNone() || effectivenessPercent == 100 ? raw
+			: of(1.0 + (raw.getAccuracy() - 1.0) * e, 1.0 + (raw.getDamage() - 1.0) * e);
 	}
 
 	// The keris family deals 33% more to kalphites and scabarites, with a 1/51 chance of tripling it. The triple is
 	// reachable, so it counts towards the max hit, but averages out to a few percent.
-	private GearBonus kerisBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static GearBonus kerisBonus(AttackType type, MonsterStats npc, int weapon)
 	{
-		if (npc == null || !npc.hasAttribute("kalphite") || !type.isMelee())
+		if (npc == null || !npc.hasAttribute("kalphite") || !type.isMelee() || !isKeris(weapon))
 		{
-			return GearBonus.NONE;
-		}
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
-		if (!isKeris(weapon))
-		{
-			return GearBonus.NONE;
+			return NONE;
 		}
 		final double damage = weapon == ItemID.KERIS_PARTISAN_AMASCUT ? 1.15 : 1.33;
-		final double accuracy = weapon == ItemID.KERIS_PARTISAN_BREACH ? 1.33 : 1.0;
-		// The crit triples whatever the passive already potted.
-		return GearBonus.split(accuracy, damage * 3.0, damage * (1.0 + 2.0 / 51.0));
+		// The max hit is the crit's, x3; the expected damage has the crit's 1 in 51 chance of the extra x2.
+		return GearBonus.split(weapon == ItemID.KERIS_PARTISAN_BREACH ? 1.33 : 1.0, damage * 3.0,
+			damage * (1.0 + 2.0 / 51.0));
 	}
 
 	static boolean isKeris(int weapon)
@@ -661,18 +492,14 @@ class GearBonusCalc
 	 * against low-magic targets. Magic is capped at 250, or 350 inside the
 	 * Chambers; accuracy caps at 140% and damage at 250%.
 	 */
-	private GearBonus twistedBowBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private GearBonus twistedBowBonus(AttackType type, MonsterStats npc, int weapon)
 	{
-		if (npc == null || type != AttackType.RANGED
-			|| !isTwistedBow(gear.id(EquipmentInventorySlot.WEAPON)))
+		if (npc == null || type != AttackType.RANGED || !isTwistedBow(weapon))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		final int cap = inChambersOfXeric() ? 350 : 250;
-		final int magic = Math.min(cap, Math.max(npc.getMagicLevel(), npc.getOffensiveMagic()));
-		return GearBonus.of(
-			Math.min(1.40, twistedBowFactor(magic, true)),
-			Math.min(2.50, twistedBowFactor(magic, false)));
+		final int magic = Math.min(inChambersOfXeric() ? 350 : 250, Math.max(npc.getMagicLevel(), npc.getOffensiveMagic()));
+		return of(Math.min(1.40, twistedBowFactor(magic, true)), Math.min(2.50, twistedBowFactor(magic, false)));
 	}
 
 	/** Both curves have the same shape with different constants. */
@@ -685,97 +512,30 @@ class GearBonusCalc
 		return (base + linear - quadratic) / 100.0;
 	}
 
-	/**
-	 * The charged tomes, on their own element's standard spells. Wiki (Tome of
-	 * Fire, Tome of Water, Tome of Earth, read 2026-10-27): +10% damage against
-	 * NPCs for fire and earth, +10% accuracy and damage for water, "stacking
-	 * multiplicatively with Magic damage bonuses"; only the standard spellbook's
-	 * elemental spells, so not Iban Blast, Flames of Zamorak or the demonbane spells.
-	 * An empty tome (its own item id) does nothing. The damage goes in the magic
-	 * formula's tome step ({@link #tomePercent}); this is the accuracy.
-	 */
-	private GearBonus tomeBonus(AttackType type, Spell spell, Loadout gear)
-	{
-		if (type != AttackType.MAGIC || tomePercent(spell, gear.id(EquipmentInventorySlot.SHIELD)) == 0)
-		{
-			return GearBonus.NONE;
-		}
-		return "water".equals(spell.element()) ? GearBonus.symmetric(1.1) : GearBonus.of(1.0, 1.1);
-	}
 
 	/** A charged tome's damage on this spell, in percent: 10 on its own element, else 0. */
 	static int tomePercent(Spell spell, int offHand)
 	{
 		final String element = spell == null ? null : spell.element();
-		if (element == null)
-		{
-			return 0;
-		}
-		switch (offHand)
-		{
-			case ItemID.TOME_OF_FIRE:
-			case ItemID.BR_TOME_OF_FIRE:
-				return "fire".equals(element) ? 10 : 0;
-			case ItemID.TOME_OF_WATER:
-				return "water".equals(element) ? 10 : 0;
-			case ItemID.TOME_OF_EARTH:
-				return "earth".equals(element) ? 10 : 0;
-			default:
-				return 0;
-		}
+		return element != null && (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE ? "fire"
+			: offHand == ItemID.TOME_OF_WATER ? "water" : offHand == ItemID.TOME_OF_EARTH ? "earth" : "").equals(element)
+			? 10 : 0;
 	}
 
 	private static final Set<Integer> SMOKE_STAVES = GameData.idSet(SETS, "smokeStaves");
 
-	/**
-	 * The smoke battlestaff and mystic smoke staff: "a 10% increase in accuracy
-	 * and damage when casting spells from the standard spellbook" (wiki). The
-	 * damage is added to the magic damage % ({@link #fillMagic}); this is the
-	 * accuracy.
-	 */
-	private GearBonus smokeStaffBonus(AttackType type, Spell spell, Loadout gear)
-	{
-		return type == AttackType.MAGIC && spell != null && spell.getSpellbook() == Spellbook.STANDARD
-			&& SMOKE_STAVES.contains(gear.id(EquipmentInventorySlot.WEAPON)) ? GearBonus.symmetric(1.1) : GearBonus.NONE;
-	}
 
-	/**
-	 * The twinflame staff: "a 10% increase in accuracy and damage when casting
-	 * spells from the standard spellbook" (wiki), added to the magic damage % as
-	 * the smoke staff's is (wiki, Maximum magic hit). Its second spell is
-	 * {@link MagicDamage#twinflame}.
-	 */
-	private GearBonus twinflameBonus(AttackType type, Spell spell, Loadout gear)
-	{
-		return type == AttackType.MAGIC && spell != null && spell.getSpellbook() == Spellbook.STANDARD
-			&& gear.id(EquipmentInventorySlot.WEAPON) == ItemID.TWINFLAME_STAFF ? GearBonus.symmetric(1.1) : GearBonus.NONE;
-	}
 
 	// The revenant weapons and their upgrades, which add 50% accuracy and damage against any NPC in the Wilderness and
 	// nothing outside it.
 	private GearBonus revenantBonus(AttackType type, Loadout gear)
 	{
-		final String weapon = gear.name(EquipmentInventorySlot.WEAPON);
-		if (weapon == null)
-		{
-			return GearBonus.NONE;
-		}
-		// The sceptre can bash and the mace and bow can manual cast, so the style has to match the weapon for the passive to
-		// apply.
-		final boolean matches;
-		switch (type)
-		{
-			case MAGIC:
-				matches = weapon.startsWith("Thammaron's sceptre") || weapon.startsWith("Accursed sceptre");
-				break;
-			case RANGED:
-				matches = weapon.startsWith("Craw's bow") || weapon.startsWith("Webweaver bow");
-				break;
-			default:
-				matches = weapon.startsWith("Viggora's chainmace") || weapon.startsWith("Ursine chainmace");
-				break;
-		}
-		return matches && inWilderness() ? GearBonus.symmetric(1.5) : GearBonus.NONE;
+		final String w = gear.name(WEAPON);
+		final boolean matches = w != null && (type == AttackType.MAGIC
+			? w.startsWith("Thammaron's sceptre") || w.startsWith("Accursed sceptre") : type == AttackType.RANGED
+			? w.startsWith("Craw's bow") || w.startsWith("Webweaver bow")
+			: w.startsWith("Viggora's chainmace") || w.startsWith("Ursine chainmace"));
+		return matches && inWilderness() ? symmetric(1.5) : NONE;
 	}
 
 	/**
@@ -786,41 +546,40 @@ class GearBonusCalc
 	// T-182: the ammo a bow or crossbow fires, its own slot's or the quiver's; the ammo slot's for anything else.
 	private static String firedAmmoName(Loadout gear)
 	{
-		final String weapon = gear.name(EquipmentInventorySlot.WEAPON);
+		final String weapon = gear.name(WEAPON);
 		final String w = weapon == null ? "" : weapon.toLowerCase();
-		if (!w.contains("bow"))
-		{
-			return gear.name(EquipmentInventorySlot.AMMO);
-		}
-		return gear.firedAmmoName(w.contains("crossbow") ? WeaponCategory.CROSSBOW : WeaponCategory.BOW);
+		return !w.contains("bow") ? gear.name(net.runelite.api.EquipmentInventorySlot.AMMO)
+			: gear.firedAmmoName(w.contains("crossbow") ? WeaponCategory.CROSSBOW : WeaponCategory.BOW);
 	}
 
-	private GearBonus leafyBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Spell spell, Loadout gear)
+	private static GearBonus leafyBonus(AttackType type, MonsterStats npc, Spell spell, Loadout gear)
 	{
 		if (npc == null || !npc.hasAttribute("leafy"))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		switch (type)
+		final boolean hurts;
+		if (type == AttackType.MAGIC)
 		{
-			case MAGIC:
-				return spell == Spell.MAGIC_DART ? GearBonus.NONE : GearBonus.symmetric(0.0);
-			case RANGED:
-				// "Broad bolts", "Amethyst broad bolts", "Broad arrows". T-182: the ammo fired, which may be a Dizana's
-				// quiver's; told crossbow from bow by the weapon's name, as this has no combat tab to read.
-				final String ammo = firedAmmoName(gear);
-				return ammo != null && ammo.toLowerCase().contains("broad")
-					? GearBonus.NONE : GearBonus.symmetric(0.0);
-			default:
-				final String weapon = gear.name(EquipmentInventorySlot.WEAPON);
-				if (weapon == null || !weapon.startsWith("Leaf-bladed"))
-				{
-					return GearBonus.symmetric(0.0);
-				}
-				// Damage only. The wiki gives 17.5% damage and names no accuracy bonus, where this had it on both.
-				return weapon.equals("Leaf-bladed battleaxe")
-					? GearBonus.of(1.0, 1.175) : GearBonus.NONE;
+			hurts = spell == Spell.MAGIC_DART;
 		}
+		else if (type == AttackType.RANGED)
+		{
+			// Broad ammo only.
+			final String ammo = firedAmmoName(gear);
+			hurts = ammo != null && ammo.toLowerCase().contains("broad");
+		}
+		else
+		{
+			final String weapon = gear.name(WEAPON);
+			hurts = weapon != null && weapon.startsWith("Leaf-bladed");
+			// The battleaxe's +17.5% damage.
+			if ("Leaf-bladed battleaxe".equals(weapon))
+			{
+				return of(1.0, 1.175);
+			}
+		}
+		return hurts ? NONE : symmetric(0.0);
 	}
 
 	/**
@@ -828,52 +587,22 @@ class GearBonusCalc
 	 * with one "vampyre" tag, and the tier decides what can hurt them:
 	 * blisterwood works on all three, the ivandis flail only up to tier 2.
 	 */
-	private GearBonus vampyreBaneBonus(AttackType type, MonsterStatsProvider.MonsterStats npc, Loadout gear)
+	private static GearBonus vampyreBaneBonus(AttackType type, MonsterStats npc, Loadout gear)
 	{
-		if (npc == null || !type.isMelee())
+		final String weapon = gear.name(WEAPON);
+		if (npc == null || !type.isMelee() || weapon == null)
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
 		final boolean tier3 = npc.hasAttribute("vampyre3");
 		if (!tier3 && !npc.hasAttribute("vampyre1") && !npc.hasAttribute("vampyre2"))
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		final String weapon = gear.name(EquipmentInventorySlot.WEAPON);
-		if (weapon == null)
-		{
-			return GearBonus.NONE;
-		}
-		if (weapon.startsWith("Blisterwood flail"))
-		{
-			return GearBonus.of(1.05, 1.25);
-		}
-		if (weapon.startsWith("Blisterwood sickle"))
-		{
-			return GearBonus.of(1.05, 1.15);
-		}
-		if (weapon.startsWith("Ivandis flail"))
-		{
-			return tier3 ? GearBonus.NONE : GearBonus.of(1.0, 1.20);
-		}
-		return GearBonus.NONE;
+		return weapon.startsWith("Blisterwood flail") ? of(1.05, 1.25) : weapon.startsWith("Blisterwood sickle")
+			? of(1.05, 1.15) : weapon.startsWith("Ivandis flail") && !tier3 ? of(1.0, 1.20) : NONE;
 	}
 
-	/**
-	 * Full ahrim's plus the amulet of the damned gives a 25% chance of 30% extra
-	 * damage, not a flat 30% as the reference models. Since October 2024 it
-	 * applies to manual casts too, so the style is not checked beyond magic. Its
-	 * place is after the roll ({@link MagicDamage#ahrims}).
-	 */
-	private static boolean ahrimsSet(Loadout gear)
-	{
-		// The amulet first: it is the rarest piece, so most loadouts are settled without naming the rest.
-		return startsWith(gear.name(EquipmentInventorySlot.AMULET), "Amulet of the damned")
-			&& startsWith(gear.name(EquipmentInventorySlot.WEAPON), "Ahrim's staff")
-			&& startsWith(gear.name(EquipmentInventorySlot.HEAD), "Ahrim's hood")
-			&& startsWith(gear.name(EquipmentInventorySlot.BODY), "Ahrim's robetop")
-			&& startsWith(gear.name(EquipmentInventorySlot.LEGS), "Ahrim's robeskirt");
-	}
 
 	/**
 	 * Chinchompa accuracy depends on distance: each fuse length is at its best
@@ -881,44 +610,26 @@ class GearBonusCalc
 	 */
 	private GearBonus chinchompaBonus(AttackStyle style, Loadout gear)
 	{
-		// "Chinchompa", "Red chinchompa", "Black chinchompa".
-		final String weapon = gear.name(EquipmentInventorySlot.WEAPON);
-		if (style.getAttackType() != AttackType.RANGED || weapon == null
-			|| !weapon.toLowerCase().contains("chinchompa"))
-		{
-			return GearBonus.NONE;
-		}
-		final int distance = targetDistance();
+		final String weapon = gear.name(WEAPON);
+		final int distance = style.getAttackType() != AttackType.RANGED || weapon == null
+			|| !weapon.toLowerCase().contains("chinchompa") ? -1 : targetDistance();
 		if (distance < 0)
 		{
-			return GearBonus.NONE;
+			return NONE;
 		}
-		// Short band is 1-3 tiles, medium 4-6, long beyond that.
+		// Each fuse is accurate at its own range: short (accurate), medium (rapid), long (longrange).
 		final int band = distance <= 3 ? 0 : distance <= 6 ? 1 : 2;
 		final int fuse = style.getCombatStyle() == CombatStyle.ACCURATE ? 0
 			: style.getCombatStyle() == CombatStyle.RAPID ? 1 : 2;
-		final double[][] accuracy = {
-			{1.0, 0.75, 0.5},
-			{0.75, 1.0, 0.75},
-			{0.5, 0.75, 1.0},
-		};
-		return GearBonus.of(accuracy[band][fuse], 1.0);
+		return of(band == fuse ? 1.0 : Math.abs(band - fuse) == 1 ? 0.75 : 0.5, 1.0);
 	}
 
 	/** Tiles between the player and whatever they are attacking, or -1 if nothing. */
 	private int targetDistance()
 	{
 		final Player player = client.getLocalPlayer();
-		if (player == null)
-		{
-			return -1;
-		}
-		final Actor target = player.getInteracting();
-		if (target == null)
-		{
-			return -1;
-		}
-		return player.getWorldLocation().distanceTo(target.getWorldLocation());
+		final Actor target = player == null ? null : player.getInteracting();
+		return target == null ? -1 : player.getWorldLocation().distanceTo(target.getWorldLocation());
 	}
 
 	/**
@@ -931,25 +642,14 @@ class GearBonusCalc
 		{
 			return 0.0;
 		}
-		double percent = 0.0;
-		if (isVirtus(gear.id(EquipmentInventorySlot.HEAD), ItemID.VIRTUS_MASK, ItemID.VIRTUS_MASK_ORNAMENT))
-		{
-			percent += 3.0;
-		}
-		if (isVirtus(gear.id(EquipmentInventorySlot.BODY), ItemID.VIRTUS_TOP, ItemID.VIRTUS_TOP_ORNAMENT))
-		{
-			percent += 3.0;
-		}
-		if (isVirtus(gear.id(EquipmentInventorySlot.LEGS), ItemID.VIRTUS_LEGS, ItemID.VIRTUS_LEGS_ORNAMENT))
-		{
-			percent += 3.0;
-		}
-		return percent;
+		return (either(gear.id(HEAD), ItemID.VIRTUS_MASK, ItemID.VIRTUS_MASK_ORNAMENT) ? 3.0 : 0)
+			+ (either(gear.id(BODY), ItemID.VIRTUS_TOP, ItemID.VIRTUS_TOP_ORNAMENT) ? 3.0 : 0)
+			+ (either(gear.id(LEGS), ItemID.VIRTUS_LEGS, ItemID.VIRTUS_LEGS_ORNAMENT) ? 3.0 : 0);
 	}
 
-	private static boolean isVirtus(int worn, int plain, int ornament)
+	private static boolean either(int worn, int a, int b)
 	{
-		return worn == plain || worn == ornament;
+		return worn == a || worn == b;
 	}
 
 	/**
@@ -958,16 +658,8 @@ class GearBonusCalc
 	 */
 	int shadowMultiplier(Loadout gear)
 	{
-		if (gear == null)
-		{
-			return 1;
-		}
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
-		if (weapon != ItemID.TUMEKENS_SHADOW && weapon != ItemID.DEADMAN_BLIGHTED_TUMEKENS_SHADOW)
-		{
-			return 1;
-		}
-		return inTombsOfAmascut() ? 4 : 3;
+		return gear == null || !either(gear.id(WEAPON), ItemID.TUMEKENS_SHADOW, ItemID.DEADMAN_BLIGHTED_TUMEKENS_SHADOW) ? 1
+			: inTombsOfAmascut() ? 4 : 3;
 	}
 
 	boolean inChambersOfXeric()
@@ -995,15 +687,8 @@ class GearBonusCalc
 	 */
 	static boolean chargeCapeFits(Spell spell, int cape)
 	{
-		if (spell == Spell.SARADOMIN_STRIKE)
-		{
-			return SARADOMIN_CAPES.contains(cape);
-		}
-		if (spell == Spell.CLAWS_OF_GUTHIX)
-		{
-			return GUTHIX_CAPES.contains(cape);
-		}
-		return spell == Spell.FLAMES_OF_ZAMORAK && ZAMORAK_CAPES.contains(cape);
+		return (spell == Spell.SARADOMIN_STRIKE ? SARADOMIN_CAPES : spell == Spell.CLAWS_OF_GUTHIX ? GUTHIX_CAPES
+			: spell == Spell.FLAMES_OF_ZAMORAK ? ZAMORAK_CAPES : Collections.<Integer>emptySet()).contains(cape);
 	}
 
 	/**
@@ -1014,60 +699,46 @@ class GearBonusCalc
 	 *
 	 * @param spell the spell being cast, or null for a powered staff's own attack
 	 */
-	List<String> fillMagic(MagicDamage m, Loadout gear, MonsterStatsProvider.MonsterStats npc, int npcId, Spell spell,
-		boolean onSlayerTask)
+	List<String> fillMagic(MagicDamage m, Loadout gear, MonsterStats npc, int npcId, Spell spell, boolean onSlayerTask)
 	{
 		final List<String> why = new ArrayList<>();
 		if (gear == null)
 		{
 			return why;
 		}
-		final int weapon = gear.id(EquipmentInventorySlot.WEAPON);
+		final int weapon = gear.id(WEAPON);
 		final boolean standard = spell != null && spell.getSpellbook() == Spellbook.STANDARD;
-
-		if (spell != null && spell.isBolt() && gear.id(EquipmentInventorySlot.GLOVES) == ItemID.GAUNTLETS_OF_CHAOS)
+		final String element = spell == null ? null : spell.element();
+		if (spell != null && spell.isBolt() && gear.id(GLOVES) == ItemID.GAUNTLETS_OF_CHAOS)
 		{
 			m.flat += 3;
 			why.add("chaos gauntlets +3 (bolt spell)");
 		}
-		final String element = spell == null ? null : spell.element();
-		if (element != null && elementalAmuletFits(gear.id(EquipmentInventorySlot.AMULET), element))
+		// "added before magic damage and elemental weakness modifiers are applied" (wiki, Amulet of fire), as the chaos
+		// gauntlets' +3 is (T-087: Eric's Maggot King kills, whose Twinflame first hits reached 48 against the 45 the
+		// plugin had as their max).
+		if (elementalAmuletFits(gear.id(AMULET), element))
 		{
-			// "added before magic damage and elemental weakness modifiers are applied" (wiki, Amulet of fire), as the chaos
-			// gauntlets' +3 is (T-087: Eric's Maggot King kills, whose Twinflame first hits reached 48 against the 45 the
-			// plugin had as their max).
 			m.flat += 2;
-			why.add(gear.id(EquipmentInventorySlot.AMULET) == ItemID.ELEMENTAL_AMULET
+			why.add(gear.id(AMULET) == ItemID.ELEMENTAL_AMULET
 				? "elemental amulet +2 (" + element + " spell)" : "amulet of " + element + " +2");
 		}
 		if (spell != null && spell.isGodSpell())
 		{
-			if (!charge.isUp())
-			{
-				why.add("Charge down: god spell at its usual max");
-			}
-			else if (chargeCapeFits(spell, gear.id(EquipmentInventorySlot.CAPE)))
-			{
-				m.flat += 10;
-				why.add("Charge +10 (up, matching god cape)");
-			}
-			else
-			{
-				why.add("Charge up but no matching god cape: no bonus");
-			}
+			final boolean fits = charge.isUp() && chargeCapeFits(spell, gear.id(CAPE));
+			m.flat += fits ? 10 : 0;
+			why.add(!charge.isUp() ? "Charge down: god spell at its usual max"
+				: fits ? "Charge +10 (up, matching god cape)" : "Charge up but no matching god cape: no bonus");
 		}
-
-		final GearBonus salve = wandSuppressesSalve(AttackType.MAGIC, npc, gear)
-			? GearBonus.NONE : salveBonus(AttackType.MAGIC, npc, gear);
 		// The slayer helm only counts without salve or avarice against what they work on (wiki, Maximum magic hit).
-		final boolean avarice = !avariceBonus(npc, gear).isNone();
+		final GearBonus salve = salveBonus(AttackType.MAGIC, npc, gear);
+		final int salvePercent = (int) Math.round((salve.getDamage() - 1.0) * 100);
 		if (!salve.isNone())
 		{
-			final int percent = (int) Math.round((salve.getDamage() - 1.0) * 100);
-			m.percent += percent;
-			why.add("salve +" + percent + "% (undead, added to magic damage)");
+			m.percent += salvePercent;
+			why.add("salve +" + salvePercent + "% (undead, added to magic damage)");
 		}
-		else if (avarice)
+		else if (avarice(npc, gear))
 		{
 			m.percent += 20;
 			why.add("amulet of avarice +20% (revenant, added to magic damage; Forinthry surge not modelled)");
@@ -1091,31 +762,25 @@ class GearBonusCalc
 		{
 			m.percent += 10;
 			why.add("twinflame staff +10% (standard spellbook)");
-			if (spell.twinflameFiresTwice())
+			m.twinflame = spell.twinflameFiresTwice();
+			if (m.twinflame)
 			{
-				m.twinflame = true;
 				why.add("twinflame second hit, 40% of the first (bolt, blast or wave)");
 			}
 		}
-
-		final int offHand = gear.id(EquipmentInventorySlot.SHIELD);
-		final int tome = tomePercent(spell, offHand);
-		if (tome > 0)
+		final int offHand = gear.id(SHIELD);
+		m.tomePercent = tomePercent(spell, offHand);
+		if (m.tomePercent > 0)
 		{
-			m.tomePercent = tome;
-			why.add("tome +" + tome + "% (charged, " + spell.element() + " spell)");
+			why.add("tome +" + m.tomePercent + "% (charged, " + element + " spell)");
 		}
-		if (spell != null && "fire".equals(spell.element()))
+		final boolean searing = Boolean.TRUE.equals(tomeSearing)
+			&& (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE);
+		if ("fire".equals(element) && (carriesSunfireRunes() || searing))
 		{
-			final boolean searing = Boolean.TRUE.equals(tomeSearing)
-				&& (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE);
-			if (carriesSunfireRunes() || searing)
-			{
-				m.tenthMinimum = true;
-				why.add("min hit 10% of the max before the tome (" + (searing ? "searing pages" : "sunfire runes") + ")");
-			}
+			m.tenthMinimum = true;
+			why.add("min hit 10% of the max before the tome (" + (searing ? "searing pages" : "sunfire runes") + ")");
 		}
-
 		if (spell != null && spell.isDemonbane() && npc != null && npc.hasAttribute("demon"))
 		{
 			final boolean purging = isPurgingStaff(weapon);
@@ -1133,9 +798,11 @@ class GearBonusCalc
 			why.add(onSlayerTask ? "slayer's staff (e) on task: Magic Dart max floor(Magic / 6) + 13"
 				: "slayer's staff (e) off task: the ordinary Magic Dart");
 		}
-		if (ahrimsSet(gear))
+		m.ahrims = startsWith(gear.name(AMULET), "Amulet of the damned") && startsWith(gear.name(WEAPON), "Ahrim's staff")
+			&& startsWith(gear.name(HEAD), "Ahrim's hood") && startsWith(gear.name(BODY), "Ahrim's robetop")
+			&& startsWith(gear.name(LEGS), "Ahrim's robeskirt");
+		if (m.ahrims)
 		{
-			m.ahrims = true;
 			why.add("ahrim's + damned: 25% chance of +30%");
 		}
 		return why;
@@ -1149,25 +816,9 @@ class GearBonusCalc
 	 */
 	static boolean elementalAmuletFits(int amulet, String element)
 	{
-		if (element == null)
-		{
-			return false;
-		}
-		switch (amulet)
-		{
-			case ItemID.ELEMENTAL_AMULET:
-				return true;
-			case ItemID.AMULET_OF_FIRE:
-				return "fire".equals(element);
-			case ItemID.AMULET_OF_WATER:
-				return "water".equals(element);
-			case ItemID.AMULET_OF_EARTH:
-				return "earth".equals(element);
-			case ItemID.AMULET_OF_AIR:
-				return "air".equals(element);
-			default:
-				return false;
-		}
+		return element != null && (amulet == ItemID.ELEMENTAL_AMULET || (amulet == ItemID.AMULET_OF_FIRE ? "fire"
+			: amulet == ItemID.AMULET_OF_WATER ? "water" : amulet == ItemID.AMULET_OF_EARTH ? "earth"
+			: amulet == ItemID.AMULET_OF_AIR ? "air" : "").equals(element));
 	}
 
 	/**
@@ -1260,7 +911,7 @@ class GearBonusCalc
 		if (message.contains("You have placed a Mark of Darkness upon yourself"))
 		{
 			markMessageTick = tick;
-			final boolean purging = isPurgingStaff(wornId(EquipmentInventorySlot.WEAPON));
+			final boolean purging = wearsPurgingStaff();
 			final int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
 			return mark.cast(tick, markDurationTicks(baseMagic, purging),
 				(purging ? "purging staff, x5" : "no purging staff") + ", base Magic " + baseMagic + "; from the message");
@@ -1340,7 +991,9 @@ class GearBonusCalc
 	/** T-139: whether a purging staff is worn now: kept with a cast on its tick, as the Mark's x5 is the cast's. */
 	boolean wearsPurgingStaff()
 	{
-		return isPurgingStaff(wornId(EquipmentInventorySlot.WEAPON));
+		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		final Item item = worn == null ? null : worn.getItem(WEAPON.getSlotIdx());
+		return item != null && isPurgingStaff(item.getId());
 	}
 
 	// T-135, T-139: a cast tick whose Magic may hold the Mark's 70, waiting a tick for a thrall to spawn: its Magic,
@@ -1422,12 +1075,6 @@ class GearBonusCalc
 		return "mark of darkness " + mark.describe() + "; charge " + charge.describe();
 	}
 
-	private int wornId(EquipmentInventorySlot slot)
-	{
-		final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		final Item item = worn == null ? null : worn.getItem(slot.getSlotIdx());
-		return item == null ? -1 : item.getId();
-	}
 
 	boolean inTombsOfAmascut()
 	{
