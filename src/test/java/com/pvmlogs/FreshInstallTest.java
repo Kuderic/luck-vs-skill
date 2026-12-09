@@ -24,8 +24,8 @@ public class FreshInstallTest
 	private static Map<String, String> decided()
 	{
 		final Map<String, String> d = new TreeMap<>();
-		// Overlays
-		d.put("showOverlay", "true");
+		// DPS overlay. T-242 removed the fight overlay's settings (showOverlay, overlayLuck, overlayParts, overlayDetails),
+		// panelCharts and panelCelebrations: nothing in the slim edition reads them.
 		// "Show DPS overlay" (the key is the old loadout overlay's, T-073).
 		d.put("overlayShowLoadout", "true");
 		// T-073: "Always show DPS overlay" off; it simplifies after 60 s without an attack.
@@ -34,19 +34,12 @@ public class FreshInstallTest
 		// Bosses only: on for new installs (Eric, 2026-10-27, T-040).
 		d.put("overlayBossesOnly", "true");
 		d.put("overlayHoldSeconds", "60");
-		d.put("overlayCovers", "FIGHT");
-		// Fight overlay
-		d.put("overlayLuck", "true");
-		// "Under Execution": Costing only for new installs (T-073, Eric 2026-10-28).
-		d.put("overlayParts", "COSTING");
-		d.put("overlayDetails", "true");
-		// Side panel: live and charts on; larger and smooth text off, so it looks as it always has (T-053).
+		// Side panel: live on.
 		d.put("panelLive", "true");
-		d.put("panelCharts", "true");
+		// The Fight tab in a raid opens on the room (T-242: only the side panel reads it now).
+		d.put("overlayCovers", "FIGHT");
 		d.put("panelLargerText", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		d.put("panelSmoothFont", "true"); // T-231 (Eric, 2026-12-07): on for new installs
-		// T-188: the kill card; on for new installs (Eric, T-197).
-		d.put("panelCelebrations", "true");
 		// T-124: on by default, as RuneLite's DPS Counter shares when enabled (Eric, T-197: stays on).
 		d.put("shareWithParty", "true");
 		// Data & debugging: no debug file is written until the player turns it on.

@@ -98,12 +98,6 @@ class DebugLog
 		return on;
 	}
 
-	/** The file being written, or null while logging is off. */
-	Filepath getFile()
-	{
-		return file;
-	}
-
 	/** Where log files go. Set by the plugin before anything is started or saved. */
 	void setDirectory(Filepath directory)
 	{
