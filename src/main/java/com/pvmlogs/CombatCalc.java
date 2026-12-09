@@ -2869,29 +2869,35 @@ class CombatCalc
 	 */
 	int maxHit(int npcId)
 	{
-		// What actually lands, which against Olm's hands is a third of it when the style is the wrong one for that hand.
-		final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		int cap = damageCap(npcId);
-		// The most ONE ATTACK can deal, which for a scythe is all its hits: a 51 max against a 3x3 is 51 + 25 + 12, since the
-		// halving rounds down at every step. The cap is per hit, being a limit on what one blow may land.
-		// The other multi-hit weapons too (T-032): a dark bow's two arrows, the split hits, the tonalztics' throws.
 		int total = 0;
-		// A boss's modifiers (T-057): the cap while stunned, the halving, the doubling for magic into the wound.
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-		// T-203: the target's flat armour on each hitsplat, after the boss's own modifiers and before the cap.
-		final int shift = flatArmourShift(npcId);
+		for (int max : splatMaxima(npcId))
+		{
+			total += max;
+		}
+		return total;
+	}
+
+	// Each hitsplat's max, after the boss's modifiers, flat armour and cap; the magic's second hit last.
+	private int[] splatMaxima(int npcId)
+	{
+		int cap = damageCap(npcId);
+		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		int[] maxima = shapeMaxima(ordinaryShape(), (int) (unmitigatedMaxHit(npcId) * mitigation(npcId)),
+			hitsPerAttack(npcId));
+		int shift = flatArmourShift(npcId);
+		boolean magic = weaponStyle() == Style.MAGIC;
+		int[] out = Arrays.copyOf(maxima, maxima.length + (magic ? 1 : 0));
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
 			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
-			total += Math.min(cap, max > 0 ? Math.max(0, max + shift) : max);
+			out[hit] = Math.min(cap, max > 0 ? Math.max(0, max + shift) : max);
 		}
-		if (weaponStyle() == Style.MAGIC)
+		if (magic)
 		{
-			// The twinflame staff's second spell, 40% of the first.
-			total += Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId)));
+			// The twinflame's second hit.
+			out[maxima.length] = Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId)));
 		}
-		return total;
+		return out;
 	}
 
 	/**
@@ -2901,20 +2907,10 @@ class CombatCalc
 	 */
 	int largestHitsplatMax(int npcId)
 	{
-		int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		int cap = damageCap(npcId);
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-		int shift = flatArmourShift(npcId);
 		int largest = 0;
-		for (int hit = 0; hit < maxima.length; hit++)
+		for (int max : splatMaxima(npcId))
 		{
-			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
-			largest = Math.max(largest, Math.min(cap, max > 0 ? Math.max(0, max + shift) : max));
-		}
-		if (weaponStyle() == Style.MAGIC)
-		{
-			largest = Math.max(largest, Math.min(cap, (int) (magicModel(npcId).secondMaxHit() * mitigation(npcId))));
+			largest = Math.max(largest, max);
 		}
 		return largest;
 	}
@@ -3448,8 +3444,7 @@ class CombatCalc
 		{
 			return max <= 0 ? max : Math.max(0, max + extra + shift * (spec == null ? 1 : spec.hits()));
 		}
-		int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
-			: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
+		int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));
 		int total = 0;
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
@@ -3458,64 +3453,55 @@ class CombatCalc
 		return total;
 	}
 
+	// What a special's own hits are worked from: the ordinary max where it multiplies that, else its own max.
+	private int specBase(int npcId, SpecialAttack spec)
+	{
+		return spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId) : unmitigatedSpecialAttackMaxHit(npcId);
+	}
+
 	private int unmitigatedSpecialAttackMaxHit(int npcId)
 	{
 		int weapon = weaponItemId();
+		SpecialAttack spec = specialAttack();
 		if (isFangEquipped())
 		{
-			// Eviscerate rolls to the true max instead of the narrowed 85%. Its other half is accuracy, which is not damage and
-			// not counted here.
+			// Eviscerate rolls to the true max instead of the narrowed 85%. Its other half is accuracy, which is not damage
+			// and not counted here.
 			return unnarrowedMaxHit(npcId);
 		}
 		if (weapon == ItemID.ABYSSAL_BLUDGEON)
 		{
-			int missingPrayer = Math.max(0,
-				client.getRealSkillLevel(Skill.PRAYER) - client.getBoostedSkillLevel(Skill.PRAYER));
-			return (int) (unmitigatedMaxHit(npcId) * (1.0 + 0.005 * missingPrayer));
+			return (int) (unmitigatedMaxHit(npcId) * (1.0 + 0.005 * Math.max(0,
+				client.getRealSkillLevel(Skill.PRAYER) - client.getBoostedSkillLevel(Skill.PRAYER))));
 		}
-		if (weapon == ItemID.NIGHTMARE_STAFF_VOLATILE || weapon == ItemID.DEADMAN_BLIGHTED_VOLATILE_STAFF
-			|| weapon == ItemID.BR_NIGHTMARE_STAFF_VOLATILE || weapon == ItemID.DEADMAN_NIGHTMARE_STAFF_VOLATILE)
+		// The nightmare staves' specials: wiki, min(floor(top * magic / 99 + 1), top), then the staff's own magic damage. The
+		// spec is its own attack, not a spell, so no ancient bonus applies.
+		int top = weapon == ItemID.NIGHTMARE_STAFF_ELDRITCH ? 44 : weapon == ItemID.NIGHTMARE_STAFF_VOLATILE
+			|| weapon == ItemID.DEADMAN_BLIGHTED_VOLATILE_STAFF || weapon == ItemID.BR_NIGHTMARE_STAFF_VOLATILE
+			|| weapon == ItemID.DEADMAN_NIGHTMARE_STAFF_VOLATILE ? 58 : 0;
+		if (top > 0)
 		{
-			int magic = boostedLevel(Skill.MAGIC);
-			// The spec is its own attack, not a spell, so no ancient bonus applies.
-			return applyMagicDamage(Math.min(58, 58 * magic / 99 + 1), null);
+			return applyMagicDamage(Math.min(top, top * boostedLevel(Skill.MAGIC) / 99 + 1), null);
 		}
-		if (weapon == ItemID.NIGHTMARE_STAFF_ELDRITCH)
+		if (spec == null)
 		{
-			int magic = boostedLevel(Skill.MAGIC);
-			// Wiki: min(floor(44 * magic / 99 + 1), 44), then the staff's own magic damage - the same shape as the volatile
-			// staff above, which is why it sits beside it.
-			return applyMagicDamage(Math.min(44, 44 * magic / 99 + 1), null);
+			return 0;
 		}
-		if (weapon == ItemID.VERZIK_SPECIAL_WEAPON)
+		// Flat (Pulsate, the dragonfire shields): magic damage gear, prayer and levels leave them alone.
+		if (spec.hasFixedDamage())
 		{
-			// Flat, and deliberately not run through applyMagicDamage: the wiki is explicit that magic damage gear, prayer and
-			// the magic level all leave Pulsate alone.
-			return SpecialAttack.DAWNBRINGER.fixedMax();
+			return spec.fixedMax();
 		}
-		SpecialAttack flat = SpecialAttack.forItem(weapon);
-		if (flat != null && flat.hasFixedDamage())
-		{
-			// The dragonfire shields, which roll a flat range off the wielder's Defence rather than off any attack style or
-			// gear.
-			return flat.fixedMax();
-		}
-		SpecialAttack spec = specialAttack();
-		// The unmitigated hit: the caller applies mitigation, and taking it from maxHit() as well would apply Olm's third
-		// twice over.
 		if (spec == SpecialAttack.DARK_BOW)
 		{
 			// Two arrows at the special's own multiplier, a dragon arrow held to 48 (T-032).
-			final boolean dragon = firesDragonArrows();
-			int arrow = (int) (unmitigatedMaxHit(npcId)
-				* (dragon ? DARK_BOW_DRAGON_MULTIPLIER : DARK_BOW_OTHER_MULTIPLIER));
+			boolean dragon = firesDragonArrows();
+			int arrow = (int) (unmitigatedMaxHit(npcId) * (dragon ? DARK_BOW_DRAGON_MULTIPLIER : DARK_BOW_OTHER_MULTIPLIER));
 			return 2 * (dragon ? Math.min(DARK_BOW_DRAGON_CAP, arrow) : arrow);
 		}
-		if (spec == SpecialAttack.DINHS_BULWARK && inMulticombat())
-		{
-			return 2 * spec.maxTotal(unmitigatedMaxHit(npcId));
-		}
-		return spec == null ? 0 : spec.maxTotal(unmitigatedMaxHit(npcId));
+		// The unmitigated hit: the caller applies mitigation, and taking it from maxHit() as well would apply Olm's third
+		// twice over.
+		return (spec == SpecialAttack.DINHS_BULWARK && inMulticombat() ? 2 : 1) * spec.maxTotal(unmitigatedMaxHit(npcId));
 	}
 
 	/**
@@ -3705,8 +3691,7 @@ class CombatCalc
 		List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
 		if (!specMods.isEmpty() && !spec.hasFixedDamage())
 		{
-			int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
-				: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
+			int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));
 			return ModifierTracker.moments(specMods, maxima, ModifierTracker.accuracy(specMods, accuracy),
 				hitCap(npcId), push, shift);
 		}
@@ -3720,31 +3705,22 @@ class CombatCalc
 		}
 		// Chance-based gear is worth less over time than it is at the top of the roll, which is the whole reason averageHit
 		// has its own multiplier. The ratio carries that across without restating how a max hit is built.
-		final GearBonus bonus = gearBonus(npcId);
-		double expectedShare = bonus.getDamage() > 0
-			? bonus.getExpectedDamage() / bonus.getDamage()
-			: 1.0;
-		double scale = mitigation(npcId) * expectedShare;
+		GearBonus bonus = gearBonus(npcId);
+		double scale = mitigation(npcId) * (bonus.getDamage() > 0 ? bonus.getExpectedDamage() / bonus.getDamage() : 1.0);
 		// Every other special is capped like an ordinary hit: the phase exempts the Dawnbringer's, not specials in general,
 		// so a godsword there is still held to ten a hitsplat. T-226: held at the cap, not re-rolled within it as the
 		// ordinary hits now are: the specials' own shapes (claws, the dinh's, a band) aren't walked for a re-roll yet.
-		final int cap = damageCap(npcId);
-		if (spec.cascadingAccuracy())
+		int cap = damageCap(npcId);
+		if (spec.cascadingAccuracy() || spec.binomialAccuracy())
 		{
 			int normalMax = (int) (unmitigatedMaxHit(npcId) * scale);
-			return spec == SpecialAttack.BURNING_CLAWS
-				? burningClawsMoments(normalMax, accuracy, cap, shift)
+			return spec.binomialAccuracy() ? crimsonKistenMoments(normalMax, accuracy, cap, push)
+				: spec == SpecialAttack.BURNING_CLAWS ? burningClawsMoments(normalMax, accuracy, cap, shift)
 				: clawsMoments(normalMax, accuracy, cap, shift);
-		}
-		if (spec.binomialAccuracy())
-		{
-			return crimsonKistenMoments((int) (unmitigatedMaxHit(npcId) * scale), accuracy, cap, push);
 		}
 		// A special with no damage multipliers of its own - the fang, the bludgeon, the volatile staff - has already had its
 		// max worked out.
-		final int base = spec.hasDamageMultipliers()
-			? unmitigatedMaxHit(npcId)
-			: unmitigatedSpecialAttackMaxHit(npcId);
+		final int base = specBase(npcId, spec);
 		// The specials whose hits are not one roll each of the table's maxima (T-032).
 		if (spec == SpecialAttack.DARK_BOW)
 		{
