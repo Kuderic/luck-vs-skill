@@ -56,7 +56,6 @@ class PvmPerformancePanel extends PluginPanel
 	private volatile boolean active;
 	private volatile boolean dirty = true;
 	/** The room/raid switch as the player left it; null until they touch it, so the overlay's setting decides. */
-	private volatile Boolean wholeRaid;
 
 	// Client thread only.
 	private List<Object> lastKey;
@@ -206,7 +205,6 @@ class PvmPerformancePanel extends PluginPanel
 		final Fight fight = plugin.getDisplayFight();
 		final Encounter display = plugin.getDisplayEncounter();
 		final Raid raid = plugin.getCurrentRaid();
-		final boolean whole = raid != null && wholeRaid();
 		final Encounter room = display;
 		final boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
 
@@ -215,7 +213,7 @@ class PvmPerformancePanel extends PluginPanel
 		// T-125: the party's board changes whatever the player is doing.
 		final PartyBoard board = plugin.getPartyBoard();
 		final boolean fighting = fight != null && !over && !pre;
-		final List<Object> shape = Arrays.asList(fight, over, pre, room, raid, whole,
+		final List<Object> shape = Arrays.asList(fight, over, pre, room, raid,
 			// T-130 review: during your fight, a member's update waits for the next snapshot (every 5 ticks), as your own
 			// figures do: members' updates come at their own ticks, so a 4-man party's would build nearly every tick.
 			board == null || fighting ? 0L : board.revision(),
@@ -234,7 +232,7 @@ class PvmPerformancePanel extends PluginPanel
 			return;
 		}
 		// A running fight's clock changes every tick, so its key always differs: only out of a fight is it worth comparing.
-		final List<Object> key = fighting && sameShape && !force ? null : key(shape, fight, room, raid, whole, pre);
+		final List<Object> key = fighting && sameShape && !force ? null : key(shape, fight, room, pre);
 		if (key != null && !force && key.equals(lastKey))
 		{
 			return;
@@ -244,12 +242,12 @@ class PvmPerformancePanel extends PluginPanel
 		lastShape = shape;
 		cadence.built(ticks);
 		// T-218: the read and its copy here; the build on Swing's thread, off the game's.
-		final SidePanelModel.Input in = ready(read(fight, display, room, raid, whole, pre));
+		final SidePanelModel.Input in = ready(read(fight, room, raid, pre));
 		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
 		// too); out of one, an empty party, so the party's block goes.
 		// A read that clashed with a member coming or going (rare) keeps what's shown, and reads again next tick.
 		final SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
-			? readParty(fight, display, room, raid, whole, pre)
+			? readParty(fight, room, pre)
 			: partyClashed ? null : new SidePanelParty.Input();
 		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
 			: SidePanelParty.party(partyIn))));
@@ -266,25 +264,14 @@ class PvmPerformancePanel extends PluginPanel
 		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
 	}
 
-	/** Whether the switch reads Whole raid: the player's last choice, else whether the overlay covers the whole raid. */
-	private boolean wholeRaid()
-	{
-		final Boolean choice = wholeRaid;
-		if (choice != null)
-		{
-			return choice;
-		}
-		return config != null && config.overlayCovers() == OverlayCovers.RAID;
-	}
-
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
-	private List<Object> key(List<Object> shape, Fight fight, Encounter room, Raid raid, boolean whole, boolean pre)
+	private List<Object> key(List<Object> shape, Fight fight, Encounter room, boolean pre)
 	{
 		final List<Object> key = new ArrayList<>(shape);
 		key.add(fight == null ? null : plugin.getStatsWarning(fight));
 		if (!pre)
 		{
-			final Scope s = whole ? of(raid) : room == null ? null : of(room);
+			final Scope s = room == null ? null : of(room);
 			if (s != null)
 			{
 				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(), s.dotDamage(),
@@ -307,10 +294,9 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The plugin's state as the model's input; client thread only. */
-	private SidePanelModel.Input read(Fight fight, Encounter display, Encounter room, Raid raid, boolean whole, boolean pre)
+	private SidePanelModel.Input read(Fight fight, Encounter room, Raid raid, boolean pre)
 	{
 		final SidePanelModel.Input in = new SidePanelModel.Input();
-		in.wholeRaid = raid == null ? null : whole;
 		if (fight == null)
 		{
 			in.kind = Kind.EMPTY;
@@ -323,16 +309,6 @@ class PvmPerformancePanel extends PluginPanel
 			in.raidType = raid == null ? null : raid.getType();
 			in.maxHp = fight.getMaxHp();
 			in.version = version(Collections.singletonList(fight), in.maxHp);
-			in.warning = plugin.getStatsWarning(fight);
-			return in;
-		}
-		if (whole)
-		{
-			in.kind = Kind.RAID;
-			fillRaid(in, raid);
-			charts(in, raid, FightTimeline.raid(raid, plugin.getTimelines()));
-			// As the overlay's raid view: over when the fight on show and its room are (T-070).
-			in.ended = LoadoutOverlay.isOver(fight, display);
 			in.warning = plugin.getStatsWarning(fight);
 			return in;
 		}
@@ -446,8 +422,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
 	 * Client thread.
 	 */
-	private SidePanelParty.Input readParty(Fight fight, Encounter display, Encounter room, Raid raid, boolean whole,
-		boolean pre)
+	private SidePanelParty.Input readParty(Fight fight, Encounter room, boolean pre)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
 		final PartyService party = instance(plugin, PartyService.class);
@@ -490,40 +465,30 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			partySlots.computeIfAbsent(v.memberId, k -> partySlots.size());
 		}
-		in.wholeRaid = raid == null ? null : whole;
-		final boolean raidScope = whole && raid != null;
-		if (fight == null || pre && !raidScope || !raidScope && room == null)
+		if (fight == null || pre || room == null)
 		{
 			return in;
 		}
-		final Numbers n = new Numbers(raidScope ? of(raid) : of(room));
+		final Numbers n = new Numbers(of(room));
 		in.seconds = n.clock;
-		in.live = raidScope ? !LoadoutOverlay.isOver(fight, display) : !roomEnded(room, fight);
-		final List<Encounter> rooms = raidScope ? raid.getEncounters() : Collections.singletonList(room);
-		in.scope = raidScope ? raid.getName() : room.getName();
-		// T-209: who of the party was in the fight, for others' split (and T-208's rows): over the raid, any room of it.
-		in.inFight = inFight(rooms);
-		// The player's own figures, as they send them.
-		final List<LuckVsSkillUpdate> mine = new ArrayList<>();
-		for (Encounter e : rooms)
+		in.live = !roomEnded(room, fight);
+		in.scope = room.getName();
+		// T-209: who of the party was in the fight, for others' split (and T-208's rows).
+		in.inFight = inFight(Collections.singletonList(room));
+		for (Fight f : room.getFights())
 		{
-			final boolean running = in.live && e == rooms.get(rooms.size() - 1);
-			mine.add(PartyShare.build(running ? LuckVsSkillUpdate.LIVE : LuckVsSkillUpdate.ROOM_END, e,
-				FightTimeline.room(e, plugin.getTimelines()).attacks, 0));
-			for (Fight f : e.getFights())
-			{
-				in.othersDamage += f.getOthersDamage();
-			}
+			in.othersDamage += f.getOthersDamage();
 		}
-		// The player's own row has an id of its own: the dev loopback's echo is a member with the player's party id.
-		final Member you = new Member(YOU_ID, YOU_NAME, true,
-			raidScope ? sum(mine) : mine.get(0));
+		// The player's own row, as they send it; it has an id of its own: the dev loopback's echo is a member with the
+		// player's party id.
+		final Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(in.live ? LuckVsSkillUpdate.LIVE
+			: LuckVsSkillUpdate.ROOM_END, room, FightTimeline.room(room, plugin.getTimelines()).attacks, 0));
 		final PartyMember me = member(party, Long.MIN_VALUE);
 		you.avatar = me == null ? null : me.getAvatar();
 		in.members.add(you);
-		// The party's: the room on show by its name, sent since it started; or their raid's rooms summed.
-		final long since = rooms.get(0).getStartMillis();
-		final Object scopeKey = Arrays.asList(in.scope, since, raidScope);
+		// The party's: the room on show by its name, sent since it started.
+		final long since = room.getStartMillis();
+		final Object scopeKey = Arrays.asList(in.scope, since);
 		if (!scopeKey.equals(partySeenScope))
 		{
 			partySeen.clear();
@@ -532,7 +497,7 @@ class PvmPerformancePanel extends PluginPanel
 		final Set<Long> present = new HashSet<>();
 		for (PartyBoard.View v : views)
 		{
-			final Member m = member(v, raidScope, in.scope, since);
+			final Member m = member(v, in.scope, since);
 			if (m == null)
 			{
 				continue;
@@ -667,23 +632,10 @@ class PvmPerformancePanel extends PluginPanel
 
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
-	private static Member member(PartyBoard.View v, boolean raidScope, String scope, long since)
+	private static Member member(PartyBoard.View v, String scope, long since)
 	{
-		final LuckVsSkillUpdate figures;
-		if (raidScope)
-		{
-			final List<LuckVsSkillUpdate> rooms = new ArrayList<>(v.raidRooms);
-			if (v.live != null && v.live.rn != null)
-			{
-				rooms.add(v.live);
-			}
-			figures = rooms.isEmpty() ? null : sum(rooms);
-		}
-		else
-		{
-			figures = v.updatedMillis < since ? null : v.live != null && scope.equals(v.live.r) ? v.live
-				: v.lastRoom != null && scope.equals(v.lastRoom.r) ? v.lastRoom : null;
-		}
+		final LuckVsSkillUpdate figures = v.updatedMillis < since ? null : v.live != null && scope.equals(v.live.r)
+			? v.live : v.lastRoom != null && scope.equals(v.lastRoom.r) ? v.lastRoom : null;
 		return figures == null ? null : new Member(v.memberId, v.name, false, figures);
 	}
 
@@ -779,14 +731,6 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				plugin.saveDebugLog();
 			}
-		}
-
-		@Override
-		public void wholeRaid(boolean whole)
-		{
-			wholeRaid = whole;
-			// A choice made between ticks shows at once rather than on the next tick.
-			requestUpdate();
 		}
 	}
 

@@ -133,13 +133,6 @@ final class LedgerRows
 			r.getHealed(), r.getAttacksMade());
 	}
 
-	static Scope of(Raid r)
-	{
-		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
-			r.getThrallDamage(), r.getReflectDamage(), r.getScoredOtherDamage(), r.sumExpectedDamageVariance(),
-			r.getDotDamage(), r.getHealed(), r.getAttacksMade());
-	}
-
 	/** A scope's figures as values, read when it's made: nothing in it changes as the fight goes on. */
 	private static final class Values implements Scope
 	{

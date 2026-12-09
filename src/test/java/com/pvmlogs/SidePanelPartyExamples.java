@@ -111,14 +111,13 @@ final class SidePanelPartyExamples
 		return out;
 	}
 
-	private static SidePanelParty.Input input(String scope, double seconds, boolean live, Boolean wholeRaid, int others)
+	private static SidePanelParty.Input input(String scope, double seconds, boolean live, int others)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
 		in.inParty = true;
 		in.scope = scope;
 		in.seconds = seconds;
 		in.live = live;
-		in.wholeRaid = wholeRaid;
 		in.othersDamage = others;
 		return in;
 	}
@@ -133,7 +132,7 @@ final class SidePanelPartyExamples
 	/** A duo at Nex, both sharing, after the kill: nobody else hit the boss. */
 	static SidePanelParty.Input duo()
 	{
-		final SidePanelParty.Input in = input("Nex", 252, false, null, 19_540);
+		final SidePanelParty.Input in = input("Nex", 252, false, 19_540);
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Nex", true, 21_880, 20_910, 420, 0.69, 9,
 			0.93, 17, attacks(TWISTED_BOW, 168, 121, 18_670, 17_860, false), attacks(ZARYTE_CROSSBOW, 6, 5, 3_210, 3_050,
 				true)), 420));
@@ -145,7 +144,7 @@ final class SidePanelPartyExamples
 	/** A 4-man ToA room, Zebak, after the room; one member not sharing, whose damage is in others. */
 	static SidePanelParty.Input toa()
 	{
-		final SidePanelParty.Input in = input("Zebak", 129, false, false, 3_420 + 1_990 + 1_830);
+		final SidePanelParty.Input in = input("Zebak", 129, false, 3_420 + 1_990 + 1_830);
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Zebak", true, 2_960, 2_880, 215, 0.5, -1,
 			0.91, 6, attacks(TWISTED_BOW, 52, 41, 2_410, 2_290, false), attacks(ZARYTE_CROSSBOW, 4, 3, 550, 590, true)),
 			215));
@@ -159,7 +158,7 @@ final class SidePanelPartyExamples
 	/** A 5-man ToB room mid-fight: Verzik, live. */
 	static SidePanelParty.Input tobLive()
 	{
-		final SidePanelParty.Input in = input("Verzik Vitur", 98, true, false, 1_880 + 1_290 + 1_545 + 1_120);
+		final SidePanelParty.Input in = input("Verzik Vitur", 98, true, 1_880 + 1_290 + 1_545 + 1_120);
 		final String[] names = {"you", "Quillon", "Vey", "Old Tam", "Corvane"};
 		final int[] dmg = {1_610, 1_880, 1_290, 1_545, 1_120};
 		for (int i = 0; i < names.length; i++)
@@ -174,7 +173,7 @@ final class SidePanelPartyExamples
 	/** A 5-man ToB after three rooms, the whole raid on show; Corvane left after Bloat. */
 	static SidePanelParty.Input tobRaid()
 	{
-		final SidePanelParty.Input in = input("Theatre of Blood", 611, false, true, 10_310 + 8_870 + 9_050 + 2_140 + 610);
+		final SidePanelParty.Input in = input("Theatre of Blood", 611, false, 10_310 + 8_870 + 9_050 + 2_140 + 610);
 		final String[] names = {"you", "Quillon", "Vey", "Old Tam", "Corvane"};
 		final int[] dmg = {9_420, 10_310, 8_870, 9_050, 2_140};
 		final double[] p = {0.6, 0.82, 0.5, 0.25, -1};
@@ -201,7 +200,7 @@ final class SidePanelPartyExamples
 		{
 			othersSeen += dmg[i];
 		}
-		final SidePanelParty.Input in = input("Great Olm", 301, false, false, othersSeen);
+		final SidePanelParty.Input in = input("Great Olm", 301, false, othersSeen);
 		for (int i = 0; i < names.length; i++)
 		{
 			in.members.add(member(i == 0 ? SidePanelParty.YOU_ID : 50 + i, names[i], i == 0, i - 1, figures("Great Olm",
@@ -214,7 +213,7 @@ final class SidePanelPartyExamples
 	/** In a party, nobody else sharing. */
 	static SidePanelParty.Input nobody()
 	{
-		final SidePanelParty.Input in = input("Zebak", 129, false, false, 3_000);
+		final SidePanelParty.Input in = input("Zebak", 129, false, 3_000);
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Zebak", true, 2_960, 2_880, 215, 0.5, -1,
 			0.91, 6), 215));
 		return in;
@@ -262,7 +261,7 @@ final class SidePanelPartyExamples
 	/** Eric's duo Yama (2026-11-04): you share, your partner doesn't run the plugin; their damage is others'. */
 	static SidePanelParty.Input yamaDuoNotSharing()
 	{
-		final SidePanelParty.Input in = input("Yama", 233, false, null, 9_870);
+		final SidePanelParty.Input in = input("Yama", 233, false, 9_870);
 		in.partySize = 2;
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Yama", true, 11_240, 10_960, 388, 0.62, 4,
 			0.92, 14, attacks(TWISTED_BOW, 150, 112, 11_240, 10_960, false)), 388));
@@ -285,7 +284,7 @@ final class SidePanelPartyExamples
 	{
 		final double seconds = live ? 96 : 233;
 		final double k = seconds / 233;
-		final SidePanelParty.Input in = input("Yama", seconds, live, null, (int) Math.round((5_420 + 4_310) * k));
+		final SidePanelParty.Input in = input("Yama", seconds, live, (int) Math.round((5_420 + 4_310) * k));
 		in.partySize = 4;
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Yama", !live, (int) Math.round(6_240 * k),
 			6_960 * k, (int) Math.round(388 * k), live ? 0.31 : 0.02, live ? -3 : -29, live ? 0.96 : 0.98, live ? 3 : 6,
@@ -310,7 +309,7 @@ final class SidePanelPartyExamples
 	/** A trio where only you share: two members listed, one combined row for what they did between them. */
 	static SidePanelParty.Input trioTwoNotSharing()
 	{
-		final SidePanelParty.Input in = input("Nex", 252, false, null, 27_400);
+		final SidePanelParty.Input in = input("Nex", 252, false, 27_400);
 		in.partySize = 3;
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Nex", true, 15_310, 14_890, 420, 0.55, 2,
 			0.91, 20, attacks(TWISTED_BOW, 168, 121, 15_310, 14_890, false)), 420));
@@ -447,7 +446,7 @@ final class SidePanelPartyExamples
 		final SidePanelTargetExamples.Room mine = SidePanelTargetExamples.araxxor();
 		final SidePanelTargetExamples.Room hers = SidePanelTargetExamples.araxxor();
 		final SidePanelParty.Input in = input("Araxxor", new LedgerRows.Numbers(LedgerRows.of(mine.room)).clock, false,
-			null, 0);
+			0);
 		in.members.add(row(SidePanelParty.YOU_ID, "you", true, 0, mine.room, FightTimeline.room(mine.room, mine.store),
 			false));
 		in.members.add(row(22, "Brindle", false, 1, hers.room, FightTimeline.room(hers.room, hers.store), false));
@@ -480,7 +479,7 @@ final class SidePanelPartyExamples
 	private static SidePanelParty.Input zebakBoard(SidePanelTimelineExamples.Built[] b)
 	{
 		final SidePanelParty.Input in = input("Zebak", new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock, false,
-			false, 3_420 + 1_990 + 1_830);
+			3_420 + 1_990 + 1_830);
 		in.members.add(row(SidePanelParty.YOU_ID, "you", true, 0, b[0], false));
 		in.members.add(row(21, "Moss Pike", false, 0, b[1], false));
 		in.members.add(row(22, "Brindle", false, 1, b[2], false));
@@ -543,7 +542,7 @@ final class SidePanelPartyExamples
 				0, null, 0, 0, 163 - attacks * speed);
 		}
 		final SidePanelParty.Input in = input("Verzik Vitur", new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock,
-			true, false, 1_880 + 1_290 + 1_545 + 1_120);
+			true, 1_880 + 1_290 + 1_545 + 1_120);
 		for (int i = 0; i < names.length; i++)
 		{
 			in.members.add(row(i == 0 ? SidePanelParty.YOU_ID : 30 + i, names[i], i == 0, i - 1, b[i], true));
@@ -559,7 +558,7 @@ final class SidePanelPartyExamples
 	{
 		// T-169: solo with the loopback, nobody else hit the boss: other players' hits are 0 (your own are never among
 		// them). It read 2,960 before, which only came to 0 because the echo was taken from it.
-		final SidePanelParty.Input in = input("Araxxor", 129, false, null, 0);
+		final SidePanelParty.Input in = input("Araxxor", 129, false, 0);
 		final SidePanelParty.Member you = member(SidePanelParty.YOU_ID, "you", true, 0, figures("Araxxor", true, 2_960,
 			2_880, 215, 0.5, -1, 0.91, 6, attacks(TWISTED_BOW, 52, 41, 2_960, 2_880, false)), 215);
 		in.members.add(you);
@@ -611,7 +610,7 @@ final class SidePanelPartyExamples
 	/** T-169: Eric's duo Tombs with the dev echo on: his partner doesn't run the plugin, and he out-damages them. */
 	static SidePanelParty.Input zebakDuoWithEcho()
 	{
-		final SidePanelParty.Input in = input("Zebak", 96, false, false, 1_381);
+		final SidePanelParty.Input in = input("Zebak", 96, false, 1_381);
 		in.partySize = 2;
 		final SidePanelParty.Member you = member(SidePanelParty.YOU_ID, "you", true, 0, figures("Zebak", true, 1_634,
 			1_590, 160, 0.55, 1, 0.92, 4, attacks(TWISTED_BOW, 30, 22, 1_634, 1_590, false)), 160);

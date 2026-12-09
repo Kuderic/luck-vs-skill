@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.SidePanelStyle.w;
 import static com.pvmlogs.PanelSnapshot.*;
 import static com.pvmlogs.LedgerRows.*;
 import java.awt.Color;
@@ -44,17 +45,15 @@ final class SidePanelParty
 	static String waiting(int partySize)
 	{
 		return (partySize > 1 ? "In a party of " + partySize + "." : "In a party.")
-			+ " Members running Luck vs Skill appear here once their fight starts.";
+			+ w("waiting");
 	}
-	static final String NOT_IN_PARTY = "Not in a RuneLite party. Members of your party who run Luck vs Skill show here, "
-		+ "with their damage beside yours.";
-	static final String NOTHING_YET = "Your party's damage shows here once you fight.";
+	static final String NOT_IN_PARTY = w("notInParty");
+	static final String NOTHING_YET = w("nothingYet");
 	/**
 	 * T-134: sharing members' thrall, recoil and damage over time are theirs now (their {@code o}), so "and thralls" goes:
 	 * what's left is players not running Luck vs Skill (their thralls too) and members on a sender before T-134.
 	 */
-	static final String OTHERS_NOTE = "others: damage on the targets no sharing member accounts for: members not running "
-		+ "Luck vs Skill.";
+	static final String OTHERS_NOTE = w("othersNote");
 	static final String NO_FIGURES_YET = "no figures yet";
 	static final List<String> NO_FIGURES_YET_SHORT = Collections.singletonList("");
 
@@ -83,9 +82,7 @@ final class SidePanelParty
 			names.add(u.name);
 		}
 		final String who = members(in.size()) + " not running Luck vs Skill: " + joined(names) + ".";
-		return who + (in.size() == 1 ? " Their damage is estimated: the damage on the targets that no sharing member "
-			+ "accounts for." : " Their damage is estimated, the damage on the targets that no sharing member accounts "
-			+ "for, and can't be split between them.") + " Players outside the party, and thralls, are in it too.";
+		return who + w(in.size() == 1 ? "estimatedOne" : "estimatedMany") + w("outsideToo");
 	}
 
 	/**
@@ -95,7 +92,7 @@ final class SidePanelParty
 	static String estimateTip(List<Unshared> in, int damage, String dps)
 	{
 		return APPROX + number(damage) + " damage, " + APPROX + dps + " dps.<br>" + groupTip(in)
-			+ "<br>No luck or skill: they don't run Luck vs Skill.";
+			+ w("noLuck");
 	}
 
 	/** T-208: the members not seen in the fight, under the meter, and their names on its hover. */
@@ -111,8 +108,7 @@ final class SidePanelParty
 		{
 			names.add(u.name);
 		}
-		return "Not seen in this fight: " + joined(names) + ". In your party, not running Luck vs Skill, and left out "
-			+ "of its damage.";
+		return w("awayTip", joined(names));
 	}
 
 	/** "A", "A and B", "A, B and C". */
@@ -233,8 +229,6 @@ final class SidePanelParty
 		double seconds;
 		/** Whether it's still being fought: DPS, not damage, in the first columns. */
 		boolean live;
-		/** The room/raid switch, as the Fight tab's: null outside a raid. */
-		Boolean wholeRaid;
 		/** Other players' hits on the scope's targets, as the client saw them (Fight's othersDamage). */
 		int othersDamage;
 		final List<Member> members = new ArrayList<>();
@@ -289,8 +283,7 @@ final class SidePanelParty
 			for (Unshared u : unshared)
 			{
 				listed.add(PartyRow.listed(u.id, u.name, u.avatar, NO_FIGURES_YET, NO_FIGURES_YET_SHORT,
-					u.name + " hasn't shared anything with your party yet: their figures show here once their fight starts, "
-						+ "if they run Luck vs Skill."));
+					w("notShared", u.name)));
 			}
 			return PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
 				? waiting(in.partySize) : !sharing ? NOBODY : NOTHING_YET, listed).party(in.partyKey);
@@ -342,7 +335,7 @@ final class SidePanelParty
 		}
 		// T-208: the paragraph under the meter is the group row's tooltip now; who wasn't there, set apart under it.
 		return new PartyTab(in.scope, String.format(Locale.ENGLISH,
-			"party %.1f dps", total / seconds), in.wholeRaid, !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
+			"party %.1f dps", total / seconds), !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
 			: away(away.size()), away.isEmpty() ? null : awayTip(away));
 	}
 
@@ -445,42 +438,6 @@ final class SidePanelParty
 	static double fill(int damage, int top)
 	{
 		return top <= 0 ? 0 : Math.max(0, Math.min(1, (double) damage / top));
-	}
-
-	// ---- whole raid ----
-
-	/** A member's raid: their rooms' summaries summed, the room still running (its live figures) after them. */
-	static LuckVsSkillUpdate sum(List<LuckVsSkillUpdate> rooms)
-	{
-		final LuckVsSkillUpdate s = new LuckVsSkillUpdate();
-		s.k = LuckVsSkillUpdate.ROOM_END;
-		double pWeighted = 0;
-		double pWeight = 0;
-		for (LuckVsSkillUpdate u : rooms)
-		{
-			if (u == null)
-			{
-				continue;
-			}
-			s.r = u.rn != null ? u.rn : u.r;
-			s.rn = u.rn;
-			s.d += u.d;
-			s.o += Math.max(0, u.o);
-			s.e += Math.max(0, u.e);
-			s.st += u.st;
-			s.a += u.a;
-			s.ct += u.ct;
-			s.ls += u.ls;
-			if (u.p >= 0 && u.e > 0)
-			{
-				pWeighted += u.p * u.e;
-				pWeight += u.e;
-			}
-		}
-		// The raid's luck: each room's percentile weighted by what was expected of it, as a raid's own scope weighs its
-		// rooms' spread. An approximation, labelled as the rooms' own are.
-		s.p = pWeight > 0 ? pWeighted / pWeight : -1;
-		return s;
 	}
 
 	// ---- formatting ----

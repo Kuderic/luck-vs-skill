@@ -124,26 +124,10 @@ public class SidePanelPartyTest
 	}
 
 	@Test
-	public void theWholeRaidSumsEachMembersRooms()
+	public void aMemberWhoLeftStaysMuted()
 	{
-		final LuckVsSkillUpdate maiden = SidePanelPartyExamples.figures("The Maiden of Sugadinti", true, 1_200, 1_100, 100,
-			0.8, 4, 0.9, 10, SidePanelPartyExamples.attacks(SidePanelPartyExamples.SCYTHE, 30, 25, 1_200, 1_100, false));
-		final LuckVsSkillUpdate bloat = SidePanelPartyExamples.figures("Pestilent Bloat", true, 800, 900, 60, 0.2, -3, 0.8,
-			12, SidePanelPartyExamples.attacks(SidePanelPartyExamples.SCYTHE, 20, 14, 800, 900, false));
-		maiden.rn = bloat.rn = "Theatre of Blood";
-		final LuckVsSkillUpdate raid = SidePanelParty.sum(Arrays.asList(maiden, bloat));
-		assertEquals(2_000, raid.d);
-		assertEquals(2_000, raid.e, 1e-9);
-		assertEquals(160, raid.st);
-		assertEquals("Theatre of Blood", raid.r);
-		// Luck weighed by what was expected of each room.
-		assertEquals((0.8 * 1_100 + 0.2 * 900) / 2_000, raid.p, 1e-9);
-		// The raid's tab has the switch on Whole raid, and a member who left stays, muted.
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.tobRaid());
-		assertEquals(Boolean.TRUE, t.wholeRaid);
-		assertTrue(t.row(44).left);
-		assertEquals(Boolean.FALSE, SidePanelParty.party(SidePanelPartyExamples.toa()).wholeRaid);
-		assertNull(SidePanelParty.party(SidePanelPartyExamples.duo()).wholeRaid);
+		// T-253: the room only, no raid sum and no switch; a member who left stays, muted.
+		assertTrue(SidePanelParty.party(SidePanelPartyExamples.tobRaid()).row(44).left);
 	}
 
 	// ---- Swing ----

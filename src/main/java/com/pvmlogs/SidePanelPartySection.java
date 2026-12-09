@@ -278,10 +278,8 @@ final class SidePanelPartySection
 	 */
 	static final class MetricSwitch extends Switch
 	{
-		static final String[] TIPS = {"Sort the rows by damage", "Sort the rows by expected damage: who did the most "
-			+ "without luck", "Sort the rows by luck"};
-		static final String[] LIVE_TIPS = {"Sort the rows by DPS", "Sort the rows by expected DPS: who is doing the most "
-			+ "without luck", "Sort the rows by luck"};
+		static final String[] TIPS = w("tips").split("\\|");
+		static final String[] LIVE_TIPS = w("liveTips").split("\\|");
 
 		MetricSwitch(Metric picked, Consumer<Metric> onPick)
 		{

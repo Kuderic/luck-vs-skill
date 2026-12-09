@@ -105,7 +105,7 @@ public class SettingsLayoutTest
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
 			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayHoldSeconds",
-			"panelLive", "overlayCovers", "panelLargerText", "panelSmoothFont", "shareWithParty",
+			"panelLive", "panelLargerText", "panelSmoothFont", "shareWithParty",
 			"debugLogging"), keys());
 	}
 
@@ -135,8 +135,6 @@ public class SettingsLayoutTest
 		assertEquals("DPS overlay simplifies after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
 		assertEquals("Keep last fight up (s)", names.get("overlayHoldSeconds"));
-		// T-242: in the Side panel section; the key stays.
-		assertEquals("In a raid, show", names.get("overlayCovers"));
 		assertEquals("Update during fights", names.get("panelLive"));
 		// T-053.
 		assertEquals("Larger text", names.get("panelLargerText"));
@@ -161,7 +159,6 @@ public class SettingsLayoutTest
 		// On for new installs (Eric, 2026-10-27).
 		assertTrue(d.overlayBossesOnly());
 		assertEquals(60, d.overlayHoldSeconds());
-		assertEquals(OverlayCovers.FIGHT, d.overlayCovers());
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
@@ -184,21 +181,15 @@ public class SettingsLayoutTest
 	}
 
 	@Test
-	public void theCoversChoicesReadAsProposed()
-	{
-		// T-242: "Whole trip" went with the Trip; "This fight" reads "This room", as the Fight tab's switch does.
-		assertEquals(Arrays.asList("This room", "Whole raid"),
-			Arrays.stream(OverlayCovers.values()).map(OverlayCovers::toString).collect(Collectors.toList()));
-	}
-
-	@Test
 	public void theRemovedKeysAreNoLongerRead() throws IOException
 	{
 		// Removed settings (T-022, T-040): nothing reads their keys. SettingsMigrations moved them until T-060 gave the
 		// plugin its own settings group, where they were never saved. T-242: the slim edition's removed six.
 		final List<String> removed = Arrays.asList("fightTimeoutTicks", "overlaySessionTotals", "raidScope",
 			"overlayExpectedOnly", "showOverlay", "overlayLuck", "overlayParts", "overlayDetails", "panelCharts",
-			"panelCelebrations");
+			"panelCelebrations",
+			// T-253 (Eric, 2026-12-09): the panel shows the fight only; the room/raid switch went with it.
+			"overlayCovers");
 		for (String key : removed)
 		{
 			assertFalse(key, keys().contains(key));

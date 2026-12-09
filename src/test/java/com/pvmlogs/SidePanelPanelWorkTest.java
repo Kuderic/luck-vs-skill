@@ -85,7 +85,7 @@ public class SidePanelPanelWorkTest
 		for (java.util.function.Supplier<SidePanelModel.Input> make : java.util.Arrays.<java.util.function.Supplier<
 			SidePanelModel.Input>>asList(SidePanelKillCardExamples::araxxorKill, SidePanelKillCardExamples::araxxorLive,
 			SidePanelKillCardExamples::vardorvisKill, SidePanelExamples::dead, SidePanelExamples::live,
-			SidePanelExamples::unscoredAdds, SidePanelExamples::raid, SidePanelExamples::sireWeapons))
+			SidePanelExamples::unscoredAdds, SidePanelExamples::sireWeapons))
 		{
 			final PanelSnapshot.FightTab live = SidePanelModel.fight(make.get());
 			final PanelSnapshot.FightTab copy = SidePanelModel.fight(SidePanelModel.ready(make.get()));
