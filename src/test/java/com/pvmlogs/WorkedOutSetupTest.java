@@ -279,12 +279,6 @@ public class WorkedOutSetupTest
 		raid.add(room);
 		assertEquals(2, raid.getAttacksDrained());
 
-		final SessionTotals session = new SessionTotals(0L);
-		session.recordAttackMade(false, 0.0, true);
-		assertEquals(1, session.getAttacksDrained());
-		session.reset(0L);
-		assertEquals(0, session.getAttacksDrained());
-
 		final Fight old = new Gson().fromJson("{\"targetName\":\"Vardorvis\",\"attacksMade\":30,\"attacksPotted\":5}",
 			Fight.class);
 		assertEquals(0, old.getAttacksDrained());

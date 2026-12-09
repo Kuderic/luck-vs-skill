@@ -38,7 +38,6 @@ final class SidePanelBossesExamples
 		{
 			f.recordAttackMade(false, 0.9);
 			f.recordExpected(45, 0.6, 14, 180);
-			f.recordAttackResolved(true, true, 0.97, 1.0, 0.01, 0);
 			for (int k = 0; k < 3; k++)
 			{
 				f.recordTickSpent();
@@ -141,7 +140,6 @@ final class SidePanelBossesExamples
 	static Encounter diedRoom()
 	{
 		final Fight f = fight("Araxxor", ARAXXOR, 70, SidePanelExamples.at(15, 0), 12, 260, false);
-		f.markPlayerDied();
 		f.closeRoomWithoutKill(SidePanelHistory.DIED);
 		final Encounter room = new Encounter("Araxxor", null, f.getStartMillis());
 		room.add(f);

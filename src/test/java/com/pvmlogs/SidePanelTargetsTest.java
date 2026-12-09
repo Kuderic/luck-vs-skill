@@ -79,7 +79,6 @@ public class SidePanelTargetsTest
 		final Fight f = new Fight(name, id, index, 500, 0L, null, 0);
 		f.recordAttackMade(false, 1.0);
 		f.recordExpected(40, 0.7, 14);
-		f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 		f.recordDamageDealt(12, 0L, true);
 		f.recordTickSpent();
 		f.recordTickSpent();

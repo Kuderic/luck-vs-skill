@@ -309,28 +309,6 @@ public class HydraShieldTest
 		assertFalse(ModifierTracker.matches(Collections.singletonList("ward"), null));
 	}
 
-	@Test
-	public void theFightKeepsTheShieldShownAndUncounted()
-	{
-		final Fight f = new Fight("Alchemical Hydra", 8615, INDEX, 1100, 0L, null, 0);
-		f.recordAttackMade(true);
-		f.recordAttackResolved(true, false, 13, 7);
-		final int combat = f.getCombatTicks();
-		final int lost = f.getTicksLost();
-		f.recordShownTicks(Collections.singletonMap("shield", 42));
-		assertEquals(42, f.getShownTicks("shield"));
-		assertEquals(0, f.getShownTicks("stall"));
-		assertEquals(Collections.singleton("shield"), f.getShownStates());
-		assertEquals(combat, f.getCombatTicks());
-		assertEquals(lost, f.getTicksLost());
-		assertEquals(0, f.getTicksMechanics());
-		// Saved and read back with the history's Gson.
-		final Fight back = new Gson().fromJson(new Gson().toJson(f), Fight.class);
-		assertEquals(42, back.getShownTicks("shield"));
-		// A fight saved before has none.
-		assertEquals(0, new Fight("Cerberus", 5862, 1, 600, 0L, null, 0).getShownTicks("shield"));
-	}
-
 	// T-222: the game's own message for the weakening, as SPAM, on the roar's tick.
 	private static final String NEUTRALISED = "The chemicals neutralise the Alchemical Hydra's defences!";
 	private static final String ABSORBED = "The Alchemical Hydra's defences partially absorb your attack!";

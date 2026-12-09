@@ -262,15 +262,6 @@ public class DrainLuckTest
 		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
 		raid.add(room);
 		assertEquals(25, raid.getDrainValueExpected(), 1e-12);
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordExpected(0.5, 200, 800);
-		trip.recordOutcomeShift(-5, 50);
-		a.end(true, 1000L);
-		trip.recordFightEnded(true, a, 1000L);
-		assertEquals(195, trip.getSumExpectedAverageHit(), 1e-12);
-		assertEquals(850, trip.damageVariance(), 1e-12);
-		assertEquals(5, trip.getSpecLuckDamage(), 1e-12);
-		assertTrue(Double.isNaN(new SessionTotals(0L).getDrainValueDamage()));
 		// Seconds as luck's: 100 scored ticks (60 s), 195 expected and nothing else: 5 damage is 60 x 5 / 195.
 		assertEquals(60 * 5 / 195.0, DrainValue.seconds(5, 100, 195, 0), 1e-12);
 		assertTrue(Double.isNaN(DrainValue.seconds(5, 0, 195, 0)));

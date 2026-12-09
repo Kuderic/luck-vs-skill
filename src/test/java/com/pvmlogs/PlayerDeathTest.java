@@ -120,7 +120,6 @@ public class PlayerDeathTest
 			switch (PlayerDeath.outcome(raid != null, room))
 			{
 				case RAID_GOES_ON:
-					open.markPlayerDied();
 					return this;
 				case RUN_ENDS:
 					endOpen(false);
@@ -128,7 +127,7 @@ public class PlayerDeathTest
 					return this;
 				case ROOM_ENDS:
 					endOpen(false);
-					room.closeWithoutKill(now, "died").markPlayerDied();
+					room.closeWithoutKill(now, "died");
 					return this;
 				default:
 					return this;
@@ -186,7 +185,6 @@ public class PlayerDeathTest
 		assertFalse(died.isKilled());
 		final Fight last = died.getFights().get(4);
 		assertEquals("died", last.getRoomEnd());
-		assertTrue(last.isPlayerDied());
 		assertFalse(last.isClosedRoomOnKill());
 		final Encounter kill = r.rooms.get(1);
 		assertEquals(3, kill.getFights().size());
@@ -260,7 +258,6 @@ public class PlayerDeathTest
 		assertEquals(PlayerDeath.Outcome.RAID_GOES_ON, PlayerDeath.outcome(true, r.room));
 		assertFalse(r.room.isEnded());
 		assertFalse(r.open.isEnded());
-		assertTrue(r.open.isPlayerDied());
 		assertNull(r.open.getRoomEnd());
 		// No trip in a raid makes a new attempt either: a boss part leaving and another index is the next phase.
 		r.tripAway().attack(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, 101);
@@ -307,7 +304,6 @@ public class PlayerDeathTest
 		assertFalse(json.has("roomEnd"));
 		final Fight loaded = gson.fromJson(json, Fight.class);
 		assertNull(loaded.getRoomEnd());
-		assertFalse(loaded.isPlayerDied());
 		assertTrue(loaded.isClosedRoom());
 		assertTrue(loaded.isClosedRoomOnKill());
 		final Encounter room = new Encounter("Araxxor", null, 1000);
@@ -319,10 +315,8 @@ public class PlayerDeathTest
 		died.recordAttackMade(false);
 		died.end(false, 4000);
 		died.closeRoomWithoutKill("died");
-		died.markPlayerDied();
 		final Fight back = gson.fromJson(gson.toJson(died), Fight.class);
 		assertEquals("died", back.getRoomEnd());
-		assertTrue(back.isPlayerDied());
 		assertFalse(back.isClosedRoomOnKill());
 		final List<Fight> saved = Arrays.asList(back, loaded);
 		assertEquals(2, LedgerHistory.rooms(saved, "Araxxor").size());

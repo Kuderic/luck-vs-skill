@@ -132,20 +132,6 @@ public class LedgerRowsTest
 
 	// ---- drained (T-016, Eric's option A) ----
 
-	/** Ten attacks, six of them below base, each set up for 90% of what it could have been and all of that the boost. */
-	private static Fight drainedFight()
-	{
-		final Fight f = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		for (int i = 0; i < 10; i++)
-		{
-			f.recordAttackMade(false, 0.0, i < 6);
-			f.recordAttackResolved(true, true, 9, 10, 1, 0);
-			f.recordExpected(40, 0.5, 10);
-		}
-		f.recordDamageDealt(100, 1L, true);
-		return f;
-	}
-
 	// ---- your average (Eric, 2026-10-26) ----
 
 	// ---- the loadout ----
@@ -473,72 +459,4 @@ public class LedgerRowsTest
 		// 10 dealt against 28 expected over a spread of 400: z = -0.9.
 		assertEquals(DamageMoments.phi(-0.9), new LedgerRows.Numbers(LedgerRows.of(room)).percentile, 1e-12);
 	}
-
-	// ---- T-038: Execution without eating; eating as its own line ----
-
-	/** A fight of {@code attacks} attacks, {@code spent} cooldown ticks, then {@code idle} and {@code eating} lost ticks, fed to the trip too. */
-	private static Fight ticks(int attacks, int spent, int idle, int eating, SessionTotals trip)
-	{
-		final Fight f = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		for (int i = 0; i < attacks; i++)
-		{
-			f.recordAttackMade(false);
-			trip.recordAttackMade(false);
-		}
-		for (int i = 0; i < spent; i++)
-		{
-			f.recordTickSpent();
-			trip.recordTickSpent(true);
-		}
-		for (int i = 0; i < idle; i++)
-		{
-			f.recordTickLost(false);
-			trip.recordTickLost(false, true);
-		}
-		for (int i = 0; i < eating; i++)
-		{
-			f.recordTickLost(true);
-			trip.recordTickLost(true, true);
-		}
-		return f;
-	}
-
-	// ---- T-043: avoidable eating in Execution, after the fight only ----
-
-	/** Damage taken after a ruled fight: its avoidable part, and the taken figure alone as the narrow form. */
-	private static Row taken(String right, String shortRight)
-	{
-		return new Row(" damage taken", right, DETAIL, DETAIL, NEUTRAL, NEUTRAL, null, shortRight);
-	}
-
-	// ---- T-051: tracked defence, live and after the kill ----
-
-	/** A scored fight on Defence 215 that ended at {@code end}, worth {@code value} damage, {@code specLuck} of it luck. */
-	private static Fight drainedFight(int end, double value, double specLuck, SessionTotals trip)
-	{
-		final Fight f = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		f.recordAttackMade(false);
-		trip.recordAttackMade(false);
-		for (int i = 0; i < 99; i++)
-		{
-			f.recordTickSpent();
-			trip.recordTickSpent(true);
-		}
-		f.recordExpected(40, 0.7, 14, 150);
-		trip.recordExpected(0.7, 14, 150);
-		final DrainRecord r = new DrainRecord();
-		r.defenceBase = 215;
-		r.defenceStart = 215;
-		r.defenceEnd = end;
-		r.magicBase = 150;
-		r.magicStart = 150;
-		r.magicEnd = 150;
-		f.recordDrain(r);
-		// No variance shift; spec luck is -expectedShift.
-		f.recordSpecOutcomes(-specLuck, 0, value, value - specLuck);
-		f.end(true, 1L);
-		trip.recordFightEnded(true, f, 1L);
-		return f;
-	}
-
 }

@@ -28,7 +28,6 @@ public class SidePanelRoomDamageTest
 		{
 			f.recordAttackMade(false, 0.9);
 			f.recordExpected(61, 0.62, 27.5, 400);
-			f.recordAttackResolved(true, true, 0.97, 1.0, 0.01, 0);
 			final int hit = Math.min(hits[i % hits.length], 860 - dealt);
 			if (hit > 0)
 			{

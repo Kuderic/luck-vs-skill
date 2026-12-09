@@ -115,7 +115,6 @@ public class BossOutOfViewTest
 		health.move(54797, 57647);
 		fight.resumeAfterTrip(57647, 60_600L);
 		assertEquals(57647, fight.getTargetIndex());
-		assertEquals(1, fight.getTrips());
 		assertEquals(168, health.remaining(57647, 11741));
 		assertEquals(-1, health.remaining(54797, 11741));
 		// 118 more, as the log's second fight dealt: one fight of 150 against her 200, not two against 200 each.

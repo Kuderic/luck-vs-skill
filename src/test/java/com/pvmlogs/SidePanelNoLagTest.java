@@ -63,7 +63,6 @@ public class SidePanelNoLagTest
 					line.markLatestSpecial();
 				}
 				fight.recordExpected(49, 0.55, special ? 30 : 13.5, 233);
-				fight.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 				if (attacks % 2 == 1)
 				{
 					fight.recordDamageDealt(special ? 41 : 27, 0L, true);

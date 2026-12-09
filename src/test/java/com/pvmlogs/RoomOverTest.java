@@ -23,7 +23,6 @@ public class RoomOverTest
 	{
 		final Fight f = new Fight(name, npcId, index, 300, 0L, raid, raid == null ? 0 : 1);
 		f.recordAttackMade(true, 1.0);
-		f.recordAttackResolved(true, true, 10, 10);
 		f.recordDamageDealt(20, 0L, true);
 		f.recordExpected(30, 0.8, 18, 100);
 		for (int tick = 0; tick < 5; tick++)

@@ -111,7 +111,6 @@ final class SidePanelRunExamples
 			{
 				f.recordAttackMade(false, 0.9);
 				f.recordExpected(33, 0.82, 14.2, 150);
-				f.recordAttackResolved(true, true, 0.98, 1.0, 0.012, 0);
 				f.recordTickSpent();
 				f.recordTickSpent();
 				f.recordTickSpent();

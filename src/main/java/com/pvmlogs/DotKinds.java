@@ -113,23 +113,6 @@ final class DotKinds
 		return lines;
 	}
 
-	/**
-	 * The fight's debug line: {@code DOT Vardorvis: dealt burn 8, venom 30; taken
-	 * poison 25}. Only kinds with damage; a part with no kind reads {@code other};
-	 * a side with none reads {@code none}. Null when there was no damage over time
-	 * either way.
-	 */
-	static String debugLine(Fight fight)
-	{
-		final Map<String, Integer> dealt = split(fight.getDotDamageByKind(), fight.getDotDamage(), OTHER);
-		final Map<String, Integer> taken = split(fight.getDotTakenByKind(), fight.getDotTaken(), OTHER);
-		if (dealt.isEmpty() && taken.isEmpty())
-		{
-			return null;
-		}
-		return "DOT " + fight.getTargetName() + ": dealt " + words(dealt) + "; taken " + words(taken);
-	}
-
 	private static String words(Map<String, Integer> lines)
 	{
 		if (lines.isEmpty())

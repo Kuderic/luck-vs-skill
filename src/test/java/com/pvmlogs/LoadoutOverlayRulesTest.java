@@ -185,25 +185,6 @@ public class LoadoutOverlayRulesTest
 		assertEquals("Unarmed", CombatCalc.attackName(null, null));
 	}
 
-	// ---- trip totals ----
-
-	@Test
-	public void tripKeepsThrallAndDotDamageUntilReset()
-	{
-		final SessionTotals trip = new SessionTotals(0L);
-		trip.recordThrallDamage(80);
-		trip.recordThrallDamage(4);
-		trip.recordDotDamage(10);
-		trip.recordDotDamage(-3);
-		assertEquals(84, trip.getThrallDamage());
-		assertEquals(10, trip.getDotDamage());
-		// Kept out of damage dealt, as Fight keeps them.
-		assertEquals(0, trip.getDamageDealt());
-		trip.reset(1L);
-		assertEquals(0, trip.getThrallDamage());
-		assertEquals(0, trip.getDotDamage());
-	}
-
 	// ---- fitting the attack's name to a width the player saved (Eric, 2026-10-26) ----
 
 	private static LoadoutOverlay.Row name(String left, String shortLeft)

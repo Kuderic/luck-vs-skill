@@ -241,43 +241,6 @@ final class FightTimeline
 		add(DAMAGE, clock.getAsInt(), -amount);
 	}
 
-	/** {@link Fight#recordTickSpent}, when it counts. */
-	void tickSpent()
-	{
-		tickSpentTimed();
-	}
-
-	private void tickSpentTimed()
-	{
-		setState(clock.getAsInt(), COOLDOWN);
-	}
-
-	/**
-	 * {@link Fight#recordTickMechanic}, when it counts (T-074): a {@link #MECHANIC}
-	 * tick, which the side panel's strip draws in a neutral colour of its own (T-081).
-	 */
-	void tickMechanic()
-	{
-		setState(clock.getAsInt(), MECHANIC);
-		mechanicTicks++;
-	}
-
-	/**
-	 * T-191: an idle tick recorded as lost was a strategy's stall, found at the fight's end: drawn as a mechanic's from
-	 * now on. A tick that isn't a lost one is left as it is.
-	 */
-	void excuseLost(int tick)
-	{
-		final int i = index(tick);
-		if (i < 0 || i >= length || states[i] != LOST)
-		{
-			return;
-		}
-		states[i] = MECHANIC;
-		lostTicks--;
-		mechanicTicks++;
-	}
-
 	/** {@link Fight#recordTickLost}, when it counts. */
 	void tickLost(boolean eating)
 	{
@@ -295,6 +258,17 @@ final class FightTimeline
 		{
 			lostTicks++;
 		}
+	}
+
+	/** {@link Fight#recordTickSpent}, when it counts. */
+	void tickSpent()
+	{
+		tickSpentTimed();
+	}
+
+	private void tickSpentTimed()
+	{
+		setState(clock.getAsInt(), COOLDOWN);
 	}
 
 	// ---- Told by the plugin ----
