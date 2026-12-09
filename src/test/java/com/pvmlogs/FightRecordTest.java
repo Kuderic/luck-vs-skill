@@ -41,7 +41,7 @@ public class FightRecordTest
 	public void theKillsMessagesGoToTheFightTheKillClosed()
 	{
 		final Fight closed = new Fight("Araxxor", NpcID.ARAXXOR, 1, 1020, 0, null, 0);
-		closed.recordAttackMade(false);
+		closed.recordAttackMade();
 		closed.end(true, 10_000);
 		closed.closeRoom();
 		assertTrue(PvmPerformancePlugin.killMessageFight(closed, null, 12_000) == closed);
@@ -49,7 +49,7 @@ public class FightRecordTest
 		assertNull(PvmPerformancePlugin.killMessageFight(closed, null, 10_000 + PvmPerformancePlugin.KILL_MESSAGE_MILLIS + 1));
 		// A fight that ended by switching targets was no kill.
 		final Fight switched = new Fight("Araxxor", NpcID.ARAXXOR, 1, 1020, 0, null, 0);
-		switched.recordAttackMade(false);
+		switched.recordAttackMade();
 		switched.end(false, 10_000);
 		assertNull(PvmPerformancePlugin.killMessageFight(switched, null, 11_000));
 	}

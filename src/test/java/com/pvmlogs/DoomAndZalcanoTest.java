@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.Collections;
 import java.util.List;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
@@ -82,7 +81,7 @@ public class DoomAndZalcanoTest
 		room.add(fight);
 		for (int i = 0; i < 4; i++)
 		{
-			fight.recordAttackMade(false, 1.0);
+			fight.recordAttackMade();
 			fight.recordExpected(52, 0.6, 18, 300);
 		}
 		fight.recordDamageDealt(600, 100L, true);
@@ -121,7 +120,7 @@ public class DoomAndZalcanoTest
 		final Fight f = new Fight("Zalcano", NpcID.ZALCANO, 1, 1000, clock += 300_000L, null, 0);
 		for (int i = 0; i < 15; i++)
 		{
-			f.recordAttackMade(false, 1.0);
+			f.recordAttackMade();
 			f.recordExpected(30, 0.5, 9, 60);
 		}
 		f.recordDamageDealt(damage, clock + 1, true);
@@ -146,7 +145,5 @@ public class DoomAndZalcanoTest
 		final Encounter room = new Encounter("Zalcano", null, kill.getStartMillis());
 		room.add(kill);
 		assertEquals(why, room.getStatsWarning());
-		// No record (no luck, no grade): the "kills like this" leave it out.
-		assertFalse(LedgerHistory.counts(room, Collections.emptySet()));
 	}
 }

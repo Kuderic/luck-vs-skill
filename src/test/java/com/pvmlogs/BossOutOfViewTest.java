@@ -105,7 +105,7 @@ public class BossOutOfViewTest
 	{
 		// [11616]: the fight opens on 54797; 32 dealt before the teleport.
 		final Fight fight = new Fight("Giant Mole", MOLE, 54797, 200, 0L, null, 0);
-		fight.recordAttackMade(true, 1, false);
+		fight.recordAttackMade();
 		fight.recordDamageDealt(32, 10_000L, true);
 		final TargetHealth health = new TargetHealth();
 		health.setTableMaxHp(54797, MOLE, 200, 11616);
@@ -118,7 +118,7 @@ public class BossOutOfViewTest
 		assertEquals(168, health.remaining(57647, 11741));
 		assertEquals(-1, health.remaining(54797, 11741));
 		// 118 more, as the log's second fight dealt: one fight of 150 against her 200, not two against 200 each.
-		fight.recordAttackMade(true, 1, false);
+		fight.recordAttackMade();
 		fight.recordDamageDealt(118, 120_000L, true);
 		health.damage(57647, MOLE, 118, 11827);
 		assertEquals(150, fight.getDamageDealt());

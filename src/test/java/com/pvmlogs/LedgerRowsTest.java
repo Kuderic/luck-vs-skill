@@ -341,14 +341,14 @@ public class LedgerRowsTest
 		final Fight scored = new Fight("Hespori", NpcIds.GOBLIN, 1, 425, 0L, null, 0);
 		for (int i = 0; i < 10; i++)
 		{
-			scored.recordAttackMade(false, 1.0);
+			scored.recordAttackMade();
 			scored.recordExpected(40, 0.5, 10);
 		}
 		scored.recordDamageDealt(80, 1L, true);
 		// Any id on EncounterGroup's unscored list: here a Hespori flower.
 		final Fight unscored = new Fight("Flower", net.runelite.api.gameval.NpcID.HESPORI_HEALER_ACTIVE, 2, 50, 0L, null, 0);
 		assertFalse(unscored.isScored());
-		unscored.recordAttackMade(false, 1.0);
+		unscored.recordAttackMade();
 		for (int i = 0; i < 4; i++)
 		{
 			unscored.recordTickSpent();

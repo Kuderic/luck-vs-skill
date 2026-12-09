@@ -229,7 +229,7 @@ public class CannonTest
 	public void cannonDamageIsSavedAndInTheCsvButNotTheWeaponsOrLuck()
 	{
 		final Fight f = new Fight("Drake", 8612, DRAKE, 225, 1000L, null, 0);
-		f.recordAttackMade(false, 1.0);
+		f.recordAttackMade();
 		f.recordExpected(40, 0.5, 20, 100);
 		f.recordDamageDealt(31, 1001L, true);
 		f.recordCannonDamage(23);

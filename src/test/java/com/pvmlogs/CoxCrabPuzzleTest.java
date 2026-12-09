@@ -41,7 +41,7 @@ public class CoxCrabPuzzleTest
 		assertNull(EncounterGroup.of(unknown));
 		final Fight fight = new Fight("Something new", unknown, 1, -1, 0L, null, 0);
 		assertTrue(fight.isScored());
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		fight.recordDamageDealt(25, 600L, true);
 		assertEquals(1, fight.getAttempts());
 		assertEquals(25, fight.getDamageDealt());

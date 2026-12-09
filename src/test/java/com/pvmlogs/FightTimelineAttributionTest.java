@@ -35,7 +35,7 @@ public class FightTimelineAttributionTest
 	private void book(int tick, int thrownTick, String weapon)
 	{
 		clock[0] = tick;
-		fight.recordAttackMade(false, 1.0, false);
+		fight.recordAttackMade();
 		line.describeLatest(weapon, -1, null, FightTimeline.Style.RANGED, thrownTick);
 	}
 

@@ -53,14 +53,13 @@ public class NoFightAfterDeathTest
 		// The room closed at the death without its kill (T-100), so the next attempt's fight is a room of its own.
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		final Fight dying = new Fight("Vardorvis", NpcID.VARDORVIS, 44015, 700, 0L, null, 0);
-		dying.recordAttackMade(false);
+		dying.recordAttackMade();
 		room.add(dying);
 		assertEquals(PlayerDeath.Outcome.ROOM_ENDS, PlayerDeath.outcome(false, room, false));
 		dying.end(false, 1L);
 		room.closeWithoutKill(1L, "died");
 		final Fight next = new Fight("Vardorvis", NpcID.VARDORVIS, 50000, 700, 2L, null, 0);
 		assertFalse(PvmPerformancePlugin.switchesWithinRoom(room, next, NpcID.VARDORVIS));
-		assertFalse(LedgerHistory.isKill(room));
 		// A second death in the new life is one again.
 		assertTrue(death.died(DEATH + 500));
 		assertFalse(death.opensFights(DEATH + 500));
@@ -71,7 +70,7 @@ public class NoFightAfterDeathTest
 	{
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		final Fight fight = new Fight("Vardorvis", NpcID.VARDORVIS, 44015, 700, 0L, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		room.add(fight);
 		// The boss already shows dead as the player dies: the fight is left for its own death to end, as a kill.
 		assertEquals(PlayerDeath.Outcome.KILL_STANDS, PlayerDeath.outcome(false, room, true));
@@ -82,7 +81,6 @@ public class NoFightAfterDeathTest
 		// The fight then ends on the target's death, which is a kill whoever died beside it.
 		fight.end(true, 5L);
 		assertTrue(fight.isTargetDied());
-		assertTrue(LedgerHistory.isKill(room));
 	}
 
 	@Test
@@ -90,7 +88,7 @@ public class NoFightAfterDeathTest
 	{
 		final Encounter room = new Encounter("Vardorvis", null, 0L);
 		final Fight fight = new Fight("Vardorvis", NpcID.VARDORVIS, 44015, 700, 0L, null, 0);
-		fight.recordAttackMade(false);
+		fight.recordAttackMade();
 		room.add(fight);
 		assertEquals(PlayerDeath.outcome(false, room, false), PlayerDeath.outcome(false, room));
 	}

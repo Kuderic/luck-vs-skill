@@ -124,7 +124,7 @@ public class SireAddLootReplayTest
 				assertEquals(text, open.getTargetId(), Integer.parseInt(end.group(2)));
 				for (int i = Integer.parseInt(end.group(4)); i > 0; i--)
 				{
-					open.recordAttackMade(false);
+					open.recordAttackMade();
 				}
 				open.recordDamageDealt(Integer.parseInt(end.group(5)), millis(tick), false);
 				// The loot ended this one on the old build: the loot line below decides it here.

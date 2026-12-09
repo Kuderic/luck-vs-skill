@@ -54,7 +54,7 @@ public class SidePanelNoLagTest
 				}
 				attacks++;
 				final boolean special = attacks % 23 == 0;
-				fight.recordAttackMade(false, 1.0, false);
+				fight.recordAttackMade();
 				line.describeLatest(special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
 					: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, tick);
 				if (special)

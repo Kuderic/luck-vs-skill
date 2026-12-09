@@ -57,13 +57,11 @@ public class TombsFollowUpsTest
 		assertEquals(0, PvmPerformancePlugin.unseenCoreHit(0));
 		// The passed-on, 5940, is five times the core's 1148 and that 40.
 		assertEquals(5940, 5 * (1148 + PvmPerformancePlugin.unseenCoreHit(200)));
-		// To the core's part, with the attack's own (no landing of its own: the passed-on splat landed it).
+		// The attack's own, with no landing of its own: the passed-on splat landed it.
 		final Fight fight = new Fight("Elidinis' Warden", NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, ELIDINIS, 5940, 0L, null,
 			0);
 		fight.recordExtraTarget(40, 1L, false, false);
-		fight.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 40);
 		assertEquals(40, fight.getDamageDealt());
-		assertEquals(40, fight.getWardensP2().core.damage);
 	}
 
 	private static ThrallTracker summoned(int tick)

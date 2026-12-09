@@ -54,25 +54,20 @@ class Fight
 	// solo it is the player's and in a group it may be anyone's; either way it is kept out of damage dealt and the hits,
 	// which are the weapon's, and shown on its own.
 	private int dotDamage;
-	// T-062: dotDamage and dotTaken by kind (HitsplatKind.typeName: burn, poison, venom, bleed). Null until there is any,
-	// which is what a fight saved before T-062 reads as: its totals then show as one DoT line (DotKinds).
+	// T-062: dotDamage by kind (HitsplatKind.typeName: burn, poison, venom, bleed). Null until there is any, which is
+	// what a fight saved before T-062 reads as: its total then shows as one DoT line (DotKinds).
 	private java.util.Map<String, Integer> dotDamageByKind;
-	private java.util.Map<String, Integer> dotTakenByKind;
 	// What the target healed while it was being fought, from its heal splats.
 	private int healed;
 	// Other players' hits on the target, which take its health down and are nobody's business here beyond that.
 	private int othersDamage;
-	// T-106: the room's damage on the target, a mechanic's or its own (Araxxor's Ruptura explosions and enraged cleave):
-	// shown as another player's with no other player there. Takes its health down like others' damage and isn't the
-	// player's; not another player's either, so the solo tests stay solo. 0 on a fight saved before, whose room damage
-	// is in othersDamage.
+	// T-106, T-131: the room's damage on the target, a mechanic's or its own (Araxxor's Ruptura explosions and enraged
+	// cleave), and the same by the roomDamage rule that named each splat (RoomDamage.ruleFor), "other" for none. Takes
+	// its health down like others' damage and isn't the player's; not another player's either, so the solo tests stay solo.
 	private int roomDamage;
-	// T-131: roomDamage by the roomDamage rule that named each splat (RoomDamage.ruleFor), "other" for none. Optional:
-	// null on a fight saved before, which Details shows as one "room dmg" total.
 	private java.util.Map<String, Integer> roomDamageBySource;
 	// T-132: the player was in a RuneLite party at some tick of this fight, so the side panel's label reads "party"
-	// rather than "solo" or "group". Being in a party isn't fighting together: "kills like this" still go by othersDamage
-	// (LedgerHistory.Like). False on a fight saved before.
+	// rather than "solo" or "group". Being in a party isn't fighting together. False on a fight saved before.
 	private boolean inParty;
 	// Why this fight's expected side should not be trusted, or null: the target's stats carried a warning, or the attacks
 	// that landed were too far from the expected count to be luck. See StatsCheck.
@@ -87,29 +82,6 @@ class Fight
 		final String notScored = EncounterGroup.notScored(targetId);
 		return notScored != null ? notScored : statsWarning;
 	}
-	// What the player took (T-018). damageTaken is hitpoints lost to hits only: before T-018 it was every splat on the
-	// player, heals and prayer drains included, and fights saved then keep that total. Damage over time on the player
-	// is beside it, not in it. All of these read 0 on a fight from an older history.
-	private int damageTaken;
-	private int dotTaken;
-	// Hit splats on the player, 0s included, and the largest of them.
-	private int hitsTaken;
-	private int biggestHitTaken;
-	// T-076: the part of hitsTaken that were 0s (a miss, or a hit the prayer blocked). 0 on a fight from before T-076,
-	// whose hitsTaken stays its one number.
-	private int missedHitsTaken;
-	// The part of damageTaken taken with no protection prayer up, by the server's varbits (not recorded since T-239).
-	private int damageTakenUnprotected;
-	// What the hits on the player were, at a boss whose rules describe its attacks (T-041, boss-rules.json schema 3): the
-	// rules' version, the avoidable part of the damage taken (off prayer, only what the prayer would have stopped), HP by
-	// attack, the eating ticks the avoidable hits cost by the hitpoints replay, and the eating line it used with where that
-	// came from. Set once, as the fight ends. A fight with no such rules, and every fight saved before T-041, has version 0,
-	// and the getters below read -1 (unknown) for it, as they do for every fight still running: nothing about boss attacks
-	// is readable live (Jagex's guidelines).
-	private int attackRulesVersion;
-	private int damageTakenAvoidable;
-	private java.util.Map<String, Integer> damageTakenByAttack;
-	private double avoidableEatingTicks;
 	// One attempt per attack thrown, and a hit for each attack that landed anything. accuracy = hits / attempts.
 	private int attempts;
 	private int hits;
@@ -161,28 +133,7 @@ class Fight
 	private double drainValueDamage;
 	private double drainValueExpected;
 
-	// What the attacks were set up to deal, against what they would have set up properly. The ratio prices each slip in
-	// damage rather than counting alike.
 	private int attacksMade;
-	private int attacksPrayed;
-	private int attacksPotted;
-	// Attacks thrown with nothing better available to switch into. The gap to attacksMade is the number that missed at
-	// least one switch.
-	private int attacksSwitched;
-	private double sumActualSetup;
-	private double sumIdealSetup;
-	// How much of the full boost each attack's stats held, summed with the number of attacks it was read for (T-010).
-	// attacksPotted stays beside it: a fight saved before these existed reads back with no samples, and falls back to the
-	// count.
-	private double sumBoostShare;
-	private int boostSamples;
-	// What the missing boost and the missed switches cost, in expected damage, summed over the same attacks as the two
-	// setup sums. Both are parts of sumIdealSetup - sumActualSetup; the prayer is the rest.
-	private double sumBoostCost;
-	private double sumSwitchCost;
-	// Attacks made with any stat the style rolls on below its base: drained, or brewed down (T-015). Additive, so a fight
-	// saved before it loads with none.
-	private int attacksDrained;
 
 	// Ticks the weapon was off cooldown with no attack made, against those elapsed since the first attack. Eating is
 	// separated out because it is a choice with a known cost.
@@ -192,12 +143,6 @@ class Fight
 
 	private int ticksLostEating;
 	private int ticksLostOther;
-	// Idle ticks a boss's mechanic forced, inside its allowance (T-074): neutral, like eating, but not lost either. Counted
-	// in combatTicks, so the uptime leaves them out as it leaves eating out. Additive: a fight saved before has none.
-	private int ticksMechanics;
-	// T-191: of those, the stall a strategy calls for (Cerberus held above 400 hp until her 7th or 14th attack), moved out
-	// of the lost ticks once the fight has ended, never while it runs. Additive: a fight saved before has none.
-	private int ticksStall;
 	private int combatTicks;
 	private boolean attacking;
 	// This session's attack-by-attack and tick-by-tick record (T-035), fed from the methods below where each counts, so
@@ -206,8 +151,6 @@ class Fight
 	// T-213: the tick the fight's first throw is known on, booked or not: see noteThrowKnown. Never saved: a saved fight
 	// is over.
 	private transient int firstThrowTick = Integer.MIN_VALUE;
-	/** T-172: the Wardens' phase 2 in its parts (poise, core, passed on); null for any other fight and older records. */
-	private WardensPhase2 wardensP2;
 
 	// The tick this target became attackable, and how long it took to be
 
@@ -333,13 +276,6 @@ class Fight
 			: java.util.Collections.unmodifiableMap(dotDamageByKind);
 	}
 
-	/** dotTaken by kind (T-062); empty on a fight saved before T-062. */
-	java.util.Map<String, Integer> getDotTakenByKind()
-	{
-		return dotTakenByKind == null ? java.util.Collections.emptyMap()
-			: java.util.Collections.unmodifiableMap(dotTakenByKind);
-	}
-
 	/** A heal splat on the target. */
 	void recordHeal(int amount)
 	{
@@ -381,16 +317,6 @@ class Fight
 	}
 
 	/**
-	 * T-153: the core's damage passed on fivefold to a Warden whose core is out: her hitpoints, but not an attack's
-	 * damage (that is the splat on the core). For RECONCILE only; not saved.
-	 */
-	void recordPassedOn(int amount)
-	{
-		// T-172: saved, as phase 2's third part: what the core did to her, not scored again.
-		wardensP2().passedOn += Math.max(0, amount);
-	}
-
-	/**
 	 * T-219: another player's core damage, passed on to the Warden five times over (wiki, Core), as their splat on her shows
 	 * it (Eric's 11-11 duo: 25 of 25 such splats multiples of 5, only while her core was out). Their hit on the core, a
 	 * fifth of it, is what goes into others' damage, the units the player's own core hits count in (T-172). Not scored.
@@ -398,51 +324,6 @@ class Fight
 	void recordOthersCore(int passedOnAmount)
 	{
 		recordOthersDamage(Math.max(0, passedOnAmount) / 5);
-	}
-
-	/** T-172: the Wardens' phase 2 in its parts, or null for any other fight (and a record saved before T-172). */
-	WardensPhase2 getWardensP2()
-	{
-		return wardensP2;
-	}
-
-	private WardensPhase2 wardensP2()
-	{
-		if (wardensP2 == null)
-		{
-			wardensP2 = new WardensPhase2();
-		}
-		return wardensP2;
-	}
-
-	/**
-	 * T-172: the player's damage on one of phase 2's npcs, to its part: on the warden with her core in, the poise; on the
-	 * core, the core. Nothing for any other npc, nor for the passed-on (see {@link #recordPassedOn}).
-	 */
-	void recordWardensDamage(int npcId, int amount)
-	{
-		final WardensPhase2.Kind kind = WardensPhase2.kindOf(npcId);
-		if (kind != null && amount > 0)
-		{
-			wardensP2().part(kind).damage += amount;
-		}
-	}
-
-	/**
-	 * T-172: an attack scored against one of phase 2's npcs, to its part: its expected damage and variance, as booked into
-	 * the fight. Against the warden with her core out, the core's (the attack is on the core, scored by the core's rule).
-	 */
-	void recordWardensExpected(int npcId, double mean, double variance)
-	{
-		final WardensPhase2.Kind kind = WardensPhase2.kindOf(npcId);
-		if (kind == null || mean < 0)
-		{
-			return;
-		}
-		final WardensPhase2.Part part = wardensP2().part(kind);
-		part.expected += mean;
-		part.variance += Math.max(0, variance);
-		part.attacks++;
 	}
 
 	/**
@@ -483,50 +364,10 @@ class Fight
 	}
 
 	/**
-	 * A hit on the player during this fight: an attack's damage or its 0 (see
-	 * {@link HitsplatKind#onPlayer}). Like the player's own damage, it keeps the
-	 * fight open.
-	 *
-	 * @param unprotected whether no protection prayer was up as it landed
+	 * A hit or damage over time on the player during this fight (see {@link HitsplatKind#onPlayer}): like the player's
+	 * own damage, it keeps the fight open.
 	 */
-	void recordHitTaken(int amount, boolean unprotected, long now)
-	{
-		final int hit = Math.max(0, amount);
-		damageTaken += hit;
-		hitsTaken++;
-		if (hit == 0)
-		{
-			missedHitsTaken++;
-		}
-		biggestHitTaken = Math.max(biggestHitTaken, hit);
-		if (unprotected)
-		{
-			damageTakenUnprotected += hit;
-		}
-		touch(now);
-	}
-
-	/** A hit taken with no word on the prayer, so it is not counted as unprotected. See recordHitTaken. */
-	void recordDamageTaken(int amount, long now)
-	{
-		recordHitTaken(amount, false, now);
-	}
-
-	/** Poison, venom, burn or bleed on the player during this fight. Kept out of damageTaken; keeps the fight open. */
-	void recordDotTaken(int amount, long now)
-	{
-		dotTaken += Math.max(0, amount);
-		touch(now);
-	}
-
-	/** {@link #recordDotTaken(int, long)} by the splat's hitsplat type (T-062). */
-	void recordDotTaken(int amount, int type, long now)
-	{
-		recordDotTaken(amount, now);
-		dotTakenByKind = DotKinds.add(dotTakenByKind, HitsplatKind.typeName(type), amount);
-	}
-
-	private void touch(long now)
+	void keepOpen(long now)
 	{
 		if (now > lastActivityMillis)
 		{
@@ -565,37 +406,6 @@ class Fight
 			context = new FightContext();
 		}
 		return context;
-	}
-
-	/** Whether this fight's avoidable figures can be read: it has ended, at a boss with attack rules (T-041). */
-	boolean hasAvoidable()
-	{
-		return ended && attackRulesVersion > 0;
-	}
-
-	/** The attack rules' version this fight was classed by, or 0: no rules, saved before T-041, or still running. */
-	int getAttackRulesVersion()
-	{
-		return ended ? attackRulesVersion : 0;
-	}
-
-	/** The avoidable part of the damage taken, or -1 (unknown) while the fight runs or with no attack rules. */
-	int getDamageTakenAvoidable()
-	{
-		return hasAvoidable() ? damageTakenAvoidable : -1;
-	}
-
-	/** HP taken by attack ({@code melee}, {@code melee off prayer}, {@code axe}, ...); empty while running or with no rules. */
-	java.util.Map<String, Integer> getDamageTakenByAttack()
-	{
-		return hasAvoidable() && damageTakenByAttack != null ? java.util.Collections.unmodifiableMap(damageTakenByAttack)
-			: java.util.Collections.emptyMap();
-	}
-
-	/** The eating ticks the avoidable hits cost, or -1 (unknown) while the fight runs or with no attack rules. */
-	double getAvoidableEatingTicks()
-	{
-		return hasAvoidable() ? avoidableEatingTicks : -1;
 	}
 
 	void end(boolean died, long now)
@@ -880,34 +690,9 @@ class Fight
 		return firstThrowTick != Integer.MIN_VALUE || attempts > 0;
 	}
 
-	void recordAttackMade(boolean potted)
+	/** An attack thrown at this fight's target. */
+	void recordAttackMade()
 	{
-		recordAttackMade(potted, -1);
-	}
-
-	/**
-	 * @param boostShare how much of the full boost the attack's stats held, 0
-	 *                   to 1, or negative when it was not read
-	 */
-	void recordAttackMade(boolean potted, double boostShare)
-	{
-		recordAttackMade(potted, boostShare, false);
-	}
-
-	/**
-	 * @param drained whether any stat the attack rolled on was below its base
-	 */
-	void recordAttackMade(boolean potted, double boostShare, boolean drained)
-	{
-		if (drained)
-		{
-			attacksDrained++;
-		}
-		if (boostShare >= 0)
-		{
-			sumBoostShare += Math.min(1, boostShare);
-			boostSamples++;
-		}
 		attacking = true;
 		combatTicks++;
 		attacksMade++;
@@ -916,20 +701,10 @@ class Fight
 		// One attack, one attempt. Counted here rather than where the damage arrives, so a spec landing four hitsplats is the
 		// single attack it was and both sides are denominated per attack thrown.
 		attempts++;
-		if (potted)
-		{
-			attacksPotted++;
-		}
 		if (timeline != null)
 		{
 			timeline.attackMade();
 		}
-	}
-
-	/** The mean share of the full boost the attacks held, or -1 when none was read (a fight saved before T-010). */
-	double boostShare()
-	{
-		return boostSamples == 0 ? -1 : sumBoostShare / boostSamples;
 	}
 
 	/** Every tick off cooldown with no attack, whatever the reason. */

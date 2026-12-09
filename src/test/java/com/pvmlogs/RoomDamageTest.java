@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
@@ -69,7 +68,7 @@ public class RoomDamageTest
 		final Fight f = new Fight(NAME, ARAXXOR, INDEX, 1020, 0L, null, 0);
 		for (int i = 0; i < 6; i++)
 		{
-			f.recordAttackMade(false, 1.0);
+			f.recordAttackMade();
 			f.recordExpected(62, 0.8, 31, 300);
 			f.recordDamageDealt(50, 1_000L * i, true);
 		}
@@ -112,10 +111,6 @@ public class RoomDamageTest
 		// It takes his hitpoints down, so the next attack's expected damage is capped at what is left.
 		assertEquals(640, health.remaining(INDEX, 101));
 
-		final Encounter room = new Encounter(NAME, null, 0L);
-		room.add(fight);
-		assertTrue("the kill reads solo", LedgerHistory.Like.of(room).solo);
-		assertTrue(new LedgerHistory.Like(NAME, 1020, true).matches(room));
 	}
 
 	@Test
@@ -127,9 +122,6 @@ public class RoomDamageTest
 		assertEquals(80, fight.getOthersDamage());
 		assertEquals(0, fight.getRoomDamage());
 		assertEquals(640, health.remaining(INDEX, 101));
-		final Encounter room = new Encounter(NAME, null, 0L);
-		room.add(fight);
-		assertFalse("a group kill", LedgerHistory.Like.of(room).solo);
 	}
 
 	@Test
@@ -181,9 +173,6 @@ public class RoomDamageTest
 		assertEquals(300, fight.getDamageDealt());
 		assertEquals(56, fight.getRoomDamage());
 		assertEquals(0, fight.getOthersDamage());
-		final Encounter room = new Encounter(NAME, null, 0L);
-		room.add(fight);
-		assertTrue(LedgerHistory.Like.of(room).solo);
 	}
 
 	@Test

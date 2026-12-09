@@ -163,7 +163,7 @@ public class SireReplayTest
 				assertEquals("line " + line.number, open.getTargetId(), Integer.parseInt(end.group(2)));
 				for (int i = Integer.parseInt(end.group(4)); i > 0; i--)
 				{
-					open.recordAttackMade(false);
+					open.recordAttackMade();
 				}
 				open.recordDamageDealt(Integer.parseInt(end.group(5)), millis(line.tick), false);
 				final boolean died = "target died".equals(end.group(3));

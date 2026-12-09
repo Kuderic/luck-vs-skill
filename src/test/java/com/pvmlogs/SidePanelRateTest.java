@@ -45,7 +45,7 @@ public class SidePanelRateTest
 			final int t = clock[0];
 			if (throwIt)
 			{
-				fight.recordAttackMade(false, 1.0, false);
+				fight.recordAttackMade();
 				line.describeLatest(key, ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, t, speed);
 				landing.add(new int[]{t + PvmPerformancePlugin.MELEE_BOOKING_LAG, damage});
 			}

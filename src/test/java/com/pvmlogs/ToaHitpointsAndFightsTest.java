@@ -251,7 +251,6 @@ public class ToaHitpointsAndFightsTest
 		// In the fight: no weapon damage, and a landing all the same.
 		final Fight fight = new Fight("Elidinis' Warden", NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 35621, 6030, 0L, null, 0);
 		fight.recordDamageDealt(0, 1L, PvmPerformancePlugin.countsLanding(true, fight.isScored()));
-		fight.recordPassedOn(210);
 		assertEquals(0, fight.getDamageDealt());
 		assertEquals(1, fight.getHits());
 	}
@@ -293,7 +292,7 @@ public class ToaHitpointsAndFightsTest
 		// [31591]-[31601]: the shadow's death cleared Akkha's count, so he came back counted at 944 where his bar said 762.
 		final Encounter room = new Encounter("Akkha", null, 0);
 		final Fight onAkkha = new Fight("Akkha", NpcID.AKKHA_MELEE, 62329, 1070, 0, null, 0);
-		onAkkha.recordAttackMade(false);
+		onAkkha.recordAttackMade();
 		room.add(onAkkha);
 		final Fight onShadow = new Fight("Akkha's Shadow", NpcID.AKKHA_SHADOW, 63198, 185, 0, null, 0);
 		room.add(onShadow);

@@ -313,7 +313,7 @@ final class SidePanelExamples
 			: "Abyssal Sire", npcId, index, 400, at(15, 0), null, 0);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordAttackMade(true, 1.0);
+			f.recordAttackMade();
 			f.recordDamageDealt(9 + i % 7, at(15, 0), true);
 			f.recordExpected(30, 0.8, 11, 100);
 			f.recordTickSpent(true);
@@ -322,7 +322,7 @@ final class SidePanelExamples
 			f.recordTickSpent(true);
 			if (i % 5 == 0)
 			{
-				f.recordHitTaken(8 + i % 9, false, at(15, 0));
+				f.keepOpen(at(15, 0));
 			}
 		}
 		return f;
@@ -344,11 +344,11 @@ final class SidePanelExamples
 		b.fight.recordSpecOutcomes(-12, 0, 42, 40);
 		for (int hit : new int[]{8, 5, 4, 4, 3, 3})
 		{
-			b.fight.recordHitTaken(hit, false, at(23, 50));
+			b.fight.keepOpen(at(23, 50));
 		}
 		for (int i = 0; i < 94; i++)
 		{
-			b.fight.recordHitTaken(0, false, at(23, 50));
+			b.fight.keepOpen(at(23, 50));
 		}
 		final SidePanelModel.Input in = SidePanelTimelineExamples.input(b, true);
 		in.zone = ZONE;

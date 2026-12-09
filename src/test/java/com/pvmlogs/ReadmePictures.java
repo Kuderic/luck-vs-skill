@@ -415,7 +415,8 @@ public final class ReadmePictures
 				// Hits taken now and then.
 				if (tick % 7 == 3 && rng.nextInt(3) == 0)
 				{
-					fight.recordDamageTaken(5 + rng.nextInt(25), now);
+					rng.nextInt(25);
+					fight.keepOpen(now);
 				}
 				// Short idle stretches, and a bite to eat in each.
 				if (tick % 61 >= 57)
@@ -438,7 +439,7 @@ public final class ReadmePictures
 					continue;
 				}
 				final boolean special = hammers == null && attacks % 15 == 0;
-				fight.recordAttackMade(false, 1.0, false);
+				fight.recordAttackMade();
 				line.describeLatest(special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
 					: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, tick);
 				if (special)
@@ -468,7 +469,7 @@ public final class ReadmePictures
 		/** A Dragon warhammer special: it lands as the plan says, and a landed one takes 30% of Defence. */
 		private void hammer(boolean lands, long now)
 		{
-			fight.recordAttackMade(false, 1.0, false);
+			fight.recordAttackMade();
 			line.describeLatest("Dragon warhammer", ItemID.DRAGON_WARHAMMER, null, FightTimeline.Style.MELEE, tick);
 			line.markLatestSpecial();
 			fight.recordExpected(HAMMER_MAX, HAMMER_ACCURACY, HAMMER_ACCURACY * HAMMER_MAX / 2.0,

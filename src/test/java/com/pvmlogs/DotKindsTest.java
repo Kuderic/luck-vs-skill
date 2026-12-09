@@ -33,13 +33,13 @@ public class DotKindsTest
 	private static Fight zulrah()
 	{
 		final Fight f = new Fight("Zulrah", 2042, 1, 500, 0L, null, 0);
-		f.recordAttackMade(false, 1.0);
+		f.recordAttackMade();
 		f.recordDotDamage(6, HitsplatID.VENOM);
 		f.recordDotDamage(8, HitsplatID.VENOM);
 		f.recordDotDamage(10, HitsplatID.BURN);
-		f.recordDotTaken(5, HitsplatID.POISON, 1L);
-		f.recordDotTaken(6, HitsplatID.VENOM, 2L);
-		f.recordDotTaken(4, HitsplatID.POISON, 3L);
+		f.keepOpen(1L);
+		f.keepOpen(2L);
+		f.keepOpen(3L);
 		return f;
 	}
 
@@ -51,11 +51,6 @@ public class DotKindsTest
 		final Fight f = zulrah();
 		assertEquals(map("venom", 14, "burn", 10), f.getDotDamageByKind());
 		assertEquals(24, f.getDotDamage());
-		assertEquals(map("poison", 9, "venom", 6), f.getDotTakenByKind());
-		assertEquals(15, f.getDotTaken());
-		final Fight bleed = new Fight("Vardorvis", 12223, 1, 700, 0L, null, 0);
-		bleed.recordDotTaken(7, HitsplatID.BLEED, 1L);
-		assertEquals(map("bleed", 7), bleed.getDotTakenByKind());
 	}
 
 	@Test
@@ -63,9 +58,8 @@ public class DotKindsTest
 	{
 		final Fight f = new Fight("Zulrah", 2042, 1, 500, 0L, null, 0);
 		f.recordDotDamage(0, HitsplatID.VENOM);
-		f.recordDotTaken(0, HitsplatID.POISON, 1L);
+		f.keepOpen(1L);
 		assertTrue(f.getDotDamageByKind().isEmpty());
-		assertTrue(f.getDotTakenByKind().isEmpty());
 	}
 
 	// ---- sums ----
@@ -77,11 +71,10 @@ public class DotKindsTest
 		room.add(zulrah());
 		room.add(zulrah());
 		assertEquals(map("venom", 28, "burn", 20), room.getDotDamageByKind());
-		assertEquals(map("poison", 18, "venom", 12), room.getDotTakenByKind());
 		final Encounter other = new Encounter("Zebak", RaidType.TOMBS_OF_AMASCUT, 0L);
 		final Fight zebak = new Fight("Zebak", NpcIds.GOBLIN, 2, 700, 0L, RaidType.TOMBS_OF_AMASCUT, 1);
 		zebak.recordDotDamage(12, HitsplatID.POISON);
-		zebak.recordDotTaken(3, HitsplatID.POISON, 1L);
+		zebak.keepOpen(1L);
 		other.add(zebak);
 		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
 		raid.add(room);
@@ -102,7 +95,6 @@ public class DotKindsTest
 		room.add(sire);
 		room.add(system);
 		assertEquals(map("burn", 16, "poison", 4), room.getDotDamageByKind());
-		assertEquals(map("burn", 10), room.getScoredDotDamageByKind());
 	}
 
 	// ---- saving, and old kills ----
@@ -114,7 +106,6 @@ public class DotKindsTest
 		f.end(true, 1000L);
 		final Fight[] back = GSON.fromJson(GSON.toJson(new Fight[]{f}), Fight[].class);
 		assertEquals(map("venom", 14, "burn", 10), back[0].getDotDamageByKind());
-		assertEquals(map("poison", 9, "venom", 6), back[0].getDotTakenByKind());
 		assertEquals(24, back[0].getDotDamage());
 	}
 
@@ -133,7 +124,6 @@ public class DotKindsTest
 		final Fight f = oldKill();
 		assertEquals(40, f.getDotDamage());
 		assertTrue(f.getDotDamageByKind().isEmpty());
-		assertTrue(f.getDotTakenByKind().isEmpty());
 	}
 
 	@Test

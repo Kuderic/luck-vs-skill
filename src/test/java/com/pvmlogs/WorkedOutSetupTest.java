@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.google.gson.Gson;
 import org.junit.Test;
 
 /**
@@ -80,22 +79,4 @@ public class WorkedOutSetupTest
 
 	// --- Drained attacks -----------------------------------------------------------------------------------------------
 
-	@Test
-	public void drainedAttacksAddUpAndOldFightsLoadWithNone()
-	{
-		final Fight f = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		f.recordAttackMade(false, 0.0, true);
-		f.recordAttackMade(false, 0.0, true);
-		f.recordAttackMade(true, 1.0, false);
-		assertEquals(2, f.getAttacksDrained());
-		assertEquals(3, f.getAttacksMade());
-
-		final Encounter room = new Encounter("Vardorvis", null, 0L);
-		room.add(f);
-		assertEquals(2, room.getAttacksDrained());
-
-		final Fight old = new Gson().fromJson("{\"targetName\":\"Vardorvis\",\"attacksMade\":30,\"attacksPotted\":5}",
-			Fight.class);
-		assertEquals(0, old.getAttacksDrained());
-	}
 }

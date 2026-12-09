@@ -35,14 +35,14 @@ public class PartnerPartSplatsTest
 		final Encounter room = new Encounter(ROOM, null, 0L);
 		// Eldric's stretch to [1925]: 192 of the player's and 3 of burn, 405 left.
 		final Fight eldric = new Fight("Eldric the Ice King", ELDRIC, ELDRIC_INDEX, 600, 0L, null, 1880);
-		eldric.recordAttackMade(false);
+		eldric.recordAttackMade();
 		eldric.recordDamageDealt(192, 1_000L, true);
 		eldric.recordDotDamage(3, 74);
 		room.add(eldric);
 		eldric.end(false, 2_000L);
 		// [1925]: on Branda.
 		final Fight branda = new Fight("Branda the Fire Queen", BRANDA, BRANDA_INDEX, 600, 0L, null, 1925);
-		branda.recordAttackMade(false);
+		branda.recordAttackMade();
 		branda.recordDamageDealt(46, 3_000L, true);
 		room.add(branda);
 		final TargetHealth health = new TargetHealth();
@@ -75,11 +75,11 @@ public class PartnerPartSplatsTest
 	{
 		final Encounter room = new Encounter(ROOM, null, 0L);
 		final Fight branda = new Fight("Branda the Fire Queen", BRANDA, BRANDA_INDEX, 600, 0L, null, 1791);
-		branda.recordAttackMade(false);
+		branda.recordAttackMade();
 		room.add(branda);
 		branda.end(false, 1L);
 		final Fight eldric = new Fight("Eldric the Ice King", ELDRIC, ELDRIC_INDEX, 600, 0L, null, 1850);
-		eldric.recordAttackMade(false);
+		eldric.recordAttackMade();
 		room.add(eldric);
 		assertSame(branda, PvmPerformancePlugin.roomBossFight(room, eldric, BRANDA_INDEX, BRANDA));
 	}
@@ -106,7 +106,7 @@ public class PartnerPartSplatsTest
 	{
 		final Encounter room = new Encounter(ROOM, null, 0L);
 		final Fight branda = new Fight("Branda the Fire Queen", BRANDA, BRANDA_INDEX, 600, 0L, null, 1791);
-		branda.recordAttackMade(false);
+		branda.recordAttackMade();
 		room.add(branda);
 		// Eldric not yet fought in this room: nowhere to book him, as T-108 has it.
 		assertNull(PvmPerformancePlugin.roomBossFight(room, branda, ELDRIC_INDEX, ELDRIC));
@@ -115,7 +115,7 @@ public class PartnerPartSplatsTest
 		// A Kraken whirlpool while on the Kraken: the same boss, not this path.
 		final Encounter kraken = new Encounter("Kraken", null, 0L);
 		final Fight boss = new Fight("Kraken", NpcID.SLAYER_KRAKEN_BOSS, 500, 255, 0L, null, 0);
-		boss.recordAttackMade(false);
+		boss.recordAttackMade();
 		kraken.add(boss);
 		assertNull(PvmPerformancePlugin.roomBossFight(kraken, boss, 501, NpcID.SLAYER_KRAKEN_BOSS_WHIRLPOOL));
 	}

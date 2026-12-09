@@ -39,11 +39,11 @@ public class BossSplatsOnAnAddTest
 
 		Room()
 		{
-			boss.recordAttackMade(false);
+			boss.recordAttackMade();
 			boss.recordDamageDealt(791, 1_000L, true);
 			room.add(boss);
 			boss.end(false, 2_000L);
-			add.recordAttackMade(false);
+			add.recordAttackMade();
 			add.recordExpected(31, 0.898, 13.92, 98.6);
 			room.add(add);
 			health.setTableMaxHp(BOSS, ARAXXOR, 1020, 700);
@@ -142,11 +142,11 @@ public class BossSplatsOnAnAddTest
 	{
 		final Encounter room = new Encounter("Abyssal Sire", null, 0L);
 		final Fight sire = new Fight("Abyssal Sire", SIRE, 7000, 400, 0L, null, 0);
-		sire.recordAttackMade(false);
+		sire.recordAttackMade();
 		room.add(sire);
 		sire.end(false, 1_000L);
 		final Fight lung = new Fight("Respiratory system", NpcID.ABYSSALSIRE_LUNG, 7001, 1, 0L, null, 10);
-		lung.recordAttackMade(false);
+		lung.recordAttackMade();
 		room.add(lung);
 		final JsonObject lungBefore = saved(lung);
 		assertTrue(EncounterGroup.isBossOfAdd(SIRE, NpcID.ABYSSALSIRE_LUNG));

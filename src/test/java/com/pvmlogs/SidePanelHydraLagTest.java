@@ -53,11 +53,11 @@ public class SidePanelHydraLagTest
 				final long now = 1_000L + tick * 600L;
 				if (tick == 79 || tick == 104)
 				{
-					fight.recordHitTaken(tick == 79 ? 15 : 31, false, now);
+					fight.keepOpen(now);
 				}
 				if (tick % 13 == 0)
 				{
-					fight.recordHitTaken(0, false, now);
+					fight.keepOpen(now);
 				}
 				if (tick == 111 || tick == 116)
 				{
@@ -77,7 +77,7 @@ public class SidePanelHydraLagTest
 				}
 				final boolean fast = tick >= 155;
 				attacks++;
-				fight.recordAttackMade(true, 1.0, false);
+				fight.recordAttackMade();
 				line.describeLatest(fast ? "Toxic blowpipe" : "Dragon hunter crossbow", fast ? ItemID.TOXIC_BLOWPIPE
 					: ItemID.DRAGON_HUNTER_CROSSBOW, null, FightTimeline.Style.RANGED, tick);
 				fight.recordExpected(fast ? 24 : 49, 0.79, fast ? 9.6 : 21.4, fast ? 64 : 230);

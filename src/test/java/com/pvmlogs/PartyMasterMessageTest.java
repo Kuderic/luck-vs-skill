@@ -69,7 +69,7 @@ public class PartyMasterMessageTest
 		room.add(fight);
 		for (int i = 0; i < 30; i++)
 		{
-			fight.recordAttackMade(false, 0.9);
+			fight.recordAttackMade();
 			fight.recordExpected(45, 0.8, 18.25, 300);
 			fight.recordDamageDealt(i % 4 == 0 ? 0 : 25, 1_000L + i, i % 4 != 0);
 			fight.recordTickSpent(true);

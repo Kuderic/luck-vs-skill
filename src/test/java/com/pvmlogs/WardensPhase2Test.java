@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import com.google.gson.Gson;
@@ -24,60 +23,6 @@ public class WardensPhase2Test
 	}
 
 	@Test
-	public void aCoreHitRecordsItsOwnValueAndWhatItPassedOn()
-	{
-		final Fight f = fight(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE);
-		// The keris's 48 on the core: A 48 on the Core (npc 11771), E 48 scored against her with the core out (11755, the
-		// core's melee rule: its max), and her 240 passed on.
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_CORE, 48);
-		f.recordWardensExpected(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 48, 0);
-		f.recordPassedOn(240);
-		final WardensPhase2 p2 = f.getWardensP2();
-		assertEquals(48, p2.core.damage);
-		assertEquals(48, p2.core.expected, 0);
-		assertEquals(1, p2.core.attacks);
-		assertEquals(240, p2.passedOn);
-		assertEquals(0, p2.poise.damage);
-		// The core's melee rule: its max at its own value, no x5.
-		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(9,
-			RULES.forNpc(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED).damageModifiers, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED,
-			"MELEE", 100, 100, false, (id, range) -> false);
-		assertEquals(48.0, ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
-	}
-
-	@Test
-	public void poiseAndCoreHitsAreKeptApart()
-	{
-		final Fight f = fight(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE);
-		// Two poise hits on her (mage then range form), and a dragon dagger special on the core: two 48s, 240 each passed on.
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 20);
-		f.recordWardensExpected(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 15, 4);
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE, 13);
-		f.recordWardensExpected(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE, 14, 3);
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_CORE, 48);
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_CORE, 48);
-		f.recordWardensExpected(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 96, 0);
-		f.recordPassedOn(240);
-		f.recordPassedOn(240);
-		// The passed-on splat on her is no weapon damage: nothing to any part.
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 0);
-		final WardensPhase2 p2 = f.getWardensP2();
-		assertEquals(33, p2.poise.damage);
-		assertEquals(29, p2.poise.expected, 1e-9);
-		assertEquals(7, p2.poise.variance, 1e-9);
-		assertEquals(2, p2.poise.attacks);
-		assertEquals(96, p2.core.damage);
-		assertEquals(96, p2.core.expected, 1e-9);
-		assertEquals(1, p2.core.attacks);
-		assertEquals(480, p2.passedOn);
-		// Any other npc goes to no part, and a fight with none of them has none.
-		final Fight other = fight(NpcID.TOA_WARDEN_ELIDINIS_PHASE3);
-		other.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_PHASE3, 40);
-		other.recordWardensExpected(NpcID.TOA_WARDEN_ELIDINIS_PHASE3, 25, 100);
-		assertNull(other.getWardensP2());
-	}
-
-	@Test
 	public void eitherWardensPhase2IdsTakeTheSamePath()
 	{
 		assertSame(WardensPhase2.Kind.POISE, WardensPhase2.kindOf(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE));
@@ -94,10 +39,6 @@ public class WardensPhase2Test
 			RULES.forNpc(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED).damageModifiers, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED,
 			"MELEE", 100, 100, false, (id, range) -> false);
 		assertEquals(48.0, ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
-		final Fight f = fight(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE);
-		f.recordWardensDamage(NpcID.TOA_WARDEN_TUMEKEN_CORE, 48);
-		f.recordWardensExpected(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED, 48, 0);
-		assertEquals(48, f.getWardensP2().core.damage);
 	}
 
 	@Test
@@ -115,20 +56,4 @@ public class WardensPhase2Test
 		assertEquals(19, ModifierTracker.max(ModifierTracker.withPoise(raw, 25), 44));
 	}
 
-	@Test
-	public void aRecordSavedBeforeHasNoParts()
-	{
-		final Gson gson = new Gson();
-		final Fight saved = gson.fromJson("{\"targetName\":\"Elidinis' Warden\",\"targetId\":11753,\"damageDealt\":2089}",
-			Fight.class);
-		assertNull(saved.getWardensP2());
-		// And the parts survive a save.
-		final Fight f = fight(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE);
-		f.recordWardensDamage(NpcID.TOA_WARDEN_ELIDINIS_CORE, 48);
-		f.recordPassedOn(240);
-		final Fight back = gson.fromJson(gson.toJson(f), Fight.class);
-		assertNotNull(back.getWardensP2());
-		assertEquals(48, back.getWardensP2().core.damage);
-		assertEquals(240, back.getWardensP2().passedOn);
-	}
 }

@@ -29,11 +29,11 @@ public class TitansFallAndElementalsTest
 
 		Room()
 		{
-			branda.recordAttackMade(false);
+			branda.recordAttackMade();
 			branda.recordDamageDealt(62, 1L, true);
 			branda.end(false, 2L);
 			room.add(branda);
-			eldric.recordAttackMade(false);
+			eldric.recordAttackMade();
 			eldric.recordDamageDealt(161, 3L, true);
 			room.add(eldric);
 		}
@@ -50,7 +50,7 @@ public class TitansFallAndElementalsTest
 		assertFalse(r.room.closesOnDeathOf(NpcID.RT_ICE_KING_INACTIVE, ELDRIC, true));
 		// [7437]: Branda falls, the second. That closes the room, so nothing is kept.
 		final Fight last = new Fight("Branda the Fire Queen", NpcID.RT_FIRE_QUEEN, BRANDA, 600, 4L, null, 7429);
-		last.recordAttackMade(false);
+		last.recordAttackMade();
 		r.room.add(last);
 		assertTrue(r.room.wouldCloseOnDeathOf(NpcID.RT_FIRE_QUEEN_INACTIVE, BRANDA, true));
 		assertFalse(PvmPerformancePlugin.separatePartGoesOn(r.room, last, NpcID.RT_FIRE_QUEEN_INACTIVE, BRANDA, true));
@@ -87,13 +87,13 @@ public class TitansFallAndElementalsTest
 		// A vanguard dying in the Chambers, with the others still up: the room goes on (no death rule closes it).
 		final Encounter cox = new Encounter("Vanguards", null, 0L);
 		final Fight ranged = new Fight("Vanguard", NpcID.RAIDS_VANGUARD_RANGED, 2, 100, 0L, null, 0);
-		ranged.recordAttackMade(false);
+		ranged.recordAttackMade();
 		cox.add(ranged);
 		assertTrue(PvmPerformancePlugin.separatePartGoesOn(cox, ranged, NpcID.RAIDS_VANGUARD_RANGED, 2, false));
 		// One boss in parts (Araxxor) isn't a separate group: his death is the room's.
 		final Encounter arax = new Encounter("Araxxor", null, 0L);
 		final Fight boss = new Fight("Araxxor", NpcID.ARAXXOR, 3, 1020, 0L, null, 0);
-		boss.recordAttackMade(false);
+		boss.recordAttackMade();
 		arax.add(boss);
 		assertFalse(PvmPerformancePlugin.separatePartGoesOn(arax, boss, NpcID.ARAXXOR_DEAD, 3, true));
 		// A room already over keeps nothing.
@@ -108,7 +108,7 @@ public class TitansFallAndElementalsTest
 		final Room r = new Room();
 		r.eldric.end(true, 10_000L);
 		final Fight brandaLast = new Fight("Branda the Fire Queen", NpcID.RT_FIRE_QUEEN, BRANDA, 600, 10_100L, null, 7429);
-		brandaLast.recordAttackMade(false);
+		brandaLast.recordAttackMade();
 		assertSame(brandaLast, PvmPerformancePlugin.killMessageFight(r.eldric, brandaLast, 15_400L));
 		// Once hers has closed the room, it's hers.
 		brandaLast.end(true, 15_400L);
@@ -116,7 +116,7 @@ public class TitansFallAndElementalsTest
 		assertSame(brandaLast, PvmPerformancePlugin.killMessageFight(brandaLast, null, 15_500L));
 		// A boss that stands alone still takes it on its death.
 		final Fight vard = new Fight("Vardorvis", NpcID.VARDORVIS, 1, 700, 0L, null, 0);
-		vard.recordAttackMade(false);
+		vard.recordAttackMade();
 		vard.end(true, 1_000L);
 		assertSame(vard, PvmPerformancePlugin.killMessageFight(vard, null, 2_000L));
 		// With nothing open, the last fight to end on its target's death takes it, grouped or not.
@@ -132,7 +132,7 @@ public class TitansFallAndElementalsTest
 		// death, the room is still open, and no fight is open. A kill message in that gap is the Sire's.
 		final Encounter room = new Encounter("Abyssal Sire", null, 0L);
 		final Fight sire = new Fight("Abyssal Sire", NpcID.ABYSSALSIRE_SIRE_APOCALYPSE, 7, 400, 0L, null, 0);
-		sire.recordAttackMade(false);
+		sire.recordAttackMade();
 		sire.recordDamageDealt(400, 1L, true);
 		room.add(sire);
 		sire.end(true, 20_000L);
@@ -141,11 +141,11 @@ public class TitansFallAndElementalsTest
 		assertSame(sire, PvmPerformancePlugin.killMessageFight(sire, null, 21_200L));
 		// A fight on a spawn opened after the death and still open takes it instead: the death was an add's for all we know.
 		final Fight spawn = new Fight("Spawn", NpcID.ABYSSALSIRE_SPAWN, 8, 10, 20_500L, null, 0);
-		spawn.recordAttackMade(false);
+		spawn.recordAttackMade();
 		assertSame(spawn, PvmPerformancePlugin.killMessageFight(sire, spawn, 21_200L));
 		// A fight that ended without its target dying never takes it.
 		final Fight left = new Fight("Abyssal Sire", NpcID.ABYSSALSIRE_SIRE_APOCALYPSE, 7, 400, 0L, null, 0);
-		left.recordAttackMade(false);
+		left.recordAttackMade();
 		left.end(false, 20_000L);
 		assertNull(PvmPerformancePlugin.killMessageFight(left, null, 21_200L));
 	}

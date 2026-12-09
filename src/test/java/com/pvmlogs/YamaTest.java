@@ -21,7 +21,7 @@ public class YamaTest
 	private static Fight fight(String name, int npcId, int index, int hp, long start)
 	{
 		final Fight f = new Fight(name, npcId, index, hp, start, null, 0);
-		f.recordAttackMade(false);
+		f.recordAttackMade();
 		return f;
 	}
 

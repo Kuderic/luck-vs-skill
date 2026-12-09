@@ -66,7 +66,7 @@ final class SidePanelTargetExamples
 				for (int amount : st.damage)
 				{
 					clock[0] = t;
-					f.recordAttackMade(false, 1.0, false);
+					f.recordAttackMade();
 					line.describeLatest(st.name, st.itemId, null, st.style, t);
 					if (st.special)
 					{
