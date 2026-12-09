@@ -6,10 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import org.junit.Test;
 
 /**
@@ -92,62 +88,6 @@ public class SidePanelModelTest
 	}
 
 	// ---- luck removed: the same kills LedgerHistory takes your average from ----
-
-	private static final String BOSS = "Vardorvis";
-
-	/** A kill of {@code seconds}, its damage {@code luck} off what was expected. */
-	private static Fight kill(double seconds, int luck, boolean newBuild, boolean died)
-	{
-		final Fight f = new Fight(BOSS, NpcIds.GOBLIN, 1, 700, 0L, null, 0);
-		final int ticks = (int) Math.round(seconds / 0.6);
-		final int attacks = Math.max(1, ticks / 4);
-		for (int i = 0; i < attacks; i++)
-		{
-			f.recordAttackMade(false, newBuild ? 1.0 : -1);
-			f.recordExpected(40, 0.5, 10);
-		}
-		for (int i = attacks; i < ticks; i++)
-		{
-			f.recordTickSpent();
-		}
-		f.recordDamageDealt(attacks * 10 + luck, 1L, true);
-		f.end(died, 2L);
-		return f;
-	}
-
-	private static List<Fight> newestFirst(Fight... oldestFirst)
-	{
-		final List<Fight> list = new ArrayList<>(Arrays.asList(oldestFirst));
-		Collections.reverse(list);
-		return list;
-	}
-
-	private static Encounter current()
-	{
-		final Encounter room = new Encounter(BOSS, null, 0L);
-		room.add(kill(100, 0, true, true));
-		return room;
-	}
-
-	@Test
-	public void luckRemovedIsTheClockPlusLuck()
-	{
-		final List<Fight> history = newestFirst(kill(120, -50, true, true), kill(120, -50, true, true),
-			kill(120, -50, true, true), kill(120, -50, true, true), kill(120, -50, true, true));
-		final LedgerHistory.Spread r = SidePanelModel.luckRemoved(history, current());
-		assertNotNull(r);
-		final double star = new LedgerRows.Numbers(LedgerRows.of(LedgerHistory.rooms(history, BOSS).get(0)))
-			.expectedDuration;
-		assertTrue(star < 120);
-		assertEquals(star, r.median, 1e-9);
-	}
-
-	@Test
-	public void luckRemovedNeedsFiveKills()
-	{
-		assertNull(SidePanelModel.luckRemoved(newestFirst(kill(110, 0, true, true), kill(120, 0, true, true),
-			kill(115, 0, true, true), kill(130, 0, true, true)), current()));
-	}
 
 	// ---- T-038: eating as its own stretch of the time budget ----
 }

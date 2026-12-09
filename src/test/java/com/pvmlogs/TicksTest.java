@@ -48,18 +48,4 @@ public class TicksTest
 		assertEquals("14 s slower", LedgerRows.fasterOrSlower(-13.8));
 	}
 
-	@Test
-	public void aPartsCostSaysTicksFromOne()
-	{
-		assertEquals("86%", LedgerRows.withTicks("86%", 0));
-		assertEquals("86%", LedgerRows.withTicks("86%", 0.29));
-		assertEquals("86%", LedgerRows.withTicks("86%", Double.NaN));
-		assertEquals("86% (-1 tick)", LedgerRows.withTicks("86%", 0.3));
-		assertEquals("86% (-1 tick)", LedgerRows.withTicks("86%", 0.6));
-		assertEquals("86% (-25 ticks)", LedgerRows.withTicks("86%", 15));
-		assertEquals("96% (-1,500 ticks)", LedgerRows.withTicks("96%", 900));
-		assertEquals("1 tick", LedgerRows.ticksWord(1));
-		assertEquals("7 ticks", LedgerRows.ticksWord(7));
-		assertEquals("1,500 ticks", LedgerRows.ticksWord(1500));
-	}
 }

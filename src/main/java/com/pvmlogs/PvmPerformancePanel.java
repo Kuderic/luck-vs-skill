@@ -357,13 +357,12 @@ class PvmPerformancePanel extends PluginPanel
 		final Encounter room = roomOnShow(display, raid, whole);
 		final boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
 
-		final SessionTotals trip = plugin.getSession();
 		// T-068 part 2 (T-070): over by the overlay's rule, the room's, so an add's or one titan's death isn't the end.
 		final boolean over = LoadoutOverlay.isOver(fight, display);
 		// T-125: the party's board changes whatever the player is doing.
 		final PartyBoard board = plugin.getPartyBoard();
 		final boolean fighting = fight != null && !over && !pre;
-		final List<Object> shape = Arrays.asList(fight, over, pre, room, raid, whole, trip.getStartMillis(),
+		final List<Object> shape = Arrays.asList(fight, over, pre, room, raid, whole,
 			// T-130 review: during your fight, a member's update waits for the next snapshot (every 5 ticks), as your own
 			// figures do: members' updates come at their own ticks, so a 4-man party's would build nearly every tick.
 			board == null || fighting ? 0L : board.revision(),
@@ -373,10 +372,10 @@ class PvmPerformancePanel extends PluginPanel
 			partyState());
 		final boolean force = dirty;
 		final boolean sameShape = shape.equals(lastShape);
-		// T-223: the trip's expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's
-		// damage and expected damage are in. Attacks made is bumped at the throw for a projectile or a cast, a tick or two
-		// early.
-		if (!cadence.due(ticks, trip.getExpectedSamples(), force, fighting, sameShape,
+		// T-223: the expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's damage
+		// and expected damage are in. Attacks made is bumped at the throw for a projectile or a cast, a tick or two early.
+		// T-248: the room's fights', not the trip's (the session totals go in T-245).
+		if (!cadence.due(ticks, samples(display), force, fighting, sameShape,
 			config == null || config.panelLive()))
 		{
 			return;
@@ -458,15 +457,22 @@ class PvmPerformancePanel extends PluginPanel
 			if (s != null)
 			{
 				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(), s.dotDamage(),
-					s.reflectDamage(), s.damageTaken(), s.dotTaken(), s.attacksMade(), s.ticksLost(), s.healed(),
+					s.reflectDamage(), s.attacksMade(), s.healed(),
 					room == null ? 0 : room.getFights().size(), room == null || whole ? 0 : room.getKills()));
 			}
 		}
-		final SessionTotals t = plugin.getSession();
-		key.addAll(Arrays.asList(t.getCombatTicks(), t.getDamageDealt(), t.getSumExpectedAverageHit(), t.getAttacksMade(),
-			t.getDamageTaken(), t.getThrallDamage(), t.getDotDamage(), t.getReflectDamage(), t.getTicksLost(), t.getKills(),
-			t.getFights()));
 		return key;
+	}
+
+	/** T-248: the expected hits booked in the room's fights so far: a new one is a hit of yours landing (T-223). */
+	static int samples(Encounter room)
+	{
+		int n = 0;
+		for (Fight f : room == null ? java.util.Collections.<Fight>emptyList() : room.getFights())
+		{
+			n += f.getExpectedTargetSamples();
+		}
+		return n;
 	}
 
 	/** T-188: a Fight tab section folded under the kill card by default (T-202: whatever Celebrations is). */
@@ -503,11 +509,6 @@ class PvmPerformancePanel extends PluginPanel
 			// As the overlay's raid view: over when the fight on show and its room are (T-070).
 			in.ended = LoadoutOverlay.isOver(fight, display);
 			in.warning = plugin.getStatsWarning(fight);
-			// T-044: only an ended scope shows them, so they're looked up once it has.
-			if (in.ended)
-			{
-				in.avoidableAttacks = avoidableAttacks(raidFights(raid));
-			}
 			return in;
 		}
 		if (room == null)
@@ -539,10 +540,6 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			// T-052: the target's tracked Defence for the header's live line, read with the rest of the build.
 			in.liveDefence = SidePanelModel.liveDefence(plugin.getTrackedDrain(fight.getTargetIndex()));
-		}
-		if (in.ended)
-		{
-			in.avoidableAttacks = avoidableAttacks(room.getFights());
 		}
 		in.warning = current ? plugin.getStatsWarning(fight) : room.getStatsWarning();
 		long end = 0;
@@ -599,22 +596,6 @@ class PvmPerformancePanel extends PluginPanel
 				sprites.getSpriteAsync(spriteId, 0, img -> SwingUtilities.invokeLater(() -> done.accept(img)));
 			}
 		};
-	}
-
-	/** T-044: the attack names the boss rules call avoidable at these fights' bosses; empty without rules. */
-	private java.util.Set<String> avoidableAttacks(java.util.Collection<Fight> fights)
-	{
-		return SidePanelModel.avoidableAttacks(monsterStats == null ? null : monsterStats.rules(), fights);
-	}
-
-	private static List<Fight> raidFights(Raid raid)
-	{
-		final List<Fight> fights = new ArrayList<>();
-		for (Encounter e : raid.getEncounters())
-		{
-			fights.addAll(e.getFights());
-		}
-		return fights;
 	}
 
 	/** The boss version's name for these fights at this full HP, from the boss rules; null where they don't say. */

@@ -17,7 +17,6 @@ import net.runelite.api.Client;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.components.ComponentConstants;
 import net.runelite.client.ui.overlay.components.LineComponent;
 import net.runelite.client.util.Text;
 
@@ -36,7 +35,7 @@ import net.runelite.client.util.Text;
  * monster, until the next attack. Before any fight it shows that too.
  * <p>
  * The class keeps its name: RuneLite saves an overlay's place under it. The
- * rows are {@link LedgerRows#loadout(LedgerRows.Loadout, boolean)}, drawn
+ * rows are {@link LedgerRows#loadout(Loadout, boolean)}, drawn
  * through {@link #lines}. The background is never set. T-241: the fight
  * overlay is gone; the rules it shared with this box and the side panel live here.
  */
@@ -60,8 +59,6 @@ class LoadoutOverlay extends OverlayPanel
 	// Built once a tick: the figures change only when the gear, the target or the levels do, which the plugin reads a
 	// tick at a time, and render runs 50+ times a second.
 	private final OncePerKey<Lines> lines = new OncePerKey<>();
-	// And drawn from what it drew last time until those lines change (T-047).
-	private final OverlayCache drawn = new OverlayCache();
 
 	@Inject
 	LoadoutOverlay(PvmPerformancePlugin plugin, PvmPerformanceConfig config, Client client)
@@ -96,23 +93,18 @@ class LoadoutOverlay extends OverlayPanel
 		final boolean idle = idleView(fight, always, tick, plugin.getLastAttackSeenTick(), config.overlayDpsIdleSeconds());
 		final List<Object> key = Arrays.asList(tick, fight, idle, font, saved);
 		final Lines built = lines.get(key, () -> lines(graphics,
-			LedgerRows.loadout(idle ? idleLoadout(plugin) : loadout(plugin, fight),
+			loadout(idle ? idleLoadout(plugin) : loadout(plugin, fight),
 				!idle && fight != null && plugin.getStatsWarning(fight) != null), getPreferredSize()));
 		if (built == null)
 		{
 			return null;
 		}
-		return drawn.draw(graphics, built.look(getPreferredSize()), background(this),
-			g -> paint(g, built));
-	}
-
-	/** The panel drawn the ordinary way: what {@link OverlayCache} records, or falls back to. */
-	private Dimension paint(Graphics2D g, Lines built)
-	{
+		// T-248: drawn the ordinary way, as RuneLite's overlays are; T-047's cache of the drawing served the fight
+		// overlay's many rows and went with it.
 		panelComponent.getChildren().clear();
 		panelComponent.getChildren().addAll(built.components);
 		panelComponent.setPreferredSize(new Dimension(built.width, 0));
-		return super.render(g);
+		return super.render(graphics);
 	}
 
 	/**
@@ -158,9 +150,9 @@ class LoadoutOverlay extends OverlayPanel
 	 * {@code vs} line. With no fight, the plugin's figures are already worked
 	 * out with no monster, and there's no line.
 	 */
-	static LedgerRows.Loadout loadout(PvmPerformancePlugin plugin, Fight fight)
+	static Loadout loadout(PvmPerformancePlugin plugin, Fight fight)
 	{
-		final LedgerRows.Loadout l = loadout(plugin);
+		final Loadout l = loadout(plugin);
 		l.versus = versus(fight);
 		l.versusRgb = versusColour(fight);
 		return l;
@@ -197,9 +189,9 @@ class LoadoutOverlay extends OverlayPanel
 	}
 
 	/** Idle (T-073): the attack's name, max hit and the spec's max, all with no monster; nothing that needs one. */
-	static LedgerRows.Loadout idleLoadout(PvmPerformancePlugin plugin)
+	static Loadout idleLoadout(PvmPerformancePlugin plugin)
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final Loadout l = new Loadout();
 		l.attack = plugin.getAttackName();
 		// The plugin works these out on the tick the overlay goes idle; until it has, the last figures stand in.
 		final boolean worked = plugin.getIdleMaxHit() > 0;
@@ -218,9 +210,9 @@ class LoadoutOverlay extends OverlayPanel
 	}
 
 	/** The plugin's figures for the loadout against the current target, as the side panel's Loadout card reads them too. */
-	static LedgerRows.Loadout loadout(PvmPerformancePlugin plugin)
+	static Loadout loadout(PvmPerformancePlugin plugin)
 	{
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final Loadout l = new Loadout();
 		l.attack = plugin.getAttackName();
 		l.maxHit = plugin.getExpectedMaxHit();
 		// T-212: the max hit row shows the attack's own; each proc gets a muted row under it.
@@ -243,37 +235,19 @@ class LoadoutOverlay extends OverlayPanel
 		return l;
 	}
 
-	/**
-	 * The colour {@code OverlayPanel.render} draws an overlay's background in:
-	 * the player's "Overlay color" while the panel keeps RuneLite's standard
-	 * colour, which ours always do.
-	 */
-	static Color background(OverlayPanel overlay)
-	{
-		final Color own = overlay.getPanelComponent().getBackgroundColor();
-		final Color preferred = overlay.getPreferredColor();
-		return preferred != null && ComponentConstants.STANDARD_BACKGROUND_COLOR.equals(own) ? preferred : own;
-	}
-
 	/** What one build makes: the line components in order, the rows they show, and the panel's width for them. */
 	static final class Lines
 	{
 		final List<LineComponent> components;
 		/** The rows as fitted to the width, which is what the box shows. */
-		final List<LedgerRows.Row> rows;
+		final List<Row> rows;
 		final int width;
 
-		Lines(List<LineComponent> components, List<LedgerRows.Row> rows, int width)
+		Lines(List<LineComponent> components, List<Row> rows, int width)
 		{
 			this.components = Collections.unmodifiableList(components);
 			this.rows = Collections.unmodifiableList(rows);
 			this.width = width;
-		}
-
-		/** Everything about these lines that changes the box's pixels, for {@link OverlayCache}. */
-		Object look(Dimension saved)
-		{
-			return Arrays.asList(rows, width, saved == null ? 0 : saved.width, saved == null ? 0 : saved.height);
 		}
 	}
 
@@ -281,7 +255,7 @@ class LoadoutOverlay extends OverlayPanel
 	 * Rows as line components in the player's fonts, and the panel's width for
 	 * them, or null for no rows. The DPS box draws through this (T-022).
 	 */
-	static Lines lines(Graphics2D graphics, List<LedgerRows.Row> rows, Dimension saved)
+	static Lines lines(Graphics2D graphics, List<Row> rows, Dimension saved)
 	{
 		if (rows.isEmpty())
 		{
@@ -289,25 +263,25 @@ class LoadoutOverlay extends OverlayPanel
 		}
 		final FontRoles fonts = FontRoles.of(graphics.getFont());
 		final List<LineComponent> components = new ArrayList<>(rows.size());
-		final List<LedgerRows.Row> fitted = new ArrayList<>(rows.size());
+		final List<Row> fitted = new ArrayList<>(rows.size());
 		// A width the player dragged the panel to wins over ours (OverlayPanel.render), and a row wider than it wraps
 		// onto a second line, so the panel grows taller (Eric, 2026-10-26, "Abyssal tentacle (or)"). The attack's name
 		// is shortened to fit instead.
 		final int panelWidth = savedWidth(saved);
 		int widest = 0;
-		for (LedgerRows.Row given : rows)
+		for (Row given : rows)
 		{
 			final Font left = fonts.get(given.leftFont);
 			final Font right = fonts.get(given.rightFont);
 			final FontMetrics leftMetrics = graphics.getFontMetrics(left);
 			final FontMetrics rightMetrics = graphics.getFontMetrics(right);
-			final LedgerRows.Row row = fit(given, t -> leftMetrics.stringWidth(Text.removeTags(t)),
+			final Row row = fit(given, t -> leftMetrics.stringWidth(Text.removeTags(t)),
 				t -> rightMetrics.stringWidth(Text.removeTags(t)), panelWidth);
 			fitted.add(row);
 			widest = Math.max(widest, leftMetrics.stringWidth(Text.removeTags(row.left))
 				+ rightMetrics.stringWidth(Text.removeTags(row.right)));
 			components.add(LineComponent.builder()
-				.left(row.drawnLeft())
+				.left(row.left)
 				.right(row.right)
 				.leftFont(left)
 				.rightFont(right)
@@ -359,7 +333,7 @@ class LoadoutOverlay extends OverlayPanel
 	 * form (the attack's name) that's too wide tries the short form, then cuts it
 	 * with "…"; any other row is left to RuneLite, which wraps it.
 	 */
-	static LedgerRows.Row fit(LedgerRows.Row row, ToIntFunction<String> leftWidth, ToIntFunction<String> rightWidth,
+	static Row fit(Row row, ToIntFunction<String> leftWidth, ToIntFunction<String> rightWidth,
 		int panelWidth)
 	{
 		// A long figure with a short form (T-029: Luck's band without its seconds) gives way first.
@@ -372,8 +346,8 @@ class LoadoutOverlay extends OverlayPanel
 		return fit(row, leftWidth, rightWidth.applyAsInt(row.right), panelWidth);
 	}
 
-	/** {@link #fit(LedgerRows.Row, ToIntFunction, ToIntFunction, int)} for a row with a fixed right side. */
-	static LedgerRows.Row fit(LedgerRows.Row row, ToIntFunction<String> leftWidth, int rightWidth, int panelWidth)
+	/** {@link #fit(Row, ToIntFunction, ToIntFunction, int)} for a row with a fixed right side. */
+	static Row fit(Row row, ToIntFunction<String> leftWidth, int rightWidth, int panelWidth)
 	{
 		final int room = panelWidth - BORDER - rightWidth - (row.right.isEmpty() ? 0 : MIN_GAP);
 		if (row.shortLeft == null || leftWidth.applyAsInt(row.left) <= room)
@@ -384,7 +358,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return row.withLeft(row.shortLeft);
 		}
-		return row.withLeft(LedgerRows.cutKeepingCount(row.shortLeft, leftWidth, room));
+		return row.withLeft(LedgerRows.cut(row.shortLeft, leftWidth, room));
 	}
 
 	/** The widest row's two sides plus the padding, held to the standard width and the cap. */
@@ -517,7 +491,7 @@ class LoadoutOverlay extends OverlayPanel
 			this.value = value;
 		}
 
-		Font get(LedgerRows.FontRole role)
+		Font get(FontRole role)
 		{
 			switch (role)
 			{
@@ -553,5 +527,301 @@ class LoadoutOverlay extends OverlayPanel
 			}
 			return new FontRoles(body, body.deriveFont(Font.BOLD), body, body.deriveFont(Font.PLAIN));
 		}
+	}
+
+	/** T-077: the DPS overlay's spec section: its head, and its expected damage's label and unit. */
+	static final String SPEC = "Spec";
+
+	static final String EXPECTED = " expected";
+
+	/**
+	 * The DPS overlay's line naming what its figures are against (T-073), a
+	 * sub-row under the attack so the two read together (Eric, 2026-10-28:
+	 * "Bow of Faerdhinen vs The Leviathan"): {@code  vs Dusk}.
+	 */
+	static final String VERSUS = " vs ";
+
+	/** Which of the three fonts a side of a row is drawn in, relative to the player's interface font. */
+	enum FontRole
+	{
+		/** The player's interface font itself. */
+		BODY,
+		/** The title's name and the Luck and Damage values. */
+		EMPHASIS,
+		/** Sub-rows, the ones whose left text starts with a space. */
+		DETAIL,
+		/**
+		 * A main row's figure (T-073, Eric 2026-10-28: "keep bold on the left and
+		 * change the numbers on the right unboldened"): the interface font's
+		 * regular weight, beside a bold label.
+		 */
+		VALUE
+	}
+
+	/** One line of the overlay: left text and right text, each with its own font role and colour role. */
+	static final class Row
+	{
+		final String left;
+		final String right;
+		final FontRole leftFont;
+		final FontRole rightFont;
+		final LedgerRows.Colour leftColour;
+		final LedgerRows.Colour rightColour;
+		/**
+		 * For a left side that may be shortened to fit the panel, the shortest
+		 * form worth showing before it's cut; null for a row RuneLite may wrap.
+		 * The attack's name has one, as its length isn't ours to choose, and so
+		 * does "Damage/expected", one word RuneLite can't wrap.
+		 */
+		final String shortLeft;
+		/**
+		 * T-029: the same for the right side, for a figure that may run long (the
+		 * Luck row's {@code bottom 20%} without its seconds); null for none.
+		 */
+		final String shortRight;
+		/** A boss's own colour for the left side ({@link Colour#BOSS}), or -1: the left colour's own. */
+		final int leftRgb;
+
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour)
+		{
+			this(left, right, leftFont, rightFont, leftColour, rightColour, null);
+		}
+
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+			String shortLeft)
+		{
+			this(left, right, leftFont, rightFont, leftColour, rightColour, shortLeft, null);
+		}
+
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+			String shortLeft, String shortRight)
+		{
+			this(left, right, leftFont, rightFont, leftColour, rightColour, shortLeft, shortRight, -1);
+		}
+
+		Row(String left, String right, FontRole leftFont, FontRole rightFont, LedgerRows.Colour leftColour, LedgerRows.Colour rightColour,
+			String shortLeft, String shortRight, int leftRgb)
+		{
+			this.leftRgb = leftRgb;
+			this.left = left == null ? "" : left;
+			this.right = right == null ? "" : right;
+			this.leftFont = leftFont;
+			this.rightFont = rightFont;
+			this.leftColour = leftColour;
+			this.rightColour = rightColour;
+			this.shortLeft = shortLeft;
+			this.shortRight = shortRight;
+		}
+
+		/** This row with its left side swapped, e.g. for a shortened name; the rest as it was. */
+		Row withLeft(String newLeft)
+		{
+			return new Row(newLeft, right, leftFont, rightFont, leftColour, rightColour, shortLeft, shortRight, leftRgb);
+		}
+
+		/** This row with its right side swapped for its short form; the rest as it was. */
+		Row withRight(String newRight)
+		{
+			return new Row(left, newRight, leftFont, rightFont, leftColour, rightColour, shortLeft, shortRight, leftRgb);
+		}
+
+		/** The left side's colour as drawn: a boss's own, else its colour role's. */
+		int leftRgb()
+		{
+			return leftRgb >= 0 ? leftRgb : leftColour.rgb;
+		}
+
+		@Override
+		public boolean equals(Object o)
+		{
+			if (!(o instanceof Row))
+			{
+				return false;
+			}
+			final Row r = (Row) o;
+			return left.equals(r.left) && right.equals(r.right) && leftFont == r.leftFont && rightFont == r.rightFont
+				&& leftColour == r.leftColour && rightColour == r.rightColour && Objects.equals(shortLeft, r.shortLeft)
+				&& Objects.equals(shortRight, r.shortRight) && leftRgb == r.leftRgb;
+		}
+
+		@Override
+		public int hashCode()
+		{
+			return Objects.hash(left, right, leftFont, rightFont, leftColour, rightColour, shortLeft, shortRight, leftRgb);
+		}
+	}
+
+	/** The loadout's figures against the target, as the plugin works them out. Unknown values are 0 or negative. */
+	static final class Loadout
+	{
+		/** What the figures are for: the weapon, and the spell when one is cast (T-016). Null reads as "Loadout". */
+		String attack;
+		/** The top of the attack's damage, a bolt's proc or the keris's crit included: what MAX EXCEEDED checks against. */
+		int maxHit;
+		/**
+		 * T-212: the attack's own max, without those (the crossbow's 54 where ruby bolts make the top 100); 0 for unknown,
+		 * when the row shows {@link #maxHit}.
+		 */
+		int ownMaxHit;
+		/** T-212: each proc that sets the top, a muted row of its own under the max hit. */
+		List<MaxHitProc> procs = Collections.emptyList();
+		double accuracy = -1;
+		double dps = -1;
+		/** Only for a weapon with a special that hits. */
+		int specMaxHit;
+		/** T-212: the special's own max, without the bolt's proc; 0 for unknown. */
+		int specOwnMaxHit;
+		/** T-212: the bolt's proc on the special (the Zaryte crossbow's comes with every landed hit). */
+		List<MaxHitProc> specProcs = Collections.emptyList();
+		double specAccuracy = -1;
+		/** What one spec is expected to deal: hit chance times damage, as the plugin books it (Eric, 2026-10-26). */
+		double specAverage = -1;
+		/** T-030: what the spec deals beyond its own hitsplats on average (Burning barrage's burn); 0 for none. */
+		double specExtra = -1;
+		/** What {@link #specExtra} is, for its bracket: "burn". */
+		String specExtraKind;
+		/**
+		 * T-073: the monster the figures are against, for the {@code vs} line: the
+		 * fight's own target, so the part being fought in a grouped room ("Dusk").
+		 * Null with no monster (before any fight, or gone idle): no line.
+		 */
+		String versus;
+		/** The {@code vs} line's colour: the boss's, as the fight overlay's title has it (Eric, 2026-10-28); -1 white. */
+		int versusRgb = -1;
+	}
+
+	/**
+	 * The loadout overlay's rows (T-022): {@code ! Boss data unsure} on top when
+	 * the warning applies, as the accuracy is what bad boss data gets wrong, then
+	 * the loadout. Nothing at all when none of the figures is known.
+	 */
+	static List<Row> loadout(Loadout l, boolean warning)
+	{
+		final List<Row> figures = loadout(l);
+		if (figures.isEmpty() || !warning)
+		{
+			return figures;
+		}
+		final List<Row> rows = new ArrayList<>(figures.size() + 1);
+		rows.add(row(LedgerRows.WARNING_TEXT, "", FontRole.BODY, FontRole.BODY, LedgerRows.Colour.WARNING, LedgerRows.Colour.NEUTRAL));
+		rows.addAll(figures);
+		return rows;
+	}
+
+	/**
+	 * The DPS overlay's rows (T-073; T-022's loadout overlay): the attack's name
+	 * as a main row of its own, {@code  vs} the monster under it, {@code DPS} as
+	 * a main row with max hit and accuracy under it, then a {@code Spec} section
+	 * with the special's max hit, accuracy and expected damage (T-077), each only when
+	 * known. With no monster (before any fight, or gone idle) the figures that
+	 * need one are unknown, so it's the attack's name, max hit and the spec's max
+	 * alone. Nothing at all when none of the figures is known.
+	 */
+	private static List<Row> loadout(Loadout l)
+	{
+		final List<Row> rows = new ArrayList<>();
+		if (l.dps >= 0)
+		{
+			rows.add(main("DPS", LedgerRows.oneDecimal(l.dps)));
+		}
+		if (l.maxHit > 0)
+		{
+			rows.add(detail(" max hit", String.valueOf(l.ownMaxHit > 0 ? l.ownMaxHit : l.maxHit), LedgerRows.Colour.NEUTRAL));
+			rows.addAll(procRows(l.procs));
+		}
+		if (l.accuracy >= 0)
+		{
+			rows.add(detail(" accuracy", LedgerRows.percent(l.accuracy), LedgerRows.Colour.NEUTRAL));
+		}
+		if (l.specMaxHit > 0)
+		{
+			// A bold section of its own, like DPS (T-077, Eric 2026-10-29): its max hit, accuracy and expected damage under
+			// it. Gone idle there's no target, so the max hit alone.
+			rows.add(main(SPEC, ""));
+			rows.add(detail(" max hit", String.valueOf(l.specOwnMaxHit > 0 ? l.specOwnMaxHit : l.specMaxHit),
+				LedgerRows.Colour.NEUTRAL));
+			rows.addAll(procRows(l.specProcs));
+			if (l.specAccuracy >= 0)
+			{
+				rows.add(detail(" accuracy", LedgerRows.percent(l.specAccuracy), LedgerRows.Colour.NEUTRAL));
+			}
+			if (l.specAverage >= 0)
+			{
+				rows.add(specExpected(l));
+			}
+		}
+		if (rows.isEmpty())
+		{
+			return rows;
+		}
+		// The attack's name on a row of its own (T-073), its figures under it. A name too wide for a saved width is cut.
+		final String name = LedgerRows.attackLabel(l.attack);
+		final String label = name == null ? "Loadout" : name;
+		rows.add(0, new Row(label, "", FontRole.EMPHASIS, FontRole.VALUE, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, label));
+		if (l.versus != null && !l.versus.isEmpty())
+		{
+			// Straight under the attack (Eric, 2026-10-28), so it reads "Bow of Faerdhinen vs The Leviathan".
+			final String versus = VERSUS + l.versus;
+			// In the boss's colour, as the fight overlay's title (Eric, 2026-10-28).
+			rows.add(1, l.versusRgb < 0
+				? new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, versus)
+				: new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.BOSS, LedgerRows.Colour.NEUTRAL, versus, null,
+					l.versusRgb));
+		}
+		return rows;
+	}
+
+	/**
+	 * T-212: a row per proc under a max hit, both sides muted: {@code  ruby proc 6.6%   100}, or its rule with no target
+	 * ({@code 20% hp}). On a box saved narrow the label is cut to the proc's name first ({@code  ruby}), never the number.
+	 */
+	static List<Row> procRows(List<MaxHitProc> procs)
+	{
+		if (procs == null || procs.isEmpty())
+		{
+			return Collections.emptyList();
+		}
+		final List<Row> rows = new ArrayList<>(procs.size());
+		for (MaxHitProc p : procs)
+		{
+			final String name = " " + p.name;
+			final String left = name + (p.name.endsWith("crit") ? " " : " proc ") + p.chanceLabel();
+			rows.add(new Row(left, p.hitLabel(), FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.MUTED, LedgerRows.Colour.MUTED, name));
+		}
+		return rows;
+	}
+
+	/**
+	 * T-077: {@code  expected  22.8 dmg}, or {@code 26.0 dmg (8.2 burn)} when the
+	 * spec deals extra (T-030). On a box saved too narrow the bracket goes first:
+	 * {@code 26.0 dmg}, the total, burn and all.
+	 */
+	static Row specExpected(Loadout l)
+	{
+		final double extra = Math.max(0, l.specExtra);
+		final String total = LedgerRows.oneDecimal(l.specAverage + extra) + " dmg";
+		final boolean named = extra >= 0.05 && l.specExtraKind != null;
+		final String figure = named ? total + " (" + LedgerRows.oneDecimal(extra) + " " + l.specExtraKind + ")" : total;
+		return new Row(EXPECTED, figure, FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, null,
+			named ? total : null);
+	}
+
+	private static Row row(String left, String right, FontRole lf, FontRole rf, LedgerRows.Colour lc, LedgerRows.Colour rc)
+	{
+		return new Row(left, right, lf, rf, lc, rc);
+	}
+
+	/**
+	 * A main row: bold label, regular value (T-073, Eric 2026-10-28; before it
+	 * both were bold). Its sub-rows stay in the detail font.
+	 */
+	private static Row main(String left, String right)
+	{
+		return row(left, right, FontRole.EMPHASIS, FontRole.VALUE, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL);
+	}
+
+	private static Row detail(String left, String right, LedgerRows.Colour rightColour)
+	{
+		return row(left, right, FontRole.DETAIL, FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, rightColour);
 	}
 }

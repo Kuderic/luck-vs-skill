@@ -3,7 +3,6 @@ package com.pvmlogs;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -50,7 +49,6 @@ final class SidePanelExamples
 	{
 		final SidePanelModel.Input in = room("Vardorvis", midScope());
 		in.scoredThrall = 48;
-		in.hitsTaken = 7;
 		// T-036: the tentacle and one claw spec, as the canvas splits it.
 		in.view = SidePanelTimelineExamples.live().view();
 		return in;
@@ -64,7 +62,6 @@ final class SidePanelExamples
 		in.killed = true;
 		in.endMillis = at(15, 31);
 		in.scoredThrall = 80;
-		in.hitsTaken = 14;
 		in.view = SidePanelTimelineExamples.kill().view();
 		return in;
 	}
@@ -81,7 +78,6 @@ final class SidePanelExamples
 		in.endMillis = at(15, 44);
 		in.scoredDot = 40;
 		in.scoredDotByKind = kinds("burn", 40);
-		in.hitsTaken = 16;
 		return in;
 	}
 
@@ -125,7 +121,6 @@ final class SidePanelExamples
 		in.unscored = true;
 		in.scoredDot = 8;
 		in.scoredDotByKind = kinds("burn", 8);
-		in.hitsTaken = 41;
 		final SidePanelModel.Target sire = new SidePanelModel.Target();
 		sire.name = "Abyssal Sire";
 		sire.npcs = 1;
@@ -159,12 +154,10 @@ final class SidePanelExamples
 		in.scope = s;
 		in.name = "Tombs of Amascut";
 		in.roomCount = 3;
-		in.inRaid = true;
 		in.wholeRaid = true;
 		in.startMillis = at(15, 58);
 		in.ended = true;
 		in.scoredThrall = 410;
-		in.hitsTaken = 96;
 		in.rooms = Arrays.asList(raidRoom("Ba-Ba", 152, 1700, 1640, 0.97), raidRoom("Kephri", 203, 2900, 2760, 0.95),
 			raidRoom("Wardens", 565, 3810, 3800, 0.95));
 		return in;
@@ -288,17 +281,6 @@ final class SidePanelExamples
 		in.killed = ended;
 		in.endMillis = ended ? at(16, 3) : 0;
 		in.scoredThrall = 80;
-		in.hitsTaken = 21;
-		final Map<String, Integer> by = new LinkedHashMap<>();
-		by.put("melee", 122);
-		by.put("melee off prayer", 30);
-		by.put("head", 6);
-		by.put("axe", 26);
-		by.put("bleed", 30);
-		by.put("spike", 49);
-		in.takenByAttack = by;
-		in.avoidableAttacks = SidePanelModel.avoidableAttacks(
-			BossRules.attacksFor(BossRules.load(new com.google.gson.Gson(), null).forNpc(12223), 700));
 		return in;
 	}
 
@@ -309,71 +291,10 @@ final class SidePanelExamples
 		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
 		s.avoidableEatingTicks = -1;
 		s.damageTakenAvoidable = -1;
-		in.takenByAttack = Collections.emptyMap();
-		in.avoidableAttacks = Collections.emptySet();
 		return in;
 	}
 
 	// ---- T-052: defence drains (illustrative figures, shaped on T-049's rules) ----
-
-	/** A drain over a room: Defence start → end of base, floor, and T-050's figures in damage and seconds. */
-	static SidePanelModel.Drain drain(int start, int end, int base, int floor, int party, double value, double valueSeconds,
-		double specLuck, double specLuckSeconds)
-	{
-		final SidePanelModel.Drain d = new SidePanelModel.Drain();
-		d.defenceStart = start;
-		d.defenceEnd = end;
-		d.defenceBase = base;
-		d.defenceFloor = floor;
-		d.magicStart = 0;
-		d.magicEnd = 0;
-		d.partyDrains = party;
-		d.valueDamage = value;
-		d.valueSeconds = valueSeconds;
-		d.specLuckDamage = specLuck;
-		d.specLuckSeconds = specLuckSeconds;
-		return d;
-	}
-
-	/** The Fight tab after a kill with this drain, at this boss. */
-	static SidePanelModel.Input drainKill(String boss, SidePanelModel.Drain d)
-	{
-		final SidePanelModel.Input in = dead();
-		in.name = boss;
-		in.scoredName = boss;
-		in.drain = d;
-		return in;
-	}
-
-	/** Two Dragon warhammers at General Graardor, one landed: 250 → 175. The miss cost about 3 s. */
-	static SidePanelModel.Input twoHammersOneLanded()
-	{
-		final SidePanelModel.Drain d = drain(250, 175, 250, 0, 0, 182, 14.2, -41, -3.2);
-		d.specs.put("DRAGON_WARHAMMER", new int[]{2, 1});
-		return drainKill("General Graardor", d);
-	}
-
-	/** A Bandos godsword at the Corporeal Beast, which drains twice its damage: a 39 took 78. */
-	static SidePanelModel.Input bandosGodsword()
-	{
-		final SidePanelModel.Drain d = drain(310, 232, 310, 0, 0, 96, 7.6, 52, 4.1);
-		d.specs.put("BANDOS_GODSWORD", new int[]{1, 1});
-		return drainKill("Corporeal Beast", d);
-	}
-
-	/** Xarth at its floor (60%: 102 of 170): two hammers and a party member's; the second hammer had nothing left. */
-	static SidePanelModel.Input atItsFloor()
-	{
-		final SidePanelModel.Drain d = drain(170, 102, 170, 102, 1, 60, 5.1, 2, 0.2);
-		d.specs.put("DRAGON_WARHAMMER", new int[]{2, 2});
-		return drainKill("Xarth", d);
-	}
-
-	/** Vardorvis is immune: the record says so, so the room has no drain to show. */
-	static SidePanelModel.Input immune()
-	{
-		return drainKill("Vardorvis", null);
-	}
 
 	/** The fight still running, a hammer landed on Graardor: the header's live line. */
 	static SidePanelModel.Input liveDrained()
@@ -479,10 +400,6 @@ final class SidePanelExamples
 		in.endMillis = at(23, 52);
 		in.solo = true;
 		in.maxHp = 700;
-		final SidePanelModel.Drain d = drain(250, 174, 250, 0, 0, 42, b.room.luckSeconds(42), 12,
-			b.room.luckSeconds(12));
-		d.specs.put("EMBERLIGHT", new int[]{2, 2});
-		in.drain = d;
 		return in;
 	}
 
@@ -491,14 +408,6 @@ final class SidePanelExamples
 	{
 		final SidePanelModel.Input in = sireEmberlight();
 		return in;
-	}
-
-	/** A boss with a Defence floor, not reached: Xarth 170 → 130, floor 102, a hammer and a miss. */
-	static SidePanelModel.Input floorNotReached()
-	{
-		final SidePanelModel.Drain d = drain(170, 130, 170, 102, 0, 31, 2.6, -18, -1.5);
-		d.specs.put("DRAGON_WARHAMMER", new int[]{2, 1});
-		return drainKill("Xarth", d);
 	}
 
 	// ---- T-081: forced downtime (T-074's mechanics ticks) in the side panel ----

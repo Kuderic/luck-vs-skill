@@ -47,10 +47,10 @@ public class SpellNamedAloneTest
 	{
 		assertEquals("Shadow Rush", LedgerRows.attackLabel("Bow of Faerdhinen (c) (Shadow Rush)"));
 		assertEquals("Ice Barrage", LedgerRows.attackLabel("Kodai wand (Ice Barrage)"));
-		final LedgerRows.Loadout l = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
 		l.attack = "Bow of Faerdhinen (c) (Shadow Rush)";
 		l.dps = 4.2;
-		assertEquals("Shadow Rush", LedgerRows.loadout(l, false).get(0).left);
+		assertEquals("Shadow Rush", LoadoutOverlay.loadout(l, false).get(0).left);
 	}
 
 	@Test

@@ -1,13 +1,7 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import org.junit.BeforeClass;
-import org.junit.Test;
 
 /**
  * T-109: the damage a boss took from its own room (T-106's {@code Fight.roomDamage}: Araxxor's Ruptura explosions, his
@@ -60,19 +54,10 @@ public class SidePanelRoomDamageTest
 		in.zone = SidePanelExamples.ZONE;
 		in.kind = SidePanelModel.Kind.ROOM;
 		SidePanelModel.fillRoom(in, room);
-		in.roomDamageSources = SidePanelModel.roomDamageSources(Collections.singletonList(room), rules);
 		in.ended = ended;
 		in.killed = ended;
 		in.endMillis = ended ? SidePanelExamples.at(15, 3) : 0;
 		return in;
-	}
-
-	@Test
-	public void withoutTheRulesTheTooltipIsGeneric()
-	{
-		assertEquals("Damage Araxxor took from the room. Not yours, and not part of your luck.",
-			SidePanelModel.roomDamageTip("Araxxor", Collections.emptyList()));
-		assertTrue(SidePanelModel.roomDamageSources(Collections.singletonList(araxxor(160, 0L)), null).isEmpty());
 	}
 
 }

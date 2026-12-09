@@ -32,13 +32,10 @@ final class SidePanelStyle
 	static final Color SECONDARY = ColorScheme.LIGHT_GRAY_COLOR;
 	/** New (spec): the least important hints. Not on selected rows: use Secondary there. */
 	static final Color MUTED = new Color(0x909090);
-	/** T-132: muted text on a tinted background (the selected party member's part, T-132), for the plain panel's contrast. */
-	static final Color MUTED_ON_TINT = new Color(0x9C9C9C);
 	static final Color BETTER = new Color(LedgerRows.Colour.BETTER.rgb);
 	static final Color COST = new Color(LedgerRows.Colour.COST.rgb);
 	static final Color WARNING = new Color(LedgerRows.Colour.WARNING.rgb);
 	static final Color DEAD = new Color(LedgerRows.Colour.DEAD.rgb);
-	static final Color ACCENT = ColorScheme.BRAND_ORANGE;
 
 	// ---- fills ----
 	static final Color PANEL = ColorScheme.DARK_GRAY_COLOR;
@@ -47,18 +44,9 @@ final class SidePanelStyle
 	/** T-198: a folded section's card under the mouse, and an open header's ground under it: a step lighter. */
 	static final Color CARD_HOVER = new Color(0x323232);
 	static final Color TRACK = new Color(0x3A3A3A);
-	static final Color KEPT = new Color(0x7FA0B8);
-	static final Color MINOR_COST = new Color(0x8A6A44);
 	/** The stripes' dark ground in a legend's striped swatch. */
 	static final Color COST_STRIPE_GROUND = new Color(0x5A4530);
 	static final Color UNSCORED = ColorScheme.MEDIUM_GRAY_COLOR;
-	/** The time budget's eating stretch (T-038): a light, neutral grey, apart from the unscored grey and luck's stripes. */
-	static final Color EATING = new Color(0xA8A8A8);
-	/**
-	 * T-081: time a boss's mechanic forced on you (T-074): neutral like eating, in a lighter grey so the two read apart on
-	 * the bar and the strip.
-	 */
-	static final Color MECHANICS = new Color(0xDADADA);
 	static final Color NOTE_CARD = new Color(0x232A30);
 	static final Color CHIP_COST = new Color(0x4A3320);
 	static final Color CHIP_BETTER = new Color(0x173F40);
@@ -102,13 +90,6 @@ final class SidePanelStyle
 	static final Color SEGMENT_TRACK = new Color(0x2A2A2A);
 	static final Color SEGMENT_ON = new Color(0x4C4C4C);
 	static final Color SEGMENT_HOVER = new Color(0x3A3A3A);
-	/**
-	 * T-214: the live Skill tile's cell for an attack a tick late: a light orange, a step paler than {@link #COST}'s 2 or
-	 * more, apart from the on-time blue-grey ({@link #KEPT}).
-	 */
-	static final Color LATE_ONE = new Color(0xFFDAB0);
-	/** T-214: a cell no attack has filled yet, an outline on the tile. */
-	static final Color CELL_EMPTY = new Color(0x4A4A4A);
 	/** T-196: the card's rule between its blocks, on the card's ground. */
 	static final Color DIVIDER_ON_CARD = new Color(0x3C3C3C);
 	/** T-188: an S grade, and the luck-removed PB's star: the only gold. */
@@ -131,12 +112,6 @@ final class SidePanelStyle
 	static Color of(LedgerRows.Colour colour)
 	{
 		return colour == null || colour == LedgerRows.Colour.NEUTRAL ? VALUE : new Color(colour.rgb);
-	}
-
-	/** The same, for a hint or sub-line: neutral is Secondary rather than white. */
-	static Color hint(LedgerRows.Colour colour)
-	{
-		return colour == null || colour == LedgerRows.Colour.NEUTRAL ? SECONDARY : new Color(colour.rgb);
 	}
 
 	/** The chip fill behind a coloured word in a list (spec: cost, better, neutral). */
@@ -441,39 +416,6 @@ final class SidePanelStyle
 	}
 
 	// ---- formats the overlay doesn't already have ----
-
-	/**
-	 * A time in seconds as {@code m:ss}, rounded to the nearest second. The time
-	 * budget's rows are seconds that were added up, not a stopwatch, so they
-	 * round: Eric's 2:17 kill's best play is 100.9 s, which the spec writes
-	 * {@code 1:41} (section 4). The clock itself stays {@link LedgerRows#clock(int)}.
-	 */
-	static String roundedDuration(double seconds)
-	{
-		final long s = Math.max(0, LedgerRows.roundHalfAway(seconds));
-		final long h = s / 3600;
-		final long m = s % 3600 / 60;
-		final long r = s % 60;
-		return h > 0 ? String.format(Locale.ENGLISH, "%d:%02d:%02d", h, m, r)
-			: String.format(Locale.ENGLISH, "%d:%02d", m, r);
-	}
-
-	/**
-	 * T-118: an amount of time won or lost, given in seconds, as whole ticks ({@link LedgerRows#ticks}): {@code 1 tick},
-	 * {@code 25 ticks}, never negative zero.
-	 */
-	static String ticks(double seconds)
-	{
-		final long t = LedgerRows.ticks(seconds);
-		return LedgerRows.ticksWord(t == 0 ? 0 : t);
-	}
-
-	/** T-118: {@link #ticks}'s short form for a box that doesn't fit it: {@code 25t}. */
-	static String ticksShort(double seconds)
-	{
-		final long t = LedgerRows.ticks(seconds);
-		return LedgerRows.number(t == 0 ? 0 : t) + LedgerRows.TICKS_SHORT;
-	}
 
 	/** {@code 14 s}, never {@code -0 s}; rounded half away from zero. A duration, not time won or lost: a run's pace. */
 	static String seconds(double seconds)

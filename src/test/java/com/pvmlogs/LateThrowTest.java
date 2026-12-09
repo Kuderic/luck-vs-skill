@@ -54,11 +54,10 @@ public class LateThrowTest
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final String tip = SidePanelModel.fight(in).card.dpsTip;
 		assertTrue(tip, tip.contains("Per second of the whole fight, eating and idle included."));
-		// The expected rate while attacking: what the kill's expected comes to over the seconds left once the idle,
-		// eating and mechanic seconds are out, never less than the whole fight's.
+		// The expected rate while attacking: what the kill's expected comes to over the fight's seconds. T-248: the idle,
+		// eating and mechanic seconds it took out are gone with Skill (slim records none).
 		final SidePanelModel.Rate r = SidePanelModel.rate(n, in);
-		final double attacking = r.seconds - Math.max(0, n.uptimeCost) - Math.max(0, n.eatingCost)
-			- Math.max(0, n.mechanicsCost);
+		final double attacking = r.seconds;
 		assertTrue(attacking > 0 && attacking <= r.seconds);
 		assertTrue(tip, tip.contains("While attacking: exp " + LedgerRows.oneDecimal((n.expected + Math.max(0, n.other))
 			/ attacking) + ", the gear's rate (the infobox's)."));

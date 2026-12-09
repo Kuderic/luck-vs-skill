@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -423,24 +422,6 @@ final class PanelSnapshot
 			this.tooltip = tooltip;
 			this.heading = heading;
 			this.indent = indent;
-		}
-
-		/** T-112: this row set in under a subheading. */
-		Row indented()
-		{
-			return new Row(left, hint, right, tooltip, heading, true, rightShort);
-		}
-
-		/** T-119: this row with short forms for its right text, longest first, for where the full one would cut the label. */
-		Row withRightShort(String... forms)
-		{
-			return new Row(left, hint, right, tooltip, heading, indent, java.util.Arrays.asList(forms));
-		}
-
-		/** T-112: a group's subheading. */
-		static Row heading(String title)
-		{
-			return new Row(Text.small(title, SidePanelStyle.MUTED), Text.NONE, Text.NONE, null, true, false);
 		}
 
 		@Override

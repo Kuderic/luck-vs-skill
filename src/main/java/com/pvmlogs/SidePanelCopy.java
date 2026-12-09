@@ -36,14 +36,9 @@ final class SidePanelCopy
 		}
 		in.scope = scope(in.scope);
 		in.view = view(in.view);
-		in.takenByAttack = map(in.takenByAttack);
 		in.scoredDotByKind = map(in.scoredDotByKind);
 		in.dotByKind = map(in.dotByKind);
-		if (in.part != null)
-		{
-			in.side = true;
-			in.part = null;
-		}
+		in.part = null;
 		if (in.bossOnly != null && in.bossOnly != in)
 		{
 			freeze(in.bossOnly);
@@ -115,39 +110,9 @@ final class SidePanelCopy
 		private final int scoredOtherDamage;
 		private final double damageVariance;
 		private final int dotDamage;
-		private final Map<String, Integer> dotDamageByKind;
 		private final int healed;
-		private final int ticksLost;
-		private final double ticksLostShare;
-		private final double efficiency;
-		private final double boostShare;
-		private final double boostCostShare;
-		private final double switchCostShare;
-		private final double idealSetupDamage;
 		private final int attacksMade;
-		private final int attacksPrayed;
-		private final int attacksSwitched;
-		private final int attacksDrained;
-		private final int damageTaken;
-		private final int dotTaken;
-		private final Map<String, Integer> dotTakenByKind;
-		private final int biggestHitTaken;
-		private final int damageTakenUnprotected;
-		private final int hits;
-		private final double expectedHits;
-		private final int ticksLostEating;
-		private final int ticksMechanics;
-		private final int ticksStall;
-		private final double avoidableEatingTicks;
-		private final int damageTakenAvoidable;
-		private final int defenceStart;
-		private final int defenceEnd;
-		private final int magicStart;
-		private final int magicEnd;
-		private final double drainValueDamage;
 		private final double specLuckDamage;
-		/** {@link #luckSeconds}: the seconds a point of damage is worth here (linear: DrainValue.seconds); NaN for none. */
-		private final double secondsPerDamage;
 
 		Frozen(LedgerRows.Scope s)
 		{
@@ -160,38 +125,9 @@ final class SidePanelCopy
 			scoredOtherDamage = s.scoredOtherDamage();
 			damageVariance = s.damageVariance();
 			dotDamage = s.dotDamage();
-			dotDamageByKind = map(s.dotDamageByKind());
 			healed = s.healed();
-			ticksLost = s.ticksLost();
-			ticksLostShare = s.ticksLostShare();
-			efficiency = s.efficiency();
-			boostShare = s.boostShare();
-			boostCostShare = s.boostCostShare();
-			switchCostShare = s.switchCostShare();
-			idealSetupDamage = s.idealSetupDamage();
 			attacksMade = s.attacksMade();
-			attacksPrayed = s.attacksPrayed();
-			attacksSwitched = s.attacksSwitched();
-			attacksDrained = s.attacksDrained();
-			damageTaken = s.damageTaken();
-			dotTaken = s.dotTaken();
-			dotTakenByKind = map(s.dotTakenByKind());
-			biggestHitTaken = s.biggestHitTaken();
-			damageTakenUnprotected = s.damageTakenUnprotected();
-			hits = s.hits();
-			expectedHits = s.expectedHits();
-			ticksLostEating = s.ticksLostEating();
-			ticksMechanics = s.ticksMechanics();
-			ticksStall = s.ticksStall();
-			avoidableEatingTicks = s.avoidableEatingTicks();
-			damageTakenAvoidable = s.damageTakenAvoidable();
-			defenceStart = s.defenceStart();
-			defenceEnd = s.defenceEnd();
-			magicStart = s.magicStart();
-			magicEnd = s.magicEnd();
-			drainValueDamage = s.drainValueDamage();
 			specLuckDamage = s.specLuckDamage();
-			secondsPerDamage = s.luckSeconds(1);
 		}
 
 		@Override
@@ -249,57 +185,9 @@ final class SidePanelCopy
 		}
 
 		@Override
-		public Map<String, Integer> dotDamageByKind()
-		{
-			return dotDamageByKind;
-		}
-
-		@Override
 		public int healed()
 		{
 			return healed;
-		}
-
-		@Override
-		public int ticksLost()
-		{
-			return ticksLost;
-		}
-
-		@Override
-		public double ticksLostShare()
-		{
-			return ticksLostShare;
-		}
-
-		@Override
-		public double efficiency()
-		{
-			return efficiency;
-		}
-
-		@Override
-		public double boostShare()
-		{
-			return boostShare;
-		}
-
-		@Override
-		public double boostCostShare()
-		{
-			return boostCostShare;
-		}
-
-		@Override
-		public double switchCostShare()
-		{
-			return switchCostShare;
-		}
-
-		@Override
-		public double idealSetupDamage()
-		{
-			return idealSetupDamage;
 		}
 
 		@Override
@@ -309,135 +197,9 @@ final class SidePanelCopy
 		}
 
 		@Override
-		public int attacksPrayed()
-		{
-			return attacksPrayed;
-		}
-
-		@Override
-		public int attacksSwitched()
-		{
-			return attacksSwitched;
-		}
-
-		@Override
-		public int attacksDrained()
-		{
-			return attacksDrained;
-		}
-
-		@Override
-		public int damageTaken()
-		{
-			return damageTaken;
-		}
-
-		@Override
-		public int dotTaken()
-		{
-			return dotTaken;
-		}
-
-		@Override
-		public Map<String, Integer> dotTakenByKind()
-		{
-			return dotTakenByKind;
-		}
-
-		@Override
-		public int biggestHitTaken()
-		{
-			return biggestHitTaken;
-		}
-
-		@Override
-		public int damageTakenUnprotected()
-		{
-			return damageTakenUnprotected;
-		}
-
-		@Override
-		public int hits()
-		{
-			return hits;
-		}
-
-		@Override
-		public double expectedHits()
-		{
-			return expectedHits;
-		}
-
-		@Override
-		public int ticksLostEating()
-		{
-			return ticksLostEating;
-		}
-
-		@Override
-		public int ticksMechanics()
-		{
-			return ticksMechanics;
-		}
-
-		@Override
-		public int ticksStall()
-		{
-			return ticksStall;
-		}
-
-		@Override
-		public double avoidableEatingTicks()
-		{
-			return avoidableEatingTicks;
-		}
-
-		@Override
-		public int damageTakenAvoidable()
-		{
-			return damageTakenAvoidable;
-		}
-
-		@Override
-		public int defenceStart()
-		{
-			return defenceStart;
-		}
-
-		@Override
-		public int defenceEnd()
-		{
-			return defenceEnd;
-		}
-
-		@Override
-		public int magicStart()
-		{
-			return magicStart;
-		}
-
-		@Override
-		public int magicEnd()
-		{
-			return magicEnd;
-		}
-
-		@Override
-		public double drainValueDamage()
-		{
-			return drainValueDamage;
-		}
-
-		@Override
 		public double specLuckDamage()
 		{
 			return specLuckDamage;
-		}
-
-		@Override
-		public double luckSeconds(double damage)
-		{
-			return Double.isNaN(damage) ? Double.NaN : damage * secondsPerDamage;
 		}
 	}
 }

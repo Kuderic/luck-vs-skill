@@ -41,10 +41,7 @@ public class SidePanelTimesTest
 		final long today = SidePanelExamples.at(15, 31);
 		final long older = SidePanelExamples.at(21, 40) - 24L * 3600 * 1000;
 		assertEquals("today 3:31 pm", SidePanelModel.date(today, now, ZONE));
-		// A kill row: today's is its time alone (the rows were full before am and pm); an older one keeps its day.
-		assertEquals("3:31 pm", SidePanelModel.rowDate(today, now, ZONE));
 		assertEquals("26 Oct 9:40 pm", SidePanelModel.date(older, now, ZONE));
-		assertEquals("26 Oct 9:40 pm", SidePanelModel.rowDate(older, now, ZONE));
 	}
 
 	@Test

@@ -10,9 +10,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -155,108 +153,6 @@ final class SidePanelModel
 		int combatTicks;
 		LedgerRows.Numbers numbers;
 		boolean warning;
-		/** Every fight of the room has ended: its Execution may include avoidable eating (T-044). */
-		boolean ended;
-	}
-
-	/**
-	 * T-052: what the defence drains did over a room (T-049's record, T-050's
-	 * figures), or the trip's sums (the levels and specials -1 there).
-	 */
-	static final class Drain
-	{
-		int defenceStart = -1;
-		int defenceEnd = -1;
-		int defenceBase = -1;
-		int defenceFloor = -1;
-		int magicStart = -1;
-		int magicEnd = -1;
-		/** The player's own draining specials by RuneLite's weapon name: {thrown, landed}. */
-		Map<String, int[]> specs = new LinkedHashMap<>();
-		int partyDrains;
-		/** T-050's drain value, realized, in damage and seconds (positive is time saved); NaN unknown. */
-		double valueDamage = Double.NaN;
-		double valueSeconds = Double.NaN;
-		/** T-050's spec luck in damage and seconds; NaN unknown. */
-		double specLuckDamage = Double.NaN;
-		double specLuckSeconds = Double.NaN;
-		/**
-		 * T-119: the specials' rows from this session's timelines ({@link SidePanelWeaponRows}), for what each drain
-		 * special was expected to do: the chance it landed, or its expected damage. Empty for a kill saved before this
-		 * session, whose drain record keeps only what was thrown and what landed.
-		 */
-		List<WeaponRow> specRows = Collections.emptyList();
-		/**
-		 * T-142: the drains per stat, each with its specials (T-141's record, summed over the room's fights), for the
-		 * Drains card's blocks. Null for a kill whose record is from before T-141: today's card.
-		 */
-		List<StatPart> stats;
-		/** T-142: the boss rolls its magic defence off its Defence (boss-rules.json), so a Defence drain helps magic too. */
-		boolean magicUsesDefence;
-
-		int ownThrown()
-		{
-			int n = 0;
-			for (int[] c : specs.values())
-			{
-				n += c[0];
-			}
-			return n;
-		}
-	}
-
-	/** T-142: one drained stat over a room: its levels (or bonus), what its drains added, its specials. */
-	static final class StatPart
-	{
-		/** {@link DrainRecord.StatDrain}'s name: defence, magic or magicDefence. */
-		String stat;
-		int base;
-		int floor;
-		int start;
-		int end;
-		int regenTicks;
-		Integer bonusAtStart;
-		Integer bonusAtEnd;
-		double value;
-		/** No drain changed it: it's here for its specials alone (one that landed nothing, say). */
-		boolean unchanged;
-		final List<SourcePart> sources = new ArrayList<>();
-
-		SourcePart source(String weapon, boolean own)
-		{
-			return source(weapon, own, false);
-		}
-
-		/** T-147: and a special seen from a player outside the party, kept apart from a party member's. */
-		SourcePart source(String weapon, boolean own, boolean seen)
-		{
-			for (SourcePart s : sources)
-			{
-				if (s.weapon.equals(weapon) && s.own == own && s.seen == seen)
-				{
-					return s;
-				}
-			}
-			final SourcePart s = new SourcePart();
-			s.weapon = weapon;
-			s.own = own;
-			s.seen = seen;
-			sources.add(s);
-			return s;
-		}
-	}
-
-	/** T-142: one special's drains on one stat over a room: its landings, what it took off, what it added. */
-	static final class SourcePart
-	{
-		String weapon;
-		boolean own;
-		/** T-147: seen from a player outside the RuneLite party. */
-		boolean seen;
-		int thrown;
-		int landed;
-		int drained;
-		double value;
 	}
 
 	/** T-052: a target's tracked stats while the fight runs (T-049's tracker). */
@@ -297,11 +193,6 @@ final class SidePanelModel
 		Input addsOnly;
 		/** T-099: in {@link #bossOnly} and {@link #addsOnly}, the fights they stand for, as one room. */
 		Encounter part;
-		/**
-		 * T-132: one side of the switch read back from a party member's room message: its chart's axis ends at its own
-		 * span, as {@link #part}'s does.
-		 */
-		boolean side;
 		/** T-099: in {@link #bossOnly} and {@link #addsOnly}, none of its fights scored (Zulrah's snakelings). */
 		boolean noneScored;
 		/** T-102: the room ended because the player died in it (T-100): {@code (died)} where {@code (ended)} goes. */
@@ -312,15 +203,12 @@ final class SidePanelModel
 		 * they're not to hand. Shown after the fight only: it's the boss's room's doing.
 		 */
 		int roomDamage;
-		List<String> roomDamageSources = Collections.emptyList();
 		/** T-131: the room damage by source as Details' rows ({@link RoomDamage#split}); null for one total (old kills). */
 		List<RoomDamage.Source> roomDamageSplit;
 		/** The room's name, the target's before the first attack, or the raid's. */
 		String name;
 		/** The raid the room or scope is in, or null: a raid's rooms show its icon (T-054). */
 		RaidType raidType;
-		/** T-052: the room's tracked drains, or the trip's sums; null where nothing was tracked. */
-		Drain drain;
 		/** T-052: the target's tracked stats while the fight runs, once a drain has landed; null before. */
 		LiveDefence liveDefence;
 		boolean ended;
@@ -346,9 +234,6 @@ final class SidePanelModel
 		boolean unscored;
 		/** The fights the scored figures are about: the room's name. */
 		String scoredName;
-		int hitsTaken;
-		/** T-076: the part of {@link #hitsTaken} that were 0s; 0 for kills from before T-076, whose count stays one number. */
-		int missedHitsTaken;
 		/** Thrall, DoT and reflected damage on the scored fights only, each apart, for the Damage rows. */
 		int scoredThrall;
 		/** T-204: the player's cannon's, scored fights only, for its Damage row. */
@@ -359,8 +244,6 @@ final class SidePanelModel
 		int scoredReflect;
 		List<Target> targets = Collections.emptyList();
 		List<Room> rooms = Collections.emptyList();
-		/** The room is in a raid: no average (raid level isn't recorded). */
-		boolean inRaid;
 		/** Null outside a raid; else whether the switch reads Whole raid. */
 		Boolean wholeRaid;
 		/** T-188: the game's kill count after this kill ({@code FightContext.kc}), 0 unknown or live. */
@@ -386,13 +269,6 @@ final class SidePanelModel
 		/** T-063: {@link #dot} by kind. */
 		Map<String, Integer> dotByKind = Collections.emptyMap();
 		int reflect;
-		/**
-		 * T-044: HP taken by attack ({@code melee}, {@code melee off prayer}, {@code axe}, ...) over the scope's ended
-		 * fights at bosses with attack rules; empty for none.
-		 */
-		Map<String, Integer> takenByAttack = Collections.emptyMap();
-		/** T-044: the attack names the boss rules call avoidable, all or in part ({@code melee off prayer}). */
-		Set<String> avoidableAttacks = Collections.emptySet();
 	}
 
 	// ---- reading the plugin's objects (client thread) ----
@@ -413,12 +289,7 @@ final class SidePanelModel
 		in.inParty = inParty(fights);
 		in.startMillis = room.getStartMillis();
 		in.unscored = anyUnscored(fights);
-		in.hitsTaken = room.getHitsTaken();
-		in.missedHitsTaken = room.getMissedHitsTaken();
-		in.inRaid = room.getRaid() != null;
 		in.raidType = room.getRaid();
-		in.takenByAttack = room.getDamageTakenByAttack();
-		in.drain = drain(room);
 		fillOther(in, fights);
 		in.targets = targets(fights);
 		split(in, room);
@@ -429,7 +300,6 @@ final class SidePanelModel
 	/** T-109's sources and T-131's split of the room damage over these rooms, from the boss rules. */
 	static void fillRoomDamageSources(Input in, List<Encounter> rooms, BossRules rules)
 	{
-		in.roomDamageSources = roomDamageSources(rooms, rules);
 		final List<Fight> fights = new ArrayList<>();
 		for (Encounter room : rooms)
 		{
@@ -447,55 +317,6 @@ final class SidePanelModel
 			total += Math.max(0, f.getRoomDamage());
 		}
 		return total;
-	}
-
-	/**
-	 * T-109: the room damage's sources, by the names the boss rules give them (T-106's {@code roomDamage} rules:
-	 * {@code a Ruptura araxyte's explosion}, {@code his own cleave}), for the targets in these rooms, each once; empty
-	 * without rules or with none.
-	 */
-	static List<String> roomDamageSources(List<Encounter> rooms, BossRules rules)
-	{
-		if (rules == null)
-		{
-			return Collections.emptyList();
-		}
-		final Set<String> names = new LinkedHashSet<>();
-		final Set<Integer> seen = new java.util.HashSet<>();
-		for (Encounter room : rooms)
-		{
-			for (Fight f : room.getFights())
-			{
-				if (f.getRoomDamage() <= 0 || !seen.add(f.getTargetId()))
-				{
-					continue;
-				}
-				final BossRules.Boss boss = rules.forNpc(f.getTargetId());
-				if (boss != null && boss.roomDamage != null)
-				{
-					for (BossRules.RoomDamageRule r : boss.roomDamage)
-					{
-						if (r.name != null)
-						{
-							names.add(r.name);
-						}
-					}
-				}
-			}
-		}
-		return new ArrayList<>(names);
-	}
-
-	/**
-	 * T-109: the row's tooltip: {@code Damage Araxxor took from the room: a Ruptura araxyte's explosion and his own
-	 * cleave. Not yours, and not part of your luck.}, or without the sources when the rules aren't to hand.
-	 */
-	static String roomDamageTip(String boss, List<String> sources)
-	{
-		final String who = boss == null || boss.isEmpty() ? "the boss" : boss;
-		final String what = sources.isEmpty() ? "" : ": " + (sources.size() == 1 ? sources.get(0)
-			: String.join(", ", sources.subList(0, sources.size() - 1)) + " and " + sources.get(sources.size() - 1));
-		return "Damage " + who + " took from the room" + what + ". Not yours, and not part of your luck.";
 	}
 
 	// ---- T-102: a room the player died in ----
@@ -600,148 +421,6 @@ final class SidePanelModel
 		return Math.max(0, n.damage) + in.scoredThrall + in.scoredCannon + in.scoredDot + in.scoredReflect;
 	}
 
-	/**
-	 * T-052: a room's drains, or null where nothing was tracked: no record (fights saved before T-049), an immune
-	 * target, or no special thrown at it by anyone.
-	 */
-	static Drain drain(Encounter room)
-	{
-		DrainRecord first = null;
-		for (Fight f : room.getFights())
-		{
-			if (f.getDrainRecord() != null)
-			{
-				first = f.getDrainRecord();
-				break;
-			}
-		}
-		if (first == null || first.immune)
-		{
-			return null;
-		}
-		final Drain d = new Drain();
-		d.specs = room.getOwnDrainSpecs();
-		d.partyDrains = Math.max(0, room.getPartyDrains());
-		if (d.ownThrown() <= 0 && d.partyDrains <= 0)
-		{
-			return null;
-		}
-		d.defenceStart = room.getDefenceStart();
-		d.defenceEnd = room.getDefenceEnd();
-		d.defenceBase = first.defenceBase;
-		d.defenceFloor = first.defenceFloor;
-		d.magicStart = room.getMagicStart();
-		d.magicEnd = room.getMagicEnd();
-		d.valueDamage = room.getDrainValueDamage();
-		d.valueSeconds = room.luckSeconds(d.valueDamage);
-		d.specLuckDamage = room.getSpecLuckDamage();
-		d.specLuckSeconds = room.luckSeconds(d.specLuckDamage);
-		d.stats = statParts(room);
-		return d;
-	}
-
-	/**
-	 * T-142: the room's drains per stat, T-141's record summed over its fights: each stat's first start and last end,
-	 * what its drains added, and its specials' landings, what they took off and what they added on it. Null where any
-	 * fight's record is from before T-141 (no per-stat fields): today's card.
-	 */
-	static List<StatPart> statParts(Encounter room)
-	{
-		final Map<String, StatPart> by = new LinkedHashMap<>();
-		boolean any = false;
-		for (Fight f : room.getFights())
-		{
-			final DrainRecord r = f.getDrainRecord();
-			if (r == null || r.immune)
-			{
-				continue;
-			}
-			if (r.stats == null || r.sources == null)
-			{
-				return null;
-			}
-			any = true;
-			for (DrainRecord.StatDrain sd : r.stats)
-			{
-				StatPart p = by.get(sd.stat);
-				if (p == null || p.unchanged)
-				{
-					final StatPart was = p;
-					p = new StatPart();
-					p.stat = sd.stat;
-					p.base = sd.base;
-					p.floor = sd.floor;
-					p.start = sd.start;
-					p.regenTicks = sd.regenTicks;
-					p.bonusAtStart = sd.bonusAtStart;
-					if (was != null)
-					{
-						p.sources.addAll(was.sources);
-					}
-					by.put(sd.stat, p);
-				}
-				p.end = sd.end;
-				if (p.bonusAtStart == null)
-				{
-					p.bonusAtStart = sd.bonusAtStart;
-				}
-				if (sd.bonusAtEnd != null)
-				{
-					p.bonusAtEnd = sd.bonusAtEnd;
-				}
-				p.value += sd.value;
-			}
-			for (DrainRecord.SourceDrain sd : r.sources)
-			{
-				final java.util.Set<String> on = new java.util.LinkedHashSet<>(sd.drained.keySet());
-				on.addAll(sd.valueByStat.keySet());
-				if (on.isEmpty())
-				{
-					// A special that took nothing off (none landed): under the stat it drains.
-					on.add(statOf(sd.weapon));
-				}
-				for (String stat : on)
-				{
-					StatPart p = by.get(stat);
-					if (p == null)
-					{
-						p = new StatPart();
-						p.stat = stat;
-						p.unchanged = true;
-						by.put(stat, p);
-					}
-					final SourcePart sp = p.source(sd.weapon, sd.own, sd.seen);
-					sp.thrown += sd.thrown;
-					sp.landed += sd.landed;
-					sp.drained += Math.max(0, sd.drained.getOrDefault(stat, 0));
-					sp.value += sd.valueByStat.getOrDefault(stat, 0.0);
-				}
-			}
-		}
-		if (!any)
-		{
-			return null;
-		}
-		final List<StatPart> out = new ArrayList<>(by.size());
-		for (String stat : new String[]{DrainRecord.StatDrain.DEFENCE, DrainRecord.StatDrain.MAGIC,
-			DrainRecord.StatDrain.MAGIC_DEFENCE})
-		{
-			final StatPart p = by.get(stat);
-			if (p != null && (!p.unchanged || !p.sources.isEmpty()))
-			{
-				out.add(p);
-			}
-		}
-		return out;
-	}
-
-	/** T-142: the stat a special drains, for one that took nothing off: the Eye of ayak magic defence, Seercull Magic. */
-	static String statOf(String weapon)
-	{
-		return "EYE_OF_AYAK".equals(weapon) ? DrainRecord.StatDrain.MAGIC_DEFENCE : "SEERCULL".equals(weapon)
-			? DrainRecord.StatDrain.MAGIC : DrainRecord.StatDrain.DEFENCE;
-	}
-
 	/** T-052: a target's tracked stats for the live line, or null until a drain has landed on it. */
 	static LiveDefence liveDefence(DrainTracker.Tracked t)
 	{
@@ -765,10 +444,6 @@ final class SidePanelModel
 		in.name = raid.getName();
 		in.raidType = raid.getType();
 		in.roomCount = raid.getEncounters().size();
-		in.inRaid = true;
-		in.hitsTaken = raid.getHitsTaken();
-		in.missedHitsTaken = raid.getMissedHitsTaken();
-		in.takenByAttack = raid.getDamageTakenByAttack();
 		final List<Fight> fights = new ArrayList<>();
 		final List<Room> rooms = new ArrayList<>();
 		for (Encounter e : raid.getEncounters())
@@ -779,24 +454,11 @@ final class SidePanelModel
 			r.combatTicks = e.getCombatTicks();
 			r.numbers = new LedgerRows.Numbers(LedgerRows.of(e));
 			r.warning = e.getStatsWarning() != null;
-			r.ended = allEnded(e.getFights());
 			rooms.add(r);
 		}
 		in.startMillis = raid.getStartMillis();
 		in.rooms = rooms;
 		fillOther(in, fights);
-	}
-
-	private static boolean allEnded(List<Fight> fights)
-	{
-		for (Fight f : fights)
-		{
-			if (!f.isEnded())
-			{
-				return false;
-			}
-		}
-		return !fights.isEmpty();
 	}
 
 	private static void fillOther(Input in, List<Fight> fights)
@@ -936,49 +598,6 @@ final class SidePanelModel
 		}
 	}
 
-	/**
-	 * Your luck-removed clock over the same like kills {@link LedgerHistory#of}
-	 * takes your average from: the median and quartiles of each kill's
-	 * {@code T* = T + luck} (spec section 4), or null under
-	 * {@link LedgerRows#AVERAGE_FROM_KILLS}.
-	 * <p>
-	 * The kills are chosen by {@code LedgerHistory}'s own filter
-	 * ({@link LedgerHistory#counts}), so the two can't drift apart (T-034).
-	 */
-	static LedgerHistory.Spread luckRemoved(List<Fight> history, Encounter current)
-	{
-		if (history == null || current == null || current.getName() == null)
-		{
-			return null;
-		}
-		final LedgerHistory.Like like = LedgerHistory.Like.of(current);
-		final Set<Fight> exclude = Collections.newSetFromMap(new IdentityHashMap<>());
-		exclude.addAll(current.getFights());
-		final double[] stars = new double[LedgerRows.AVERAGE_OF_LAST];
-		int n = 0;
-		final List<Encounter> rooms = LedgerHistory.rooms(history, like.name);
-		for (int i = rooms.size() - 1; i >= 0 && n < stars.length; i--)
-		{
-			final Encounter room = rooms.get(i);
-			if (!like.matches(room) || !LedgerHistory.counts(room, exclude))
-			{
-				continue;
-			}
-			final LedgerRows.Numbers numbers = new LedgerRows.Numbers(LedgerRows.of(room));
-			if (!Double.isNaN(numbers.luck))
-			{
-				stars[n++] = numbers.expectedDuration;
-			}
-		}
-		if (n < LedgerRows.AVERAGE_FROM_KILLS)
-		{
-			return null;
-		}
-		final double[] sorted = Arrays.copyOf(stars, n);
-		Arrays.sort(sorted);
-		return LedgerHistory.Spread.of(sorted);
-	}
-
 	// ---- the Fight tab (any thread: no client, no Swing) ----
 
 	static PanelSnapshot.FightTab fight(Input in)
@@ -1054,7 +673,6 @@ final class SidePanelModel
 		// T-202: only a run of monsters has tiles (kills, kills an hour, DPS, damage); every other view has the card or
 		// its title over the same sections.
 		b.tiles = run ? runTiles(n, in, warning) : null;
-		final boolean avoidable = avoidableShown(n, in);
 		// T-099: the Damage card's switch, boss and adds.
 		b.damage = damage(n, in, warning);
 		if (in.bossOnly != null && in.addsOnly != null && in.kind == Kind.ROOM && !run)
@@ -1067,10 +685,10 @@ final class SidePanelModel
 		// kill-end moment (the card's {@code moment}).
 		if (!run && in.kind == Kind.ROOM)
 		{
-			b.card = card(in, n, b, avoidable, warning);
+			b.card = card(in, n, b, warning);
 		}
-		clarity(in, n, b, avoidable, warning);
-		b.summaries = summaries(in, n, b, avoidable, warning);
+		clarity(in, n, b, warning);
+		b.summaries = summaries(in, n, b, warning);
 	}
 
 	// ---- T-196: the clarity pass's sections under the card ----
@@ -1079,7 +697,7 @@ final class SidePanelModel
 	 * T-196 (Eric approved the canvas's clarity pass): Damage's weapon rows say their damage a second, without
 	 * "expected"; its folded line gets its small picture; the boss's healing shows in Damage only when it isn't 0.
 	 */
-	static void clarity(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean avoidable, boolean warning)
+	static void clarity(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
 	{
 		if (b.damage != null)
 		{
@@ -1305,8 +923,7 @@ final class SidePanelModel
 	}
 
 	/** T-188, T-196: the kill card, live and after the kill. */
-	static PanelSnapshot.KillCard card(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean avoidable,
-		boolean warning)
+	static PanelSnapshot.KillCard card(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
 	{
 		final boolean live = !in.ended;
 		final PanelSnapshot.Header h = b.header;
@@ -1352,8 +969,7 @@ final class SidePanelModel
 	 */
 	static String whatItDividesBy(LedgerRows.Numbers n, Rate r, boolean warning)
 	{
-		final double attacking = r.seconds - Math.max(0, n.uptimeCost) - Math.max(0, n.eatingCost)
-			- Math.max(0, n.mechanicsCost);
+		final double attacking = r.seconds;
 		final String whole = "Per second of the whole fight, eating and idle included.";
 		if (warning || attacking <= 0 || n.expected <= 0)
 		{
@@ -1362,30 +978,6 @@ final class SidePanelModel
 		return whole + " While attacking: exp " + LedgerRows.oneDecimal((n.expected + Math.max(0, n.other)) / attacking)
 			+ ", the gear's rate (the infobox's).";
 	}
-
-	// ---- T-196: the card's blocks ----
-
-	/**
-	 * T-196: a time in seconds as the card writes it, never in ticks: {@code 0.6 s}, {@code 1.2 s} under 10 s, then whole
-	 * seconds ({@code 14 s}), then the clock ({@code 1:05}).
-	 */
-	static String secs(double seconds)
-	{
-		final double a = Math.abs(seconds);
-		if (a < 9.95)
-		{
-			final double r = Math.round(a * 10) / 10.0;
-			return (r == Math.rint(r) ? String.valueOf((long) r) : String.valueOf(r)) + " s";
-		}
-		if (a < 60)
-		{
-			return LedgerRows.roundHalfAway(a) + " s";
-		}
-		return SidePanelStyle.roundedDuration(a);
-	}
-
-	/** T-196: what perfect means. */
-	static final String PERFECT = "perfect: full uptime, best gear, offensive prayers and boosts";
 
 	/**
 	 * T-199 (Eric: "There's a <br>null tooltip bug in luck"): a tooltip's lines joined by {@code <br>}, leaving out any
@@ -1481,8 +1073,7 @@ final class SidePanelModel
 	 * went: the loss and luck's time by its bar; Your play: the share by the grade chip; Damage taken: the total and the
 	 * biggest hit.
 	 */
-	static Map<String, Text> summaries(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean avoidable,
-		boolean warning)
+	static Map<String, Text> summaries(Input in, LedgerRows.Numbers n, PanelSnapshot.Builder b, boolean warning)
 	{
 		final Map<String, Text> out = new LinkedHashMap<>();
 		if (b.damage != null)
@@ -1516,15 +1107,6 @@ final class SidePanelModel
 	static double runSeconds(Encounter room, long now)
 	{
 		return (room.isOver() ? room.durationMillis() : Math.max(0, now - room.getStartMillis())) / 1000.0;
-	}
-
-	/**
-	 * T-095: a saved run's clock, rebuilt from History: from its first fight's start to its last attack, as the
-	 * overlay's ended run has it.
-	 */
-	static double savedRunSeconds(Encounter room)
-	{
-		return room.durationMillis() / 1000.0;
 	}
 
 	/** T-095: {@code Abyssal demon ×12}; no {@code ×} before the first kill, as the overlay's title (T-094). */
@@ -1822,62 +1404,6 @@ final class SidePanelModel
 		return parts.isEmpty() ? "" : "+" + String.join(", ", parts);
 	}
 
-	/**
-	 * T-044 (from #50): whether avoidable eating shows, as the overlay decides it:
-	 * once the scope has ended, and only where its fights had attack rules. While
-	 * it runs nothing about the boss's attacks shows (Jagex's rule).
-	 */
-	static boolean avoidableShown(LedgerRows.Numbers n, Input in)
-	{
-		return in.ended && !Double.isNaN(n.avoidableEatingCost);
-	}
-
-	/** Execution as shown: with avoidable eating once the scope has ended (T-043), without it while it runs. */
-	static double shownExecution(LedgerRows.Numbers n, Input in)
-	{
-		return shownExecution(n, avoidableShown(n, in));
-	}
-
-	static double shownExecution(LedgerRows.Numbers n, boolean avoidable)
-	{
-		return avoidable ? n.execution : n.executionLive;
-	}
-
-	/**
-	 * Every part's seconds together: uptime, avoidable eating once it shows
-	 * (T-044), then the setup (boost, prayer, gear, or one setup figure). Not the
-	 * rest of the eating (T-038): it isn't one of Execution's parts.
-	 */
-	static double lostSeconds(LedgerRows.Numbers n, boolean avoidable)
-	{
-		double lost = n.uptimeCost;
-		if (avoidable)
-		{
-			lost += avoidableEating(n);
-		}
-		if (!Double.isNaN(n.setupCost))
-		{
-			lost += n.setupCost;
-		}
-		return lost;
-	}
-
-	/** {@code Ca}: the eating the avoidable hits cost, never more than all the eating; 0 when unknown. */
-	static double avoidableEating(LedgerRows.Numbers n)
-	{
-		if (Double.isNaN(n.avoidableEatingCost))
-		{
-			return 0;
-		}
-		return Math.max(0, Math.min(n.avoidableEatingCost, Double.isNaN(n.eatingCost) ? 0 : n.eatingCost));
-	}
-
-	// ---- execution ----
-
-	static final String PRAYER = "prayer";
-	static final String GEAR = "gear";
-	static final String BOOST = "stat boost";
-
 	// ---- where the time went ----
 
 	// ---- the Defence card (T-052) ----
@@ -1962,17 +1488,10 @@ final class SidePanelModel
 		{
 			rows.add(new ListRow(Text.body(r.name, SidePanelStyle.VALUE), null,
 				Text.title(LedgerRows.clock(r.combatTicks), SidePanelStyle.VALUE),
-				Text.small("skill " + (Double.isNaN(roomExecution(r)) ? LedgerRows.UNKNOWN
-					: LedgerRows.partPercent(roomExecution(r))), SidePanelStyle.SECONDARY),
+				Text.NONE,
 				chip(r.numbers, r.warning), chipFill(r.numbers, r.warning)).tip(r.warning ? null : luckWords(r.numbers)));
 		}
-		return new PanelSnapshot.ListRows(Text.small("time · luck · skill", SidePanelStyle.SECONDARY), rows);
-	}
-
-	/** A raid room's Execution: with avoidable eating once the room has ended (T-044), without it while it runs. */
-	private static double roomExecution(Room r)
-	{
-		return shownExecution(r.numbers, r.ended && !Double.isNaN(r.numbers.avoidableEatingCost));
+		return new PanelSnapshot.ListRows(Text.small("time · luck", SidePanelStyle.SECONDARY), rows);
 	}
 
 	/** A list's luck chip: T-029's words, or the seconds for fights saved before T-028; null when unknown. */
@@ -2327,89 +1846,6 @@ final class SidePanelModel
 			Math.round(100 * share) + "%", share, colour, itemId, spriteId));
 	}
 
-	// ---- the damage chart and tick strip (T-036; spec 3.1) ----
-
-	// ---- T-112: Details and Damage taken in groups ----
-
-	/**
-	 * T-112 (Eric, 2026-10-30: "need overhaul/more subcategories to be more easily readable"; his pick at 07:45, layout
-	 * A): each group under a muted subheading, its rows set in under it, a gap before each subheading but the first. An
-	 * empty group is left out; a group of one row is that row alone, with no subheading over it; a card with one group
-	 * only is its rows as before, with no subheading.
-	 */
-	@SafeVarargs
-	static List<Row> grouped(String[] titles, List<Row>... groups)
-	{
-		int shown = 0;
-		for (List<Row> g : groups)
-		{
-			shown += g.isEmpty() ? 0 : 1;
-		}
-		final List<Row> out = new ArrayList<>();
-		for (int i = 0; i < groups.length; i++)
-		{
-			final List<Row> g = groups[i];
-			if (g.isEmpty())
-			{
-				continue;
-			}
-			if (shown == 1 || g.size() == 1)
-			{
-				out.addAll(g);
-				continue;
-			}
-			out.add(Row.heading(titles[i]));
-			for (Row r : g)
-			{
-				out.add(r.indented());
-			}
-		}
-		return out;
-	}
-
-	static final String OFF_PRAYER = "off-prayer damage";
-
-	/**
-	 * T-044: the attack names a version's rules call avoidable, as the classifier
-	 * saves them: an {@code always} attack by its name, an {@code offPrayer} one
-	 * off prayer ({@code melee off prayer}). Empty for none.
-	 */
-	static Set<String> avoidableAttacks(BossRules.AttacksOnPlayer rules)
-	{
-		final Set<String> out = new java.util.LinkedHashSet<>();
-		if (rules == null || rules.attacks == null)
-		{
-			return out;
-		}
-		for (BossRules.AttackRule r : rules.attacks)
-		{
-			if (r == null || r.name == null)
-			{
-				continue;
-			}
-			if ("always".equals(r.avoidable))
-			{
-				out.add(r.name);
-			}
-		}
-		return out;
-	}
-
-	/** {@link #avoidableAttacks(BossRules.AttacksOnPlayer)} over the bosses these fights were at. */
-	static Set<String> avoidableAttacks(BossRules rules, Collection<Fight> fights)
-	{
-		final Set<String> out = new java.util.LinkedHashSet<>();
-		if (rules == null || fights == null)
-		{
-			return out;
-		}
-		for (Fight f : fights)
-		{
-			out.addAll(avoidableAttacks(BossRules.attacksFor(rules.forNpc(f.getTargetId()), f.getMaxHp())));
-		}
-		return out;
-	}
-
 	// ---- before the first attack ----
 
 	// ---- formats ----
@@ -2425,17 +1861,6 @@ final class SidePanelModel
 		final java.time.ZonedDateTime at = Instant.ofEpochMilli(millis).atZone(zone);
 		final java.time.LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
 		return (at.toLocalDate().equals(today) ? "today" : DAY.format(at)) + " " + clockTime(at);
-	}
-
-	/**
-	 * T-072: a History kill row's date, as {@link #date} but a kill from today is its time alone, {@code 3:31 pm}: the
-	 * rows were full at 213 px before am and pm, and a time with no day can only be today.
-	 */
-	static String rowDate(long millis, long now, ZoneId zone)
-	{
-		final java.time.ZonedDateTime at = Instant.ofEpochMilli(millis).atZone(zone);
-		final java.time.LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
-		return at.toLocalDate().equals(today) ? clockTime(at) : DAY.format(at) + " " + clockTime(at);
 	}
 
 	/** T-072: {@code 3:31 pm}, {@code 12:05 am}, {@code 12:00 pm}: lower case, no leading zero. */

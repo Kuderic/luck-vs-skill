@@ -584,10 +584,6 @@ final class SidePanelFightTab extends JPanel implements Scrollable
 			repaint();
 		}
 
-		boolean isSelected()
-		{
-			return selected;
-		}
 	}
 
 	private void header(FightTab tab)

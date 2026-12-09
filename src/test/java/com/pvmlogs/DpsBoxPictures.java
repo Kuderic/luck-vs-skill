@@ -20,7 +20,7 @@ import net.runelite.client.ui.overlay.OverlayPanel;
 
 /**
  * T-241: the DPS box drawn the way {@link LoadoutOverlay} draws it (its rows,
- * {@code lines}, {@link OverlayCache} and an {@code OverlayPanel}), for a fixed
+ * {@code lines} and an {@code OverlayPanel}), for a fixed
  * set of states, in the three RuneScape fonts at 1x and 2x. Run before and after
  * a change to the overlays and compare the pictures pixel for pixel.
  * <p>
@@ -32,37 +32,33 @@ public final class DpsBoxPictures
 	{
 	}
 
-	/** The box as the overlay builds and paints it. */
+	/** The box as the overlay builds and paints it (T-248: directly, as RuneLite's overlays are). */
 	private static final class Box extends OverlayPanel
 	{
-		private final OverlayCache drawn = new OverlayCache();
-
-		Dimension draw(Graphics2D g, LedgerRows.Loadout l, boolean warning, Dimension saved)
+		Dimension draw(Graphics2D g, LoadoutOverlay.Loadout l, boolean warning, Dimension saved)
 		{
 			setPreferredSize(saved);
-			final LoadoutOverlay.Lines built = LoadoutOverlay.lines(g, LedgerRows.loadout(l, warning), getPreferredSize());
+			final LoadoutOverlay.Lines built = LoadoutOverlay.lines(g, LoadoutOverlay.loadout(l, warning),
+				getPreferredSize());
 			if (built == null)
 			{
 				return null;
 			}
-			return drawn.draw(g, built.look(getPreferredSize()), LoadoutOverlay.background(this), gg ->
-			{
-				panelComponent.getChildren().clear();
-				panelComponent.getChildren().addAll(built.components);
-				panelComponent.setPreferredSize(new Dimension(built.width, 0));
-				return super.render(gg);
-			});
+			panelComponent.getChildren().clear();
+			panelComponent.getChildren().addAll(built.components);
+			panelComponent.setPreferredSize(new Dimension(built.width, 0));
+			return super.render(g);
 		}
 	}
 
 	/** One state: the figures, the warning and a saved width (null for none). */
 	private static final class State
 	{
-		final LedgerRows.Loadout loadout;
+		final LoadoutOverlay.Loadout loadout;
 		final boolean warning;
 		final Dimension saved;
 
-		State(LedgerRows.Loadout loadout, boolean warning, Dimension saved)
+		State(LoadoutOverlay.Loadout loadout, boolean warning, Dimension saved)
 		{
 			this.loadout = loadout;
 			this.warning = warning;
@@ -73,19 +69,19 @@ public final class DpsBoxPictures
 	static Map<String, State> states()
 	{
 		final Map<String, State> s = new LinkedHashMap<>();
-		final LedgerRows.Loadout tentacle = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout tentacle = LedgerExamples.loadout();
 		tentacle.versus = "Vardorvis";
 		tentacle.versusRgb = BossColours.of("Vardorvis");
 		s.put("1-fight", new State(tentacle, false, null));
 		s.put("2-unsure", new State(tentacle, true, null));
 
-		final LedgerRows.Loadout fang = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout fang = new LoadoutOverlay.Loadout();
 		fang.attack = "Osmumten's fang";
 		fang.maxHit = 44;
 		fang.versus = "Vardorvis";
 		s.put("3-no-data", new State(fang, false, null));
 
-		final LedgerRows.Loadout blowpipe = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout blowpipe = new LoadoutOverlay.Loadout();
 		blowpipe.attack = "Toxic blowpipe";
 		blowpipe.versus = "Dusk";
 		blowpipe.versusRgb = BossColours.of("Grotesque Guardians");
@@ -97,13 +93,13 @@ public final class DpsBoxPictures
 		blowpipe.specAverage = 11.6;
 		s.put("4-grouped", new State(blowpipe, false, null));
 
-		final LedgerRows.Loadout idle = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout idle = new LoadoutOverlay.Loadout();
 		idle.attack = "Abyssal tentacle";
 		idle.maxHit = 46;
 		idle.specMaxHit = 48;
 		s.put("5-idle", new State(idle, false, null));
 
-		final LedgerRows.Loadout claws = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout claws = new LoadoutOverlay.Loadout();
 		claws.attack = "Burning claws";
 		claws.versus = "Vorkath";
 		claws.versusRgb = BossColours.of("Vorkath");
@@ -117,7 +113,7 @@ public final class DpsBoxPictures
 		claws.specExtraKind = "burn";
 		s.put("6-burn", new State(claws, false, null));
 
-		final LedgerRows.Loadout bolts = new LedgerRows.Loadout();
+		final LoadoutOverlay.Loadout bolts = new LoadoutOverlay.Loadout();
 		bolts.attack = "Dragon hunter crossbow";
 		bolts.versus = "Vorkath";
 		bolts.versusRgb = BossColours.of("Vorkath");
@@ -128,26 +124,26 @@ public final class DpsBoxPictures
 		bolts.procs = Arrays.asList(new MaxHitProc("ruby", 0.066, false, 100, EnchantedBolt.RUBY.rule()));
 		s.put("7-proc", new State(bolts, false, null));
 
-		final LedgerRows.Loadout queen = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout queen = LedgerExamples.loadout();
 		queen.attack = "Toxic blowpipe";
 		queen.versus = "Eldric the Fire Queen";
 		queen.versusRgb = BossColours.of("The Royal Titans");
 		s.put("8-narrow", new State(queen, false, new Dimension(110, 0)));
 
-		final LedgerRows.Loadout staff = LedgerExamples.loadout();
+		final LoadoutOverlay.Loadout staff = LedgerExamples.loadout();
 		staff.attack = "Harmonised nightmare staff (Fire Surge)";
 		staff.versus = "Vardorvis";
 		s.put("9-spell", new State(staff, false, null));
 		return s;
 	}
 
-	/** Each state's rows as the box builds them, before any saved width cuts them (for {@link OverlayCacheTest}). */
-	static Map<String, List<LedgerRows.Row>> rows()
+	/** Each state's rows as the box builds them, before any saved width cuts them. */
+	static Map<String, List<LoadoutOverlay.Row>> rows()
 	{
-		final Map<String, List<LedgerRows.Row>> rows = new LinkedHashMap<>();
+		final Map<String, List<LoadoutOverlay.Row>> rows = new LinkedHashMap<>();
 		for (Map.Entry<String, State> state : states().entrySet())
 		{
-			rows.put(state.getKey(), LedgerRows.loadout(state.getValue().loadout, state.getValue().warning));
+			rows.put(state.getKey(), LoadoutOverlay.loadout(state.getValue().loadout, state.getValue().warning));
 		}
 		return rows;
 	}
@@ -175,7 +171,14 @@ public final class DpsBoxPictures
 					g.translate(6, 6);
 					g.setFont(font.getValue());
 					final State st = state.getValue();
-					final Dimension size = new Box().draw(g, st.loadout, st.warning, st.saved);
+					// Twice, as RuneLite draws it frame after frame: the first lays out, the second draws at the settled size.
+					final Box box = new Box();
+					final Graphics2D scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+					scratch.setTransform(g.getTransform());
+					scratch.setFont(g.getFont());
+					box.draw(scratch, st.loadout, st.warning, st.saved);
+					scratch.dispose();
+					final Dimension size = box.draw(g, st.loadout, st.warning, st.saved);
 					g.dispose();
 					final BufferedImage cropped = size == null ? image
 						: image.getSubimage(0, 0, Math.min(image.getWidth(), (size.width + 12) * scale),

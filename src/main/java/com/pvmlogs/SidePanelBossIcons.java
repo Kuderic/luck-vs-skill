@@ -35,8 +35,6 @@ final class SidePanelBossIcons
 	static final int NONE = -1;
 	/** The Fight tab header's icon box, px at 1×: beside the name and the line under it. */
 	static final int HEADER_BOX = 20;
-	/** A list row's icon box, px at 1×: History's boss list and card, Trip's rooms. */
-	static final int ROW_BOX = 16;
 
 	private SidePanelBossIcons()
 	{
