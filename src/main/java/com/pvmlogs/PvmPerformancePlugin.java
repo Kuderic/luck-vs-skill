@@ -5,17 +5,11 @@ import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -23,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -117,7 +110,6 @@ public class PvmPerformancePlugin extends Plugin
 	// Single-NPC bosses from the RuneLite hiscore list. Raid and minigame entries are on that list too but never match a
 	// combat NPC, so they fall out here and are handled separately.
 	private static final Set<String> BOSS_NAMES = buildBossNames();
-	private static final List<String> BOSS_DISPLAY_NAMES = buildBossDisplayNames();
 	// How long a click on an NPC vouches for a projectile aimed at it. A cast is five ticks, so this covers the attack the
 	// click ordered and lapses before the next would be thrown without a further click.
 	private static final int CLICK_ATTRIBUTION_TICKS = 5;
@@ -190,30 +182,6 @@ public class PvmPerformancePlugin extends Plugin
 	private static final int LOOK_AWAY_TICKS = 5;
 	// How far a target's defence has to move before the expected figures are logged again.
 	private static final int EXPECTED_LOG_DEFENCE_STEP = 5;
-	private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
-	/** The column names, kept beside the row builders so the two cannot drift. */
-	static final String CSV_HEADER =
-		"level,raid,raidRun,room,"
-		+ "started,npc,npcId,maxHp,killed,damageDealt,damageTaken,attempts,targets,hits,"
-		+ "accuracyPct,durationSec,dps,avgHit,expMaxHit,expAccuracyPct,expAvgHit,"
-		+ "ticksLost,ticksLostPct,ticksLostEating,"
-		+ "attacksMade,attacksPrayed,attacksPotted,attacksSwitched,efficiencyPct,boostPct,boostCostPct,switchCostPct,"
-		+ "thrallDamage,dotDamage,healed,statsWarning,"
-		// T-018, at the end so no older column moves. damageTaken above is hits only from T-018 on.
-		+ "dotTaken,hitsTaken,biggestHitTaken,damageTakenUnprotected,"
-		// T-017 Part B: recoil and vengeance, at the end for the same reason.
-		+ "reflectDamage,"
-		// T-041: blank where the boss has no attack rules, and on fights saved before them.
-		+ "damageTakenAvoidable,avoidableEatingTicks,"
-		// T-050: blank on fights saved before it and where nothing could be drained. Seconds as luck's are.
-		+ "drainValueDamage,drainValueExpected,specLuckDamage,drainValueSec,drainValueExpectedSec,specLuckSec,"
-		// T-134: all your damage (weapon, thrall, recoil and vengeance, damage over time) over the scored clock, as the
-		// side panel's DPS. dps above stays the weapon's over the whole duration, so older exports still compare.
-		+ "dpsAll,"
-		// T-204: the player's cannon's damage, as thrallDamage; at the end so no older column moves.
-		+ "cannonDamage\n";
-
-	private static final DateTimeFormatter ROW_TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
 	@Inject
 	private Client client;
@@ -258,9 +226,8 @@ public class PvmPerformancePlugin extends Plugin
 
 	// From getPluginDirectory() at startUp; read by the executor's writes. Null if RuneLite couldn't give one.
 	private volatile Filepath dataDirectory;
-	// T-110: this install's random id (never sent anywhere), and the rules and monster data the fights are scored with, as
-	// short names. Read once at start-up, off the client thread.
-	private volatile String installId;
+	// T-110: the rules and monster data the fights are scored with, as short names. Read once at start-up, off the client
+	// thread.
 	private volatile String rulesRecord;
 	private volatile String monstersRecord;
 
@@ -750,9 +717,6 @@ public class PvmPerformancePlugin extends Plugin
 	private Fight current;
 	// The most recently finished fight, kept so the overlay lingers briefly.
 	private Fight lastFinished;
-	// Persisted history, most-recent first. Copy-on-write so the panel (EDT) can iterate it safely while combat events
-	// (client thread) append to it.
-	private final List<Fight> history = new CopyOnWriteArrayList<>();
 
 	// Every hit splat on me by the tick it landed, 0s included, kept HITS_ON_ME_TICKS: what recoil and vengeance are
 	// matched against (T-017 Part B).
@@ -829,7 +793,6 @@ public class PvmPerformancePlugin extends Plugin
 
 		dataDirectory = openDataDirectory();
 		debug.setDirectory(dataDirectory);
-		executor.execute(this::loadHistory);
 		monsterStats.startUp(dataDirectory);
 		executor.execute(this::loadRecordIds);
 		if (config.debugLogging())
@@ -850,7 +813,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	/**
 	 * The plugin's data folder, {@code ~/.runelite/plugin-data/<INTERNAL_NAME>/}. Null if RuneLite can't give one: the
-	 * plugin still runs, without history, exports, debug files or the monster cache.
+	 * plugin still runs, without debug files or the monster cache.
 	 */
 	private Filepath openDataDirectory()
 	{
@@ -860,7 +823,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		catch (IOException | RuntimeException e)
 		{
-			log.warn("Luck vs Skill: no data folder, so history, exports and debug files are off", e);
+			log.warn("Luck vs Skill: no data folder, so debug files are off", e);
 			return null;
 		}
 	}
@@ -868,8 +831,6 @@ public class PvmPerformancePlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		// T-178: before anything is cleared, the last save finishes.
-		finishHistorySave();
 		wsClient.unregisterMessage(LuckVsSkillUpdate.class);
 		wsClient.unregisterMessage(LuckVsSkillRoom.class);
 		partyBoard.clear();
@@ -884,7 +845,6 @@ public class PvmPerformancePlugin extends Plugin
 		drainLuck.clear();
 		current = null;
 		lastFinished = null;
-		history.clear();
 		countedProjectiles.clear();
 		hitsOnMe.clear();
 		recentTiles.clear();
@@ -4556,10 +4516,13 @@ public class PvmPerformancePlugin extends Plugin
 		return session;
 	}
 
-	/** The saved fights, newest first, read-only: the overlay's " vs your average" row reads them (T-014). */
+	/**
+	 * The saved fights the overlay's " vs your average" row reads (T-014): none, since edition D saves no kills (T-240).
+	 * Kept for the fight overlay's call until T-241 removes the overlay.
+	 */
 	List<Fight> getHistory()
 	{
-		return Collections.unmodifiableList(history);
+		return Collections.emptyList();
 	}
 
 	/** Starts the trip totals over, from the side panel. */
@@ -6029,7 +5992,6 @@ public class PvmPerformancePlugin extends Plugin
 				last.markPlayerDied();
 			}
 			debug.log("ROOM '%s' ended (the player died): not a kill, %d fights", room.getName(), room.getFights().size());
-			saveHistory();
 		}
 	}
 
@@ -6045,7 +6007,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			room.closeWithoutKill(now, "left");
 			debug.log("ROOM '%s' ended (%s): not a kill, %d fights", room.getName(), why, room.getFights().size());
-			saveHistory();
 			return;
 		}
 		endRoom(room, now, why);
@@ -7110,13 +7071,6 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-177: last tick's bar fall as the target left view, now its attack is booked.
 		settleFallAsItLeft();
-		// T-178: the history didn't read and a copy was loaded: said once, in game.
-		final String notice = historyNotice;
-		if (notice != null)
-		{
-			historyNotice = null;
-			client.addChatMessage(ChatMessageType.CONSOLE, PvmPerformanceConfig.DISPLAY_NAME, notice, null);
-		}
 		// Before anything asks for the target's stats: the bar decides which version of a boss this is, and what it has left
 		// moves Vardorvis's defence.
 		readHealthBar();
@@ -7573,28 +7527,12 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-110: the install id, and short names for the rules and the monster data
+	 * T-110: short names for the rules and the monster data
 	 * the fights are scored with. On the executor, once.
 	 */
 	private void loadRecordIds()
 	{
 		final Filepath dir = dataDirectory;
-		if (dir != null)
-		{
-			final Filepath file = dir.joinSegment(InstallId.FILE);
-			installId = InstallId.load(() -> readText(file), id ->
-			{
-				try
-				{
-					file.getParent().createDirectories();
-					file.write(id.getBytes(StandardCharsets.UTF_8));
-				}
-				catch (IOException | RuntimeException e)
-				{
-					log.warn("Luck vs Skill: could not save the install id", e);
-				}
-			});
-		}
 		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
 		String bundled = null;
 		try (InputStream in = BossRules.class.getResourceAsStream("boss-rules.json"))
@@ -7639,12 +7577,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return null;
 		}
-	}
-
-	/** This install's random id (T-110), or null until it has been read. Kept for later; nothing is sent. */
-	String getInstallId()
-	{
-		return installId;
 	}
 
 	// Opens a fight as soon as the player targets something attackable, so the overlay is up while the first attack is
@@ -8094,7 +8026,6 @@ public class PvmPerformancePlugin extends Plugin
 			currentEncounter.closeWithoutKill(now, "left");
 			debug.log("ROOM '%s' ended (the boss left alive and a fresh one is fought, index %d): not a kill, %d fights",
 				currentEncounter.getName(), fight.getTargetIndex(), currentEncounter.getFights().size());
-			saveHistory();
 		}
 		// An ended room takes nothing more. It is left on show so the kill can be read, and this is what stops the fight
 		// after it being added to it. Nor does one nothing was thrown in: a fight opens on merely looking at an npc, and a
@@ -8669,12 +8600,8 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		trip(current).recordFightEnded(died, current, now);
-		// Each kind within its own budget (T-093): a slayer trip's fights never push a boss kill out.
-		HistoryBudget.add(history, current, monsterStats == null ? null : monsterStats.rules(), HistoryBudget.BOSS_FIGHTS,
-			HistoryBudget.MONSTER_FIGHTS);
 		lastFinished = current;
 		current = null;
-		saveHistory();
 	}
 
 	/**
@@ -8739,10 +8666,6 @@ public class PvmPerformancePlugin extends Plugin
 				finalizeFight(true, at, "target died: its kill message came as it left view");
 				closeRoomOnDeath(id, index, onto.getTargetName(), false, at);
 			}
-		}
-		if (onto.isEnded())
-		{
-			saveHistory();
 		}
 	}
 
@@ -8811,164 +8734,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	/** How long after a kill its messages may still come (T-110): the loot and the messages follow within a few ticks. */
 	static final long KILL_MESSAGE_MILLIS = 15_000;
-
-	// T-178: history.json, saved whole and never saved over when it didn't load. Made by loadHistory, on the executor.
-	private volatile HistoryStore historyStore;
-	// T-187: the per-boss record (records.json), loaded or seeded once history is, updated as history is saved.
-	private volatile BossRecords bossRecords;
-	// T-187: the fights whose bosses a save looks at for a new counted kill: a room's worth, and then some.
-	static final int RECORDS_RECENT_FIGHTS = 50;
-	// T-178: the last save queued, which shutDown lets finish.
-	private volatile java.util.concurrent.Future<?> lastHistorySave;
-	// T-178: said in chat once, on the next tick: the history didn't read and a copy was loaded.
-	private volatile String historyNotice;
-	static final long HISTORY_SAVE_WAIT_MILLIS = 3_000;
-
-	private void loadHistory()
-	{
-		final Filepath dir = dataDirectory;
-		if (dir == null)
-		{
-			return;
-		}
-		final HistoryStore store = new HistoryStore(dir, gson);
-		historyStore = store;
-		try
-		{
-			final HistoryStore.Loaded loaded = store.load(System.currentTimeMillis());
-			// Everything the file holds, even past the budgets (T-093): an older file lost nothing by loading. The budgets trim
-			// a kind only when a fight of it is next added.
-			history.addAll(java.util.Arrays.asList(loaded.fights));
-			debug.log("%s", loaded.line);
-			if (loaded.source != null && !HistoryStore.FILE.equals(loaded.source) || loaded.notice != null)
-			{
-				log.warn("Luck vs Skill: {}", loaded.line);
-			}
-			historyNotice = loaded.notice;
-		}
-		catch (RuntimeException e)
-		{
-			debug.log("HISTORY couldn't be loaded: %s", e);
-			log.warn("Luck vs Skill: could not load history", e);
-		}
-		// T-187: the per-boss record, from records.json or seeded from this history and its backups.
-		try
-		{
-			// T-195: each kill's execution stamped with how its boss's rules score it (the rules as monsterStats loads them).
-			final BossRules rules = BossRules.load(gson, MonsterStatsProvider.rulesOverrideFile(dir));
-			final BossRecords records = new BossRecords(dir, gson, BossRecords.stamps(gson, rules));
-			debug.log("%s", records.load(new ArrayList<>(history), System.currentTimeMillis()));
-			records.save();
-			bossRecords = records;
-		}
-		catch (IOException | RuntimeException e)
-		{
-			debug.log("RECORDS couldn't be loaded or saved: %s", e);
-			log.warn("Luck vs Skill: could not load the boss records", e);
-		}
-	}
-
-	/**
-	 * The history saved on RuneLite's executor, then the records it gives (T-187): one job, the save then the records, on the
-	 * executor's one thread, so no two run at once.
-	 * <p>
-	 * T-217: a save asked for while the last is still waiting to start (a raid's room end and kill message on one tick)
-	 * hands that waiting job the newer snapshot instead of queueing a second 6.7 MB write behind it.
-	 */
-	private void saveHistory()
-	{
-		// Snapshot now so a later shutdown/clear can't race the write.
-		final List<Fight> snapshot = new ArrayList<>(history);
-		if (pendingHistorySave.getAndSet(snapshot) != null)
-		{
-			// The job still waiting writes this one.
-			return;
-		}
-		lastHistorySave = executor.submit(() ->
-		{
-			final List<Fight> latest = pendingHistorySave.getAndSet(null);
-			final HistoryStore store = historyStore;
-			if (store == null || latest == null)
-			{
-				return;
-			}
-			try
-			{
-				store.save(latest);
-			}
-			catch (IOException | RuntimeException e)
-			{
-				debug.log("HISTORY couldn't be saved: %s", e.getMessage());
-				log.warn("Luck vs Skill: could not save history", e);
-			}
-			noteRecords(latest);
-		});
-	}
-
-	// T-217: the snapshot the waiting save job will write, or null when none waits.
-	private final java.util.concurrent.atomic.AtomicReference<List<Fight>> pendingHistorySave =
-		new java.util.concurrent.atomic.AtomicReference<>();
-
-	/**
-	 * T-187: a counted kill in the history just saved goes into its boss's record, once, and the record is saved. Says what
-	 * it did, for the window after a kill.
-	 */
-	private String noteRecords(List<Fight> snapshot)
-	{
-		final BossRecords records = bossRecords;
-		if (records == null)
-		{
-			return "not loaded";
-		}
-		try
-		{
-			if (records.noteHistory(snapshot, RECORDS_RECENT_FIGHTS))
-			{
-				records.save();
-				for (String line : records.recordedLines())
-				{
-					debug.log("%s", line);
-				}
-				return "noted and records.json saved";
-			}
-			return "nothing new";
-		}
-		catch (IOException | RuntimeException e)
-		{
-			debug.log("RECORDS couldn't be updated: %s", e.getMessage());
-			log.warn("Luck vs Skill: could not update the boss records", e);
-			return "failed: " + e.getMessage();
-		}
-	}
-
-	/**
-	 * T-187: the per-boss record (records.json) for the side panel (T-188 to T-190; claude/specs/t187-t188-record-api.md):
-	 * {@code standing(room)} for a recorded kill, {@code view(like)} for one key. Both immutable. Null until history has
-	 * loaded.
-	 */
-	BossRecords getRecords()
-	{
-		return bossRecords;
-	}
-
-	/** T-178: the last save queued gets to finish before the plugin goes (a crash mid-save still leaves a whole file). */
-	private void finishHistorySave()
-	{
-		final java.util.concurrent.Future<?> save = lastHistorySave;
-		if (save == null)
-		{
-			return;
-		}
-		try
-		{
-			save.get(HISTORY_SAVE_WAIT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS);
-		}
-		catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e)
-		{
-			// Not finished: the file on disk is still the last whole one (HistoryStore writes beside it, then moves).
-			log.warn("Luck vs Skill: the last history save didn't finish before shutdown", e);
-		}
-	}
 
 	// The tick a projectile was fired on, from the cycle it started. Cycles run at 20ms and ticks at 600, so thirty of the
 	// former make one of the latter.
@@ -9188,40 +8953,6 @@ public class PvmPerformancePlugin extends Plugin
 		return specialAttack;
 	}
 
-	/** Per-NPC aggregates in most-recently-fought order; optionally bosses only. */
-	List<NpcStats> getNpcStats(boolean bossOnly)
-	{
-		final Map<String, NpcStats> byName = new LinkedHashMap<>();
-		// Oldest first, so "does this fight continue the room before it" can be asked. The history is most-recent-first for
-		// the panel, so the result is turned back round at the end.
-		final Set<String> roomOpen = new HashSet<>();
-		for (int i = history.size() - 1; i >= 0; i--)
-		{
-			final Fight fight = history.get(i);
-			if (bossOnly && !isBoss(fight))
-			{
-				continue;
-			}
-			// Keyed on the room rather than the NPC, so a grouped room reads as one line instead of one per add.
-			final String name = fight.encounterName();
-			// A fight starts a room only if nothing has one open under that name. An ungrouped NPC never continues anything, and
-			// the fight the kill closed on ends its room - which is what makes one Hueycoatl count once.
-			final boolean startsRoom = fight.getGroupName() == null || !roomOpen.contains(name);
-			byName.computeIfAbsent(name, NpcStats::new).add(fight, startsRoom);
-			if (fight.getGroupName() == null || fight.isClosedRoom())
-			{
-				roomOpen.remove(name);
-			}
-			else
-			{
-				roomOpen.add(name);
-			}
-		}
-		final List<NpcStats> stats = new ArrayList<>(byName.values());
-		Collections.reverse(stats);
-		return stats;
-	}
-
 	boolean isBoss(Fight fight)
 	{
 		return fight != null && isBossName(fight.getTargetName());
@@ -9246,409 +8977,8 @@ public class PvmPerformancePlugin extends Plugin
 		return names;
 	}
 
-	private static List<String> buildBossDisplayNames()
-	{
-		final List<String> names = new ArrayList<>();
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
-			if (skill.getType() == HiscoreSkillType.BOSS)
-			{
-				names.add(skill.getName());
-			}
-		}
-		Collections.sort(names);
-		return names;
-	}
-
-	/** All hiscore boss display names, sorted; used by the panel's boss selector. */
-	List<String> getBossDisplayNames()
-	{
-		return BOSS_DISPLAY_NAMES;
-	}
-
 	private static String normalizeName(String name)
 	{
 		return name == null ? "" : name.toLowerCase().replace("'", "").replace("’", "").replace("`", "").trim();
-	}
-
-	void clearHistory()
-	{
-		history.clear();
-		lastFinished = null;
-		saveHistory();
-	}
-
-	void exportNpc(String name)
-	{
-		final List<Fight> fights = new ArrayList<>();
-		for (Fight fight : history)
-		{
-			if (fight.encounterName().equals(name))
-			{
-				fights.add(fight);
-			}
-		}
-		writeCsvAsync(sanitize(name), fights);
-	}
-
-	void exportAll(boolean bossOnly)
-	{
-		writeCsvAsync(bossOnly ? "bosses" : "all",
-			exported(history, bossOnly, monsterStats == null ? null : monsterStats.rules()));
-	}
-
-	/**
-	 * The fights an export of the whole history writes. "Bosses only" keeps
-	 * what History's Bosses list keeps (T-102, T-107): every fight that isn't a
-	 * monster's by the history budget's rule, so a boss's adds - the Sire's
-	 * respiratory systems, Araxxor's araxytes, Hespori's flowers - stay with
-	 * their boss, where the hiscores' name per fight dropped them.
-	 */
-	static List<Fight> exported(List<Fight> history, boolean bossOnly, BossRules rules)
-	{
-		final List<Fight> fights = new ArrayList<>();
-		for (Fight fight : history)
-		{
-			if (!bossOnly || !HistoryBudget.isMonster(fight, rules))
-			{
-				fights.add(fight);
-			}
-		}
-		return fights;
-	}
-
-	private void writeCsvAsync(String label, List<Fight> fights)
-	{
-		if (fights.isEmpty())
-		{
-			setStatus("Nothing to export.");
-			return;
-		}
-		// Disk IO off the client thread.
-		executor.execute(() ->
-		{
-			try
-			{
-				final Filepath dir = dataDirectory;
-				if (dir == null)
-				{
-					setStatus("Export failed: no data folder.");
-					return;
-				}
-				dir.createDirectories();
-				final Filepath out = dir.joinSegment("pvm-" + label + "-" + FILE_TS.format(LocalDateTime.now()) + ".csv");
-				try (Writer writer = out.openBufferedWriter())
-				{
-					writer.write(CSV_HEADER);
-					writeRows(writer, fights);
-				}
-				final String path = out.toString();
-				setStatus("Exported " + fights.size() + " fights to " + path);
-				clientThread.invoke(() -> client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
-					PvmPerformanceConfig.DISPLAY_NAME + ": exported " + fights.size() + " fights to " + path, null));
-			}
-			catch (IOException | RuntimeException e)
-			{
-				log.warn("Luck vs Skill: export failed", e);
-				setStatus("Export failed: " + e.getMessage());
-			}
-		});
-	}
-
-	// Each fight, then its room, then the raid the rooms belong to: the same numbers at three widths, told apart by the
-	// level column. Phases are written whole rather than summed away, so which phase a kill went wrong on survives.
-	private static void writeRows(Writer writer, List<Fight> fights) throws IOException
-	{
-		final List<Fight> ordered = new ArrayList<>(fights);
-		ordered.sort(Comparator.comparingLong(Fight::getStartMillis));
-
-		List<Encounter> raidRooms = new ArrayList<>();
-		Encounter room = null;
-		int raidRun = 0;
-		String raidName = null;
-
-		boolean closesRoom = false;
-		for (Fight fight : ordered)
-		{
-			final boolean newRaid = fight.getRaidId() != raidRun;
-			if (newRaid && !raidRooms.isEmpty())
-			{
-				writer.write(csvRaidRow(raidName, raidRun, raidRooms));
-				raidRooms = new ArrayList<>();
-			}
-			// A room also ends at the fight that closed it, so a trip's kills are one room row each. Only that fight breaks it:
-			// a boss made of several NPCs sets targetDied on the way down and would otherwise split a kill.
-			if (room == null || newRaid || closesRoom || fight.getGroupName() == null
-				|| !room.accepts(fight.encounterName()))
-			{
-				writeRoomRow(writer, raidName, raidRun, room);
-				room = new Encounter(fight.encounterName(), null, fight.getStartMillis());
-				if (fight.getRaidId() > 0)
-				{
-					raidRooms.add(room);
-				}
-			}
-			raidRun = fight.getRaidId();
-			raidName = fight.getRaidName();
-			room.add(fight);
-			closesRoom = fight.isClosedRoom();
-			writer.write(csvFightRow(raidName, raidRun, fight));
-		}
-		writeRoomRow(writer, raidName, raidRun, room);
-		if (!raidRooms.isEmpty())
-		{
-			writer.write(csvRaidRow(raidName, raidRun, raidRooms));
-		}
-	}
-
-	// A room row only earns its place when the room holds more than one fight: outside a raid it holds exactly one, so
-	// writing it repeated the fight row.
-	private static void writeRoomRow(Writer writer, String raidName, int raidRun, Encounter room)
-		throws IOException
-	{
-		if (room != null && room.getFights().size() > 1)
-		{
-			writer.write(csvRoomRow(raidName, raidRun, room));
-		}
-	}
-
-	/** The first four columns, which say what the row is a row of. */
-	private static String csvScope(String level, String raidName, int raidRun, String room)
-	{
-		return String.format("%s,%s,%s,\"%s\",", level,
-			raidName == null ? "" : raidName,
-			raidRun > 0 ? String.valueOf(raidRun) : "",
-			room == null ? "" : room.replace('"', '\''));
-	}
-
-	static String csvRoomRow(String raidName, int raidRun, Encounter room)
-	{
-		final String started = ROW_TS.format(LocalDateTime.ofInstant(
-			Instant.ofEpochMilli(room.getStartMillis()), ZoneId.systemDefault()));
-		final double seconds = Math.max(0.6, room.durationMillis() / 1000.0);
-		final int attempts = room.getAttempts();
-		// Expected accuracy is per npc reached and expected damage per throw, which is what each side is accumulated over.
-		final int targets = room.getTargets();
-		return csvScope("room", raidName, raidRun, room.getName())
-			+ String.format("%s,,,,%b,%d,%d,%d,%d,%d,%.1f,%.1f,%.2f,%.2f,,%s,%s,%d,%s,%d,%d,%d,%d,%d,%s,%s,%s,%s,%d,%d,%d,%s,"
-				+ "%d,%d,%d,%d,%d,%s,%s,%s,%s,%d%n",
-				started,
-				room.isKilled(),
-				room.getDamageDealt(),
-				room.getDamageTaken(),
-				attempts,
-				targets,
-				room.getHits(),
-				room.accuracy() * 100,
-				room.durationMillis() / 1000.0,
-				room.getDamageDealt() / seconds,
-				room.averageHit(),
-				csvExpected(targets == 0 ? -1 : room.sumExpectedAccuracy() / targets * 100, 1),
-				csvExpected(attempts == 0 ? -1 : room.sumExpectedAverageHit() / attempts, 2),
-				room.getTicksLost(),
-				csvExpected(room.ticksLostShare() * 100, 1),
-				room.getTicksLostEating(),
-				room.getAttacksMade(),
-				room.getAttacksPrayed(),
-				room.getAttacksPotted(),
-				room.getAttacksSwitched(),
-				csvExpected(room.efficiency() * 100, 1),
-				csvExpected(room.boostShare() * 100, 1),
-				csvExpected(room.boostCostShare() * 100, 2),
-				csvExpected(room.switchCostShare() * 100, 2),
-				room.getThrallDamage(),
-				room.getDotDamage(),
-				room.getHealed(),
-				csvText(room.getStatsWarning()),
-				room.getDotTaken(),
-				room.getHitsTaken(),
-				room.getBiggestHitTaken(),
-				room.getDamageTakenUnprotected(),
-				room.getReflectDamage(),
-				csvExpected(room.getDamageTakenAvoidable(), 0),
-				csvExpected(room.getAvoidableEatingTicks(), 1),
-				csvDrain(room.getDrainValueDamage(), room.getDrainValueExpected(), room.getSpecLuckDamage(),
-					room::luckSeconds),
-				csvDpsAll(LedgerRows.of(room)),
-				room.getCannonDamage());
-	}
-
-	static String csvRaidRow(String raidName, int raidRun, List<Encounter> rooms)
-	{
-		final Raid raid = new Raid(raidName, raidRun, rooms.get(0).getStartMillis());
-		for (Encounter room : rooms)
-		{
-			raid.add(room);
-		}
-		final String started = ROW_TS.format(LocalDateTime.ofInstant(
-			Instant.ofEpochMilli(raid.getStartMillis()), ZoneId.systemDefault()));
-		final double seconds = Math.max(0.6, raid.durationMillis() / 1000.0);
-		final int attempts = raid.getAttempts();
-		final int targets = raid.getTargets();
-		return csvScope("raid", raidName, raidRun, null)
-			+ String.format("%s,,,,,%d,%d,%d,%d,%d,%.1f,%.1f,%.2f,%.2f,,%s,%s,%d,%s,%d,%d,%d,%d,%d,%s,%s,%s,%s,%d,%d,%d,%s,"
-				+ "%d,%d,%d,%d,%d,%s,%s,%s,%s,%d%n",
-				started,
-				raid.getDamageDealt(),
-				raid.getDamageTaken(),
-				attempts,
-				targets,
-				raid.getHits(),
-				targets == 0 ? 0 : 100.0 * raid.getHits() / targets,
-				raid.durationMillis() / 1000.0,
-				raid.getDamageDealt() / seconds,
-				attempts == 0 ? 0 : (double) raid.getDamageDealt() / attempts,
-				csvExpected(targets == 0 ? -1 : raid.sumExpectedAccuracy() / targets * 100, 1),
-				csvExpected(attempts == 0 ? -1 : raid.sumExpectedAverageHit() / attempts, 2),
-				raid.getTicksLost(),
-				csvExpected(raid.ticksLostShare() * 100, 1),
-				raid.getTicksLostEating(),
-				raid.getAttacksMade(),
-				raid.getAttacksPrayed(),
-				raid.getAttacksPotted(),
-				raid.getAttacksSwitched(),
-				csvExpected(raid.efficiency() * 100, 1),
-				csvExpected(raid.boostShare() * 100, 1),
-				csvExpected(raid.boostCostShare() * 100, 2),
-				csvExpected(raid.switchCostShare() * 100, 2),
-				raid.getThrallDamage(),
-				raid.getDotDamage(),
-				raid.getHealed(),
-				csvText(raid.getStatsWarning()),
-				raid.getDotTaken(),
-				raid.getHitsTaken(),
-				raid.getBiggestHitTaken(),
-				raid.getDamageTakenUnprotected(),
-				raid.getReflectDamage(),
-				csvExpected(raid.getDamageTakenAvoidable(), 0),
-				csvExpected(raid.getAvoidableEatingTicks(), 1),
-				csvDrain(raid.getDrainValueDamage(), raid.getDrainValueExpected(), raid.getSpecLuckDamage(),
-					raid::luckSeconds),
-				csvDpsAll(LedgerRows.of(raid)),
-				raid.getCannonDamage());
-	}
-
-	private static String csvFightRow(String raidName, int raidRun, Fight fight)
-	{
-		// "fight" rather than "phase": a phase is what it is inside a raid, but outside one it is a single kill, and the
-		// label read as jargon.
-		return csvScope("fight", raidName, raidRun, fight.encounterName()) + csvRow(fight);
-	}
-
-	static String csvRow(Fight fight)
-	{
-		final String started = ROW_TS.format(LocalDateTime.ofInstant(
-			Instant.ofEpochMilli(fight.getStartMillis()), ZoneId.systemDefault()));
-		return String.format("%s,\"%s\",%d,%d,%b,%d,%d,%d,%d,%d,%.1f,%.1f,%.2f,%.2f,%s,%s,%s,%d,%s,%d,%d,%d,%d,%d,%s,%s,%s,%s,%d,%d,%d,%s,"
-			+ "%d,%d,%d,%d,%d,%s,%s,%s,%s,%d%n",
-			started,
-			fight.getTargetName().replace('"', '\''),
-			fight.getTargetId(),
-			fight.getMaxHp(),
-			fight.isTargetDied(),
-			fight.getDamageDealt(),
-			fight.getDamageTaken(),
-			fight.getAttempts(),
-			fight.resolvedTargets(),
-			fight.getHits(),
-			fight.accuracy() * 100,
-			fight.durationMillis() / 1000.0,
-			fight.dps(),
-			fight.averageHit(),
-			csvExpected(fight.expectedMaxHit(), 1),
-			csvExpected(fight.expectedAccuracy() * 100, 1),
-			csvExpected(fight.expectedAverageHit(), 2),
-			fight.getTicksLost(),
-			csvExpected(fight.ticksLostShare() * 100, 1),
-			fight.getTicksLostEating(),
-			fight.getAttacksMade(),
-			fight.getAttacksPrayed(),
-			fight.getAttacksPotted(),
-			fight.getAttacksSwitched(),
-			csvExpected(fight.efficiency() * 100, 1),
-			csvExpected(fight.boostShare() * 100, 1),
-			csvExpected(fight.boostCostShare() * 100, 2),
-			csvExpected(fight.switchCostShare() * 100, 2),
-			fight.getThrallDamage(),
-			fight.getDotDamage(),
-			fight.getHealed(),
-			csvText(fight.getStatsWarning()),
-			fight.getDotTaken(),
-			fight.getHitsTaken(),
-			fight.getBiggestHitTaken(),
-			fight.getDamageTakenUnprotected(),
-			fight.getReflectDamage(),
-			csvExpected(fight.getDamageTakenAvoidable(), 0),
-			csvExpected(fight.getAvoidableEatingTicks(), 1),
-			csvDrain(fight.getDrainValueDamage(), fight.getDrainValueExpected(), fight.getSpecLuckDamage(),
-				fight::luckSeconds),
-			csvDpsAll(LedgerRows.of(alone(fight))),
-			fight.getCannonDamage());
-	}
-
-	/** T-134: the dpsAll column: the side panel's DPS ({@code LedgerRows.Numbers.dps}); blank with no scored time. */
-	static String csvDpsAll(LedgerRows.Scope scope)
-	{
-		final double dps = new LedgerRows.Numbers(scope).dps;
-		return Double.isNaN(dps) ? "" : String.format("%.2f", dps);
-	}
-
-	/** T-134: a fight as a room of its own, for its scope. */
-	private static Encounter alone(Fight fight)
-	{
-		final Encounter e = new Encounter(fight.encounterName(), null, fight.getStartMillis());
-		e.add(fight);
-		return e;
-	}
-
-	/**
-	 * T-050's six columns: the drain value realized and averaged, the spec luck,
-	 * then each in seconds. Blank where unknown; signed, since spec luck goes either
-	 * way.
-	 */
-	static String csvDrain(double value, double valueExpected, double specLuck,
-		java.util.function.DoubleUnaryOperator seconds)
-	{
-		return String.join(",", csvSigned(value, 1), csvSigned(valueExpected, 1), csvSigned(specLuck, 1),
-			csvSigned(Double.isNaN(value) ? Double.NaN : seconds.applyAsDouble(value), 1),
-			csvSigned(Double.isNaN(valueExpected) ? Double.NaN : seconds.applyAsDouble(valueExpected), 1),
-			csvSigned(Double.isNaN(specLuck) ? Double.NaN : seconds.applyAsDouble(specLuck), 1));
-	}
-
-	private static String csvSigned(double value, int decimals)
-	{
-		return Double.isNaN(value) || Double.isInfinite(value) ? "" : String.format("%." + decimals + "f", value);
-	}
-
-	/**
-	 * Expected figures are left blank rather than written as a number when the
-	 * model had nothing to say, so a reader can tell "unknown" from a real zero.
-	 */
-	private static String csvExpected(double value, int decimals)
-	{
-		return value < 0 ? "" : String.format("%." + decimals + "f", value);
-	}
-
-	/**
-	 * A free-text column: quoted, empty when there is nothing to say. Commas become
-	 * semicolons and quotes apostrophes, so a reader that splits on commas - as some
-	 * spreadsheet imports and this plugin's own tests do - still sees one column.
-	 */
-	static String csvText(String text)
-	{
-		return text == null || text.isEmpty() ? "" : "\"" + text.replace(',', ';').replace('"', '\'') + "\"";
-	}
-
-	private static String sanitize(String name)
-	{
-		return name.replaceAll("[^a-zA-Z0-9]+", "_");
-	}
-
-	private void setStatus(String text)
-	{
-		if (panel != null)
-		{
-			panel.setStatus(text);
-		}
 	}
 }

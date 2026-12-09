@@ -13,7 +13,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import net.runelite.api.Player;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
@@ -178,28 +177,6 @@ public class FightRecordTest
 		c.seePlayers(0);
 		assertEquals(0, c.teamSizeStart);
 		assertEquals(1, c.teamSizeMax);
-	}
-
-	@Test
-	public void theInstallIdIsMadeOnceAndKept()
-	{
-		final AtomicReference<String> file = new AtomicReference<>();
-		final AtomicInteger writes = new AtomicInteger();
-		final String first = InstallId.load(file::get, id ->
-		{
-			writes.incrementAndGet();
-			file.set(id);
-		});
-		assertEquals(36, first.length());
-		// Restarted: read back, nothing written.
-		final String again = InstallId.load(file::get, id -> writes.incrementAndGet());
-		assertEquals(first, again);
-		assertEquals(1, writes.get());
-		// A file that holds something else is replaced.
-		file.set("not an id");
-		final String fresh = InstallId.load(file::get, file::set);
-		assertNotEquals(first, fresh);
-		assertEquals(fresh, file.get());
 	}
 
 	@Test

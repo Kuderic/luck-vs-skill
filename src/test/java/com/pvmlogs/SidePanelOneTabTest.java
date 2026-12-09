@@ -46,7 +46,7 @@ public class SidePanelOneTabTest
 		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
 		kill.fight.end(true, SidePanelExamples.at(15, 31));
 		final List<Fight> history = java.util.Collections.singletonList(kill.fight);
-		return SidePanelHistory.savedKill(history, SidePanelHistory.allRooms(history).get(0), -1,
+		return SavedRooms.savedKill(history, SavedRooms.allRooms(history).get(0), -1,
 			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null, kill.view());
 	}
 

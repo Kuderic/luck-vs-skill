@@ -95,10 +95,4 @@ final class SidePanelLuckExamples
 		f.end(true, end);
 		return f;
 	}
-
-	/** Their record, so History shows them with Celebrations on: the fourteen and no older kills. */
-	static BossRecords records(List<Fight> history)
-	{
-		return SidePanelProgressExamples.records(history, "Araxxor", 1020, 0, new double[]{90}, new double[]{0.95});
-	}
 }

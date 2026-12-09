@@ -5,9 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import com.google.gson.Gson;
 import java.util.Arrays;
-import java.util.List;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
 
@@ -101,36 +99,5 @@ public class AimedRowAndCsvBossesTest
 		final Fight f = new Fight(name, id, index, 100, index, null, 0);
 		f.recordAttackMade(false);
 		return f;
-	}
-
-	@Test
-	public void bossesOnlyKeepsABosssAddsAndLeavesSlayerMonstersOut()
-	{
-		final BossRules rules = BossRules.load(new Gson(), null);
-		final Fight araxxor = fight("Araxxor", ARAXXOR, 1);
-		final Fight mirrorback = fight("Mirrorback Araxyte", MIRRORBACK, 2);
-		final Fight sire = fight("Abyssal Sire", NpcID.ABYSSALSIRE_SIRE_STASIS_AWAKE, 3);
-		final Fight lung = fight("Respiratory system", NpcID.ABYSSALSIRE_LUNG, 4);
-		final Fight demon = fight("Abyssal demon", NpcID.KOUREND_ABYSSAL, 5);
-		demon.groupAsMonster();
-		final List<Fight> history = Arrays.asList(demon, lung, sire, mirrorback, araxxor);
-		final List<Fight> bosses = PvmPerformancePlugin.exported(history, true, rules);
-		assertEquals(Arrays.asList(lung, sire, mirrorback, araxxor), bosses);
-		// The same rule as History's lists.
-		for (Fight f : history)
-		{
-			assertEquals(f.getTargetName(), !HistoryBudget.isMonster(f, rules), bosses.contains(f));
-		}
-		// Everything, unticked.
-		assertEquals(history, PvmPerformancePlugin.exported(history, false, rules));
-	}
-
-	@Test
-	public void aSlayerMonsterIsLeftOutEvenBeforeItsRunWasGrouped()
-	{
-		// A demon saved before T-089 carries no monsterRoom flag: still a monster by name and id.
-		final BossRules rules = BossRules.load(new Gson(), null);
-		final Fight old = fight("Abyssal demon", NpcID.KOUREND_ABYSSAL, 6);
-		assertTrue(PvmPerformancePlugin.exported(Arrays.asList(old), true, rules).isEmpty());
 	}
 }

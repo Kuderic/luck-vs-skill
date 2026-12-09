@@ -107,28 +107,6 @@ public class LateThrowTest
 	}
 
 	@Test
-	public void theFormulaVersionIsBumpedSoTheGradeWindowStartsAgain()
-	{
-		assertEquals(2, BossRecords.EXECUTION_FORMULA);
-		assertTrue(BossRecords.NO_RULES_STAMP.startsWith("e2-"));
-		// A record scored the old way: the first kill scored the new way grades by the fixed bands, "since the rules
-		// changed"; the bests and the rank keep every kill.
-		final BossRecords records = new BossRecords(null, new com.google.gson.Gson());
-		final LedgerHistory.Like hydra = new LedgerHistory.Like("Alchemical Hydra", 1100, true);
-		for (int i = 0; i < 12; i++)
-		{
-			records.record(new BossRecords.KillFigures(hydra, (i + 1) * 1000L, 160, 0.95, 150, 0.5, null, 0, false,
-				"e1-213fb010"));
-		}
-		records.record(new BossRecords.KillFigures(hydra, 20_000L, 150, 0.86, 150, 0.5, null, 0, false,
-			BossRecords.NO_RULES_STAMP));
-		final BossRecords.View v = records.view(hydra);
-		assertEquals("fixed bands (0 kills since the rules changed)", v.last.basis);
-		assertEquals(13, v.kills);
-		assertEquals(1, v.last.rank);
-	}
-
-	@Test
 	public void theDpsLineSaysWhatItDividesBy()
 	{
 		final SidePanelModel.Input in = SidePanelExamples.dead();

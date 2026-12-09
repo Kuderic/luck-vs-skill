@@ -127,21 +127,21 @@ public class SidePanelMonsterRunTest
 	public void aRunIsAKillOnlyWithKills()
 	{
 		final List<Fight> none = reversed(SidePanelRunExamples.runFights(SidePanelExamples.at(15, 0), 3, 0, 5));
-		final Encounter empty = SidePanelHistory.allRooms(none).get(0);
+		final Encounter empty = SavedRooms.allRooms(none).get(0);
 		assertTrue(empty.isMonsterRoom());
-		assertFalse(SidePanelHistory.isKill(empty));
+		assertFalse(SavedRooms.isKill(empty));
 		final List<Fight> some = reversed(SidePanelRunExamples.runFights(SidePanelExamples.at(15, 0), 3, 1, 5));
-		assertTrue(SidePanelHistory.isKill(SidePanelHistory.allRooms(some).get(0)));
+		assertTrue(SavedRooms.isKill(SavedRooms.allRooms(some).get(0)));
 		// Not until it has closed, as the overlay has it (T-094): a run still going, its fights saved as it switched.
 		final List<Fight> going = reversed(SidePanelRunExamples.runFights(SidePanelExamples.at(15, 0), 3, 1, 5)
 			.subList(0, 2));
-		final Encounter open = SidePanelHistory.allRooms(going).get(0);
+		final Encounter open = SavedRooms.allRooms(going).get(0);
 		assertEquals(1, open.getKills());
-		assertFalse(SidePanelHistory.isKill(open));
+		assertFalse(SavedRooms.isKill(open));
 		// The panel's test is the overlay's.
-		for (Encounter r : new Encounter[]{empty, SidePanelHistory.allRooms(some).get(0), open})
+		for (Encounter r : new Encounter[]{empty, SavedRooms.allRooms(some).get(0), open})
 		{
-			assertEquals(LedgerHistory.isKill(r), SidePanelHistory.isKill(r));
+			assertEquals(LedgerHistory.isKill(r), SavedRooms.isKill(r));
 		}
 	}
 

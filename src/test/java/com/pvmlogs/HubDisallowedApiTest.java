@@ -53,7 +53,7 @@ public class HubDisallowedApiTest
 	public void pluginCodeUsesNoTerminallyDeprecatedApi() throws IOException, URISyntaxException
 	{
 		final Map<Pattern, String> disallowed = disallowedApis();
-		final Path classes = Paths.get(BossRecords.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+		final Path classes = Paths.get(PvmPerformancePlugin.class.getProtectionDomain().getCodeSource().getLocation().toURI());
 		final List<Path> files;
 		try (Stream<Path> walk = Files.walk(classes))
 		{
