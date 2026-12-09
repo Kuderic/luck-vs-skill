@@ -230,16 +230,16 @@ class PvmPerformancePanel extends PluginPanel
 		lastKey = key;
 		lastShape = shape;
 		cadence.built(ticks);
-		final SidePanelModel.Input in = read(fight, display, room, raid, whole, pre);
+		// T-218: the read and its copy here; the build on Swing's thread, off the game's.
+		final SidePanelModel.Input in = SidePanelModel.ready(read(fight, display, room, raid, whole, pre));
 		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
 		// too); out of one, an empty party, so the party's block goes.
 		// A read that clashed with a member coming or going (rare) keeps what's shown, and reads again next tick.
 		final SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
 			? readParty(fight, display, room, raid, whole, pre, false)
 			: partyClashed ? null : new SidePanelParty.Input();
-		final PanelSnapshot snapshot = new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
-			: SidePanelParty.party(partyIn));
-		SwingUtilities.invokeLater(() -> apply(snapshot));
+		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
+			: SidePanelParty.party(partyIn))));
 	}
 
 	/**

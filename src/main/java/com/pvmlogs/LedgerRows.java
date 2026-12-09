@@ -123,6 +123,80 @@ final class LedgerRows
 		}
 	}
 
+	/** T-218, T-248: the scope's figures read once, so the panel builds from them on Swing's thread. */
+	static Scope frozen(Scope s)
+	{
+		if (s == null)
+		{
+			return null;
+		}
+		final double[] v = {s.combatTicks(), s.scoredCombatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(),
+			s.reflectDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(), s.healed(), s.attacksMade(),
+			s.specLuckDamage()};
+		return new Scope()
+		{
+			public int combatTicks()
+			{
+				return (int) v[0];
+			}
+
+			public int scoredCombatTicks()
+			{
+				return (int) v[1];
+			}
+
+			public int damage()
+			{
+				return (int) v[2];
+			}
+
+			public double expectedDamage()
+			{
+				return v[3];
+			}
+
+			public int thrallDamage()
+			{
+				return (int) v[4];
+			}
+
+			public int reflectDamage()
+			{
+				return (int) v[5];
+			}
+
+			public int scoredOtherDamage()
+			{
+				return (int) v[6];
+			}
+
+			public double damageVariance()
+			{
+				return v[7];
+			}
+
+			public int dotDamage()
+			{
+				return (int) v[8];
+			}
+
+			public int healed()
+			{
+				return (int) v[9];
+			}
+
+			public int attacksMade()
+			{
+				return (int) v[10];
+			}
+
+			public double specLuckDamage()
+			{
+				return v[11];
+			}
+		};
+	}
+
 	static Scope of(Encounter room)
 	{
 		return new Scope()

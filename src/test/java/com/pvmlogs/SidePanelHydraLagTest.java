@@ -16,9 +16,9 @@ import static org.junit.Assert.assertTrue;
  * {@code pvm-debug-20261111-213502.log}, build 0a76fa9): an Alchemical Hydra kill as his went, the Fight tab open with
  * charts on. 212 ticks, a snapshot every 5: its phases, a weapon switch (5-tick to 2-tick) at tick 155, the first hits
  * taken (magic at 79, a 31 at 104), a missed gear switch from tick 184, eating at 111 and 116; then the kill. Each
- * update's parts timed: the client thread's read and build (T-248: one step, the snapshot built where the fight is read,
- * no copy and no build thread), Swing's apply and its paint (the tab's own paint through its buffer, as {@code panel
- * software render}); whole rebuilds and layout asks counted. Printed; the budget asserted on the warmed runs, the best
+ * update's parts timed: the client thread's read and copy ({@link SidePanelModel#ready}), the build (T-248: on Swing's
+ * thread, in place of T-218's build thread), Swing's apply and its paint (the tab's own paint through its buffer, as
+ * {@code panel software render}); whole rebuilds and layout asks counted. Printed; the budget asserted on the warmed runs, the best
  * of up to eight rounds.
  */
 public class SidePanelHydraLagTest
@@ -124,7 +124,8 @@ public class SidePanelHydraLagTest
 	/** What one run measured, ns a sample. */
 	static final class Figures
 	{
-		/** The client thread's read and build of each snapshot. */
+		/** The client thread's read and copy of each update, and the build of its snapshot (on Swing's thread). */
+		final List<Long> copy = new ArrayList<>();
 		final List<Long> build = new ArrayList<>();
 		final List<Long> apply = new ArrayList<>();
 		final List<Long> paint = new ArrayList<>();
@@ -152,17 +153,20 @@ public class SidePanelHydraLagTest
 			false, false);
 		final JComponent tab = p.fightTab();
 		final int builds = p.fightTab().builds();
-		// The client thread's read and build of each snapshot first; then Swing's side, apply and paint, alone.
-		final List<PanelSnapshot> snaps = new ArrayList<>();
+		// The client thread's read and copy of each update first; then Swing's side, the build, apply and paint, alone.
+		final List<SidePanelModel.Input> ins = new ArrayList<>();
 		while (h.tick < 212)
 		{
 			h.run(PvmPerformancePanel.UPDATE_TICKS);
-			final long b0 = System.nanoTime();
-			snaps.add(snapshot(h.input(rows, 0, false)));
-			f.build.add(System.nanoTime() - b0);
+			final long c0 = System.nanoTime();
+			ins.add(SidePanelModel.ready(h.input(rows, 0, false)));
+			f.copy.add(System.nanoTime() - c0);
 		}
-		for (PanelSnapshot snap : snaps)
+		for (SidePanelModel.Input in : ins)
 		{
+			final long b0 = System.nanoTime();
+			final PanelSnapshot snap = snapshot(in);
+			f.build.add(System.nanoTime() - b0);
 			final long[] at = new long[2];
 			if (SidePanelProbe.layouts(() ->
 			{
@@ -221,11 +225,11 @@ public class SidePanelHydraLagTest
 			}
 		}
 		System.out.println(String.format("T-218, Alchemical Hydra (212 ticks), ten kills' %d updates, warmed:%n"
-				+ "  client thread's read and build p50 %.3f p99 %.3f ms%n"
+				+ "  client thread's read and copy p50 %.3f p99 %.3f ms; build (Swing's thread) p50 %.3f p99 %.3f ms%n"
 				+ "  apply p50 %.3f p99 %.3f ms; paint p50 %.3f p99 %.3f ms; apply + paint p50 %.3f p99 %.3f max %.3f ms%n"
 				+ "  whole rebuilds in the fights %d; updates asking for layout %d%n"
 				+ "  the kill: build %.3f ms, apply %.3f ms, paint %.3f ms",
-			f.updates, ms(f.build, .5), ms(f.build, .99), ms(f.apply, .5),
+			f.updates, ms(f.copy, .5), ms(f.copy, .99), ms(f.build, .5), ms(f.build, .99), ms(f.apply, .5),
 			ms(f.apply, .99), ms(f.paint, .5), ms(f.paint, .99), ms(f.both, .5), ms(f.both, .99), ms(f.both, 1),
 			f.rebuilds, f.layouts, f.killBuild / 1e6, f.killApply / 1e6, f.killPaint / 1e6));
 		assertTrue(f.updates >= 400);

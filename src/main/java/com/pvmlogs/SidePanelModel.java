@@ -112,6 +112,31 @@ final class SidePanelModel
 		FightTimeline.View view;
 		/** T-046: the Damage rows the panel kept for {@link #view}; null to add up the view's attacks here. */
 		List<WeaponRow> weaponRows;
+		/** T-200: {@link SidePanelWeaponRows#rateTicks} of {@link #view}, read by {@link #ready} before the view goes. */
+		int rateTicks;
+	}
+
+	/**
+	 * T-218, T-248: the input made safe to build from on Swing's thread, on the client thread after the read: the scope's
+	 * figures read once, the timeline's weapon rows and rate read now and the view dropped, the live sub-rooms let go.
+	 */
+	static Input ready(Input in)
+	{
+		for (Input i : new Input[]{in, in.bossOnly == in ? null : in.bossOnly, in.addsOnly == in ? null : in.addsOnly})
+		{
+			if (i != null)
+			{
+				i.scope = LedgerRows.frozen(i.scope);
+				if (i.weaponRows == null)
+				{
+					i.weaponRows = SidePanelWeaponRows.rows(i.view);
+				}
+				i.rateTicks = SidePanelWeaponRows.rateTicks(i.view, i.ended);
+				i.view = null;
+				i.part = null;
+			}
+		}
+		return in;
 	}
 
 	// ---- reading the plugin's objects (client thread) ----
@@ -414,7 +439,8 @@ final class SidePanelModel
 			: rgb), icon, String.join(DOT, sub), shorter, live ? "live" : in.kc > 0 ? "kill " + LedgerRows.number(in.kc)
 			: "", clock);
 		// T-200: DPS over the time every landed attack's whole cooldown takes, so the first hits read the gear's rate.
-		final double seconds = n.scoredClock + (n.scoredClock <= 0 ? 0 : SidePanelWeaponRows.rateTicks(in.view, in.ended)
+		final double seconds = n.scoredClock + (n.scoredClock <= 0 ? 0 : (in.view == null ? in.rateTicks
+			: SidePanelWeaponRows.rateTicks(in.view, in.ended))
 			* LedgerRows.SECONDS_PER_TICK);
 		final boolean none = n.scoredClock <= 0 || seconds <= 0;
 		c.dps = none ? null : LedgerRows.oneDecimal((n.damage + n.other) / seconds);
