@@ -26,19 +26,18 @@ final class SidePanelModel
 {
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH);
 	static final String DOT = " · ";
-	static final String EMPTY_TEXT = "Kill a boss to see your luck and expected damage.";
-	static final String WARNING_BODY = "Its stats are placeholders or its version is unclear, so luck and expected "
-		+ "damage are hidden until it's fixed.";
+	static final String EMPTY_TEXT = w("emptyText");
+	static final String WARNING_BODY = w("warningBody");
 	static final String BOSS = "Boss";
 	static final String ADDS = "Adds";
 	static final String ALL = "All";
 	/** T-099: the switch's default, the boss: what players compare weapons by. */
 	static final int DEFAULT_TARGET = 0;
-	static final String WHOLE_KILL = "Luck and skill cover the whole kill.";
+	static final String WHOLE_KILL = w("wholeKill");
 	/** T-132: the card's label in a RuneLite party. */
 	static final String PARTY = "party";
 	/** T-199: the sign rule, said on the hovers of every signed time. */
-	static final String SIGN_RULE = "+ is time gained, - time lost.";
+	static final String SIGN_RULE = w("signRule");
 
 	private SidePanelModel()
 	{
@@ -263,8 +262,7 @@ final class SidePanelModel
 		t.card = card(in, n, icon, clock, warning);
 		if (in.unscored)
 		{
-			t.unscoredNote = "Luck, DPS and skill count the " + in.scoredName + "'s fights only ("
-				+ duration(n.scoredClock) + "). The clock is the whole room.";
+			t.unscoredNote = w("unscored", in.scoredName, duration(n.scoredClock));
 		}
 		t.damage = damage(n, in, warning);
 		if (in.bossOnly != null && in.addsOnly != null)
@@ -285,7 +283,7 @@ final class SidePanelModel
 		if (p.noneScored)
 		{
 			return new TargetView(label, null, time + " on the " + p.scoredName + ", not scored. " + WHOLE_KILL,
-				"Nothing scored on the " + p.scoredName + ": their time counts in the kill's.");
+				w("noneScored", p.scoredName));
 		}
 		final Numbers n = new Numbers(p.scope);
 		return new TargetView(label, damage(n, p, warning), number(whole(n, p)) + " on the "
@@ -324,8 +322,8 @@ final class SidePanelModel
 	static String luckSentence(double percentile)
 	{
 		final String band = luckText(percentile);
-		return Character.toUpperCase(band.charAt(0)) + band.substring(1) + ": of 100 fights with these attacks, "
-			+ Math.max(1, Math.min(99, Math.round(100 * percentile))) + " dealt less damage.";
+		return w("luckSentence", Character.toUpperCase(band.charAt(0)) + band.substring(1), Math.max(1, Math.min(99,
+			Math.round(100 * percentile))));
 	}
 
 	/** T-194, T-201: luck's tooltip lines: the band explained, then {@code Dealt 112% of expected, 9 s faster.} */
@@ -413,15 +411,13 @@ final class SidePanelModel
 		final boolean none = n.scoredClock <= 0 || seconds <= 0;
 		c.dps = none ? null : oneDecimal((n.damage + n.other) / seconds);
 		c.expDps = none || warning || n.expected <= 0 ? null : oneDecimal((n.expected + n.other) / seconds);
-		c.dpsTip = tipLines(c.dps == null ? "No DPS yet: it starts when your first attack lands." : null,
-			none ? null : dpsParts(n, in, seconds), c.expDps == null ? null : "Exp " + c.expDps
-			+ ": the expected DPS of the same attacks (luck taken out).", c.dps == null ? null
-			: "Per second of the whole fight, eating and idle included." + (c.expDps == null ? "" : " While attacking: exp "
-			+ c.expDps + ", the gear's rate (the infobox's)."), warning ? "Boss data unsure: expected is hidden." : null);
+		c.dpsTip = tipLines(c.dps == null ? w("noDps") : null, none ? null : dpsParts(n, in, seconds), c.expDps == null
+			? null : w("expDps", c.expDps), c.dps == null ? null : w("perSecond") + (c.expDps == null ? ""
+			: w("whileAttacking", c.expDps)), warning ? w("unsureExpected") : null);
 		if (warning)
 		{
 			c.luckWord = Text.small("unsure", MUTED);
-			c.luckTip = "Boss data unsure: luck is hidden.";
+			c.luckTip = w("unsureLuck");
 			return c;
 		}
 		final boolean spread = !Double.isNaN(n.percentile);
@@ -437,9 +433,8 @@ final class SidePanelModel
 			{
 				c.luckWord = Text.title(strengthWord(n.percentile), luckInk(n.percentile));
 			}
-			c.luckTip = (n.expected > 0 ? "You've dealt " + number(n.damage) + ". Expected: "
-				+ number(Math.round(n.expected)) + ".<br>" : "") + "Luck rolls with every hit; its number comes"
-				+ " when the fight ends.";
+			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
+				+ w("luckRolls");
 			return c;
 		}
 		final List<String> tip = new ArrayList<>(4);
@@ -662,7 +657,7 @@ final class SidePanelModel
 		}
 		else if (w.special)
 		{
-			s.append("<br>no DPS: a special is spent by energy, not time");
+			s.append(w("specialNoDps"));
 		}
 		return s.append("</html>").toString();
 	}

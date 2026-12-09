@@ -9,9 +9,14 @@ import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Transparency;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
@@ -22,6 +27,32 @@ import net.runelite.client.ui.FontManager;
  */
 final class SidePanelStyle
 {
+	/** T-253: the panel's longer words, from {@code words.properties}: the same text, read once. */
+	private static final Properties WORDS = new Properties();
+
+	static
+	{
+		try (Reader r = new InputStreamReader(SidePanelStyle.class.getResourceAsStream("words.properties"),
+			StandardCharsets.UTF_8))
+		{
+			WORDS.load(r);
+		}
+		catch (IOException e)
+		{
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** T-201: what the RuneScape fonts can't draw, and what's drawn instead, in pairs, in order. */
+	private static final String[] GLYPHS = w("glyphs").split("\\|", -1);
+
+	/** A word from {@code words.properties}, its {@code %s} filled in. */
+	static String w(String key, Object... args)
+	{
+		final String s = WORDS.getProperty(key);
+		return args.length == 0 ? s : String.format(Locale.ENGLISH, s, args);
+	}
+
 	private SidePanelStyle()
 	{
 	}
@@ -478,11 +509,10 @@ final class SidePanelStyle
 		{
 			return s;
 		}
-		return s.replace("\u2212", "-").replace("\u2013", "-").replace("\u2010", "-").replace("\u2011", "-")
-			.replace(" \u2192 ", " to ").replace("\u2192", " to ").replace("\u2190", " from ").replace("\u2264", "<=")
-			.replace("\u2265", ">=").replace("\u2022", "\u00b7").replace("\u2191", "up ").replace("\u2193", "down ")
-			.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", "\"").replace("\u201d", "\"")
-			.replace("\u2009", " ").replace("\u202f", " ").replace("\u2032", "'").replace("\u2713", "")
-			.replace("\u25b8", "").replace("\u25be", "");
+		for (int i = 0; i < GLYPHS.length; i += 2)
+		{
+			s = s.replace(GLYPHS[i], GLYPHS[i + 1]);
+		}
+		return s;
 	}
 }

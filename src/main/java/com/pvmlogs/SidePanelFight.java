@@ -46,8 +46,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		void saveDebugLog();
 	}
 
-	static final String SAVE_TIP = "Write the last few thousand lines of what the tracker saw to a file, with the loadout "
-		+ "and settings that produced them. Press it when a figure looks wrong";
+	static final String SAVE_TIP = w("saveTip");
 
 	private final Actions actions;
 	private final Folds folds;
@@ -192,8 +191,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				for (int i = 0; i < words.length; i++)
 				{
 					words[i] = t.byTarget.get(i).label.toLowerCase(java.util.Locale.ENGLISH);
-					tips[i] = words[i].equals("boss") ? "Show the boss only" : words[i].equals("adds") ? "Show the adds only"
-						: "Show the boss and the adds together";
+					tips[i] = w("show." + words[i]);
 				}
 				targets = new Switch(words, tips, target, this::pick);
 				damage.setHintComponent(targets);
