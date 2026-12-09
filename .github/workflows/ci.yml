@@ -66,6 +66,10 @@ jobs:
       - name: Test the token count
         run: python3 scripts/test_token_count.py
 
+      # T-250: the side-by-side check's comparison script (standard library only).
+      - name: Test the side-by-side comparison
+        run: python3 scripts/test_oracle_compare.py
+
       - name: Check out the base to compare with
         id: base
         env:
