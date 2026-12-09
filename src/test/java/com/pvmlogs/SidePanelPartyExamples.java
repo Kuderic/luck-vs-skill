@@ -12,6 +12,12 @@ import java.util.Random;
  */
 final class SidePanelPartyExamples
 {
+	/**
+	 * T-238: your own Fight panels for an example, the Fight tab's under the party, kept here now that a member's row
+	 * holds no Fight tab ({@link SidePanelPartyMemberViewTest#yours}).
+	 */
+	static final java.util.Map<SidePanelParty.Input, PanelSnapshot.FightTab> YOURS = new java.util.IdentityHashMap<>();
+
 	private SidePanelPartyExamples()
 	{
 	}
@@ -271,7 +277,7 @@ final class SidePanelPartyExamples
 		yours.name = "Yama";
 		yours.scoredName = "Yama";
 		yours.inParty = true;
-		in.members.get(0).fight = SidePanelModel.fight(yours);
+		YOURS.put(in, SidePanelModel.fight(yours));
 		return in;
 	}
 
@@ -439,17 +445,6 @@ final class SidePanelPartyExamples
 		return SidePanelModel.fight(in);
 	}
 
-	/** A member's Fight panels from their room message for a played fight, round-tripped through JSON, named. */
-	static PanelSnapshot.FightTab theirPanels(SidePanelTimelineExamples.Built b, String name)
-	{
-		final com.google.gson.Gson gson = new com.google.gson.Gson();
-		final LuckVsSkillRoom sent = gson.fromJson(gson.toJson(SidePanelMemberFight.message(b.room, b.view(), 0, null)),
-			LuckVsSkillRoom.class);
-		final SidePanelModel.Input in = SidePanelMemberFight.decode(sent.f);
-		in.whose = name;
-		return SidePanelModel.fight(in);
-	}
-
 	/**
 	 * T-132: an Araxxor kill with araxytes, you and Brindle, each played (the same plan): her panels from her room message
 	 * with the boss-only and adds-only parts, so her Damage card has the switch.
@@ -465,21 +460,9 @@ final class SidePanelPartyExamples
 		in.members.add(row(22, "Brindle", false, 1, hers.room, FightTimeline.room(hers.room, hers.store), false));
 		final SidePanelModel.Input yours = SidePanelTargetExamples.input(mine);
 		yours.inParty = true;
-		in.members.get(0).fight = SidePanelModel.fight(yours);
-		in.members.get(1).fight = SidePanelModel.fight(araxxorDecoded(hers, "Brindle"));
+		YOURS.put(in, SidePanelModel.fight(yours));
 		in.members.get(0).avatar = picture(1, 'Y');
 		in.partyKey = 11;
-		return in;
-	}
-
-	/** A room's message with its parts' timelines, through JSON, read back as a member's input. */
-	static SidePanelModel.Input araxxorDecoded(SidePanelTargetExamples.Room r, String name)
-	{
-		final com.google.gson.Gson gson = new com.google.gson.Gson();
-		final LuckVsSkillRoom sent = gson.fromJson(gson.toJson(SidePanelMemberFight.message(r.room,
-			e -> FightTimeline.room(e, r.store), 0, null)), LuckVsSkillRoom.class);
-		final SidePanelModel.Input in = SidePanelMemberFight.decode(sent.f);
-		in.whose = name;
 		return in;
 	}
 
@@ -543,7 +526,6 @@ final class SidePanelPartyExamples
 		final SidePanelParty.Input in = zebakBoard(b);
 		in.members.get(0).avatar = picture(1, 'Y');
 		in.members.get(1).avatar = picture(4, 'M');
-		in.members.get(2).fight = theirPanels(b[2], "Brindle");
 		return in;
 	}
 
@@ -557,8 +539,7 @@ final class SidePanelPartyExamples
 		final SidePanelParty.Input in = zebakBoard(b);
 		in.members.get(0).avatar = picture(1, 'Y');
 		in.members.get(1).avatar = picture(4, 'M');
-		in.members.get(0).fight = yourPanels(b[0], true);
-		in.members.get(2).fight = theirPanels(b[2], "Brindle");
+		YOURS.put(in, yourPanels(b[0], true));
 		return in;
 	}
 
@@ -583,13 +564,8 @@ final class SidePanelPartyExamples
 		{
 			in.members.add(row(i == 0 ? SidePanelParty.YOU_ID : 30 + i, names[i], i == 0, i - 1, b[i], true));
 		}
-		final SidePanelParty.Member q = in.members.get(1);
-		final SidePanelModel.Input live = SidePanelMemberFight.live(q.figures, SidePanelPartyExamples::itemName);
-		live.whose = q.name;
-		q.fight = SidePanelModel.fight(live);
-		q.fightLive = true;
-		q.avatar = picture(7, 'Q');
-		in.members.get(0).fight = yourPanels(b[0], false);
+		in.members.get(1).avatar = picture(7, 'Q');
+		YOURS.put(in, yourPanels(b[0], false));
 		in.partyKey = 9;
 		return in;
 	}

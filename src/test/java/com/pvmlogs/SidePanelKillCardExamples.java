@@ -13,111 +13,57 @@ final class SidePanelKillCardExamples
 	{
 	}
 
+	/** T-238: was Celebrations on; the kill-end moment is gone, so the input as it is. */
 	static SidePanelModel.Input on(SidePanelModel.Input in)
 	{
-		in.celebrations = true;
 		return in;
 	}
 
-	/**
-	 * T-193: the standing's badges as the record would have them: T-192's shared rules ({@link Badges#earned}) on the
-	 * kill's figures, the game's count and the streak. Call again after changing any of them.
-	 */
+	/** T-238: was the record's badges; the record no longer reaches the card, so the input as it is. */
 	static SidePanelModel.Input recorded(SidePanelModel.Input in)
 	{
-		final SidePanelModel.Standing st = in.standing;
-		if (st != null)
-		{
-			st.kc = in.kc;
-			st.badges = Badges.earned(new LedgerRows.Numbers(in.scope), in.scope.damageTakenAvoidable(), in.kc, st.streak);
-		}
 		return in;
 	}
 
 	/** The Vardorvis example at 1:13. */
 	static SidePanelModel.Input vardorvisLive()
 	{
-		return on(SidePanelExamples.live());
+		return SidePanelExamples.live();
 	}
 
-	/**
-	 * The Vardorvis example's 2:16 kill, KC 271: illustrative PB 1:44, 12th fastest of 16, a C (lowest of the 16 kills'
-	 * spread T-186 measured), 6 ticks from a B; luck-removed PB 1:47.
-	 */
+	/** The Vardorvis example's 2:16 kill, KC 271. */
 	static SidePanelModel.Input vardorvisKill()
 	{
-		final SidePanelModel.Input in = on(SidePanelExamples.dead());
+		final SidePanelModel.Input in = SidePanelExamples.dead();
 		in.kc = 271;
-		final SidePanelModel.Standing st = new SidePanelModel.Standing();
-		st.previousBestClock = 104;
-		st.rank = 12;
-		st.ranked = 16;
-		st.grade = "C";
-		st.basis = "lowest of last 16";
-		st.ticksToNext = 6;
-		st.next = "B";
-		st.previousBestLuckRemoved = 107;
-		in.standing = st;
-		recorded(in);
 		return in;
 	}
 
 	/** Eric's Araxxor kill at KC 555, 42 s in. */
 	static SidePanelModel.Input araxxorLive()
 	{
-		return on(araxxorLiveInput());
+		return araxxorLiveInput();
 	}
 
-	/**
-	 * Eric's Araxxor kill at KC 555 (history.json, T-186): 1:26 against his PB 1:05, 42nd fastest of 199; execution
-	 * 98.7%, top 10% of his last 50, an A, 2 ticks from an S; luck rolled 81; luck removed 1:36 against 1:12.
-	 */
+	/** Eric's Araxxor kill at KC 555 (history.json, T-186): 1:26; execution 98.7%; luck rolled 81. */
 	static SidePanelModel.Input araxxorKill()
 	{
-		final SidePanelModel.Input in = on(araxxorKillInput());
+		final SidePanelModel.Input in = araxxorKillInput();
 		in.kc = 555;
-		in.standing = araxxorStanding();
-		return recorded(in);
+		return in;
 	}
 
-	static SidePanelModel.Standing araxxorStanding()
-	{
-		final SidePanelModel.Standing st = new SidePanelModel.Standing();
-		st.previousBestClock = 65.4;
-		st.rank = 42;
-		st.ranked = 199;
-		st.grade = "A";
-		st.basis = "top 10% of last 50";
-		st.ticksToNext = 2;
-		st.next = "S";
-		st.previousBestLuckRemoved = 72.1;
-		st.streak = 1;
-		return st;
-	}
-
-	/**
-	 * A PB kill (illustrative): the same Araxxor kill as if early in the farm, its 17th: 1:26 against 1:28, the fastest
-	 * of 17, and luck removed 1:36 beating 1:37: the gold PB.
-	 */
+	/** T-238: was a PB kill; no PB on the card now: the same Araxxor kill as its 17th. */
 	static SidePanelModel.Input pbKill()
 	{
 		final SidePanelModel.Input in = araxxorKill();
 		in.kc = 17;
-		final SidePanelModel.Standing st = in.standing;
-		st.previousBestClock = 88.2;
-		st.newPb = true;
-		st.rank = 1;
-		st.ranked = 17;
-		st.basis = "top 12% of last 16";
-		st.previousBestLuckRemoved = 97.4;
-		st.newBestLuckRemoved = true;
-		return recorded(in);
+		return in;
 	}
 
 	/**
-	 * T-189 (illustrative): the PB kill with every badge: the 600th kill, Flawless (as if Araxxor had attack rules and
-	 * nothing avoidable was taken), a Clean run (two ticks of eating, no idle tick, the setup at 99.96%), and a third A
-	 * in a row.
+	 * T-238: was the kill with every badge; no badges now: the same kill as its 600th, with no avoidable damage, two
+	 * ticks of eating, no idle tick and the setup at 99.96%.
 	 */
 	static SidePanelModel.Input allBadges()
 	{
@@ -131,24 +77,19 @@ final class SidePanelKillCardExamples
 		s.efficiency = 0.9996;
 		s.boostCostShare = 0.0003;
 		s.switchCostShare = 0;
-		in.standing.streak = 3;
-		return recorded(in);
+		return in;
 	}
 
-	/** The Araxxor kill before the record has it: your usual beside the clock, no grade or rank yet. */
+	/** T-238: was the kill before the record had it; the card never reads the record now, so the same kill. */
 	static SidePanelModel.Input unrecorded()
 	{
-		final SidePanelModel.Input in = araxxorKill();
-		in.standing = null;
-		return in;
+		return araxxorKill();
 	}
 
-	/** The same kill with Celebrations off: the same tab, without the kill-end moment (T-202). */
+	/** T-238: was Celebrations off; the card is the same either way now. */
 	static SidePanelModel.Input off()
 	{
-		final SidePanelModel.Input in = araxxorKill();
-		in.celebrations = false;
-		return in;
+		return araxxorKill();
 	}
 
 	// ---- T-186's Araxxor kill, as its prototypes had it ----
@@ -183,8 +124,6 @@ final class SidePanelKillCardExamples
 		final SidePanelModel.Input in = araxxor(s, araxxorPlan(32));
 		in.ended = true;
 		in.killed = true;
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(94.2, 88.8, 106.2), 20);
-		in.luckRemoved = new LedgerHistory.Spread(92.3, 89.9, 102.5);
 		return in;
 	}
 
@@ -211,7 +150,6 @@ final class SidePanelKillCardExamples
 		s.boostCostShare = 0.0068;
 		s.switchCostShare = 0.0002;
 		final SidePanelModel.Input in = araxxor(s, araxxorPlan(14));
-		in.average = new LedgerHistory.Average(new LedgerHistory.Spread(94.2, 88.8, 106.2), 20);
 		return in;
 	}
 

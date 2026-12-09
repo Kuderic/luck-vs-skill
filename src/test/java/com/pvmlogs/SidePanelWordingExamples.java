@@ -1,9 +1,7 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,31 +13,6 @@ final class SidePanelWordingExamples
 {
 	private SidePanelWordingExamples()
 	{
-	}
-
-	static SidePanelModel.Input ericsTrip()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.trip();
-		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
-		s.damageTaken = 719;
-		s.dotTaken = 868;
-		s.dotTakenByKind = new LinkedHashMap<>();
-		s.dotTakenByKind.put("venom", 868);
-		s.biggestHitTaken = 44;
-		s.damageTakenUnprotected = 112;
-		in.hitsTaken = 301;
-		in.missedHitsTaken = 52;
-		in.roomDamage = 630;
-		in.roomDamageSources = Arrays.asList("a Ruptura araxyte's explosion", "his own cleave");
-		final List<PanelSnapshot.TripRow> rows = new ArrayList<>();
-		rows.add(SidePanelExamples.tripRow("Araxxor", false, "2:41", "bottom 20%", LedgerRows.Colour.COST));
-		rows.add(SidePanelExamples.tripRow("Araxxor", false, "2:22", "average", LedgerRows.Colour.NEUTRAL));
-		rows.add(SidePanelExamples.tripRow("Araxxor", false, "2:09", "top 18%", LedgerRows.Colour.BETTER));
-		rows.add(SidePanelExamples.tripRow("Araxxor", true, "1:04", "average", LedgerRows.Colour.NEUTRAL));
-		rows.add(SidePanelExamples.tripRow("Araxxor", false, "2:30", "average", LedgerRows.Colour.NEUTRAL));
-		in.tripRows = rows;
-		in.drain = drains(true);
-		return in;
 	}
 
 	/**

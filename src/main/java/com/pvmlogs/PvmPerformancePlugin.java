@@ -9457,10 +9457,6 @@ public class PvmPerformancePlugin extends Plugin
 			HistoryBudget.MONSTER_FIGHTS);
 		lastFinished = current;
 		current = null;
-		if (panel != null)
-		{
-			panel.refresh();
-		}
 		saveHistory();
 	}
 
@@ -9658,10 +9654,6 @@ public class PvmPerformancePlugin extends Plugin
 			debug.log("RECORDS couldn't be loaded or saved: %s", e);
 			log.warn("Luck vs Skill: could not load the boss records", e);
 		}
-		if (panel != null)
-		{
-			panel.refresh();
-		}
 	}
 
 	/**
@@ -9724,11 +9716,6 @@ public class PvmPerformancePlugin extends Plugin
 				for (String line : records.recordedLines())
 				{
 					debug.log("%s", line);
-				}
-				// The kill card gains its PB, rank and grade on the next snapshot.
-				if (panel != null)
-				{
-					panel.refresh();
 				}
 				return "noted and records.json saved";
 			}

@@ -44,7 +44,7 @@ public class SidePanelKillCardLagTest
 		while (live.tick < 1000)
 		{
 			live.run(PvmPerformancePanel.UPDATE_TICKS);
-			final int from = Math.max(0, sent - PvmPerformancePanel.CHART_RESEND);
+			final int from = Math.max(0, sent - 4);
 			sent = live.view().states.length;
 			updates++;
 			for (int i = 0; i < 2; i++)
@@ -135,14 +135,12 @@ public class SidePanelKillCardLagTest
 
 	private static PanelSnapshot snapshot(SidePanelModel.Input in, boolean celebrations)
 	{
-		in.celebrations = celebrations;
 		return new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input()));
 	}
 
 	private static PvmPerformancePanel panel(boolean celebrations)
 	{
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(celebrations);
 		p.setSize(242, 1000);
 		return p;
 	}

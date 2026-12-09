@@ -150,37 +150,6 @@ final class SidePanelRunExamples
 		return newestFirst;
 	}
 
-	/** A trip of a Vardorvis kill and a run of 12 demons, nothing running: the Trip tab as the panel reads it. */
-	static SidePanelModel.Input trip()
-	{
-		final List<Fight> history = tripHistory();
-		final List<Fight> oldestFirst = new ArrayList<>(history);
-		Collections.reverse(oldestFirst);
-		final long since = SidePanelExamples.at(14, 40);
-		// The trip's own sums, as SessionTotals keeps them: every fight in it.
-		final Encounter whole = new Encounter("Trip", null, since);
-		oldestFirst.forEach(whole::add);
-		final SidePanelModel.Input in = new SidePanelModel.Input();
-		in.zone = SidePanelExamples.ZONE;
-		in.kind = SidePanelModel.Kind.TRIP;
-		in.scope = LedgerRows.of(whole);
-		in.tripSince = since;
-		in.hitsTaken = whole.getHitsTaken();
-		in.scoredThrall = in.thrall = 60;
-		in.ended = true;
-		final List<SidePanelHistory.KillRow> rooms = SidePanelHistory.tripRooms(SidePanelHistory.tripSaved(history,
-			since, SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE), null);
-		final List<PanelSnapshot.TripRow> rows = new ArrayList<>();
-		for (SidePanelHistory.KillRow r : rooms)
-		{
-			rows.add(SidePanelModel.tripRow(r));
-		}
-		in.tripRows = rows;
-		// As PvmPerformancePanel.tripLuckScope reads it.
-		in.luckScope = LedgerRows.of(SidePanelModel.withoutRuns(rooms));
-		return in;
-	}
-
 	/** The trip's fights, newest first: a Vardorvis kill ending 2:52 pm, then a run of 12 demons from 3:00 pm. */
 	static List<Fight> tripHistory()
 	{
@@ -191,30 +160,4 @@ final class SidePanelRunExamples
 		return oldestFirst;
 	}
 
-	/** A trip of runs only: no Luck or Execution to show. */
-	static SidePanelModel.Input tripOfRunsOnly()
-	{
-		final List<Fight> oldestFirst = runFights(SidePanelExamples.at(15, 0), 12, 12, 7);
-		final List<Fight> history = new ArrayList<>(oldestFirst);
-		Collections.reverse(history);
-		final long since = SidePanelExamples.at(14, 40);
-		final Encounter whole = new Encounter("Trip", null, since);
-		oldestFirst.forEach(whole::add);
-		final SidePanelModel.Input in = new SidePanelModel.Input();
-		in.zone = SidePanelExamples.ZONE;
-		in.kind = SidePanelModel.Kind.TRIP;
-		in.scope = LedgerRows.of(whole);
-		in.tripSince = since;
-		in.ended = true;
-		final List<SidePanelHistory.KillRow> rooms = SidePanelHistory.tripRooms(SidePanelHistory.tripSaved(history,
-			since, SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE), null);
-		final List<PanelSnapshot.TripRow> rows = new ArrayList<>();
-		for (SidePanelHistory.KillRow r : rooms)
-		{
-			rows.add(SidePanelModel.tripRow(r));
-		}
-		in.tripRows = rows;
-		in.luckScope = LedgerRows.of(SidePanelModel.withoutRuns(rooms));
-		return in;
-	}
 }

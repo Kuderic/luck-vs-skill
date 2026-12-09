@@ -3,12 +3,8 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -146,8 +142,7 @@ public class SidePanelPanelWorkTest
 		final List<java.util.function.Supplier<SidePanelModel.Input>> inputs = java.util.Arrays.asList(
 			SidePanelKillCardExamples::araxxorKill, SidePanelKillCardExamples::araxxorLive,
 			SidePanelKillCardExamples::vardorvisKill, SidePanelExamples::dead, SidePanelExamples::live,
-			SidePanelExamples::unscoredAdds, SidePanelExamples::raid, () -> SidePanelExamples.luckSaved(15),
-			() -> SidePanelTimeBarTest.yama());
+			SidePanelExamples::unscoredAdds, SidePanelExamples::raid, () -> SidePanelExamples.luckSaved(15));
 		for (java.util.function.Supplier<SidePanelModel.Input> make : inputs)
 		{
 			final PanelSnapshot.FightTab live = SidePanelModel.fight(make.get());
@@ -159,8 +154,6 @@ public class SidePanelPanelWorkTest
 				assertEquals(live.card.clock, frozen.card.clock);
 				assertEquals(live.card.dps, frozen.card.dps);
 				assertEquals(live.card.luckTime, frozen.card.luckTime);
-				assertEquals(live.card.skill, frozen.card.skill);
-				assertEquals(live.card.lost, frozen.card.lost);
 			}
 			if (live.damage != null)
 			{
@@ -169,10 +162,6 @@ public class SidePanelPanelWorkTest
 					assertEquals(live.damage.rows.get(i).damage, frozen.damage.rows.get(i).damage);
 					assertEquals(live.damage.rows.get(i).sub, frozen.damage.rows.get(i).sub);
 				}
-			}
-			if (live.budget != null)
-			{
-				assertEquals(live.budget.skillSeconds(), frozen.budget.skillSeconds(), 1e-9);
 			}
 		}
 	}
@@ -187,77 +176,21 @@ public class SidePanelPanelWorkTest
 	// ---- 2. one rebuild at the kill ----
 
 	@Test
-	public void aKillWaitsForItsRecordAFewTicksAtMost()
-	{
-		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
-		h.run(212);
-		h.kill();
-		final SidePanelModel.Input dead = h.input(new SidePanelWeaponRows(), 0, true);
-		dead.standing = null;
-		assertTrue("a counted kill", LedgerHistory.counts(h.room, Collections.<Fight>emptySet()));
-		// Waits while its record is saved, so the card, standing and badges come in one apply.
-		assertTrue(PvmPerformancePanel.waitsForRecord(dead, h.room, false, true));
-		for (int t = 0; t < PvmPerformancePanel.RECORD_WAIT_TICKS; t++)
-		{
-			assertTrue(PvmPerformancePanel.holds(t));
-		}
-		// No longer than 3 s: a slow save shows the kill without its standing.
-		assertFalse(PvmPerformancePanel.holds(PvmPerformancePanel.RECORD_WAIT_TICKS));
-		// Its standing in: no wait.
-		final SidePanelModel.Input recorded = h.input(new SidePanelWeaponRows(), 0, true);
-		assertNotNull(recorded.standing);
-		assertFalse(PvmPerformancePanel.waitsForRecord(recorded, h.room, false, true));
-		// Nothing to wait for: records not loaded, the whole raid on show, a live fight.
-		assertFalse(PvmPerformancePanel.waitsForRecord(dead, h.room, false, false));
-		assertFalse(PvmPerformancePanel.waitsForRecord(dead, h.room, true, true));
-		final SidePanelModel.Input live = h.input(new SidePanelWeaponRows(), 0, false);
-		assertFalse(PvmPerformancePanel.waitsForRecord(live, h.room, false, true));
-	}
-
-	@Test
 	public void theKillIsOneApplyAndOneRebuild()
 	{
 		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
 		h.run(212);
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
 		final int builds = p.fightTab().builds();
 		h.kill();
-		// The snapshot the panel builds once the record is in: the card's final state with its standing.
 		final PanelSnapshot dead = SidePanelHydraLagTest.snapshot(h.input(rows, 0, true));
-		assertNotNull(dead.fight.card.rank);
 		p.apply(dead);
 		assertEquals(builds + 1, p.fightTab().builds());
 		// The record's refresh, when it comes after, finds nothing new: no rebuild.
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, true)));
 		assertEquals(builds + 1, p.fightTab().builds());
-	}
-
-	@Test
-	public void historyIsRebuiltOnlyWhileShown() throws Exception
-	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null, SidePanelPictures.source());
-		flushSwing();
-		final int before = p.historyTab().builds();
-		// A kill saved, then its record: the Fight tab on show, History untouched.
-		p.refresh();
-		p.refresh();
-		flushSwing();
-		assertEquals(before, p.historyTab().builds());
-		// Shown: rebuilt then (its tab's pick), and again for a refresh while it's up.
-		SwingUtilities.invokeAndWait(() -> p.tabs().select(p.tabs().getTab(1)));
-		final int shown = p.historyTab().builds();
-		assertTrue(shown > before);
-		p.refresh();
-		flushSwing();
-		assertEquals(shown + 1, p.historyTab().builds());
-		// Back on Fight: hidden again.
-		SwingUtilities.invokeAndWait(() -> p.tabs().select(p.tabs().getTab(0)));
-		p.refresh();
-		flushSwing();
-		assertEquals(shown + 1, p.historyTab().builds());
 	}
 
 	// ---- 2. no whole rebuild in a fight without a structure change ----
@@ -267,11 +200,9 @@ public class SidePanelPanelWorkTest
 	{
 		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel.ChartBook book = new PvmPerformancePanel.ChartBook();
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
 		h.run(6);
-		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, book.from(h.room, h.view().states.length), false)));
+		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
 		final SidePanelFightTab tab = p.fightTab();
 		final int builds = tab.builds();
 		final int slots = tab.slotBuilds();
@@ -280,8 +211,7 @@ public class SidePanelPanelWorkTest
 		while (h.tick < 212)
 		{
 			h.run(PvmPerformancePanel.UPDATE_TICKS);
-			final PanelSnapshot s = SidePanelHydraLagTest.snapshot(h.input(rows, book.from(h.room,
-				h.view().states.length), false));
+			final PanelSnapshot s = SidePanelHydraLagTest.snapshot(h.input(rows, 0, false));
 			if (!s.fight.structure().equals(last))
 			{
 				structures.add(s.fight.structure());
@@ -289,105 +219,19 @@ public class SidePanelPanelWorkTest
 			}
 			p.apply(s);
 		}
-		// Eric's three: the first hit taken (a section that comes), the weapon switched and the missed switch (a row
-		// more, in place, not in the structure).
-		assertEquals(structures.toString(), 2, structures.size());
+		// Eric's three: the first hit taken (T-238: no Damage taken section now, so no section comes), the weapon switched
+		// and the missed switch (a row more, in place, not in the structure).
+		assertEquals(structures.toString(), 1, structures.size());
 		assertEquals("no whole rebuild in the fight", builds, tab.builds());
-		// The one section that came (Damage taken, at the first hit) was built on its own; the rows added in place.
-		assertEquals(1, tab.slotBuilds() - slots);
-		// And the rows are there: two weapons, the hits taken, the switch's part.
+		// No section came; the rows were added in place.
+		assertEquals(0, tab.slotBuilds() - slots);
+		// And the rows are there: two weapons.
 		assertEquals(2, count(tab, SidePanelParts.SourceRowView.class));
-		assertNotNull(SidePanelPictures.sectionOf(tab, "taken"));
-	}
-
-	@Test
-	public void aSectionRebuiltOnItsOwnStaysWhereItWasWithItsFoldAndLine()
-	{
-		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
-		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
-		h.run(60);
-		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
-		final SidePanelFightTab tab = p.fightTab();
-		assertNull(SidePanelPictures.sectionOf(tab, "taken"));
-		final List<String> order = ids(tab);
-		h.run(30);
-		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
-		final SidePanelSection taken = SidePanelPictures.sectionOf(tab, "taken");
-		assertNotNull(taken);
-		// Last, as the whole build places it; the rest in their order.
-		final List<String> now = ids(tab);
-		assertEquals("taken", now.get(now.size() - 1));
-		assertEquals(order, now.subList(0, now.size() - 1));
-		// The same as a whole build of the same snapshot.
-		final PvmPerformancePanel whole = new PvmPerformancePanel(null, null, null, null);
-		whole.setCelebrations(true);
-		whole.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
-		assertEquals(ids(whole.fightTab()), now);
-		assertEquals(SidePanelPictures.sectionOf(whole.fightTab(), "taken").summary(), taken.summary());
 	}
 
 	// ---- 4. the kill-end moment ----
 
-	@Test
-	public void theKillEndMomentRepaintsOnlyTheCardTwentyTimesASecond()
-	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.setCelebrations(true);
-		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()), null,
-			SidePanelParty.party(new SidePanelParty.Input())));
-		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
-			SidePanelParty.party(new SidePanelParty.Input())));
-		final SidePanelKillCard card = (SidePanelKillCard) p.fightTab().getComponent(0);
-		assertTrue(card.celebrating());
-		card.showing = () -> true;
-		// 50 ms a frame: 20 a second, for 0.6 s.
-		assertEquals(50, SidePanelKillCard.FRAME_MS);
-		assertEquals(12, SidePanelKillCard.FRAMES);
-		card.setSize(SidePanelStyle.CONTENT_WIDTH, card.getPreferredSize().height);
-		final int tab = p.fightTab().tabRepaints();
-		final int layouts = SidePanelParts.relayouts;
-		final List<Long> frames = new ArrayList<>();
-		final BufferedImage img = new BufferedImage(card.getWidth(), card.getHeight(), BufferedImage.TYPE_INT_RGB);
-		while (card.celebrating())
-		{
-			card.step();
-			final Graphics2D g = img.createGraphics();
-			final long t0 = System.nanoTime();
-			card.paint(g);
-			frames.add(System.nanoTime() - t0);
-			g.dispose();
-		}
-		// The card's own repaints: the tab isn't asked to repaint, nothing is laid out.
-		assertEquals(tab, p.fightTab().tabRepaints());
-		assertEquals(layouts, SidePanelParts.relayouts);
-		assertEquals(SidePanelKillCard.FRAMES, frames.size());
-		Collections.sort(frames);
-		System.out.println(String.format("T-218, the kill-end moment: %d frames of the card alone, paint p50 %.3f max %.3f"
-			+ " ms", frames.size(), frames.get(frames.size() / 2) / 1e6, frames.get(frames.size() - 1) / 1e6));
-	}
-
 	// ---- helpers ----
-
-	private static void flushSwing() throws Exception
-	{
-		SwingUtilities.invokeAndWait(() -> { });
-		SwingUtilities.invokeAndWait(() -> { });
-	}
-
-	private static List<String> ids(SidePanelFightTab tab)
-	{
-		final List<String> out = new ArrayList<>();
-		for (java.awt.Component c : tab.getComponents())
-		{
-			if (c instanceof SidePanelSection)
-			{
-				out.add(((SidePanelSection) c).id());
-			}
-		}
-		return out;
-	}
 
 	private static int count(java.awt.Container c, Class<?> type)
 	{

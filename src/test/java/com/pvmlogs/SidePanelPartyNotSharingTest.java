@@ -11,7 +11,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -214,7 +213,7 @@ public class SidePanelPartyNotSharingTest
 						{
 							final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
 							p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), null, t));
-							SidePanelPictures.draw(p.tabs(), p.fightTab(), scale);
+							SidePanelPictures.draw(SidePanelPictures.noTabs(), p.fightTab(), scale);
 							final SidePanelPartyMeter m = p.partySection().meter();
 							final String where = larger + " " + smooth + " " + scale + " " + t.rows.size() + " rows: ";
 							// T-208: at Smooth or Larger a long name may be cut shorter beside the three figures.
@@ -269,7 +268,7 @@ public class SidePanelPartyNotSharingTest
 		assertTrue(tip(m, h + 1 * rh + 2).contains("Moss Pike and Brindle"));
 		// Your row: what the row doesn't show.
 		assertTrue(tip(m, h + 2), tip(m, h + 2).startsWith("You: 15.3k damage, 36% of the party's, "));
-		assertTrue(tip(m, h + 2), tip(m, h + 2).contains("Luck: ") && tip(m, h + 2).contains("Skill: "));
+		assertTrue(tip(m, h + 2), tip(m, h + 2).contains("Luck: "));
 		// The header has no tooltip of a row.
 		assertNull(m.getToolTipText(new java.awt.event.MouseEvent(m, java.awt.event.MouseEvent.MOUSE_MOVED, 0, 0, 5, 2, 0,
 			false)));

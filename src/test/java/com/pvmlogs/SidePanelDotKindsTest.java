@@ -1,11 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 
@@ -51,31 +47,12 @@ public class SidePanelDotKindsTest
 	}
 
 	@Test
-	public void theTripMixesOldAndNewKills()
-	{
-		final PanelSnapshot.TripTab trip = SidePanelModel.trip(SidePanelExamples.tripMixedOldAndNew());
-		assertEquals(Arrays.asList("burn dmg 20", "venom dmg 40", "DoT dmg 40"), dotRows(lefts(trip.other)));
-		assertEquals("+290 thrall, 100 DoT", trip.tiles.get(1).sub.text);
-	}
-
-	@Test
 	public void otherKindsByNameAndTheirRowNames()
 	{
 		assertEquals("Bleed", SidePanelModel.dotSourceName("bleed"));
 		assertEquals("Damage over time", SidePanelModel.dotSourceName(DotKinds.REMAINDER));
 		assertEquals("Disease", SidePanelModel.dotSourceName("disease"));
 		assertEquals("12 bleed", SidePanelModel.dotTile(SidePanelExamples.kinds("bleed", 12), 12));
-	}
-
-	@Test
-	public void takenLinesAreAfterTheFightOnly()
-	{
-		final SidePanelModel.Input running = SidePanelExamples.venomDealtPoisonTaken();
-		running.ended = false;
-		running.killed = false;
-		final PanelSnapshot.FightTab tab = SidePanelModel.fight(running);
-		// The Damage taken card while it runs is the live total only, as before T-063.
-		assertTrue(tab.taken == null || dotRows(lefts(tab.taken)).isEmpty());
 	}
 
 	@Test

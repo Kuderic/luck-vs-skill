@@ -7,7 +7,6 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
@@ -68,10 +67,6 @@ final class SidePanelParts
 			else if (k instanceof Legend)
 			{
 				((Legend) k).restyle();
-			}
-			else if (k instanceof SidePanelTimeBudgetBar)
-			{
-				((SidePanelTimeBudgetBar) k).restyle();
 			}
 			else if (k instanceof java.awt.Container)
 			{
@@ -608,52 +603,6 @@ final class SidePanelParts
 		}
 	}
 
-	/** Paints a fill kind over a shape: solid, striped, or an outline (spec section 2, fills). */
-	static void paint(Graphics2D g, Shape area, PanelSnapshot.Fill fill, Color outline)
-	{
-		switch (fill)
-		{
-			case KEPT:
-				g.setColor(SidePanelStyle.KEPT);
-				g.fill(area);
-				break;
-			case COST:
-				g.setColor(SidePanelStyle.COST);
-				g.fill(area);
-				break;
-			case MINOR_COST:
-				g.setColor(SidePanelStyle.MINOR_COST);
-				g.fill(area);
-				break;
-			case UNSCORED:
-				g.setColor(SidePanelStyle.UNSCORED);
-				g.fill(area);
-				break;
-			case EATING:
-				g.setColor(SidePanelStyle.EATING);
-				g.fill(area);
-				break;
-			case MECHANICS:
-				g.setColor(SidePanelStyle.MECHANICS);
-				g.fill(area);
-				break;
-			case LUCK_SLOWER:
-			case LUCK_AVERAGE:
-				// T-214: luck that cost time, striped in luck's violet ({@code outline}: its roll's strength), never skill's
-				// orange: the bar's orange is skill's alone.
-				stripes(g, area, SidePanelStyle.LUCK_STRIPE_GROUND, outline == null ? SidePanelStyle.LUCK : outline);
-				break;
-			case LUCK_FASTER:
-				// The time luck saved (T-042): best play dimmed under luck's stripes, on the bar and its swatch alike.
-				g.setColor(SidePanelStyle.KEPT);
-				g.fill(area);
-				SidePanelTimeBudgetBar.saved(g, area, outline == null ? SidePanelStyle.LUCK : outline);
-				break;
-			default:
-				break;
-		}
-	}
-
 	/** 45° stripes, 2 px of {@code stripe} on {@code ground}, inside {@code area}. */
 	static void stripes(Graphics2D g, Shape area, Color ground, Color stripe)
 	{
@@ -670,44 +619,6 @@ final class SidePanelParts
 			g.draw(new java.awt.geom.Line2D.Double(x, b.getMaxY(), x + h, b.getY()));
 		}
 		g.setClip(clip);
-	}
-
-	/** An 8 × 8 legend swatch. */
-	static final class Swatch extends JComponent
-	{
-		private PanelSnapshot.Fill fill;
-		private Color outline;
-
-		Swatch(PanelSnapshot.Fill fill)
-		{
-			this.fill = fill;
-			setOpaque(false);
-		}
-
-		void set(PanelSnapshot.Fill f, Color o)
-		{
-			if (f != fill || o != outline)
-			{
-				fill = f;
-				outline = o;
-				repaint();
-			}
-		}
-
-		@Override
-		public Dimension getPreferredSize()
-		{
-			return new Dimension(12, 12);
-		}
-
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			final Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			SidePanelParts.paint(g2, new Rectangle2D.Double(0, 2, 8, 8), fill, outline);
-			g2.dispose();
-		}
 	}
 
 	/** A two-line list row in a card: name and value, then sub-line and chip (targets, rooms, the last fight). */

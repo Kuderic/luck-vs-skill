@@ -34,16 +34,6 @@ final class SidePanelStatTile extends JPanel
 		set(t);
 	}
 
-	/** A tile whose sub-line wraps rather than being cut; {@code width} is the tile's inside. */
-	static SidePanelStatTile wrapping(PanelSnapshot.Tile t, int width)
-	{
-		final SidePanelStatTile tile = new SidePanelStatTile(t);
-		tile.remove(tile.sub);
-		tile.wrapped = new SidePanelParts.Paragraph(t.sub.text, t.sub.colour, SidePanelStyle.Type.SMALL, width);
-		tile.add(tile.wrapped);
-		return tile;
-	}
-
 	void set(PanelSnapshot.Tile t)
 	{
 		label.set(t.label);
@@ -59,24 +49,6 @@ final class SidePanelStatTile extends JPanel
 			edge = t.edge;
 			repaint();
 		}
-	}
-
-	/** The tile's fill: the card's, or the panel's for tiles inside a card (History's boss card). */
-	void setFill(Color f)
-	{
-		fill = f;
-		repaint();
-	}
-
-	/** The sub-line's text, for tests. */
-	SidePanelText subText()
-	{
-		return sub;
-	}
-
-	String valueText()
-	{
-		return value.getText();
 	}
 
 	@Override

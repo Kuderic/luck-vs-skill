@@ -254,30 +254,6 @@ final class SidePanelSection extends JPanel
 		}
 	}
 
-	/** T-206: the y of each divider line on the card, for tests; empty while folded. */
-	java.util.List<Integer> dividers()
-	{
-		final java.util.List<Integer> out = new java.util.ArrayList<>();
-		if (!body.isVisible())
-		{
-			return out;
-		}
-		java.awt.Component above = null;
-		for (java.awt.Component k : body.getComponents())
-		{
-			if (!k.isVisible())
-			{
-				continue;
-			}
-			if (above != null && (rows.contains(k) || rows.contains(above)))
-			{
-				out.add(body.getY() + (above.getY() + above.getHeight() + k.getY()) / 2);
-			}
-			above = k;
-		}
-		return out;
-	}
-
 	/** T-206: the title strip, for tests: what the hover lights. */
 	JComponent strip()
 	{
@@ -402,26 +378,6 @@ final class SidePanelSection extends JPanel
 		return summary.isVisible() ? summary.mark : null;
 	}
 
-	/**
-	 * T-207: the folded summary's bar in the section's coordinates (its full width on the first line), for tests; null
-	 * for none, or a summary without a bar.
-	 */
-	java.awt.Rectangle summaryBar()
-	{
-		if (!summary.isVisible() || !summary.tall() || summary.text.isEmpty())
-		{
-			return null;
-		}
-		final java.awt.Point p = javax.swing.SwingUtilities.convertPoint(summary.getParent(), summary.getLocation(), this);
-		return new java.awt.Rectangle(p.x, p.y + Summary.BAR_TOP, summary.getWidth(), Summary.TIME_BAR);
-	}
-
-	/** T-214: the fills the folded time bar drew last (any section's), for tests. */
-	static java.util.List<PanelSnapshot.Fill> summaryBarDrawn()
-	{
-		return Summary.drawn;
-	}
-
 	/** T-188: the summary on show, for tests; empty for none. */
 	String summary()
 	{
@@ -449,7 +405,7 @@ final class SidePanelSection extends JPanel
 		 */
 		boolean tall()
 		{
-			return mark != null && mark.kind != PanelSnapshot.Mark.Kind.GRADE;
+			return mark != null;
 		}
 
 		/** T-207: the bar's top in a tall summary, room for Luck's marker above and below it. */
@@ -480,92 +436,32 @@ final class SidePanelSection extends JPanel
 				x = paintMark(g, mark, w, getHeight() - line, line);
 			}
 			final int base = getHeight() - fm.getDescent();
-			if (mark != null && mark.runs.length > 0)
-			{
-				// T-199: each label with its number in its colour; the last that doesn't fit is cut with "…".
-				for (PanelSnapshot.Text run : mark.runs)
-				{
-					final int room = w - x;
-					final String shown = LedgerRows.cut(run.text, fm::stringWidth, room);
-					g.setColor(run.colour);
-					g.drawString(shown, x, base);
-					x += fm.stringWidth(shown);
-					if (!shown.equals(run.text) || x >= w)
-					{
-						break;
-					}
-				}
-				g.dispose();
-				return;
-			}
 			g.setColor(colour);
 			g.drawString(LedgerRows.cut(text, fm::stringWidth, w - x), x, base);
 			g.dispose();
 		}
 
-		/** T-214: the time bar's fills as last painted, for tests. */
-		static java.util.List<PanelSnapshot.Fill> drawn = java.util.Collections.emptyList();
-
-		/** The picture; returns where the words start. */
+		/** The picture; returns where the words start. T-238: Damage's share bar is the only one. */
 		private static int paintMark(java.awt.Graphics2D g, PanelSnapshot.Mark m, int w, int lineTop, int line)
 		{
-			switch (m.kind)
+			// T-198: Damage's share bar in small; T-207: the full width, the numbers under it.
+			final int y = BAR_TOP;
+			double total = 0;
+			for (double f : m.shares)
 			{
-				case TIME:
-				{
-					// T-214: the open section's bar, its segments, order and colours, 6 px tall; no tick, labels or marker.
-					drawn = SidePanelTimeBudgetBar.paintBar(g, m.budget, 0, BAR_TOP, w, TIME_BAR);
-					return 0;
-				}
-				case SHARES:
-				{
-					// T-198: Damage's share bar in small; T-207: the full width, the numbers under it.
-					final int y = BAR_TOP;
-					double total = 0;
-					for (double f : m.shares)
-					{
-						total += f;
-					}
-					int x = 0;
-					double acc = 0;
-					for (int i = 0; i < m.shares.length; i++)
-					{
-						acc += m.shares[i];
-						final int end = i == m.shares.length - 1 ? w : (int) Math.round(acc / Math.max(1e-9, total) * w);
-						g.setColor(m.colours[i]);
-						g.fillRect(x, y, Math.max(0, end - x), TIME_BAR);
-						x = end;
-					}
-					return 0;
-				}
-				case LUCK:
-				{
-					// T-207: the track the full width, its marker standing above and below it, the band under it.
-					final int y = BAR_TOP;
-					final int a = w / 4;
-					final int b = w * 3 / 4;
-					g.setColor(SidePanelStyle.LUCK_TRACK_DIM);
-					g.fillRect(0, y, a, TIME_BAR);
-					g.setColor(SidePanelStyle.LUCK_TRACK_NORMAL);
-					g.fillRect(a, y, b - a, TIME_BAR);
-					g.setColor(SidePanelStyle.LUCK_TRACK_BRIGHT);
-					g.fillRect(b, y, w - b, TIME_BAR);
-					final int at = (int) Math.round((Math.max(1, Math.min(100, m.roll)) - 1) / 99.0 * (w - 2));
-					g.setColor(SidePanelStyle.VALUE);
-					g.fillRect(at, y - BAR_TOP, 2, TIME_BAR + 2 * BAR_TOP);
-					return 0;
-				}
-				default:
-				{
-					// The grade's chip: its letter in its colour, edged with it.
-					final java.awt.FontMetrics fm = g.getFontMetrics();
-					final int cw = fm.stringWidth(m.grade) + 6;
-					g.setColor(m.colour);
-					g.drawRect(0, lineTop, cw - 1, line - 1);
-					g.drawString(m.grade, 3, lineTop + line - fm.getDescent());
-					return cw + 5;
-				}
+				total += f;
 			}
+			int x = 0;
+			double acc = 0;
+			for (int i = 0; i < m.shares.length; i++)
+			{
+				acc += m.shares[i];
+				final int end = i == m.shares.length - 1 ? w : (int) Math.round(acc / Math.max(1e-9, total) * w);
+				g.setColor(m.colours[i]);
+				g.fillRect(x, y, Math.max(0, end - x), TIME_BAR);
+				x = end;
+			}
+			return 0;
 		}
 	}
 

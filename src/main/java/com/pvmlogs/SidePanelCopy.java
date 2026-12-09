@@ -35,7 +35,6 @@ final class SidePanelCopy
 			return null;
 		}
 		in.scope = scope(in.scope);
-		in.luckScope = scope(in.luckScope);
 		in.view = view(in.view);
 		in.takenByAttack = map(in.takenByAttack);
 		in.scoredDotByKind = map(in.scoredDotByKind);

@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -82,14 +81,6 @@ public class SidePanelTimesTest
 	}
 
 	@Test
-	public void theTripHeaderAndItsShortForm()
-	{
-		final PanelSnapshot.TripTab trip = SidePanelModel.trip(SidePanelExamples.trip());
-		assertEquals("since 2:52 pm · fighting time", trip.header.sub.text);
-		assertEquals(java.util.Arrays.asList("since 2:52 pm · in fights", "since 2:52 pm"), trip.header.subShort);
-	}
-
-	@Test
 	public void aHeaderThatNoLongerFitsDrawsItsShortForm()
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
@@ -97,7 +88,7 @@ public class SidePanelTimesTest
 		try
 		{
 			panel.setText(true, false);
-			SidePanelPictures.draw(panel.tabs(), panel.fightTab(), 1);
+			SidePanelPictures.draw(SidePanelPictures.noTabs(), panel.fightTab(), 1);
 			// T-132 review: where "700 HP · solo · 3:31 pm" doesn't fit beside the clock, the time of day goes first, so
 			// the label stays. T-202: a room's header is its kill card, which has the room for it in Larger text.
 			String shown = null;

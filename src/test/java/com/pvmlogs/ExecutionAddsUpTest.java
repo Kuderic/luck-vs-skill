@@ -83,27 +83,6 @@ public class ExecutionAddsUpTest
 		assertEquals("drained (-5 dmg)", row(rows, " stat boost").right);
 	}
 
-	@Test
-	public void theOverlayAndThePanelAgreeOnStatBoost()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		in.scope = erics();
-		final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-		final List<LedgerRows.Row> rows = LedgerRows.build(in.scope, LedgerRows.State.fight("Vardorvis", true, true,
-			false), new LedgerRows.Settings());
-		for (PanelSnapshot.Part p : tab.execution.parts)
-		{
-			// T-199's word for it; the cost under its bar (T-198).
-			if (p.label.text.equals("Boosts"))
-			{
-				assertEquals(row(rows, " stat boost").right, p.value.text + (p.note.text.isEmpty() ? "" : " ("
-					+ p.note.text + ")"));
-				return;
-			}
-		}
-		throw new AssertionError("no stat boost part");
-	}
-
 	// ---- A: the losses add up ----
 
 	@Test
@@ -210,15 +189,4 @@ public class ExecutionAddsUpTest
 
 	// ---- the tooltip ----
 
-	@Test
-	public void theExecutionTileAndCardCarryTheSum()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		in.scope = erics();
-		final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-		final String sum = LedgerRows.executionSum(new LedgerRows.Numbers(in.scope), false);
-		assertEquals("<html>" + sum + "<br>" + SidePanelModel.TICK_NOTE + "</html>", tab.execution.tooltip);
-		// The card's figure is the sum's.
-		assertTrue(sum.endsWith(" = " + tab.execution.hint.text));
-	}
 }

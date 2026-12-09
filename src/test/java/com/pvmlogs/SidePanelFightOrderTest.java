@@ -1,8 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
@@ -26,24 +24,7 @@ public class SidePanelFightOrderTest
 	{
 		// The 2:17 Vardorvis kill, with damage taken. T-202: no Damage over time, Ticks or Details sections.
 		final List<String> order = order(SidePanelExamples.dead());
-		assertEquals("[card, damage, curve, budget, execution, taken]", order.toString());
-	}
-
-	/** Eric's pick (07:45): at the top 1% the hover reads 99, never 100; a share is 1% to 99%. */
-	@Test
-	public void theCaptionsSharesAreOneTo99Percent()
-	{
-		assertEquals(99, SidePanelModel.curveShare(0.996));
-		assertEquals(99, SidePanelModel.curveShare(1.0));
-		assertEquals(1, SidePanelModel.curveShare(0.002));
-		assertEquals(1, SidePanelModel.curveShare(0));
-		assertEquals(62, SidePanelModel.curveShare(0.62));
-		for (int z : new int[]{15, -15, 7, -7})
-		{
-			final PanelSnapshot.Curve c = SidePanelModel.fight(SidePanelExamples.luckSaved(z)).curve;
-			assertFalse(c.tooltip, c.tooltip.matches(".*, (100|0) dealt.*") || c.tooltip.matches(".*\\b(Top|Bottom) (100|0)%.*"));
-		}
-		assertTrue(SidePanelModel.fight(SidePanelExamples.luckSaved(15)).curve.tooltip.contains(" 99 dealt less"));
+		assertEquals("[card, damage]", order.toString());
 	}
 
 	@Test
@@ -51,7 +32,7 @@ public class SidePanelFightOrderTest
 	{
 		// Skill runs live (executionLive); Luck's curve and the time budget wait for the end.
 		final List<String> order = order(SidePanelExamples.live());
-		assertEquals("[card, damage, execution, taken]", order.toString());
+		assertEquals("[card, damage]", order.toString());
 	}
 
 	@Test
@@ -66,7 +47,7 @@ public class SidePanelFightOrderTest
 	public void aMonsterRunKeepsItsLightViewInTheSameOrder()
 	{
 		// T-202: its tiles (kills, kills an hour, DPS, damage) and the Timeline inside Damage.
-		assertEquals("[tiles, damage, taken]", order(SidePanelRunExamples.saved()).toString());
+		assertEquals("[tiles, damage]", order(SidePanelRunExamples.saved()).toString());
 	}
 
 	@Test
@@ -79,113 +60,13 @@ public class SidePanelFightOrderTest
 			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE, null, kill.view());
 		final List<String> order = order(in);
 		assertEquals(order.indexOf("card") + 1, order.indexOf("damage"));
-		assertEquals(order.indexOf("damage") + 1, order.indexOf("curve"));
-		assertEquals(order.indexOf("curve") + 1, order.indexOf("budget"));
-		assertEquals(order.indexOf("budget") + 1, order.indexOf("execution"));
 	}
 
 	// ---- the curve's tail ----
 
-	@Test
-	public void theTailFollowsZ()
-	{
-		// Top: from the marker to the right edge; bottom: from the left edge to the marker.
-		assertEquals(2.33, SidePanelLuckCurve.tail(2.33)[0], 1e-9);
-		assertEquals(3, SidePanelLuckCurve.tail(2.33)[1], 1e-9);
-		assertEquals(-3, SidePanelLuckCurve.tail(-1.28)[0], 1e-9);
-		assertEquals(-1.28, SidePanelLuckCurve.tail(-1.28)[1], 1e-9);
-		assertEquals(0, SidePanelLuckCurve.tail(0)[0], 1e-9);
-		// Clamped as the marker is.
-		assertEquals(SidePanelModel.CURVE_Z_LIMIT, SidePanelLuckCurve.tail(9)[0], 1e-9);
-	}
-
-	@Test
-	public void theCurveExplainsItsTail()
-	{
-		// T-201: the band explained once, then what the curve's width is.
-		final String bottom = SidePanelModel.fight(SidePanelExamples.dead()).curve.tooltip;
-		assertTrue(bottom, bottom.contains("Bottom 20%: of 100 fights with these attacks, 20 dealt"));
-		assertTrue(bottom, bottom.contains(SidePanelModel.CURVE_SPREAD.substring(0, 20)));
-		// On the tab: the curve carries it.
-		final SidePanelFightTab view = view(SidePanelExamples.dead());
-		final SidePanelLuckCurve curve = all(view, SidePanelLuckCurve.class).get(0);
-		assertNotNull(curve.getToolTipText());
-		assertTrue(curve.getToolTipText(), curve.getToolTipText().contains("of 100 fights with these attacks"));
-	}
-
 	// ---- the hover line ----
 
-	@Test
-	public void hoveringTheChartMarksTheSameTickInTheStripWithNoRebuild()
-	{
-		final SidePanelFightTab view = view(SidePanelExamples.sireWeapons());
-		layoutAll(view);
-		final SidePanelDamageChart chart = all(view, SidePanelDamageChart.class).get(0);
-		final SidePanelTickStrip strip = all(view, SidePanelTickStrip.class).get(0);
-		final int builds = view.builds();
-		final java.awt.Dimension chartSize = chart.getSize();
-		move(chart, chart.getWidth() / 2, 10);
-		final int tick = chart.tickAt(chart.getWidth() / 2);
-		assertTrue(tick > 0);
-		assertEquals(tick, data(view).hover());
-		// The strip's cell for that tick is the one hovered: the strip maps it back.
-		final int col = tick % SidePanelTickStrip.PER_ROW;
-		final int row = tick / SidePanelTickStrip.PER_ROW;
-		final int sx = (int) Math.round(col * (SidePanelTickStrip.TICK + SidePanelTickStrip.GAP) + 1);
-		final int sy = row * (SidePanelTickStrip.TICK_HEIGHT + SidePanelTickStrip.ROW_GAP) + 2;
-		assertEquals(tick, strip.tickAt(sx, sy));
-		// No rebuild, no new size: nothing to lay out.
-		assertEquals(builds, view.builds());
-		assertEquals(chartSize, chart.getSize());
-		// Leaving clears it.
-		exit(chart);
-		assertEquals(-1, data(view).hover());
-	}
-
-	@Test
-	public void hoveringATickCellPutsTheLineOnTheChart()
-	{
-		final SidePanelFightTab view = view(SidePanelExamples.sireWeapons());
-		layoutAll(view);
-		final SidePanelTickStrip strip = all(view, SidePanelTickStrip.class).get(0);
-		final SidePanelDamageChart chart = all(view, SidePanelDamageChart.class).get(0);
-		// The 12th tick of the second row.
-		final int sx = (int) Math.round(11 * (SidePanelTickStrip.TICK + SidePanelTickStrip.GAP) + 1);
-		final int sy = SidePanelTickStrip.TICK_HEIGHT + SidePanelTickStrip.ROW_GAP + 2;
-		move(strip, sx, sy);
-		assertEquals(SidePanelTickStrip.PER_ROW + 11, data(view).hover());
-		assertEquals(SidePanelTickStrip.PER_ROW + 11, chart.tickAt((int) Math.round(chart.xOf(SidePanelTickStrip.PER_ROW
-			+ 11))));
-		// Between rows: nothing.
-		move(strip, sx, SidePanelTickStrip.TICK_HEIGHT + 1);
-		assertEquals(-1, data(view).hover());
-	}
-
-	@Test
-	public void theReadoutIsTheClockAndDamageAgainstExpected()
-	{
-		final SidePanelFightTab view = view(SidePanelExamples.sireWeapons());
-		final SidePanelDamageChart chart = all(view, SidePanelDamageChart.class).get(0);
-		final String r = chart.readout(100, true);
-		assertTrue(r, r.matches("1:00 · [\\d,]+ / [\\d,]+"));
-		assertTrue(chart.readout(100, false).matches("1:00 · [\\d,]+"));
-	}
-
 	// ---- helpers ----
-
-	private static SidePanelChartData data(SidePanelFightTab view)
-	{
-		try
-		{
-			final java.lang.reflect.Field f = SidePanelFightTab.class.getDeclaredField("chartData");
-			f.setAccessible(true);
-			return (SidePanelChartData) f.get(view);
-		}
-		catch (ReflectiveOperationException e)
-		{
-			throw new AssertionError(e);
-		}
-	}
 
 	private static SidePanelFightTab view(SidePanelModel.Input in)
 	{
@@ -193,12 +74,6 @@ public class SidePanelFightOrderTest
 		final SidePanelFightTab view = panel.fightTab();
 		view.apply(SidePanelModel.fight(in));
 		return view;
-	}
-
-	private static void layoutAll(SidePanelFightTab view)
-	{
-		view.setSize(SidePanelStyle.CONTENT_WIDTH, view.getPreferredSize().height);
-		SidePanelPictures.layout(view);
 	}
 
 	/** The tab's sections in order, with the kill card as "card" and a run's tiles' grid as "tiles". */
@@ -221,22 +96,6 @@ public class SidePanelFightOrderTest
 			}
 		}
 		return out;
-	}
-
-	private static void move(Component c, int x, int y)
-	{
-		for (MouseMotionListener l : c.getMouseMotionListeners())
-		{
-			l.mouseMoved(new MouseEvent(c, MouseEvent.MOUSE_MOVED, 0L, 0, x, y, 0, false));
-		}
-	}
-
-	private static void exit(Component c)
-	{
-		for (MouseListener l : c.getMouseListeners())
-		{
-			l.mouseExited(new MouseEvent(c, MouseEvent.MOUSE_EXITED, 0L, 0, 0, 0, 0, false));
-		}
 	}
 
 	private static <T> List<T> all(Container c, Class<T> type)

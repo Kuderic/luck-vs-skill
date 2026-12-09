@@ -86,7 +86,6 @@ public class SidePanelNoLagTest
 			SidePanelModel.fillRoom(in, room);
 			in.view = view();
 			in.weaponRows = rows == null ? null : rows.rows(room, in.view);
-			in.chartFrom = chartFrom;
 			return in;
 		}
 	}
@@ -124,49 +123,35 @@ public class SidePanelNoLagTest
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.setSize(new Dimension(242, 1000));
-		int sent = live.view().states.length;
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0)), null));
+		panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0))));
 		final SidePanelFightTab tab = panel.fightTab();
 		final int builds = tab.builds();
 		SidePanelPictures.layout(panel);
-		int stripRows = SidePanelTickStrip.rows(sent);
-		int stripLayouts = 0;
 		int digitLayouts = 0;
 		int updates = 0;
 		// Ten minutes of a fight, a snapshot every 5 ticks.
 		while (live.tick < 1000)
 		{
 			live.run(PvmPerformancePanel.UPDATE_TICKS);
-			final int from = Math.max(0, sent - PvmPerformancePanel.CHART_RESEND);
-			sent = live.view().states.length;
 			final int before = SidePanelParts.relayouts;
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, from)), null));
+			panel.apply(new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0))));
 			updates++;
 			assertEquals("no rebuild while the structure holds", builds, tab.builds());
-			final int now = SidePanelTickStrip.rows(sent);
 			final int asked = SidePanelParts.relayouts - before;
 			if (asked > 0)
 			{
-				// One layout pass for the update. The strip grows by a row once every 36 s; the first update after a build
-				// lets its changing values reserve their widest digits; otherwise only a value gaining a digit lays out.
-				if (now != stripRows)
-				{
-					stripLayouts++;
-				}
-				else if (updates > 1)
+				// One layout pass for the update. The first update after a build lets its changing values reserve their
+				// widest digits; otherwise only a value gaining a digit lays out. T-238: no strip to grow a row.
+				if (updates > 1)
 				{
 					digitLayouts++;
 				}
 				SidePanelPictures.layout(panel);
 			}
-			stripRows = now;
 		}
 		assertTrue(updates >= 170);
-		// One per new strip row: 130 to 1,000 ticks is rows 3 to 17.
-		assertTrue("strip layouts " + stripLayouts, stripLayouts <= 15);
 		// A clock reaching 10:00, damage reaching 1,000 and the like: a handful in ten minutes, against every update before.
-		System.out.println("T-046: " + updates + " updates, " + stripLayouts + " layouts for a new strip row, "
-			+ digitLayouts + " for a value gaining a digit");
+		System.out.println("T-046: " + updates + " updates, " + digitLayouts + " layouts for a value gaining a digit");
 		// T-117: 8 with the parts' costs in ticks, against 6 in seconds. A count of ticks is 1.67 times the seconds, so it
 		// reaches two digits sooner, and "1 tick" becomes "2 ticks", a letter wider, once. Still a handful in ten minutes.
 		assertTrue("digit layouts " + digitLayouts, digitLayouts <= 8);
@@ -199,80 +184,6 @@ public class SidePanelNoLagTest
 	}
 
 	// ---- 3. Cheap painting ----
-
-	@Test
-	public void theStripDrawsOnlyNewTicks()
-	{
-		final Live live = new Live();
-		live.run(600);
-		final SidePanelChartData data = new SidePanelChartData();
-		data.apply(SidePanelModel.chart(live.input(null, 0), LedgerRows.of(live.room), LedgerRows.Colour.NEUTRAL, false));
-		final SidePanelTickStrip strip = new SidePanelTickStrip(data);
-		strip.setSize(SidePanelStyle.CONTENT_WIDTH, strip.getPreferredSize().height);
-		paint(strip, 2);
-		assertEquals(600, strip.ticksDrawn());
-		// An update 5 ticks on, on the same row: those 5 and the 4 resent behind them.
-		int sent = 600;
-		live.run(5);
-		final SidePanelModel.Input in = live.input(null, sent - PvmPerformancePanel.CHART_RESEND);
-		data.apply(SidePanelModel.chart(in, LedgerRows.of(live.room), LedgerRows.Colour.NEUTRAL, false));
-		strip.update();
-		paint(strip, 2);
-		assertEquals(600 + 5 + PvmPerformancePanel.CHART_RESEND, strip.ticksDrawn());
-	}
-
-	@Test
-	public void theStripAndChartMatchADrawingFromScratch()
-	{
-		final Live live = new Live();
-		live.run(300);
-		final SidePanelChartData grown = new SidePanelChartData();
-		grown.apply(SidePanelModel.chart(live.input(null, 0), LedgerRows.of(live.room), LedgerRows.Colour.NEUTRAL, false));
-		final SidePanelTickStrip strip = new SidePanelTickStrip(grown);
-		final SidePanelDamageChart chart = new SidePanelDamageChart(grown);
-		strip.setSize(SidePanelStyle.CONTENT_WIDTH, SidePanelTickStrip.rows(400) * 13);
-		chart.setSize(SidePanelStyle.CONTENT_WIDTH, SidePanelDamageChart.HEIGHT);
-		paint(strip, 2);
-		paint(chart, 2);
-		int sent = grown.length();
-		while (live.tick < 400)
-		{
-			live.run(5);
-			grown.apply(SidePanelModel.chart(live.input(null, Math.max(0, sent - PvmPerformancePanel.CHART_RESEND)),
-				LedgerRows.of(live.room),
-				LedgerRows.Colour.NEUTRAL, false));
-			sent = grown.length();
-			strip.update();
-			chart.update();
-		}
-		// The same series in one go, drawn by new components.
-		final SidePanelChartData whole = new SidePanelChartData();
-		whole.apply(SidePanelModel.chart(live.input(null, 0), LedgerRows.of(live.room), LedgerRows.Colour.NEUTRAL, false));
-		final SidePanelTickStrip strip2 = new SidePanelTickStrip(whole);
-		final SidePanelDamageChart chart2 = new SidePanelDamageChart(whole);
-		strip2.setSize(strip.getSize());
-		chart2.setSize(chart.getSize());
-		for (int scale = 1; scale <= 2; scale++)
-		{
-			assertSame(paint(strip2, scale), paint(strip, scale));
-			assertSame(paint(chart2, scale), paint(chart, scale));
-		}
-	}
-
-	@Test
-	public void theChartIsCappedAtAPointAColumn()
-	{
-		final Live live = new Live();
-		live.run(3000);
-		final SidePanelChartData data = new SidePanelChartData();
-		data.apply(SidePanelModel.chart(live.input(null, 0), LedgerRows.of(live.room), LedgerRows.Colour.NEUTRAL, false));
-		final SidePanelDamageChart chart = new SidePanelDamageChart(data);
-		chart.setSize(SidePanelStyle.CONTENT_WIDTH, SidePanelDamageChart.HEIGHT);
-		paint(chart, 1);
-		assertEquals(SidePanelStyle.CONTENT_WIDTH, chart.points());
-		paint(chart, 2);
-		assertEquals(2 * SidePanelStyle.CONTENT_WIDTH, chart.points());
-	}
 
 	@Test
 	public void theTabPaintsTheSameThroughItsBuffer()

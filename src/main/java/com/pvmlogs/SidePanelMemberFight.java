@@ -9,23 +9,15 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * T-128: a party member's Fight tab (Eric, 2026-10-31: "Clicking in to someone's damage contribution should display the
- * same panels as in the fight tab, just in the party tab for that person"). The sender's own Fight tab input, for the
- * room just ended, goes into a {@link LuckVsSkillRoom}; the receiver turns it back into a {@link SidePanelModel.Input}
- * and the Fight tab's own model and components draw it, so the two can't drift. Mid-fight, a member's view is what
- * their live {@link LuckVsSkillUpdate} can fill: the tiles, Damage and Execution as it stands.
+ * T-128: the room-end party message: the sender's own Fight tab input, for the room just ended, goes into a
+ * {@link LuckVsSkillRoom}. T-238 (edition D): the receiver's side, a member's Fight tab (the click-in), is gone; the
+ * message keeps its shape (VERSION 1) and is still sent, and T-247 decides what slim does with it.
  */
 final class SidePanelMemberFight
 {
 	private SidePanelMemberFight()
 	{
 	}
-
-	/** What a member's view says mid-fight about the rest. */
-	static final String LATER_LIVE = "Their Luck curve, Where the time went, chart and ticks come when their room ends.";
-	/** A whole raid: their rooms' Fight tabs, one at a time. */
-	static final String RAID_NOTE = "A member's whole raid shows their summed tiles and Damage; pick This room for their "
-		+ "room's full Fight tab.";
 
 	// ---- the sender's side ----
 
@@ -78,10 +70,6 @@ final class SidePanelMemberFight
 		{
 			in.view = view;
 			in.weaponRows = SidePanelModel.weaponRows(view);
-		}
-		else
-		{
-			in.charts = false;
 		}
 		return in;
 	}
@@ -150,24 +138,6 @@ final class SidePanelMemberFight
 			out.add(r);
 		}
 		return out;
-	}
-
-	/** T-131: and back; a row without a label is dropped, and none at all is one total. */
-	static List<RoomDamage.Source> roomSourcesFromWire(List<LuckVsSkillRoom.RoomSource> sent)
-	{
-		if (sent == null)
-		{
-			return null;
-		}
-		final List<RoomDamage.Source> out = new ArrayList<>(sent.size());
-		for (LuckVsSkillRoom.RoomSource r : sent)
-		{
-			if (r != null && r.l != null && !r.l.isEmpty() && r.d > 0)
-			{
-				out.add(new RoomDamage.Source(r.l, r.d, r.t));
-			}
-		}
-		return out.isEmpty() ? null : out;
 	}
 
 	/** T-132: one side of the switch: its figures, its other damage, its weapon rows and chart. */
@@ -370,6 +340,29 @@ final class SidePanelMemberFight
 
 	// ---- the receiver's side ----
 
+	// ---- helpers ----
+
+	/**
+	 * A double as Gson can write it: null for NaN or infinite, otherwise exactly. Rounded, the setup's split (the loss
+	 * less the boost's and gear's shares) left a hair of prayer the Execution card floors to 99%: the member's view is
+	 * the sender's to the digit, so the scope's figures go whole.
+	 */
+	static Double box(double v)
+	{
+		return Double.isNaN(v) || Double.isInfinite(v) ? null : v;
+	}
+
+	private static double round(double v)
+	{
+		if (Double.isNaN(v) || Double.isInfinite(v))
+		{
+			return 0;
+		}
+		return v == 0 ? 0 : new java.math.BigDecimal(v).round(new java.math.MathContext(7)).doubleValue();
+	}
+
+	// ---- T-238: the receiver's side, kept only to read a message back (its tests); T-247 decides ----
+
 	/** The Fight tab's input from a member's room-end message: the same model and components draw it. */
 	static SidePanelModel.Input decode(LuckVsSkillRoom.Fight f)
 	{
@@ -415,10 +408,6 @@ final class SidePanelMemberFight
 			in.view = view(f.c);
 			in.weaponRows = weaponRows(f.w);
 		}
-		else
-		{
-			in.charts = false;
-		}
 		// T-132: the Damage card's switch, from a sender that sent both sides.
 		if (f.b != null && f.a != null && in.view != null)
 		{
@@ -449,103 +438,6 @@ final class SidePanelMemberFight
 			p.weaponRows = weaponRows(f.w);
 		}
 		return p;
-	}
-
-	/** Mid-fight: the input a member's live update can fill. The Fight tab draws it live, without its chart or strip. */
-	static SidePanelModel.Input live(LuckVsSkillUpdate u, java.util.function.IntFunction<String> itemNames)
-	{
-		final SidePanelModel.Input in = new SidePanelModel.Input();
-		in.kind = SidePanelModel.Kind.ROOM;
-		in.ended = false;
-		in.name = u.r == null ? "" : u.r;
-		in.scoredName = in.name;
-		in.scope = scope(liveValues(u));
-		in.hitsTaken = u.th;
-		in.inParty = true;
-		in.charts = false;
-		in.later = null;
-		in.weaponRows = liveRows(u, itemNames);
-		return in;
-	}
-
-	/**
-	 * A live update's figures as a scope's: what it sends, and what follows from it. Uptime and Execution's parts come
-	 * back exactly as {@code LedgerRows.Numbers} has them on the sender's side; the spread of damage isn't sent live, so
-	 * Luck is in seconds until the room ends.
-	 */
-	static LuckVsSkillRoom.Values liveValues(LuckVsSkillUpdate u)
-	{
-		final LuckVsSkillRoom.Values v = new LuckVsSkillRoom.Values();
-		v.ct = u.ct;
-		v.st = u.st;
-		v.d = u.d;
-		// T-134: their other damage, so their DPS tile counts it as the meter does.
-		v.so = Math.max(0, u.o);
-		v.e = u.e < 0 ? null : u.e;
-		v.dv = -1d;
-		v.am = u.a;
-		v.tk = u.tk;
-		v.ds = v.de = v.ms = v.me = -1;
-		v.ta = -1;
-		v.ae = -1d;
-		if (u.u >= 0)
-		{
-			// Uptime is 1 − idle share: Numbers reads it from the lost share, with no eating split live.
-			v.tl = u.il;
-			v.le = 0;
-			v.tls = 1 - u.u;
-		}
-		else
-		{
-			v.tls = -1d;
-		}
-		if (u.x >= 0 && u.u > 0)
-		{
-			v.ef = Math.min(1, u.x / u.u);
-		}
-		else
-		{
-			v.ef = -1d;
-		}
-		if (u.bs >= 0 && u.gs >= 0 && u.ps >= 0 && v.ef >= 0)
-		{
-			// Numbers splits the setup's loss into boost, gear and the prayer's remainder; the shares kept come back as
-			// 1 − each, and the ideal from what they cost.
-			final double boost = 1 - u.bs;
-			final double gear = 1 - u.gs;
-			final double prayer = 1 - u.ps;
-			v.bs = 1d;
-			v.bc = boost;
-			v.sc = gear;
-			final double cost = Math.max(0, u.bd) + Math.max(0, u.gd) + Math.max(0, u.pd);
-			v.is = boost + gear + prayer > 0 && cost > 0 ? cost / (boost + gear + prayer) : -1d;
-		}
-		else
-		{
-			v.bs = -1d;
-		}
-		return v;
-	}
-
-	private static List<SidePanelModel.WeaponRow> liveRows(LuckVsSkillUpdate u, java.util.function.IntFunction<String> names)
-	{
-		final List<SidePanelModel.WeaponRow> out = new ArrayList<>();
-		for (LuckVsSkillUpdate.Row r : u.rows())
-		{
-			final SidePanelModel.WeaponRow w = new SidePanelModel.WeaponRow();
-			w.name = SidePanelParty.attackName(r, names).replace(" spec", "");
-			w.special = r.x;
-			w.attacks = r.a;
-			w.landed = r.l;
-			w.landedKnown = 0;
-			w.damage = r.d;
-			w.expected = Math.max(0, r.e);
-			w.expectedKnown = r.e > 0;
-			w.itemId = r.i;
-			w.spell = r.s > 0 ? Spell.forVarbit(r.s) : null;
-			out.add(w);
-		}
-		return out;
 	}
 
 	/** The values as a {@code LedgerRows.Scope}: each method its value, the defaults where nothing was sent. */
@@ -869,8 +761,6 @@ final class SidePanelMemberFight
 		return new FightTimeline.View(0, states, damage, expected, variance, attacks);
 	}
 
-	// ---- helpers ----
-
 	private static double lerp(double a, double b, double f)
 	{
 		return a + (b - a) * f;
@@ -908,75 +798,26 @@ final class SidePanelMemberFight
 		}
 	}
 
-	/**
-	 * A double as Gson can write it: null for NaN or infinite, otherwise exactly. Rounded, the setup's split (the loss
-	 * less the boost's and gear's shares) left a hair of prayer the Execution card floors to 99%: the member's view is
-	 * the sender's to the digit, so the scope's figures go whole.
-	 */
-	static Double box(double v)
-	{
-		return Double.isNaN(v) || Double.isInfinite(v) ? null : v;
-	}
-
 	private static double unbox(Double v, double otherwise)
 	{
 		return v == null ? otherwise : v;
 	}
 
-	private static double round(double v)
+	/** T-131: and back; a row without a label is dropped, and none at all is one total. */
+	static List<RoomDamage.Source> roomSourcesFromWire(List<LuckVsSkillRoom.RoomSource> sent)
 	{
-		if (Double.isNaN(v) || Double.isInfinite(v))
+		if (sent == null)
 		{
-			return 0;
+			return null;
 		}
-		return v == 0 ? 0 : new java.math.BigDecimal(v).round(new java.math.MathContext(7)).doubleValue();
-	}
-
-	/**
-	 * T-128, T-130 review: party members' Fight panels for the Fight tab's party (T-176), every member's (not only the one selected), so a
-	 * click shows theirs at once and never the compact breakdown first. Once their room has ended, the Fight tab's own
-	 * model on their room message, built once per message; mid-fight, what their live update can fill (a few cards, built
-	 * each time). Without either (their room's message still on its way, or a sender from before T-128), none, and the
-	 * compact breakdown shows. Their name stands where the Fight tab says "you" and "yours". Client thread.
-	 */
-	static final class Panels
-	{
-		private final java.util.Map<LuckVsSkillRoom, PanelSnapshot.FightTab> built = new java.util.IdentityHashMap<>();
-		private int builds;
-
-		void attach(SidePanelParty.Member m, java.util.Map<String, LuckVsSkillRoom> fights,
-			java.util.function.IntFunction<String> names)
+		final List<RoomDamage.Source> out = new ArrayList<>(sent.size());
+		for (LuckVsSkillRoom.RoomSource r : sent)
 		{
-			if (m.figures.isLive())
+			if (r != null && r.l != null && !r.l.isEmpty() && r.d > 0)
 			{
-				final SidePanelModel.Input in = live(m.figures, names);
-				in.whose = m.name;
-				m.fight = SidePanelModel.fight(in);
-				m.fightLive = true;
-				return;
+				out.add(new RoomDamage.Source(r.l, r.d, r.t));
 			}
-			final LuckVsSkillRoom sent = fights == null ? null : fights.get(m.figures.roomKey());
-			if (sent == null || sent.f == null)
-			{
-				return;
-			}
-			if (built.size() > 64)
-			{
-				built.clear();
-			}
-			m.fight = built.computeIfAbsent(sent, r ->
-			{
-				builds++;
-				final SidePanelModel.Input in = decode(r.f);
-				in.whose = m.name;
-				return SidePanelModel.fight(in);
-			});
 		}
-
-		/** For tests: how many room messages were made into panels. */
-		int builds()
-		{
-			return builds;
-		}
+		return out.isEmpty() ? null : out;
 	}
 }

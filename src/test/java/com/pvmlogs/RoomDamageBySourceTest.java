@@ -15,7 +15,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.JComponent;
 import net.runelite.api.gameval.NpcID;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -132,91 +131,11 @@ public class RoomDamageBySourceTest
 
 	// ---- Details ----
 
-
-
-
-
 	// ---- the Trip tab ----
-
-	@Test
-	public void theTripSumsByLabel()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.trip();
-		final Fight old = new Gson().fromJson("{\"targetName\":\"Araxxor\",\"targetId\":13668,\"targetIndex\":9,"
-			+ "\"maxHp\":1020,\"attempts\":10,\"ended\":true,\"targetDied\":true,\"closedRoom\":true,\"roomDamage\":50}",
-			Fight.class);
-		final Encounter saved = new Encounter("Araxxor", null, 0L);
-		saved.add(old);
-		SidePanelModel.fillTripRoomDamage(in, Arrays.asList(kill(true, new int[] {80, 900}, new int[] {10, 500}),
-			kill(true, new int[] {64, 900}, new int[] {12, 500}, new int[] {8, 400}), saved), rules);
-		assertEquals(224, in.roomDamage);
-		final PanelSnapshot.TripTab trip = SidePanelModel.trip(in);
-		assertEquals("144", row(trip.other, EXPLOSIONS).right.text);
-		assertEquals("30", row(trip.other, HIMSELF).right.text);
-		// The old kill's total, with no split, on a row of its own.
-		assertEquals("50", row(trip.other, SidePanelModel.ROOM_DMG).right.text);
-		in.ended = false;
-		assertNull(row(SidePanelModel.trip(in).other, EXPLOSIONS));
-	}
 
 	// ---- a member's panels on the Party tab ----
 
-
 	// ---- fit ----
-
-	@Test
-	public void nothingIsCutAtAnyTextSize()
-	{
-		// T-202: the Fight tab has no Details; the room's split is the Trip tab's.
-		final SidePanelModel.Input trip = SidePanelExamples.trip();
-		SidePanelModel.fillTripRoomDamage(trip, Arrays.asList(kill(true, new int[] {80, 900}, new int[] {10, 500}),
-			kill(false, new int[] {10, 500}, new int[] {80, 900})), rules);
-		for (boolean larger : new boolean[] {false, true})
-		{
-			for (boolean smooth : new boolean[] {false, true})
-			{
-				for (double scale : new double[] {1, 2})
-				{
-					final PvmPerformancePanel t = new PvmPerformancePanel(null, null, null, null);
-					t.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.empty()), SidePanelModel.trip(trip)));
-					t.tabs().select(t.tabs().getTab(2));
-					fits(t, t.tripTab(), "tripOther", larger, smooth, scale);
-				}
-			}
-		}
-	}
-
-	private static void fits(PvmPerformancePanel p, JComponent tab, String id, boolean larger, boolean smooth,
-		double scale)
-	{
-		p.setText(larger, smooth);
-		try
-		{
-			SidePanelPictures.draw(p.tabs(), tab, scale);
-			final SidePanelSection section = SidePanelPictures.sectionOf(tab, id);
-			assertNotNull(id, section);
-			int seen = 0;
-			for (Component c : all(section))
-			{
-				if (c instanceof SidePanelText && ((SidePanelText) c).lastShown() != null)
-				{
-					final SidePanelText t = (SidePanelText) c;
-					assertFalse(larger + " " + smooth + " " + scale + "x " + id + ": " + t.getText() + " => " + t.lastShown(),
-						t.lastShown().contains(LedgerRows.CUT));
-					if (t.getText().equals(HIMSELF) || t.getText().equals(EXPLOSIONS))
-					{
-						assertEquals(t.getText(), t.lastShown());
-						seen++;
-					}
-				}
-			}
-			assertEquals(id, 2, seen);
-		}
-		finally
-		{
-			SidePanelStyle.setText(false, false);
-		}
-	}
 
 	private static List<Component> all(Container c)
 	{
@@ -269,34 +188,6 @@ public class RoomDamageBySourceTest
 		}
 	}
 
-	private static PanelSnapshot.Row row(PanelSnapshot.Rows rows, String label)
-	{
-		if (rows == null)
-		{
-			return null;
-		}
-		for (PanelSnapshot.Row r : rows.rows)
-		{
-			if (r.left.text.equals(label))
-			{
-				return r;
-			}
-		}
-		return null;
-	}
-
-	private static List<String> labels(PanelSnapshot.Rows rows)
-	{
-		final List<String> out = new ArrayList<>();
-		if (rows != null)
-		{
-			for (PanelSnapshot.Row r : rows.rows)
-			{
-				out.add(r.left.text);
-			}
-		}
-		return out;
-	}
 	/** The split's labels and damage, as "label damage". */
 	private static List<String> split(SidePanelModel.Input in)
 	{

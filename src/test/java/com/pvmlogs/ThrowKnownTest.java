@@ -121,7 +121,6 @@ public class ThrowKnownTest
 		assertEquals("0:01", tab.header.clock.text);
 		assertEquals("0.0", tab.card.dps);
 		assertEquals(null, tab.card.expDps);
-		assertEquals(null, tab.card.skill);
 		assertEquals("no data", tab.card.luckWord.text);
 		// The overlay's live rows too.
 		final LedgerRows.State state = PvmPerformanceOverlay.roomState(fight, room, false, r -> null);

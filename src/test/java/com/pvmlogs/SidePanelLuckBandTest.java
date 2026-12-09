@@ -26,7 +26,6 @@ import net.runelite.client.ui.FontManager;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -77,18 +76,6 @@ public class SidePanelLuckBandTest
 	{
 		final PanelSnapshot.FightTab kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
 		assertTrue(SidePanelKillCard.drawnTexts(kill.card).contains("top 19%"));
-		assertEquals("top 19%", kill.summaries.get("curve").text);
-		// The Luck section: one row, the band in its strength and the seconds in violet; no hit rows.
-		assertEquals(1, kill.clear.luckHits.size());
-		final PanelSnapshot.Row row = kill.clear.luckHits.get(0);
-		assertEquals("top 19%", row.left.text);
-		assertEquals(SidePanelStyle.LUCK_BRIGHT, row.left.colour);
-		assertEquals("+10 s", row.right.text);
-		assertEquals(SidePanelStyle.LUCK, row.right.colour);
-		// The curve's hover explains the band once, with the hits against average.
-		assertTrue(kill.curve.tooltip, kill.curve.tooltip.startsWith("Top 19%: of 100 fights with these attacks, 81"));
-		assertEquals(1, count(kill.curve.tooltip, "of 100 fights"));
-		assertTrue(kill.curve.tooltip, kill.curve.tooltip.contains("Hits 30"));
 		// Live: one word and the marker, no band.
 		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
 		for (String s : SidePanelKillCard.drawnTexts(live))
@@ -96,15 +83,6 @@ public class SidePanelLuckBandTest
 			assertFalse(s, s.matches("(top|bottom) \\d+%"));
 		}
 		assertTrue(live.luckWord.text, live.luckWord.text.matches("lucky|average|unlucky"));
-		// History's chips and Personal bests.
-		for (SidePanelHistory.KillRow r : SidePanelHistory.kills(SidePanelHistoryExamples.history(), "Vardorvis",
-			SidePanelHistoryExamples.NOW, SidePanelExamples.ZONE))
-		{
-			if (r.chip != null && !r.chip.text.matches("\\d+ s (faster|slower)|even"))
-			{
-				assertTrue(r.chip.text, r.chip.text.matches("(top|bottom) \\d+%|average"));
-			}
-		}
 		// The party's.
 		final PanelSnapshot.PartyTab party = SidePanelParty.party(SidePanelPartyExamples.toa());
 		assertEquals("top 12%", party.rows.get(0).luck[0]);
@@ -130,55 +108,15 @@ public class SidePanelLuckBandTest
 	public void theCardIsLuckThenSkillAndLiveSkillIsTheScore()
 	{
 		final PanelSnapshot.KillCard kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(kill));
+		// T-238: Luck, then the DPS line; no Skill.
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(kill));
 		final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 		final PanelSnapshot.KillCard live = SidePanelModel.fight(in).card;
-		assertEquals(Arrays.asList("Luck", "Skill", "DPS"), SidePanelKillCard.blocks(live));
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		assertEquals(LedgerRows.partPercent(n.executionLive), live.skill);
-		assertFalse(LedgerRows.partPercent(n.uptime).equals(live.skill));
+		assertEquals(Arrays.asList("Luck", "DPS"), SidePanelKillCard.blocks(live));
 		for (String s : SidePanelKillCard.drawnTexts(live))
 		{
 			assertFalse(s, s.contains("uptime"));
 		}
-		assertTrue(live.skillTip, live.skillTip.contains("Uptime "));
-		assertTrue(live.skillTip, live.skillTip.contains("Avoidable damage is counted at the kill."));
-		assertEquals(null, live.grade);
-	}
-
-	@Test
-	public void theIdleStripSitsUnderSkill()
-	{
-		final PanelSnapshot.KillCard live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive()).card;
-		final SidePanelKillCard view = new SidePanelKillCard(live, null);
-		final int h = view.getPreferredSize().height;
-		view.setSize(SidePanelStyle.CONTENT_WIDTH, h);
-		final BufferedImage img = new BufferedImage(SidePanelStyle.CONTENT_WIDTH, h, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = img.createGraphics();
-		view.paint(g);
-		g.dispose();
-		// The strip's idle orange shows only in the card's right half, under Skill's tile.
-		int left = 0;
-		int right = 0;
-		for (int y = 0; y < h; y++)
-		{
-			for (int x = 0; x < img.getWidth(); x++)
-			{
-				if (img.getRGB(x, y) == SidePanelStyle.COST.getRGB())
-				{
-					if (x < img.getWidth() / 2)
-					{
-						left++;
-					}
-					else
-					{
-						right++;
-					}
-				}
-			}
-		}
-		assertTrue("idle under Skill: " + right, right > 0);
-		assertEquals(0, left);
 	}
 
 	// ---- tooltips ----
@@ -339,29 +277,6 @@ public class SidePanelLuckBandTest
 		return code >>> 24 == 0 && code != f.getMissingGlyphCode();
 	}
 
-	private static String unescape(String s)
-	{
-		final StringBuilder out = new StringBuilder();
-		for (int i = 0; i < s.length(); i++)
-		{
-			final char c = s.charAt(i);
-			if (c == '\\' && i + 5 < s.length() + 0 && s.charAt(i + 1) == 'u')
-			{
-				out.append((char) Integer.parseInt(s.substring(i + 2, i + 6), 16));
-				i += 5;
-			}
-			else if (c == '\\' && i + 1 < s.length())
-			{
-				out.append(s.charAt(++i));
-			}
-			else
-			{
-				out.append(c);
-			}
-		}
-		return out.toString();
-	}
-
 	private static List<Path> panelSources() throws IOException
 	{
 		final List<Path> out = new ArrayList<>();
@@ -380,102 +295,6 @@ public class SidePanelLuckBandTest
 		return out;
 	}
 
-	private static int count(String s, String part)
-	{
-		int n = 0;
-		for (int i = s.indexOf(part); i >= 0; i = s.indexOf(part, i + 1))
-		{
-			n++;
-		}
-		return n;
-	}
-
-	/** The Fight tab in its states, and History with a record, every section opened. */
-	private static List<Container> tabs()
-	{
-		final List<Container> out = new ArrayList<>();
-		final SidePanelModel.Input[] inputs = {SidePanelKillCardExamples.araxxorKill(),
-			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.vardorvisKill(),
-			SidePanelKillCardExamples.vardorvisLive(), SidePanelKillCardExamples.unrecorded(),
-			SidePanelKillCardExamples.pbKill(), SidePanelKillCardExamples.allBadges(), SidePanelKillCardExamples.off(),
-			// T-202: a whole raid and a run of monsters, the same sections under their titles.
-			SidePanelOneTabTest.toaRaid(true), SidePanelOneTabTest.toaRaid(false), SidePanelRunExamples.saved()};
-		for (SidePanelModel.Input in : inputs)
-		{
-			final PvmPerformancePanel p = SidePanelKillCardTest.panel(in);
-			SidePanelPictures.openAll(p.fightTab());
-			out.add(p.fightTab());
-		}
-		// A party.
-		final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
-		party.setCelebrations(true);
-		party.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
-			SidePanelParty.party(SidePanelPartyExamples.toa())));
-		SidePanelPictures.openAll(party.fightTab());
-		out.add(party.fightTab());
-		// History, before the record has the kills and after.
-		for (SidePanelHistoryTab.Source source : new SidePanelHistoryTab.Source[]{SidePanelPictures.source(),
-			SidePanelProgressExamples.source(SidePanelProgressExamples.araxxorHistory(),
-				SidePanelProgressExamples.araxxor())})
-		{
-			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null, source);
-			p.tabs().select(p.tabs().getTab(1));
-			p.historyTab().refresh();
-			SidePanelPictures.openAll(p.historyTab());
-			p.historyTab().setSize(SidePanelStyle.CONTENT_WIDTH, 4000);
-			SidePanelPictures.layout(p.historyTab());
-			out.add(p.historyTab());
-		}
-		return out;
-	}
-
-	/** Every tooltip on the tabs: each component's, and those a component answers per point (the card, the rows). */
-	private static List<String> tooltips()
-	{
-		final List<String> out = new ArrayList<>();
-		for (Container tab : tabs())
-		{
-			tab.setSize(SidePanelStyle.CONTENT_WIDTH, Math.max(tab.getHeight(), tab.getPreferredSize().height));
-			SidePanelPictures.layout(tab);
-			for (Component k : components(tab))
-			{
-				if (!(k instanceof JComponent))
-				{
-					continue;
-				}
-				final JComponent j = (JComponent) k;
-				final Set<String> seen = new LinkedHashSet<>();
-				add(seen, j.getToolTipText());
-				if (k instanceof SidePanelKillCard || k instanceof SidePanelKillRow || k instanceof SidePanelPartyMeter
-					|| k.getClass().getName().contains("SidePanelProgress"))
-				{
-					k.setSize(Math.max(k.getWidth(), SidePanelStyle.CONTENT_WIDTH), Math.max(k.getHeight(),
-						k.getPreferredSize().height));
-					if (k instanceof SidePanelKillCard)
-					{
-						final BufferedImage img = new BufferedImage(k.getWidth(), k.getHeight(), BufferedImage.TYPE_INT_RGB);
-						final Graphics2D g = img.createGraphics();
-						k.paint(g);
-						g.dispose();
-					}
-					for (int y = 1; y < k.getHeight(); y += 4)
-					{
-						for (int x = 1; x < k.getWidth(); x += 8)
-						{
-							add(seen, j.getToolTipText(new MouseEvent(j, MouseEvent.MOUSE_MOVED, 0, 0, x, y, 0, false)));
-						}
-					}
-				}
-				if (k instanceof SidePanelSection)
-				{
-					add(seen, ((SidePanelSection) k).headerTip());
-				}
-				out.addAll(seen);
-			}
-		}
-		return out;
-	}
-
 	private static void add(Set<String> seen, String tip)
 	{
 		// "" only registers a component that answers per point.
@@ -483,6 +302,25 @@ public class SidePanelLuckBandTest
 		{
 			seen.add(tip);
 		}
+	}
+
+	private static List<Component> components(Container c)
+	{
+		final List<Component> out = new ArrayList<>();
+		for (Component k : c.getComponents())
+		{
+			out.add(k);
+			if (k instanceof Container)
+			{
+				out.addAll(components((Container) k));
+			}
+		}
+		return out;
+	}
+
+	static String lower(String s)
+	{
+		return s.toLowerCase(Locale.ROOT);
 	}
 
 	/** Every string the tabs draw, and every tooltip. */
@@ -518,22 +356,108 @@ public class SidePanelLuckBandTest
 		return out;
 	}
 
-	private static List<Component> components(Container c)
+	/** Every tooltip on the tabs: each component's, and those a component answers per point (the card, the rows). */
+	private static List<String> tooltips()
 	{
-		final List<Component> out = new ArrayList<>();
-		for (Component k : c.getComponents())
+		final List<String> out = new ArrayList<>();
+		for (Container tab : tabs())
 		{
-			out.add(k);
-			if (k instanceof Container)
+			tab.setSize(SidePanelStyle.CONTENT_WIDTH, Math.max(tab.getHeight(), tab.getPreferredSize().height));
+			SidePanelPictures.layout(tab);
+			for (Component k : components(tab))
 			{
-				out.addAll(components((Container) k));
+				if (!(k instanceof JComponent))
+				{
+					continue;
+				}
+				final JComponent j = (JComponent) k;
+				final Set<String> seen = new LinkedHashSet<>();
+				add(seen, j.getToolTipText());
+				if (k instanceof SidePanelKillCard || k instanceof SidePanelPartyMeter
+					|| k.getClass().getName().contains("SidePanelProgress"))
+				{
+					k.setSize(Math.max(k.getWidth(), SidePanelStyle.CONTENT_WIDTH), Math.max(k.getHeight(),
+						k.getPreferredSize().height));
+					if (k instanceof SidePanelKillCard)
+					{
+						final BufferedImage img = new BufferedImage(k.getWidth(), k.getHeight(), BufferedImage.TYPE_INT_RGB);
+						final Graphics2D g = img.createGraphics();
+						k.paint(g);
+						g.dispose();
+					}
+					for (int y = 1; y < k.getHeight(); y += 4)
+					{
+						for (int x = 1; x < k.getWidth(); x += 8)
+						{
+							add(seen, j.getToolTipText(new MouseEvent(j, MouseEvent.MOUSE_MOVED, 0, 0, x, y, 0, false)));
+						}
+					}
+				}
+				if (k instanceof SidePanelSection)
+				{
+					add(seen, ((SidePanelSection) k).headerTip());
+				}
+				out.addAll(seen);
 			}
 		}
 		return out;
 	}
 
-	static String lower(String s)
+	/** The Fight tab in its states, and History with a record, every section opened. */
+	private static List<Container> tabs()
 	{
-		return s.toLowerCase(Locale.ROOT);
+		final List<Container> out = new ArrayList<>();
+		final SidePanelModel.Input[] inputs = {SidePanelKillCardExamples.araxxorKill(),
+			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.vardorvisKill(),
+			SidePanelKillCardExamples.vardorvisLive(), SidePanelKillCardExamples.unrecorded(),
+			SidePanelKillCardExamples.pbKill(), SidePanelKillCardExamples.allBadges(), SidePanelKillCardExamples.off(),
+			// T-202: a whole raid and a run of monsters, the same sections under their titles.
+			SidePanelOneTabTest.toaRaid(true), SidePanelOneTabTest.toaRaid(false), SidePanelRunExamples.saved()};
+		for (SidePanelModel.Input in : inputs)
+		{
+			final PvmPerformancePanel p = SidePanelKillCardTest.panel(in);
+			SidePanelPictures.openAll(p.fightTab());
+			out.add(p.fightTab());
+		}
+		// A party.
+		final PvmPerformancePanel party = new PvmPerformancePanel(null, null, null, null);
+		party.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()), null,
+			SidePanelParty.party(SidePanelPartyExamples.toa())));
+		SidePanelPictures.openAll(party.fightTab());
+		out.add(party.fightTab());
+		return out;
+	}
+
+	private static String unescape(String s)
+	{
+		final StringBuilder out = new StringBuilder();
+		for (int i = 0; i < s.length(); i++)
+		{
+			final char c = s.charAt(i);
+			if (c == '\\' && i + 5 < s.length() + 0 && s.charAt(i + 1) == 'u')
+			{
+				out.append((char) Integer.parseInt(s.substring(i + 2, i + 6), 16));
+				i += 5;
+			}
+			else if (c == '\\' && i + 1 < s.length())
+			{
+				out.append(s.charAt(++i));
+			}
+			else
+			{
+				out.append(c);
+			}
+		}
+		return out.toString();
+	}
+
+	private static int count(String s, String part)
+	{
+		int n = 0;
+		for (int i = s.indexOf(part); i >= 0; i = s.indexOf(part, i + 1))
+		{
+			n++;
+		}
+		return n;
 	}
 }

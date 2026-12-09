@@ -130,46 +130,4 @@ final class SidePanelProgressExamples
 			new double[]{0.824, 0.886, 0.903, 0.939, 0.966, 0.981, 0.991, 0.995, 0.999, 0.958, 0.972, 0.947}, 347, false);
 	}
 
-	/** History's source on {@code history}, with Celebrations on and this record. */
-	static SidePanelHistoryTab.Source source(List<Fight> history, BossRecords records)
-	{
-		final SidePanelHistoryTab.Source base = SidePanelPictures.source(history);
-		return new SidePanelHistoryTab.Source()
-		{
-			public List<Fight> history()
-			{
-				return base.history();
-			}
-
-			public SidePanelHistory.Versions versions()
-			{
-				return base.versions();
-			}
-
-			public long sessionStart()
-			{
-				return base.sessionStart();
-			}
-
-			public long now()
-			{
-				return base.now();
-			}
-
-			public java.time.ZoneId zone()
-			{
-				return base.zone();
-			}
-
-			public void exportNpc(String name)
-			{
-			}
-
-			@Override
-			public BossRecords.View record(LedgerHistory.Like like)
-			{
-				return records.view(like);
-			}
-		};
-	}
 }

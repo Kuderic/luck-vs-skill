@@ -26,7 +26,6 @@ public class SidePanelPartyRowsTest
 	private static SidePanelPartyMeter painted(PanelSnapshot.PartyTab t, String yourGrade)
 	{
 		final SidePanelPartyMeter m = new SidePanelPartyMeter(id -> { });
-		m.setYourGrade(yourGrade, SidePanelStyle.ZONE_A);
 		m.set(t.rows);
 		m.setSize(m.getPreferredSize());
 		final BufferedImage img = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -58,17 +57,11 @@ public class SidePanelPartyRowsTest
 			assertNotNull("a luck track on " + r.name, m.lastTrack(id));
 			assertFalse(Double.isNaN(r.luckP));
 		}
-		// Your grade's chip; a member's grade isn't shared, so theirs is the Skill %.
-		assertEquals("grade A", m.lastSkill(SidePanelParty.YOU_ID));
-		assertEquals("93%", m.lastSkill(QUILLON));
-		// The share is the bar; DPS, share, luck's words and skill on the hover.
-		final String tip = Tips.plain(SidePanelPartyMeter.rowTip(t.row(SidePanelParty.YOU_ID), "A"));
+		// The share is the bar; DPS, share and luck's words on the hover.
+		final String tip = Tips.plain(SidePanelPartyMeter.rowTip(t.row(SidePanelParty.YOU_ID), null));
 		assertTrue(tip, tip.startsWith("You: 6,240 damage, "));
 		assertTrue(tip, tip.contains(" dps."));
 		assertTrue(tip, tip.contains("Luck: bottom 2% (29 s slower)."));
-		assertTrue(tip, tip.contains("Skill: 98%, grade A."));
-		// No grade from a card: your Skill % instead.
-		assertEquals("98%", painted(t, null).lastSkill(SidePanelParty.YOU_ID));
 	}
 
 	@Test
@@ -76,10 +69,7 @@ public class SidePanelPartyRowsTest
 	{
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.yamaDuoWithAway(true));
 		assertFalse(t.after);
-		// Live, no grade even with one from a card: the Skill % so far, as the card has it.
 		final SidePanelPartyMeter m = painted(t, "A");
-		assertEquals("96%", m.lastSkill(SidePanelParty.YOU_ID));
-		assertEquals("90%", m.lastSkill(QUILLON));
 		assertNotNull(m.lastTrack(SidePanelParty.YOU_ID));
 		assertTrue(t.row(SidePanelParty.YOU_ID).live);
 		final String tip = Tips.plain(SidePanelPartyMeter.rowTip(t.row(QUILLON), null));
@@ -164,13 +154,11 @@ public class SidePanelPartyRowsTest
 			after.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.skill);
 		}
 		assertEquals(before, after);
-		// In the panel: picking luck sorts the meter, and the Timeline keeps charting damage.
+		// In the panel: picking luck sorts the meter.
 		final SidePanelParty.Input in = SidePanelPartyExamples.yamaDuoWithAway(false);
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
 		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		final SidePanelPartyChart chart = p.partySection().chart();
 		p.partySection().pick(SidePanelParty.Metric.LUCK);
-		assertSame(chart, p.partySection().chart());
 		assertEquals(QUILLON, p.partySection().meter().shown().get(0).id);
 		assertEquals(SidePanelParty.Metric.LUCK, p.partySection().meter().metric());
 		assertTrue(SidePanelPartySection.MetricSwitch.TIPS[1].startsWith("Sort the rows by luck"));

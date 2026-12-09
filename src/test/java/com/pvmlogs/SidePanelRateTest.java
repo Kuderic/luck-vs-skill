@@ -88,7 +88,6 @@ public class SidePanelRateTest
 			in.ended = ended;
 			in.killed = ended;
 			in.view = FightTimeline.room(room, store);
-			in.celebrations = true;
 			return in;
 		}
 

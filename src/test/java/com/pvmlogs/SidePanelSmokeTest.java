@@ -53,7 +53,9 @@ public class SidePanelSmokeTest
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(e.getValue())));
 			paint(panel);
 			assertTrue(e.getKey(), panel.fightTab().getComponentCount() > 0);
-			assertTrue(e.getKey(), panel.fightTab().getPreferredSize().height > 100);
+			// T-238: before the first attack it's the title alone (no Loadout or Last fight).
+			assertTrue(e.getKey(), panel.fightTab().getPreferredSize().height > (e.getKey().contains("pre-attack") ? 20
+				: 100));
 		}
 	}
 
@@ -100,13 +102,14 @@ public class SidePanelSmokeTest
 	{
 		final PvmPerformancePanel panel = panel();
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.live())));
-		// T-202: Skill folds under the card by default; opened, it stays open through the rebuild at the kill.
-		final SidePanelSection execution = section(panel.fightTab(), "execution");
-		assertTrue(execution.isFolded());
-		execution.toggle();
-		assertFalse(execution.isFolded());
+		// T-238: Damage (Skill, which this used, is gone) opens by default; folded, it stays folded through the rebuild
+		// at the kill.
+		final SidePanelSection damage = section(panel.fightTab(), "damage");
+		assertFalse(damage.isFolded());
+		damage.toggle();
+		assertTrue(damage.isFolded());
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		assertFalse(section(panel.fightTab(), "execution").isFolded());
+		assertTrue(section(panel.fightTab(), "damage").isFolded());
 	}
 
 	private static SidePanelSection section(Container c, String id)

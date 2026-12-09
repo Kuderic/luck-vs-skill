@@ -9,8 +9,6 @@ import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -76,45 +74,6 @@ public class SidePanelGroupingTest
 		assertEquals(Arrays.asList("melee | 74", "avoidable | 69 (50%)"), strings(rows));
 		assertTrue(SidePanelModel.grouped(TITLES, Collections.emptyList(), Collections.emptyList(),
 			Collections.emptyList()).isEmpty());
-	}
-
-	/**
-	 * Damage taken keeps its facts; eating and mechanics are Where the time went's (Eric's pick). T-202: no Details
-	 * section; the thrall is a row of Damage.
-	 */
-	@Test
-	public void nothingIsLostButEatingAndMechanicsWhichTheTimeBudgetHas()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.ruledKill(true);
-		final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-		final StringBuilder all = new StringBuilder();
-		for (PanelSnapshot.Rows card : Collections.singletonList(tab.taken))
-		{
-			assertNotNull(card);
-			for (PanelSnapshot.Row r : card.rows)
-			{
-				all.append(r.left.text).append(' ').append(r.hint.text).append(' ').append(r.right.text).append('\n');
-				assertFalse(r.toString(), r.left.text.equals("eating") || r.left.text.equals("mechanics"));
-			}
-		}
-		// The facts Damage taken had before T-112.
-		for (String fact : new String[]{"melee", "spike", "avoidable", "times hit",
-			"largest hit taken", "off-prayer damage"})
-		{
-			assertTrue(fact + " in\n" + all, all.toString().contains(fact + " "));
-		}
-		assertNotNull(tab.damage);
-		assertTrue(tab.damage.rows.stream().anyMatch(s -> s.name.toLowerCase().contains("thrall")));
-		// Damage taken has its groups: by attack and the total.
-		assertTrue(strings(tab.taken.rows).toString(), strings(tab.taken.rows).contains("# " + SidePanelModel.BY_ATTACK));
-		assertTrue(strings(tab.taken.rows).toString(), strings(tab.taken.rows).contains("# " + SidePanelModel.TOTAL));
-		// Where the time went still has the eating.
-		boolean eating = false;
-		for (PanelSnapshot.BudgetRow r : tab.budget.rows)
-		{
-			eating |= r.label.text.startsWith("eating");
-		}
-		assertTrue(eating);
 	}
 
 	@Test

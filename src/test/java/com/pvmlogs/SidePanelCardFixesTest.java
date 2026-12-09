@@ -3,7 +3,6 @@ package com.pvmlogs;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import org.junit.After;
@@ -68,50 +67,6 @@ public class SidePanelCardFixesTest
 		}
 	}
 
-	@Test
-	public void theFourGradeChipsSitInsideTheirBoxes()
-	{
-		for (int mode = 0; mode < 3; mode++)
-		{
-			SidePanelStyle.setText(mode == 1, mode == 2);
-			for (String grade : new String[]{"S", "A", "B", "C"})
-			{
-				final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorKill();
-				in.standing.grade = grade;
-				final SidePanelKillCard card = new SidePanelKillCard(SidePanelModel.fight(in).card, SidePanelIcons.NONE);
-				card.setSize(SidePanelStyle.CONTENT_WIDTH, card.getPreferredSize().height);
-				final BufferedImage img = paint(card);
-				final Rectangle box = card.gradeBox;
-				assertTrue(grade, box.width > 0);
-				int letter = 0;
-				for (int y = box.y + 1; y < box.y + box.height - 1; y++)
-				{
-					for (int x = box.x + 1; x < box.x + box.width - 1; x++)
-					{
-						// Any pixel off the chip's ground is the letter's, smoothed or not (CI's fonts may smooth it).
-						if (!near(img.getRGB(x, y), SidePanelStyle.CARD))
-						{
-							letter++;
-							// No letter pixel against the edge: a pixel of clear ground either side, and above and below.
-							final boolean edge = x <= box.x + 1 || x >= box.x + box.width - 2 || y <= box.y + 1
-								|| y >= box.y + box.height - 2;
-							assertFalse(mode + " " + grade + " touches its edge at " + x + "," + y + " in " + box, edge);
-						}
-					}
-				}
-				assertTrue(mode + " " + grade + " drew its letter", letter > 20);
-			}
-		}
-	}
-
-	private static boolean near(int rgb, Color c)
-	{
-		final int r = (rgb >> 16) & 0xFF;
-		final int g = (rgb >> 8) & 0xFF;
-		final int b = rgb & 0xFF;
-		return Math.abs(r - c.getRed()) + Math.abs(g - c.getGreen()) + Math.abs(b - c.getBlue()) < 60;
-	}
-
 	private static BufferedImage paint(SidePanelKillCard card)
 	{
 		final BufferedImage img = new BufferedImage(card.getWidth(), card.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -129,16 +84,16 @@ public class SidePanelCardFixesTest
 			final SidePanelModel.Input in = celebrations ? SidePanelKillCardExamples.araxxorKill()
 				: SidePanelKillCardExamples.off();
 			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-			p.setCelebrations(in.celebrations);
 			p.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-			final SidePanelSection luck = SidePanelPictures.sectionOf(p.fightTab(), "curve");
+			final SidePanelSection luck = SidePanelPictures.sectionOf(p.fightTab(), "damage");
 			assertNotNull(luck);
 			if (!luck.isFolded())
 			{
 				luck.toggle();
 			}
 			assertFalse("the chevron points right while folded", luck.chevronOpen());
-			assertEquals(SidePanelSection.OPEN_TIP, Tips.plain(luck.headerTip()));
+			// T-238: Damage's header keeps its own tooltip first; the fold's words end it.
+			assertTrue(luck.headerTip(), Tips.plain(luck.headerTip()).endsWith(SidePanelSection.OPEN_TIP));
 			// The hand cursor over the whole header.
 			final java.awt.Component head = luck.getComponent(0);
 			assertEquals(Cursor.HAND_CURSOR, head.getCursor().getType());
@@ -155,7 +110,7 @@ public class SidePanelCardFixesTest
 			// Opened, the chevron points down and the tooltip says it folds; the fold key is kept.
 			luck.toggle();
 			assertTrue(luck.chevronOpen());
-			assertEquals(SidePanelSection.FOLD_TIP, Tips.plain(luck.headerTip()));
+			assertTrue(luck.headerTip(), Tips.plain(luck.headerTip()).endsWith(SidePanelSection.FOLD_TIP));
 		}
 	}
 }

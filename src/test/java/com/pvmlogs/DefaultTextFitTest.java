@@ -56,7 +56,6 @@ public class DefaultTextFitTest
 		views.put("card-badges", t -> fight(SidePanelKillCardExamples.allBadges(), t));
 		views.put("card-pb", t -> fight(SidePanelKillCardExamples.pbKill(), t));
 		views.put("party", t -> party(SidePanelPartyExamples.toaYouAndBrindle(), t));
-		views.put("history", DefaultTextFitTest::history);
 
 		final List<String> problems = new ArrayList<>();
 		for (Map.Entry<String, Function<boolean[], PvmPerformancePanel>> v : views.entrySet())
@@ -93,8 +92,8 @@ public class DefaultTextFitTest
 	{
 		final JComponent content = content(panel, history);
 		// Twice: a row that found a shorter form asks the others to draw again (as SidePanelWeaponDpsTest).
-		SidePanelPictures.draw(panel.tabs(), content, scale);
-		final BufferedImage img = SidePanelPictures.draw(panel.tabs(), content, scale);
+		SidePanelPictures.draw(SidePanelPictures.noTabs(), content, scale);
+		final BufferedImage img = SidePanelPictures.draw(SidePanelPictures.noTabs(), content, scale);
 		final String outDir = System.getenv("T231_OUT");
 		if (name != null && outDir != null)
 		{
@@ -115,7 +114,7 @@ public class DefaultTextFitTest
 
 	private static JComponent content(PvmPerformancePanel panel, boolean history)
 	{
-		return history ? panel.historyTab() : panel.fightTab();
+		return panel.fightTab();
 	}
 
 	private static PvmPerformancePanel fight(SidePanelModel.Input in, boolean[] text)
@@ -131,16 +130,6 @@ public class DefaultTextFitTest
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.setText(text[0], text[1]);
 		panel.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		return panel;
-	}
-
-	private static PvmPerformancePanel history(boolean[] text)
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null, SidePanelProgressExamples.source(
-			SidePanelHistoryExamples.history(), SidePanelProgressExamples.vardorvis()));
-		panel.setText(text[0], text[1]);
-		panel.tabs().select(panel.tabs().getTab(1));
-		panel.historyTab().refresh();
 		return panel;
 	}
 
