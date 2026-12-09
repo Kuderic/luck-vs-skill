@@ -2,16 +2,17 @@ package com.pvmlogs;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.pvmlogs.BossRules.ModifierRule;
 import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 import javax.inject.Inject;
@@ -19,12 +20,11 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.coords.WorldArea;
 import net.runelite.api.NPCComposition;
+import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.Skill;
-import net.runelite.api.widgets.Widget;
+import net.runelite.api.coords.WorldArea;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -32,6 +32,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.ItemEquipmentStats;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
@@ -655,10 +656,10 @@ class CombatCalc
 	 * wound, its specials and the pathfinder. Empty for any other target, and for
 	 * a target other than the fight's own.
 	 */
-	private List<BossRules.ModifierRule> bossModifiers(int npcId)
+	private List<ModifierRule> bossModifiers(int npcId)
 	{
 		NPC npc = moddedTarget(npcId);
-		List<BossRules.ModifierRule> mods = npc == null ? Collections.emptyList()
+		List<ModifierRule> mods = npc == null ? Collections.emptyList()
 			: modifiers.forAttack(npc, weaponStyle(), landsInTicks(npc));
 		if (mods.isEmpty())
 		{
@@ -666,7 +667,7 @@ class CombatCalc
 		}
 		// The conditions on the player's own attack (T-098: the araxytes' guaranteed max hit).
 		final WeaponCategory category = weaponCategory();
-		List<BossRules.ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
+		List<ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
 			category == null ? null : category.name(), attackStyle().getAttackType().name(), highestAccuracy());
 		return withPoise(applied, npcId);
 	}
@@ -686,7 +687,7 @@ class CombatCalc
 	 * T-152: the Wardens' P2 poise worked out for this attack ({@link ModifierTracker#withPoise}): its share from the
 	 * ordinary attack's rolls, as the DPS calc takes the max attack roll and the defence roll, raid level in.
 	 */
-	private List<BossRules.ModifierRule> withPoise(List<BossRules.ModifierRule> mods, int npcId)
+	private List<ModifierRule> withPoise(List<ModifierRule> mods, int npcId)
 	{
 		if (poiseRolling || !ModifierTracker.hasPoise(mods))
 		{
@@ -710,7 +711,7 @@ class CombatCalc
 	}
 
 	/** T-152: the boss's modifiers that apply to a special too (the Wardens' P2 and core); empty for most. */
-	private List<BossRules.ModifierRule> specialModifiers(int npcId)
+	private List<ModifierRule> specialModifiers(int npcId)
 	{
 		return ModifierTracker.forSpecials(bossModifiers(npcId));
 	}
@@ -765,7 +766,7 @@ class CombatCalc
 		boolean magic = type == AttackType.MAGIC;
 		double gear = gearBonus(npcId).getAccuracy();
 		// A boss's modifiers on the defence roll (T-087: the Maggot King's punish, 85% off it for a crush).
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		final List<ModifierRule> mods = bossModifiers(npcId);
 		int level = type.isMelee() ? (int) Math.floor(boostedLevel(Skill.ATTACK) * meleeAccuracyPrayer())
 			: magic ? (int) Math.floor(boostedLevel(Skill.MAGIC) * magicAccuracyPrayer())
 			: (int) Math.floor(boostedLevel(Skill.RANGED) * rangedAccuracyPrayer());
@@ -798,7 +799,7 @@ class CombatCalc
 	 */
 	private MonsterStats attackStats(int npcId)
 	{
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		List<ModifierRule> mods = bossModifiers(npcId);
 		String version = ModifierTracker.version(mods);
 		MonsterStats stats = version == null ? null : monsters.get(npcId, version);
 		if (stats == null)
@@ -1071,29 +1072,12 @@ class CombatCalc
 	static int pickaxeLevelRequirement(String weaponName)
 	{
 		String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
-		if (name.contains("bronze") || name.contains("iron"))
+		for (JsonElement e : GameData.array("gear-sets.json", "pickaxeLevels"))
 		{
-			return 1;
-		}
-		if (name.contains("steel"))
-		{
-			return 6;
-		}
-		if (name.contains("black"))
-		{
-			return 11;
-		}
-		if (name.contains("mithril"))
-		{
-			return 21;
-		}
-		if (name.contains("adamant"))
-		{
-			return 31;
-		}
-		if (name.contains("rune") || name.contains("gilded"))
-		{
-			return 41;
+			if (name.contains(e.getAsJsonArray().get(0).getAsString()))
+			{
+				return e.getAsJsonArray().get(1).getAsInt();
+			}
 		}
 		return 61;
 	}
@@ -1155,7 +1139,7 @@ class CombatCalc
 		double accuracy = hitChance(npcId);
 		boolean push = pushesZero(npcId);
 		// A boss's damage modifiers (T-057) walk every roll of every hitsplat, so the game's rounding is kept per hit.
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		final List<ModifierRule> mods = bossModifiers(npcId);
 		if (!mods.isEmpty())
 		{
 			int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
@@ -1935,24 +1919,11 @@ class CombatCalc
 			return named;
 		}
 
-		String weaponName = weaponName();
-		if (weaponName != null)
+		WeaponCategory byName = WeaponCategory.byWeaponName(weaponName());
+		if (byName != null)
 		{
-			String lower = weaponName.toLowerCase(Locale.ROOT);
-			if (lower.contains("blowpipe") || lower.contains("dart") || lower.contains("knife") || lower.contains("thrownaxe") || lower.contains("chinchompa") || lower.contains("toktz-xil-ul"))
-			{
-				return WeaponCategory.THROWN;
-			}
-			if (lower.contains("crossbow") || lower.contains("c'bow"))
-			{
-				return WeaponCategory.CROSSBOW;
-			}
-			if (lower.contains("bow") || lower.contains("seercull"))
-			{
-				return WeaponCategory.BOW;
-			}
+			return byName;
 		}
-
 		return stale ? null
 			: WeaponCategory.forVarbit(client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY));
 	}
@@ -2630,7 +2601,7 @@ class CombatCalc
 	private int[] splatMaxima(int npcId)
 	{
 		int cap = damageCap(npcId);
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		List<ModifierRule> mods = bossModifiers(npcId);
 		int[] maxima = shapeMaxima(ordinaryShape(), (int) (unmitigatedMaxHit(npcId) * mitigation(npcId)),
 			hitsPerAttack(npcId));
 		int shift = flatArmourShift(npcId);
@@ -3184,7 +3155,7 @@ class CombatCalc
 		// else is.
 		final int max = (int) (unmitigatedSpecialAttackMaxHit(npcId) * mitigation(npcId));
 		// T-152: a modifier that applies to specials (the Wardens' core, x5) changes each hitsplat's max.
-		final List<BossRules.ModifierRule> mods = specialModifiers(npcId);
+		final List<ModifierRule> mods = specialModifiers(npcId);
 		SpecialAttack spec = specialAttack();
 		// T-203: Hammer Blow's 5 and the target's flat armour on each hitsplat.
 		final int shift = spec == null ? 0 : specialFlatArmourShift(npcId, spec);
@@ -3327,7 +3298,7 @@ class CombatCalc
 		final boolean push = pushesZero(npcId) && !spec.cascadingAccuracy();
 		// T-203: the target's flat armour on each landed hitsplat; none for the Voidwaker's, a magic hit.
 		final int shift = specialFlatArmourShift(npcId, spec);
-		List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
+		List<ModifierRule> specMods = specialModifiers(npcId);
 		if (!specMods.isEmpty() && !spec.hasFixedDamage())
 		{
 			int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));

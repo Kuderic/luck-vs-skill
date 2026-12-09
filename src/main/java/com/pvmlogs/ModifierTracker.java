@@ -1,5 +1,9 @@
 package com.pvmlogs;
 
+import com.pvmlogs.BossRules.DamageModifierRules;
+import com.pvmlogs.BossRules.ModifierRule;
+import com.pvmlogs.BossRules.StackRule;
+import com.pvmlogs.BossRules.StateRule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -53,19 +57,19 @@ final class ModifierTracker
 
 	private static final class Boss
 	{
-		final BossRules.DamageModifierRules rules;
+		final DamageModifierRules rules;
 		final Map<String, Window> windows = new HashMap<>();
 		/** Each count it carries (T-087): {how many, the tick the splat that showed it landed}. */
 		final Map<String, int[]> stacks = new HashMap<>();
 		int npcId = -1;
-		/** T-152: its hitpoints share at the last reading, for {@link BossRules.StateRule#startOnHeal}; -1 before one. */
+		/** T-152: its hitpoints share at the last reading, for {@link StateRule#startOnHeal}; -1 before one. */
 		double lastShare = -1;
-		/** T-215: states whose end signal came while they were closed ({@link BossRules.StateRule#endHeardBeforeStart}). */
+		/** T-215: states whose end signal came while they were closed ({@link StateRule#endHeardBeforeStart}). */
 		final java.util.Set<String> endedEarly = new java.util.HashSet<>();
-		/** T-215: the warnings a hit over the max raised while a state held ({@link BossRules.StateRule#warnOnMaxExceeded}). */
+		/** T-215: the warnings a hit over the max raised while a state held ({@link StateRule#warnOnMaxExceeded}). */
 		final java.util.Set<String> warnings = new java.util.LinkedHashSet<>();
 
-		Boss(BossRules.DamageModifierRules rules)
+		Boss(DamageModifierRules rules)
 		{
 			this.rules = rules;
 		}
@@ -88,7 +92,7 @@ final class ModifierTracker
 	}
 
 	/** The first of the state's {@code endWhileNpc} ids present now, or -1. */
-	private int presentEnder(BossRules.StateRule s)
+	private int presentEnder(StateRule s)
 	{
 		if (s.endWhileNpc != null)
 		{
@@ -103,7 +107,7 @@ final class ModifierTracker
 		return -1;
 	}
 
-	private Boss boss(int npcIndex, BossRules.DamageModifierRules rules)
+	private Boss boss(int npcIndex, DamageModifierRules rules)
 	{
 		Boss b = bosses.get(npcIndex);
 		if (b == null || b.rules != rules)
@@ -114,17 +118,17 @@ final class ModifierTracker
 		return b;
 	}
 
-	private static List<BossRules.StateRule> states(BossRules.DamageModifierRules rules)
+	private static List<StateRule> states(DamageModifierRules rules)
 	{
 		return rules == null || rules.states == null ? Collections.emptyList() : rules.states;
 	}
 
-	private static List<BossRules.ModifierRule> modifiers(BossRules.DamageModifierRules rules)
+	private static List<ModifierRule> modifiers(DamageModifierRules rules)
 	{
 		return rules == null || rules.modifiers == null ? Collections.emptyList() : rules.modifiers;
 	}
 
-	private Window open(Boss b, BossRules.StateRule s, int tick)
+	private Window open(Boss b, StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
@@ -142,7 +146,7 @@ final class ModifierTracker
 		return opened;
 	}
 
-	private void close(Boss b, BossRules.StateRule s, int tick)
+	private void close(Boss b, StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w == null || !w.openAt(tick) || tick < w.start + s.minTicks)
@@ -154,21 +158,21 @@ final class ModifierTracker
 	}
 
 	/** T-211: a game message (tags removed) while the boss is fought: the states it opens and closes. */
-	void onGameMessage(int npcIndex, BossRules.DamageModifierRules rules, String message, int tick)
+	void onGameMessage(int npcIndex, DamageModifierRules rules, String message, int tick)
 	{
 		if (message == null)
 		{
 			return;
 		}
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (matches(s.endOnGameMessage, message))
 			{
 				end(b, s, tick);
 			}
 		}
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (matches(s.startOnGameMessage, message))
 			{
@@ -181,21 +185,21 @@ final class ModifierTracker
 	 * T-215: the boss's overhead text, in a fight or before one: the states it opens and closes. The Alchemical Hydra
 	 * shouts "Roaaaaaaaaaaar!" as the vent sprays her: before it, Eric's hits fit the shield; after it, they don't.
 	 */
-	void onOverheadText(int npcIndex, BossRules.DamageModifierRules rules, String text, int tick)
+	void onOverheadText(int npcIndex, DamageModifierRules rules, String text, int tick)
 	{
 		if (text == null)
 		{
 			return;
 		}
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (matches(s.endOnOverheadText, text))
 			{
 				end(b, s, tick);
 			}
 		}
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (matches(s.startOnOverheadText, text))
 			{
@@ -208,7 +212,7 @@ final class ModifierTracker
 	 * T-215: an end signal: closes the state if it's open; if not, and its end counts before its start, its next opening
 	 * opens and closes at once.
 	 */
-	private void end(Boss b, BossRules.StateRule s, int tick)
+	private void end(Boss b, StateRule s, int tick)
 	{
 		Window w = b.windows.get(s.name);
 		if (w != null && w.openAt(tick))
@@ -222,9 +226,9 @@ final class ModifierTracker
 	}
 
 	/** T-215: whether any of the boss's states listens for its overhead text. */
-	static boolean listensForOverheadText(BossRules.DamageModifierRules rules)
+	static boolean listensForOverheadText(DamageModifierRules rules)
 	{
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnOverheadText != null || s.endOnOverheadText != null)
 			{
@@ -242,9 +246,9 @@ final class ModifierTracker
 	}
 
 	/** T-211: whether any of the boss's states opens or closes on the npc id it takes, its form at the start included. */
-	static boolean opensOnNpcId(BossRules.DamageModifierRules rules)
+	static boolean opensOnNpcId(DamageModifierRules rules)
 	{
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnNpcId != null || s.endOnNpcId != null)
 			{
@@ -255,9 +259,9 @@ final class ModifierTracker
 	}
 
 	/** T-226: whether any of the boss's states opens on a hit of the player's over the max one hitsplat could deal. */
-	static boolean opensOnHitOverMax(BossRules.DamageModifierRules rules)
+	static boolean opensOnHitOverMax(DamageModifierRules rules)
 	{
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnHitOverMax)
 			{
@@ -271,10 +275,10 @@ final class ModifierTracker
 	 * T-226: one of the player's hitsplats on the boss, from an ordinary attack, landed over the most one hitsplat of it
 	 * could deal: the states that open on that open (the Hueycoatl's braziers, which nothing else shows).
 	 */
-	void onHitOverMax(int npcIndex, BossRules.DamageModifierRules rules, int tick)
+	void onHitOverMax(int npcIndex, DamageModifierRules rules, int tick)
 	{
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnHitOverMax)
 			{
@@ -291,14 +295,14 @@ final class ModifierTracker
 		return w != null && w.openAt(tick);
 	}
 
-	/** T-226: a {@link BossRules.StateRule#wholeBoss} state opened on another of the boss's npcs: opened on this one too. */
-	void openWith(int npcIndex, BossRules.DamageModifierRules rules, BossRules.StateRule s, int tick)
+	/** T-226: a {@link StateRule#wholeBoss} state opened on another of the boss's npcs: opened on this one too. */
+	void openWith(int npcIndex, DamageModifierRules rules, StateRule s, int tick)
 	{
 		open(boss(npcIndex, rules), s, tick);
 	}
 
-	/** T-226: a {@link BossRules.StateRule#wholeBoss} state closed on another of the boss's npcs: closed on this one too. */
-	void closeWith(int npcIndex, BossRules.StateRule s, int tick)
+	/** T-226: a {@link StateRule#wholeBoss} state closed on another of the boss's npcs: closed on this one too. */
+	void closeWith(int npcIndex, StateRule s, int tick)
 	{
 		Boss b = bosses.get(npcIndex);
 		if (b != null)
@@ -308,9 +312,9 @@ final class ModifierTracker
 	}
 
 	/** T-211: whether any of the boss's states listens for game messages, so the plugin logs them in its fights. */
-	static boolean listensForMessages(BossRules.DamageModifierRules rules)
+	static boolean listensForMessages(DamageModifierRules rules)
 	{
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnGameMessage != null || s.endOnGameMessage != null || s.holdsOnGameMessage != null)
 			{
@@ -339,7 +343,7 @@ final class ModifierTracker
 
 	/**
 	 * T-211: one of the player's hits on the boss landed over the max expected for its attack: a state whose modifier
-	 * shrinks the max ({@link BossRules.StateRule#endOnMaxExceeded}) can't be holding.
+	 * shrinks the max ({@link StateRule#endOnMaxExceeded}) can't be holding.
 	 */
 	void onMaxExceeded(int npcIndex, int tick)
 	{
@@ -348,7 +352,7 @@ final class ModifierTracker
 		{
 			return;
 		}
-		for (BossRules.StateRule s : states(b.rules))
+		for (StateRule s : states(b.rules))
 		{
 			Window w = b.windows.get(s.name);
 			boolean holds = w != null && w.openAt(tick);
@@ -365,10 +369,10 @@ final class ModifierTracker
 	}
 
 	/** The player's own cast of {@code spell} lands on the boss on {@code landTick}. */
-	void onPlayerSpell(int npcIndex, BossRules.DamageModifierRules rules, String spell, int landTick)
+	void onPlayerSpell(int npcIndex, DamageModifierRules rules, String spell, int landTick)
 	{
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnPlayerSpell != null && s.startOnPlayerSpell.contains(spell))
 			{
@@ -383,9 +387,9 @@ final class ModifierTracker
 
 	/**
 	 * T-152: the boss's hitpoints, read once a tick ({@code left} of {@code full}): a state that opens on them
-	 * ({@link BossRules.StateRule#startOnHpAtMost}, {@link BossRules.StateRule#startOnHeal}) opens, and stays open.
+	 * ({@link StateRule#startOnHpAtMost}, {@link StateRule#startOnHeal}) opens, and stays open.
 	 */
-	void onHitpoints(int npcIndex, BossRules.DamageModifierRules rules, int left, int full, int tick)
+	void onHitpoints(int npcIndex, DamageModifierRules rules, int left, int full, int tick)
 	{
 		if (left < 0 || full <= 0 || !opensOnHitpoints(rules))
 		{
@@ -393,7 +397,7 @@ final class ModifierTracker
 		}
 		Boss b = boss(npcIndex, rules);
 		double share = (double) left / full;
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnHpAtMost != null && share <= s.startOnHpAtMost)
 			{
@@ -408,9 +412,9 @@ final class ModifierTracker
 	}
 
 	/** T-152: whether any of the boss's states opens on its hitpoints. */
-	static boolean opensOnHitpoints(BossRules.DamageModifierRules rules)
+	static boolean opensOnHitpoints(DamageModifierRules rules)
 	{
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnHpAtMost != null || s.startOnHeal != null)
 			{
@@ -421,10 +425,10 @@ final class ModifierTracker
 	}
 
 	/** The boss started an animation. */
-	void onBossAnim(int npcIndex, BossRules.DamageModifierRules rules, int anim, int tick)
+	void onBossAnim(int npcIndex, DamageModifierRules rules, int anim, int tick)
 	{
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (contains(s.endOnBossAnim, anim))
 			{
@@ -437,7 +441,7 @@ final class ModifierTracker
 		}
 	}
 
-	private static List<BossRules.StackRule> stackRules(BossRules.DamageModifierRules rules)
+	private static List<StackRule> stackRules(DamageModifierRules rules)
 	{
 		return rules == null || rules.stacks == null ? Collections.emptyList() : rules.stacks;
 	}
@@ -446,14 +450,14 @@ final class ModifierTracker
 	 * A damage-over-time splat of this kind ({@code burn}) landed on the boss
 	 * (T-087): it shows how many of the counts read off it the boss carries.
 	 */
-	void onBossDot(int npcIndex, BossRules.DamageModifierRules rules, String kind, int amount, int tick)
+	void onBossDot(int npcIndex, DamageModifierRules rules, String kind, int amount, int tick)
 	{
 		if (kind == null)
 		{
 			return;
 		}
 		Boss b = null;
-		for (BossRules.StackRule r : stackRules(rules))
+		for (StackRule r : stackRules(rules))
 		{
 			if (!kind.equalsIgnoreCase(r.fromDot))
 			{
@@ -466,7 +470,7 @@ final class ModifierTracker
 	}
 
 	/** How many of this count the boss carries on {@code tick}: the last splat's, until it lapses; 0 with none. */
-	int stacks(int npcIndex, String stack, BossRules.DamageModifierRules rules, int tick)
+	int stacks(int npcIndex, String stack, DamageModifierRules rules, int tick)
 	{
 		Boss b = bosses.get(npcIndex);
 		int[] seen = b == null || stack == null ? null : b.stacks.get(stack);
@@ -474,7 +478,7 @@ final class ModifierTracker
 		{
 			return seen == null ? 0 : seen[0];
 		}
-		for (BossRules.StackRule r : stackRules(rules))
+		for (StackRule r : stackRules(rules))
 		{
 			if (stack.equals(r.name))
 			{
@@ -485,7 +489,7 @@ final class ModifierTracker
 	}
 
 	/** One of the player's attacks landed with these modifiers: the windows they start and end. */
-	void onModifiersLanded(int npcIndex, BossRules.DamageModifierRules rules, List<String> landed,
+	void onModifiersLanded(int npcIndex, DamageModifierRules rules, List<String> landed,
 		int tick)
 	{
 		if (landed.isEmpty())
@@ -493,14 +497,14 @@ final class ModifierTracker
 			return;
 		}
 		Boss b = boss(npcIndex, rules);
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.endOnModifierLanded != null && landed.contains(s.endOnModifierLanded))
 			{
 				close(b, s, tick);
 			}
 		}
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (s.startOnModifierLanded != null && landed.contains(s.startOnModifierLanded))
 			{
@@ -510,7 +514,7 @@ final class ModifierTracker
 	}
 
 	/** The boss wears {@code npcId} from {@code tick}: logs the id-keyed modifiers turning on and off. */
-	void onNpcId(int npcIndex, BossRules.DamageModifierRules rules, int npcId, int tick)
+	void onNpcId(int npcIndex, DamageModifierRules rules, int npcId, int tick)
 	{
 		Boss b = boss(npcIndex, rules);
 		int was = b.npcId;
@@ -520,7 +524,7 @@ final class ModifierTracker
 			return;
 		}
 		// T-211: a phase's form opens a state, a transition's closes it.
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (contains(s.endOnNpcId, npcId))
 			{
@@ -529,7 +533,7 @@ final class ModifierTracker
 				b.endedEarly.remove(s.name);
 			}
 		}
-		for (BossRules.StateRule s : states(rules))
+		for (StateRule s : states(rules))
 		{
 			if (contains(s.startOnNpcId, npcId))
 			{
@@ -547,7 +551,7 @@ final class ModifierTracker
 	{
 		for (Boss b : bosses.values())
 		{
-			for (BossRules.StateRule s : states(b.rules))
+			for (StateRule s : states(b.rules))
 			{
 				Window w = b.windows.get(s.name);
 				int ender = w == null || w.closed || w.end <= now ? -1 : presentEnder(s);
@@ -601,7 +605,7 @@ final class ModifierTracker
 	 * stood when it went out ({@code behind}, and the npcs it was inside the range
 	 * of, by id).
 	 */
-	List<BossRules.ModifierRule> applying(int npcIndex, BossRules.DamageModifierRules rules, int npcId, String style,
+	List<ModifierRule> applying(int npcIndex, DamageModifierRules rules, int npcId, String style,
 		int landTick, boolean behind, InsideCheck insideNpc)
 	{
 		return applying(npcIndex, rules, npcId, style, landTick, landTick, behind, insideNpc);
@@ -611,7 +615,7 @@ final class ModifierTracker
 	 * As above, for an attack thrown on {@code throwTick} (T-078): a window
 	 * that spares attacks thrown before it starts does not take one.
 	 */
-	List<BossRules.ModifierRule> applying(int npcIndex, BossRules.DamageModifierRules rules, int npcId, String style,
+	List<ModifierRule> applying(int npcIndex, DamageModifierRules rules, int npcId, String style,
 		int throwTick, int landTick, boolean behind, InsideCheck insideNpc)
 	{
 		return applying(npcIndex, rules, npcId, style, throwTick, landTick, behind, insideNpc, null);
@@ -622,7 +626,7 @@ final class ModifierTracker
 	 * (T-120); null when unknown, and then no modifier with an
 	 * {@code outOfMelee} condition applies.
 	 */
-	List<BossRules.ModifierRule> applying(int npcIndex, BossRules.DamageModifierRules rules, int npcId, String style,
+	List<ModifierRule> applying(int npcIndex, DamageModifierRules rules, int npcId, String style,
 		int throwTick, int landTick, boolean behind, InsideCheck insideNpc, Boolean inMelee)
 	{
 		return applying(npcIndex, rules, npcId, style, throwTick, landTick, behind, insideNpc, inMelee, Situation.UNKNOWN);
@@ -645,12 +649,12 @@ final class ModifierTracker
 	}
 
 	/** As above, with the boss's own state (T-135). */
-	List<BossRules.ModifierRule> applying(int npcIndex, BossRules.DamageModifierRules rules, int npcId, String style,
+	List<ModifierRule> applying(int npcIndex, DamageModifierRules rules, int npcId, String style,
 		int throwTick, int landTick, boolean behind, InsideCheck insideNpc, Boolean inMelee, Situation boss)
 	{
 		Situation at = boss == null ? Situation.UNKNOWN : boss;
-		List<BossRules.ModifierRule> out = new ArrayList<>(2);
-		for (BossRules.ModifierRule m : modifiers(rules))
+		List<ModifierRule> out = new ArrayList<>(2);
+		for (ModifierRule m : modifiers(rules))
 		{
 			if (m.npcIds != null && !contains(m.npcIds, npcId))
 			{
@@ -740,10 +744,10 @@ final class ModifierTracker
 	// ---- the effects ------------------------------------------------------------------------------------------------
 
 	/** The accuracy the modifiers leave: the last that replaces it, else the roll's own. */
-	static double accuracy(List<BossRules.ModifierRule> mods, double accuracy)
+	static double accuracy(List<ModifierRule> mods, double accuracy)
 	{
 		double a = accuracy;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.accuracy != null && a >= 0)
 			{
@@ -759,16 +763,16 @@ final class ModifierTracker
 	}
 
 	/** One rolled hitsplat after the modifiers: the minimum hit on a landed roll, then each cap and multiplier. */
-	static int damage(List<BossRules.ModifierRule> mods, int rolled, int max, boolean landed)
+	static int damage(List<ModifierRule> mods, int rolled, int max, boolean landed)
 	{
 		return damage(mods, rolled, max, landed, 0);
 	}
 
 	/** As above for an attack's {@code hit}th hitsplat, from 0: a first-hit-only multiplier skips the rest (T-087). */
-	static int damage(List<BossRules.ModifierRule> mods, int rolled, int max, boolean landed, int hit)
+	static int damage(List<ModifierRule> mods, int rolled, int max, boolean landed, int hit)
 	{
 		int v = rolled;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			// T-098: whatever was rolled, the max.
 			if (landed && Boolean.TRUE.equals(m.guaranteedMax))
@@ -802,13 +806,13 @@ final class ModifierTracker
 	}
 
 	/** The most one hitsplat of this max can deal after the modifiers. */
-	static int max(List<BossRules.ModifierRule> mods, int max)
+	static int max(List<ModifierRule> mods, int max)
 	{
 		return damage(mods, max, max, true, 0);
 	}
 
 	/** The most an attack's {@code hit}th hitsplat (from 0) of this max can deal after the modifiers. */
-	static int max(List<BossRules.ModifierRule> mods, int max, int hit)
+	static int max(List<ModifierRule> mods, int max, int hit)
 	{
 		return damage(mods, max, max, true, hit);
 	}
@@ -818,10 +822,10 @@ final class ModifierTracker
 	 * whose {@code attackTypes} take this one (STAB, SLASH, CRUSH, RANGED or MAGIC)
 	 * multiplies it, rounded down.
 	 */
-	static int defenceRoll(List<BossRules.ModifierRule> mods, String attackType, int roll)
+	static int defenceRoll(List<ModifierRule> mods, String attackType, int roll)
 	{
 		long r = roll;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.defenceRoll != null && m.defenceRoll.length == 2 && m.defenceRoll[1] > 0
 				&& (m.attackTypes == null || attackType != null && m.attackTypes.contains(attackType)))
@@ -837,10 +841,10 @@ final class ModifierTracker
 	 * whose {@code attackTypes} take this one multiplies it, rounded down, as the
 	 * DPS calc multiplies the ranged roll against the Royal Titans, last.
 	 */
-	static int attackRoll(List<BossRules.ModifierRule> mods, String attackType, int roll)
+	static int attackRoll(List<ModifierRule> mods, String attackType, int roll)
 	{
 		long r = roll;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.attackRoll != null && m.attackRoll.length == 2 && m.attackRoll[1] > 0
 				&& (m.attackTypes == null || attackType != null && m.attackTypes.contains(attackType)))
@@ -852,10 +856,10 @@ final class ModifierTracker
 	}
 
 	/** T-135: the flat changes to the boss's magic defence bonus these modifiers make. */
-	static int magicDefenceFlat(List<BossRules.ModifierRule> mods)
+	static int magicDefenceFlat(List<ModifierRule> mods)
 	{
 		int change = 0;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.magicDefenceChange != null)
 			{
@@ -866,9 +870,9 @@ final class ModifierTracker
 	}
 
 	/** The modifiers the live figures may show (T-087): all but those marked {@code hiddenLive}. */
-	static List<BossRules.ModifierRule> shownLive(List<BossRules.ModifierRule> mods)
+	static List<ModifierRule> shownLive(List<ModifierRule> mods)
 	{
-		List<BossRules.ModifierRule> out = null;
+		List<ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
 			boolean hidden = Boolean.TRUE.equals(mods.get(i).hiddenLive);
@@ -885,10 +889,10 @@ final class ModifierTracker
 	}
 
 	/** The version of the boss the modifiers name (T-087), the last that names one; null for its usual version. */
-	static String version(List<BossRules.ModifierRule> mods)
+	static String version(List<ModifierRule> mods)
 	{
 		String v = null;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.version != null)
 			{
@@ -931,13 +935,13 @@ final class ModifierTracker
 		return !GearBonusCalc.demonbaneWeapon(type, weaponId).isNone();
 	}
 
-	static List<BossRules.ModifierRule> forPlayer(List<BossRules.ModifierRule> mods, int weaponId, String category,
+	static List<ModifierRule> forPlayer(List<ModifierRule> mods, int weaponId, String category,
 		String attackType, String highest)
 	{
-		List<BossRules.ModifierRule> out = null;
+		List<ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
-			BossRules.ModifierRule m = mods.get(i);
+			ModifierRule m = mods.get(i);
 			boolean holds = (m.weapons == null || contains(m.weapons, weaponId))
 				&& (m.weaponCategories == null || category != null && m.weaponCategories.contains(category))
 				&& (m.highestAccuracy == null || m.highestAccuracy.equals(highest))
@@ -989,10 +993,10 @@ final class ModifierTracker
 	}
 
 	/** The Defence, Magic and Ranged levels the modifiers add (T-091: Araxxor's enrage), summed; zeros for none. */
-	static int[] levels(List<BossRules.ModifierRule> mods)
+	static int[] levels(List<ModifierRule> mods)
 	{
 		int[] add = new int[3];
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.levels != null)
 			{
@@ -1005,10 +1009,10 @@ final class ModifierTracker
 	}
 
 	/** How many damage rolls the attack takes the best of (T-079): the most any modifier asks, one by default. */
-	static int rolls(List<BossRules.ModifierRule> mods)
+	static int rolls(List<ModifierRule> mods)
 	{
 		int n = 1;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.rolls != null && m.rolls > n)
 			{
@@ -1036,10 +1040,10 @@ final class ModifierTracker
 	 * modifier draws the roll from its minimum up rather than raising it to the
 	 * minimum ({@code rollsFromMin}); 0 otherwise.
 	 */
-	static int rollFloor(List<BossRules.ModifierRule> mods, int max)
+	static int rollFloor(List<ModifierRule> mods, int max)
 	{
 		int lo = 0;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (Boolean.TRUE.equals(m.rollsFromMin) && m.minHitShare != null)
 			{
@@ -1054,10 +1058,10 @@ final class ModifierTracker
 	}
 
 	/** T-152: where a landed roll tops out: ⌊max × rollMaxPercent / 100⌋ where a modifier gives one, else the max. */
-	static int rollCeil(List<BossRules.ModifierRule> mods, int max)
+	static int rollCeil(List<ModifierRule> mods, int max)
 	{
 		int hi = max;
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.rollMaxPercent != null)
 			{
@@ -1078,15 +1082,15 @@ final class ModifierTracker
 	}
 
 	/**
-	 * T-152: the modifiers with each {@link BossRules.ModifierRule#wardensPoise} worked out at share {@code percent}:
+	 * T-152: the modifiers with each {@link ModifierRule#wardensPoise} worked out at share {@code percent}:
 	 * certain to land, from {@code percent}% to {@code percent + 20}% of the max.
 	 */
-	static List<BossRules.ModifierRule> withPoise(List<BossRules.ModifierRule> mods, int percent)
+	static List<ModifierRule> withPoise(List<ModifierRule> mods, int percent)
 	{
-		List<BossRules.ModifierRule> out = null;
+		List<ModifierRule> out = null;
 		for (int i = 0; i < mods.size(); i++)
 		{
-			BossRules.ModifierRule m = mods.get(i);
+			ModifierRule m = mods.get(i);
 			if (!Boolean.TRUE.equals(m.wardensPoise))
 			{
 				continue;
@@ -1095,7 +1099,7 @@ final class ModifierTracker
 			{
 				out = new ArrayList<>(mods);
 			}
-			BossRules.ModifierRule d = new BossRules.ModifierRule();
+			ModifierRule d = new ModifierRule();
 			d.name = m.name + " " + percent + "-" + (percent + 20) + "%";
 			d.npcIds = m.npcIds;
 			d.styles = m.styles;
@@ -1110,9 +1114,9 @@ final class ModifierTracker
 	}
 
 	/** T-152: whether any of these modifiers is the Wardens' P2 poise, to be worked out by the attack's rolls. */
-	static boolean hasPoise(List<BossRules.ModifierRule> mods)
+	static boolean hasPoise(List<ModifierRule> mods)
 	{
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (Boolean.TRUE.equals(m.wardensPoise))
 			{
@@ -1122,11 +1126,11 @@ final class ModifierTracker
 		return false;
 	}
 
-	/** T-152: the modifiers that also apply to a special attack ({@link BossRules.ModifierRule#specials}). */
-	static List<BossRules.ModifierRule> forSpecials(List<BossRules.ModifierRule> mods)
+	/** T-152: the modifiers that also apply to a special attack ({@link ModifierRule#specials}). */
+	static List<ModifierRule> forSpecials(List<ModifierRule> mods)
 	{
-		List<BossRules.ModifierRule> out = null;
-		for (BossRules.ModifierRule m : mods)
+		List<ModifierRule> out = null;
+		for (ModifierRule m : mods)
 		{
 			if (Boolean.TRUE.equals(m.specials))
 			{
@@ -1148,7 +1152,7 @@ final class ModifierTracker
 	 * of each hit, not a scaled mean). The accuracy is the modified one
 	 * ({@link #accuracy}).
 	 */
-	static DamageMoments moments(List<BossRules.ModifierRule> mods, int[] maxima, double accuracy, int cap)
+	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap)
 	{
 		return moments(mods, maxima, accuracy, cap, true);
 	}
@@ -1156,9 +1160,9 @@ final class ModifierTracker
 	/**
 	 * As above, a successful roll of 0 pushed up to 1 where {@code push} (T-156; OSRS Wiki, Successful hit) before the
 	 * modifiers act on it, as the DPS calc pushes before the target's own transforms. Never in the Wardens' poise band
-	 * ({@link BossRules.ModifierRule#rollMinPercent}), which is its own distribution (T-152), nor on a miss.
+	 * ({@link ModifierRule#rollMinPercent}), which is its own distribution (T-152), nor on a miss.
 	 */
-	static DamageMoments moments(List<BossRules.ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push)
+	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push)
 	{
 		return moments(mods, maxima, accuracy, cap, push, 0);
 	}
@@ -1167,7 +1171,7 @@ final class ModifierTracker
 	 * As above, with the target's flat armour as {@code shift} on every landed hitsplat after the modifiers, never below 0,
 	 * before the cap (T-203: the DPS calc applies it last among the target's transforms, on accurate hitsplats alone).
 	 */
-	static DamageMoments moments(List<BossRules.ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push,
+	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push,
 		int shift)
 	{
 		boolean pushZero = push && !hasPoiseBand(mods);
@@ -1200,9 +1204,9 @@ final class ModifierTracker
 	}
 
 	// T-156: a roll drawn in the poise's band, whose percents are its own.
-	private static boolean hasPoiseBand(List<BossRules.ModifierRule> mods)
+	private static boolean hasPoiseBand(List<ModifierRule> mods)
 	{
-		for (BossRules.ModifierRule m : mods)
+		for (ModifierRule m : mods)
 		{
 			if (m.rollMinPercent != null || m.rollMaxPercent != null)
 			{

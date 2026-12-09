@@ -857,10 +857,12 @@ class GearBonusCalc
 		{
 			return false;
 		}
-		for (int[] slot : POUCH_SLOTS)
+		for (JsonElement e : GameData.array(SETS, "runePouchSlots"))
 		{
-			int type = client.getVarbitValue(slot[0]);
-			if (type > 0 && client.getVarbitValue(slot[1]) > 0 && runes.getIntValue(type) == ItemID.SUNFIRERUNE)
+			JsonObject slot = e.getAsJsonObject();
+			int type = client.getVarbitValue(GameData.id(slot, "type"));
+			if (type > 0 && client.getVarbitValue(GameData.id(slot, "quantity")) > 0
+				&& runes.getIntValue(type) == ItemID.SUNFIRERUNE)
 			{
 				return true;
 			}
@@ -868,14 +870,6 @@ class GearBonusCalc
 		return false;
 	}
 
-	private static final int[][] POUCH_SLOTS = {
-		{VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_QUANTITY_1},
-		{VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_QUANTITY_2},
-		{VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_QUANTITY_3},
-		{VarbitID.RUNE_POUCH_TYPE_4, VarbitID.RUNE_POUCH_QUANTITY_4},
-		{VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_QUANTITY_5},
-		{VarbitID.RUNE_POUCH_TYPE_6, VarbitID.RUNE_POUCH_QUANTITY_6},
-	};
 
 	// ---- Mark of Darkness and Charge, from their messages (T-026) -------------------------------------------------
 

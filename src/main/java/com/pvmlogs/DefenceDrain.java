@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import com.pvmlogs.BossRules.Boss;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -141,7 +142,7 @@ class DefenceDrain
 			{
 				continue;
 			}
-			BossRules.Boss boss = bossFor(npc.getId());
+			Boss boss = bossFor(npc.getId());
 			String key = carryKey(boss);
 			if (key != null && tracker.isCarried(key))
 			{
@@ -151,7 +152,7 @@ class DefenceDrain
 		}
 	}
 
-	private static String carryKey(BossRules.Boss boss)
+	private static String carryKey(Boss boss)
 	{
 		return boss == null || boss.defenceDrain == null || !boss.defenceDrain.carryAcrossActors || boss.name == null
 			? null : boss.name;
@@ -278,11 +279,11 @@ class DefenceDrain
 
 	private BossRules.DrainRules rulesFor(int npcId)
 	{
-		BossRules.Boss boss = bossFor(npcId);
+		Boss boss = bossFor(npcId);
 		return boss == null ? null : boss.defenceDrain;
 	}
 
-	private BossRules.Boss bossFor(int npcId)
+	private Boss bossFor(int npcId)
 	{
 		BossRules rules = monsters.rules();
 		return rules == null ? null : rules.forNpc(npcId);

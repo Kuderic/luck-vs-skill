@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.Getter;
 
@@ -116,5 +117,22 @@ enum WeaponCategory
 			return null;
 		}
 		return styleByVarp[varpValue];
+	}
+
+	/** T-256: a ranged weapon's category by a word in its name (weapon-categories.json), or null. */
+	static WeaponCategory byWeaponName(String weaponName)
+	{
+		String lower = weaponName == null ? null : weaponName.toLowerCase(Locale.ROOT);
+		for (JsonElement e : GameData.array("weapon-categories.json", "byWeaponName"))
+		{
+			for (JsonElement word : e.getAsJsonArray().get(1).getAsJsonArray())
+			{
+				if (lower != null && lower.contains(word.getAsString()))
+				{
+					return valueOf(e.getAsJsonArray().get(0).getAsString());
+				}
+			}
+		}
+		return null;
 	}
 }

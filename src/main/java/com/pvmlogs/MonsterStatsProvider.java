@@ -3,6 +3,7 @@ package com.pvmlogs;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
+import com.pvmlogs.BossRules.Boss;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -310,7 +311,7 @@ class MonsterStatsProvider
 	 */
 	static Choice byRuleVersion(Parsed d, int npcId)
 	{
-		BossRules.Boss boss = d.rules.forNpc(npcId);
+		Boss boss = d.rules.forNpc(npcId);
 		String version = BossRules.versionFor(boss, npcId);
 		if (version == null)
 		{
@@ -371,7 +372,7 @@ class MonsterStatsProvider
 	 * <li>Otherwise {@link #chooseVersion}.</li>
 	 * </ol>
 	 */
-	static Choice choose(List<MonsterStats> versions, BossRules.Boss boss, int observedMaxHp, int hintHp)
+	static Choice choose(List<MonsterStats> versions, Boss boss, int observedMaxHp, int hintHp)
 	{
 		return choose(versions, boss, observedMaxHp, hintHp, false);
 	}
@@ -381,7 +382,7 @@ class MonsterStatsProvider
 	 * entries under its id. T-157: where a boss rule switches to the other version itself (a damage modifier naming it:
 	 * the Wardens' Enraged, Yama's Phase 3, the Maggot King's Nearby), the version is tracked, so nothing is left to note.
 	 */
-	static Choice choose(List<MonsterStats> versions, BossRules.Boss boss, int observedMaxHp, int hintHp,
+	static Choice choose(List<MonsterStats> versions, Boss boss, int observedMaxHp, int hintHp,
 		boolean byName)
 	{
 		Choice choice = chooseFrom(versions, boss, observedMaxHp, hintHp, byName);
@@ -394,7 +395,7 @@ class MonsterStatsProvider
 		return choice;
 	}
 
-	private static Choice chooseFrom(List<MonsterStats> versions, BossRules.Boss boss, int observedMaxHp, int hintHp,
+	private static Choice chooseFrom(List<MonsterStats> versions, Boss boss, int observedMaxHp, int hintHp,
 		boolean byName)
 	{
 		if (versions.size() == 1)
@@ -509,7 +510,7 @@ class MonsterStatsProvider
 	 */
 	MonsterStats applyRules(Parsed d, int npcId, MonsterStats base)
 	{
-		BossRules.Boss boss = d.rules.forNpc(npcId);
+		Boss boss = d.rules.forNpc(npcId);
 		BossRules.Variant variant = scalingVariant(boss, base, health.observedMaxForId(npcId));
 		if (variant == null)
 		{
@@ -527,7 +528,7 @@ class MonsterStatsProvider
 	}
 
 	/** The rule variant whose hitpoints scaling applies to this entry, or null when none does. */
-	static BossRules.Variant scalingVariant(BossRules.Boss boss, MonsterStats base, int observedMaxHp)
+	static BossRules.Variant scalingVariant(Boss boss, MonsterStats base, int observedMaxHp)
 	{
 		if (boss == null)
 		{
@@ -545,7 +546,7 @@ class MonsterStatsProvider
 	 * This entry as a rule puts it at a given number of hitpoints left (unknown
 	 * reads as full). The pure form of what {@link #get} does, for tests and replays.
 	 */
-	static MonsterStats atHitpoints(BossRules.Boss boss, MonsterStats base, int observedMaxHp, int remainingHp)
+	static MonsterStats atHitpoints(Boss boss, MonsterStats base, int observedMaxHp, int remainingHp)
 	{
 		BossRules.Variant variant = scalingVariant(boss, base, observedMaxHp);
 		if (variant == null)
@@ -718,7 +719,7 @@ class MonsterStatsProvider
 			{
 				continue;
 			}
-			BossRules.Boss boss = rules.forNpc(m.id);
+			Boss boss = rules.forNpc(m.id);
 			BossRules.Variant variant = BossRules.variantNamed(boss, m.version);
 			MonsterStats stats = new MonsterStats(
 				m.name == null ? "" : m.name, m.size,
@@ -943,7 +944,7 @@ class MonsterStatsProvider
 	 * x1.55 on every hit of a kill, which is the formula on his 270 strength and 215
 	 * defence, and nothing like the x1.375 the zeros give.
 	 */
-	private static double xpMultiplier(MonsterJson m, BossRules.Variant variant, BossRules.Boss boss)
+	private static double xpMultiplier(MonsterJson m, BossRules.Variant variant, Boss boss)
 	{
 		double fixed = XpDecoder.overrideFor(m.name);
 		if (fixed > 0)
@@ -975,7 +976,7 @@ class MonsterStatsProvider
 	 * defence covers that shape; a rule without one (or a version the rule does not
 	 * list) does not, so the warning still shows.
 	 */
-	static String warningFor(int defence, int strength, int attack, int hitpoints, BossRules.Boss boss,
+	static String warningFor(int defence, int strength, int attack, int hitpoints, Boss boss,
 		BossRules.Variant variant)
 	{
 		boolean covered = variant != null && variant.scaleWithHp != null && variant.scaleWithHp.defence != null;
@@ -992,7 +993,7 @@ class MonsterStatsProvider
 		return unmodelled == null ? placeholder : unmodelled + "; " + placeholder;
 	}
 
-	private static String warningFor(MonsterJson m, BossRules.Boss boss, BossRules.Variant variant)
+	private static String warningFor(MonsterJson m, Boss boss, BossRules.Variant variant)
 	{
 		return warningFor(m.skills.defence, m.skills.strength, m.skills.attack, m.skills.hitpoints, boss, variant);
 	}
