@@ -124,25 +124,6 @@ final class SidePanelExamples
 		return in;
 	}
 
-	/** The whole raid: three ToA rooms, the overlay spec's raid row. */
-	static SidePanelModel.Input raid()
-	{
-		final LedgerExamples.FakeScope s = LedgerExamples.raid();
-		s.damageVariance = 40_000;
-		s.biggestHitTaken = 48;
-		s.damageTakenUnprotected = 212;
-		final SidePanelModel.Input in = base();
-		in.kind = SidePanelModel.Kind.RAID;
-		in.scope = s;
-		in.name = "Tombs of Amascut";
-		in.roomCount = 3;
-		in.wholeRaid = true;
-		in.startMillis = at(15, 58);
-		in.ended = true;
-		in.scoredThrall = 410;
-		return in;
-	}
-
 	/** Every state in the spec's order, keyed by the render's file name. */
 	static Map<String, SidePanelModel.Input> states()
 	{
@@ -154,7 +135,6 @@ final class SidePanelExamples
 		m.put("5-ended", ended());
 		m.put("6-unsure", unsure());
 		m.put("7-unscored-adds", unscoredAdds());
-		m.put("8-raid", raid());
 		return m;
 	}
 

@@ -46,7 +46,7 @@ final class SidePanelModel
 
 	enum Kind
 	{
-		EMPTY, PRE_ATTACK, ROOM, RAID
+		EMPTY, PRE_ATTACK, ROOM
 	}
 
 	/** What a weapon row adds up while its attacks are grouped ({@link SidePanelWeaponRows}). */
@@ -96,7 +96,6 @@ final class SidePanelModel
 		boolean inParty;
 		long startMillis;
 		long endMillis;
-		int roomCount;
 		/** T-020: the room has fights that aren't scored (the Sire's respiratory systems). */
 		boolean unscored;
 		/** The player's other damage on the scored fights: thrall, cannon (T-204), DoT by kind (T-063), recoil. */
@@ -105,8 +104,6 @@ final class SidePanelModel
 		int scoredDot;
 		Map<String, Integer> scoredDotByKind = Collections.emptyMap();
 		int scoredReflect;
-		/** The room/raid switch: null outside a raid. */
-		Boolean wholeRaid;
 		/** T-188: the game's kill count, 0 when unknown. */
 		int kc;
 		ZoneId zone = ZoneId.systemDefault();
@@ -167,22 +164,6 @@ final class SidePanelModel
 		final Encounter[] parts = parts(room);
 		in.bossOnly = parts == null ? null : part(parts[0], "boss");
 		in.addsOnly = parts == null ? null : part(parts[1], "adds");
-	}
-
-	/** The whole raid's scope. */
-	static void fillRaid(Input in, Raid raid)
-	{
-		in.scope = of(raid);
-		in.name = raid.getName();
-		in.raidType = raid.getType();
-		in.roomCount = raid.getEncounters().size();
-		in.startMillis = raid.getStartMillis();
-		final List<Fight> fights = new ArrayList<>();
-		for (Encounter e : raid.getEncounters())
-		{
-			fights.addAll(e.getFights());
-		}
-		fillOther(in, fights);
 	}
 
 	private static void fillOther(Input in, List<Fight> fights)
@@ -260,7 +241,6 @@ final class SidePanelModel
 			t.empty = EMPTY_TEXT;
 			return t;
 		}
-		t.wholeRaid = in.wholeRaid;
 		if (in.warning != null)
 		{
 			t.warning = WARNING_BODY;
@@ -276,34 +256,18 @@ final class SidePanelModel
 				new Text(LedgerRows.clock(0), UNSCORED, Type.CLOCK), icon);
 			return t;
 		}
-		final boolean raid = in.kind == Kind.RAID;
-		t.state = !in.ended ? State.LIVE : in.killed && !raid ? State.DEAD
-			: State.ENDED;
+		t.state = !in.ended ? State.LIVE : in.killed ? State.DEAD : State.ENDED;
 		final Numbers n = new Numbers(in.scope);
 		final boolean warning = in.warning != null;
 		final String clock = LedgerRows.clock(in.scope.combatTicks());
-		if (raid)
+		t.card = card(in, n, icon, clock, warning);
+		if (in.unscored)
 		{
-			final List<String> sub = new ArrayList<>(2);
-			sub.add(in.roomCount + (in.roomCount == 1 ? " room" : " rooms"));
-			if (in.startMillis > 0)
-			{
-				sub.add(time(in.startMillis, in.zone));
-			}
-			t.header = new Header(Text.title(in.name, VALUE), Text.small(String.join(DOT, sub),
-				SECONDARY), new Text(clock, VALUE, Type.CLOCK), icon);
-		}
-		else
-		{
-			t.card = card(in, n, icon, clock, warning);
-			if (in.unscored)
-			{
-				t.unscoredNote = "Luck, DPS and skill count the " + in.scoredName + "'s fights only ("
-					+ duration(n.scoredClock) + "). The clock is the whole room.";
-			}
+			t.unscoredNote = "Luck, DPS and skill count the " + in.scoredName + "'s fights only ("
+				+ duration(n.scoredClock) + "). The clock is the whole room.";
 		}
 		t.damage = damage(n, in, warning);
-		if (in.bossOnly != null && in.addsOnly != null && !raid)
+		if (in.bossOnly != null && in.addsOnly != null)
 		{
 			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning), side(ADDS, in.addsOnly, warning),
 				new TargetView(ALL, t.damage, number(whole(n, in)) + " on the boss and adds over "

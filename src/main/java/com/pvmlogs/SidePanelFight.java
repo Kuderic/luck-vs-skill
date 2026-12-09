@@ -44,8 +44,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 	interface Actions
 	{
 		void saveDebugLog();
-
-		void wholeRaid(boolean whole);
 	}
 
 	static final String SAVE_TIP = "Write the last few thousand lines of what the tracker saw to a file, with the loadout "
@@ -64,7 +62,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 	private Rows rows;
 	private SidePanelFold damage;
 	private Switch targets;
-	private Halves halves;
 
 	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons, SidePanelPartySection party)
 	{
@@ -82,16 +79,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 	{
 		last = t;
 		final Sources d = t.damage(target);
-		final String s = t.state + "|" + (t.card != null) + (t.header != null) + (t.wholeRaid != null) + (t.warning != null)
+		final String s = t.state + "|" + (t.card != null) + (t.header != null) + (t.warning != null)
 			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null) + party.placement();
 		if (!s.equals(shape))
 		{
 			shape = s;
 			build(t);
-		}
-		if (halves != null)
-		{
-			halves.whole = Boolean.TRUE.equals(t.wholeRaid);
 		}
 		if (head != null)
 		{
@@ -168,12 +161,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		rows = null;
 		damage = null;
 		targets = null;
-		halves = null;
-		if (t.wholeRaid != null)
-		{
-			halves = new Halves();
-			add(halves);
-		}
 		if (t.card != null || t.header != null)
 		{
 			head = new Head(icons);
@@ -297,62 +284,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 	}
 
 	// ---- the room/raid switch ----
-
-	/** The room/raid switch (spec 3.1): the side picked filled, white; the other bare, secondary. A click picks. */
-	final class Halves extends JComponent
-	{
-		boolean whole;
-
-		Halves()
-		{
-			addMouseListener(new MouseAdapter()
-			{
-				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					final boolean right = e.getX() >= getWidth() / 2;
-					if (right != whole)
-					{
-						actions.wholeRaid(right);
-					}
-				}
-			});
-		}
-
-		@Override
-		public Dimension getPreferredSize()
-		{
-			return new Dimension(CONTENT_WIDTH, 7 + Type.SMALL.lineHeight());
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
-
-		@Override
-		protected void paintComponent(Graphics g0)
-		{
-			final Graphics2D g = (Graphics2D) g0.create();
-			textHints(g);
-			final int half = getWidth() / 2;
-			g.setColor(SELECTED);
-			g.fillRect(whole ? half : 0, 0, whole ? getWidth() - half : half, getHeight());
-			final String[] words = {"This room", "Whole raid"};
-			for (int i = 0; i < 2; i++)
-			{
-				final int x = i * half;
-				final int w = i == 0 ? half : getWidth() - half;
-				final int tw = width(this, Type.SMALL, words[i]);
-				SidePanelFold.text(g, words[i], Type.SMALL, (i == 1) == whole ? VALUE
-					: SECONDARY, x + Math.max(4, (w - tw) / 2), 4, w - 8, false);
-			}
-			g.dispose();
-		}
-	}
-
-	// ---- T-188: the kill card, or a raid's title ----
 
 	/**
 	 * The kill card (T-188, T-238): the boss's icon, name and line, the clock large, Luck across the card (its band, its

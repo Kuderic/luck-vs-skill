@@ -36,8 +36,6 @@ public class FreshInstallTest
 		d.put("overlayHoldSeconds", "60");
 		// Side panel: live on.
 		d.put("panelLive", "true");
-		// The Fight tab in a raid opens on the room (T-242: only the side panel reads it now).
-		d.put("overlayCovers", "FIGHT");
 		d.put("panelLargerText", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		d.put("panelSmoothFont", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		// T-124: on by default, as RuneLite's DPS Counter shares when enabled (Eric, T-197: stays on).

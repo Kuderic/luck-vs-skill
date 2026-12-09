@@ -366,13 +366,14 @@ public class SidePanelBossIconsTest
 	}
 
 	/**
-	 * T-202: a room's header is its kill card, which draws the icon itself; the title header (with its icon View) is a
-	 * whole raid's, a run's and the pre-attack view's. A raid still running.
+	 * T-202: a room's header is its kill card, which draws the icon itself; the title header is the pre-attack view's
+	 * (T-253: the whole raid's went with the room/raid switch). A raid's room before the first attack.
 	 */
 	private static SidePanelModel.Input titled()
 	{
-		final SidePanelModel.Input in = SidePanelExamples.raid();
-		in.ended = false;
+		final SidePanelModel.Input in = SidePanelExamples.preAttack();
+		in.name = "Zebak";
+		in.raidType = RaidType.TOMBS_OF_AMASCUT;
 		return in;
 	}
 
@@ -392,7 +393,7 @@ public class SidePanelBossIconsTest
 		// T-248: painted by the title, in its box before the name, once the sprite has come.
 		sprites.deliver(raidSprite(), sprite(21, 25));
 		final BufferedImage img = SidePanelProbe.draw(panel.fightTab(), 1);
-		final int top = SidePanelStyle.BLOCK_GAP + 7 + SidePanelStyle.Type.SMALL.lineHeight() + SidePanelStyle.BLOCK_GAP;
+		final int top = SidePanelStyle.BLOCK_GAP;
 		int lit = 0;
 		for (int y = top; y < top + SidePanelBossIcons.HEADER_BOX; y++)
 		{
@@ -510,7 +511,7 @@ public class SidePanelBossIconsTest
 		for (int i = 0; i < 20; i++)
 		{
 			final SidePanelModel.Input later = titled();
-			((LedgerExamples.FakeScope) later.scope).combatTicks += 5 * i;
+			later.maxHp += i;
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(later)));
 		}
 		assertEquals(builds, tab.builds());

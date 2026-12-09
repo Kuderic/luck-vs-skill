@@ -34,7 +34,6 @@ public final class SidePanelPictures
 		final Map<String, Supplier<PanelSnapshot>> states = new LinkedHashMap<>();
 		states.put("a-during-a-fight", () -> fight(SidePanelKillCardExamples.araxxorLive()));
 		states.put("b-after-a-kill", () -> fight(SidePanelKillCardExamples.araxxorKill()));
-		states.put("c-raid", () -> fight(SidePanelExamples.raid()));
 		states.put("e-weapon-rows", () -> fight(SidePanelExamples.sireWeapons()));
 		states.put("f-before-the-first-kill", () -> fight(SidePanelExamples.empty()));
 		states.put("g-with-a-party", () ->

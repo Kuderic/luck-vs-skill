@@ -146,21 +146,6 @@ public interface PvmPerformanceConfig extends Config
 		return true;
 	}
 
-	// Arodab's "Overlay: whole trip" and "Inside a raid, show" as one choice (T-040). Since T-242 only the side panel
-	// reads it: which the Fight tab opens on in a raid. The key stays.
-	@ConfigItem(
-		keyName = "overlayCovers",
-		name = "In a raid, show",
-		description = "This room: the room you're in. Whole raid: the raid so far. The Fight tab's switch changes it for "
-			+ "the raid on show",
-		position = 2,
-		section = SIDE_PANEL_SECTION
-	)
-	default OverlayCovers overlayCovers()
-	{
-		return OverlayCovers.FIGHT;
-	}
-
 	// T-053 (side panel chat): the side panel's text. Read when the panel opens.
 	@ConfigItem(
 		keyName = "panelLargerText",

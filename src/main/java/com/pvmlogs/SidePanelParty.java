@@ -233,8 +233,6 @@ final class SidePanelParty
 		double seconds;
 		/** Whether it's still being fought: DPS, not damage, in the first columns. */
 		boolean live;
-		/** The room/raid switch, as the Fight tab's: null outside a raid. */
-		Boolean wholeRaid;
 		/** Other players' hits on the scope's targets, as the client saw them (Fight's othersDamage). */
 		int othersDamage;
 		final List<Member> members = new ArrayList<>();
@@ -342,7 +340,7 @@ final class SidePanelParty
 		}
 		// T-208: the paragraph under the meter is the group row's tooltip now; who wasn't there, set apart under it.
 		return new PartyTab(in.scope, String.format(Locale.ENGLISH,
-			"party %.1f dps", total / seconds), in.wholeRaid, !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
+			"party %.1f dps", total / seconds), !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
 			: away(away.size()), away.isEmpty() ? null : awayTip(away));
 	}
 
@@ -445,42 +443,6 @@ final class SidePanelParty
 	static double fill(int damage, int top)
 	{
 		return top <= 0 ? 0 : Math.max(0, Math.min(1, (double) damage / top));
-	}
-
-	// ---- whole raid ----
-
-	/** A member's raid: their rooms' summaries summed, the room still running (its live figures) after them. */
-	static LuckVsSkillUpdate sum(List<LuckVsSkillUpdate> rooms)
-	{
-		final LuckVsSkillUpdate s = new LuckVsSkillUpdate();
-		s.k = LuckVsSkillUpdate.ROOM_END;
-		double pWeighted = 0;
-		double pWeight = 0;
-		for (LuckVsSkillUpdate u : rooms)
-		{
-			if (u == null)
-			{
-				continue;
-			}
-			s.r = u.rn != null ? u.rn : u.r;
-			s.rn = u.rn;
-			s.d += u.d;
-			s.o += Math.max(0, u.o);
-			s.e += Math.max(0, u.e);
-			s.st += u.st;
-			s.a += u.a;
-			s.ct += u.ct;
-			s.ls += u.ls;
-			if (u.p >= 0 && u.e > 0)
-			{
-				pWeighted += u.p * u.e;
-				pWeight += u.e;
-			}
-		}
-		// The raid's luck: each room's percentile weighted by what was expected of it, as a raid's own scope weighs its
-		// rooms' spread. An approximation, labelled as the rooms' own are.
-		s.p = pWeight > 0 ? pWeighted / pWeight : -1;
-		return s;
 	}
 
 	// ---- formatting ----

@@ -355,12 +355,9 @@ public class LedgerRowsTest
 		}
 		room.add(scored);
 		room.add(unscored);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
 		assertEquals(5, unscored.getCombatTicks());
 		assertEquals(room.getCombatTicks() - 5, room.getScoredCombatTicks());
 		assertEquals(scored.getCombatTicks(), LedgerRows.of(room).scoredCombatTicks());
-		assertEquals(scored.getCombatTicks(), LedgerRows.of(raid).scoredCombatTicks());
 		assertTrue(LedgerRows.of(room).combatTicks() > LedgerRows.of(room).scoredCombatTicks());
 	}
 
@@ -424,7 +421,7 @@ public class LedgerRowsTest
 	}
 
 	@Test
-	public void roomRaidAndTripSumTheirVariance()
+	public void theRoomSumsItsVariance()
 	{
 		final Fight a = new Fight("Vardorvis", NpcIds.GOBLIN, 1, 700, 0L, null, 0);
 		a.recordExpected(40, 0.7, 14, 150);
@@ -435,9 +432,6 @@ public class LedgerRowsTest
 		room.add(a);
 		room.add(b);
 		assertEquals(400, LedgerRows.of(room).damageVariance(), 1e-9);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		assertEquals(400, LedgerRows.of(raid).damageVariance(), 1e-9);
 		// 10 dealt against 28 expected over a spread of 400: z = -0.9.
 		assertEquals(DamageMoments.phi(-0.9), new LedgerRows.Numbers(LedgerRows.of(room)).percentile, 1e-12);
 	}

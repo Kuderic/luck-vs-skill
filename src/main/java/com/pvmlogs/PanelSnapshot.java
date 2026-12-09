@@ -44,8 +44,6 @@ final class PanelSnapshot
 		final String where;
 		/** {@code party 79.1 dps}. */
 		final String partyDps;
-		/** The room/raid switch: null outside a raid. */
-		final Boolean wholeRaid;
 		/** After the room: damage, not DPS, in the first column. */
 		final boolean after;
 		final List<PartyRow> rows;
@@ -78,13 +76,12 @@ final class PanelSnapshot
 			return this;
 		}
 
-		PartyTab(String where, String partyDps, Boolean wholeRaid, boolean after, List<PartyRow> rows, String clock)
+		PartyTab(String where, String partyDps, boolean after, List<PartyRow> rows, String clock)
 		{
 			this.sharing = true;
 			this.empty = null;
 			this.where = where;
 			this.partyDps = partyDps;
-			this.wholeRaid = wholeRaid;
 			this.after = after;
 			this.rows = list(rows);
 			this.clock = clock;
@@ -96,7 +93,6 @@ final class PanelSnapshot
 			this.empty = empty;
 			this.where = "";
 			this.partyDps = "";
-			this.wholeRaid = null;
 			this.after = false;
 			this.rows = list(listed);
 			this.clock = "";
@@ -117,7 +113,7 @@ final class PanelSnapshot
 		String structure()
 		{
 			return !sharing ? "empty|" + empty + (rows.isEmpty() ? "" : "|listed" + rows.size()) : "rows" + rows.size()
-				+ (wholeRaid == null ? "" : wholeRaid ? "|raid" : "|room") + (after ? "|after" : "") + (away == null ? ""
+				+ (after ? "|after" : "") + (away == null ? ""
 				: "|away");
 		}
 
@@ -462,7 +458,6 @@ final class PanelSnapshot
 	{
 		State state = State.EMPTY;
 		/** The room/raid switch: null outside a raid. */
-		Boolean wholeRaid;
 		/** A raid's title, or a fight's before its first attack; null under a card. */
 		Header header;
 		KillCard card;
