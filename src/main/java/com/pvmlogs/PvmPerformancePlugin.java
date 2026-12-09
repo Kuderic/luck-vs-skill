@@ -4660,8 +4660,7 @@ public class PvmPerformancePlugin extends Plugin
 	 * T-124: the player's own figures to the party, once a tick at most: a live
 	 * update every {@link PartyShare#INTERVAL_TICKS} ticks while a fight in a
 	 * boss's room runs, and the room's summary once it has ended. Only in a
-	 * party and with the setting on; a monster run isn't shared (it has no Luck
-	 * or Execution).
+	 * party and with the setting on.
 	 */
 	private void shareWithParty()
 	{
@@ -4676,7 +4675,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		final Encounter room = currentEncounter;
 		final int tick = client.getTickCount();
-		if (room == null || room.isEnded() || room.isMonsterRoom() || !room.hasAttempts() || current == null
+		if (room == null || room.isEnded() || !room.hasAttempts() || current == null
 			|| current.isEnded() || !PartyShare.due(tick, partyLastSent))
 		{
 			return;
@@ -4939,7 +4938,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
 			: current.getDamageDealt() + current.getThrallDamage() + current.getCannonDamage() > 0;
-		return BossAway.resumable(raidType != null, current.isMonsterRoom(), EncounterGroup.isUnscored(current.getTargetId()),
+		return BossAway.resumable(raidType != null, false, EncounterGroup.isUnscored(current.getTargetId()),
 			targetDead, hurt);
 	}
 
@@ -5062,7 +5061,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean bossFightOpen()
 	{
-		return current != null && !current.isEnded() && raidType == null && away == null && !current.isMonsterRoom()
+		return current != null && !current.isEnded() && raidType == null && away == null
 			&& targetNpc != null && targetNpc.getIndex() == current.getTargetIndex() && !targetNpc.isDead()
 			&& !isMonster(current.getTargetName(), current.getTargetId(), false,
 				monsterStats == null ? null : monsterStats.rules());
@@ -5138,7 +5137,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-180: a boss's fight open, its target not this npc: a boss's encounter (its own parts and adds), or a boss alone. */
 	private boolean bossFightForAdds(NPC npc)
 	{
-		if (current == null || current.isEnded() || current.isMonsterRoom() || away != null
+		if (current == null || current.isEnded() || away != null
 			|| current.getTargetIndex() == npc.getIndex())
 		{
 			return false;
@@ -5297,9 +5296,8 @@ public class PvmPerformancePlugin extends Plugin
 
 	/**
 	 * The player died (T-100). Outside a raid the attempt is over: the open
-	 * fight ends there, and the room closes without its kill - a boss's room
-	 * with "died" on its last fight, a run of monsters at its last attack with
-	 * its kills kept. No T-088 hold follows: the respawn's loading screen is not
+	 * fight ends there, and the room closes without its kill, with "died" on
+	 * its last fight. No T-088 hold follows: the respawn's loading screen is not
 	 * a trip. In a raid the team can still kill the boss, so the room goes on,
 	 * the death is marked, and the player's ticks count as nothing until they
 	 * attack again (a guess: no raid log yet).
@@ -5335,11 +5333,7 @@ public class PvmPerformancePlugin extends Plugin
 			finalizeFight(false, now, "the player died");
 		}
 		away = null;
-		if (outcome == PlayerDeath.Outcome.RUN_ENDS)
-		{
-			endRoom(room, now, "the player died");
-		}
-		else if (outcome == PlayerDeath.Outcome.ROOM_ENDS)
+		if (outcome == PlayerDeath.Outcome.ROOM_ENDS)
 		{
 			room.closeWithoutKill(now, "died");
 		}
@@ -5348,12 +5342,12 @@ public class PvmPerformancePlugin extends Plugin
 	/**
 	 * Ends a boss's room the player left without its kill (T-100): a logout or
 	 * a hop. Its last fight carries the boundary, with "left", so History does
-	 * not join it to the next attempt under the same name. A run of monsters, a
-	 * killed room or an empty one ends as before.
+	 * not join it to the next attempt under the same name. A killed room or an
+	 * empty one ends as before.
 	 */
 	private void endRoomLeft(Encounter room, long now, String why)
 	{
-		if (room != null && !room.isEnded() && !room.isMonsterRoom() && room.hasAttempts() && !room.isKilled())
+		if (room != null && !room.isEnded() && room.hasAttempts() && !room.isKilled())
 		{
 			room.closeWithoutKill(now, "left");
 			return;
@@ -5411,8 +5405,8 @@ public class PvmPerformancePlugin extends Plugin
 			thralls.onThrallDespawned(npc.getIndex(), client.getTickCount());
 		}
 		// What it had left goes too - the server can hand its index to the next spawn. The fight's own target is kept until
-		// the fight is closed below, which reconciles against it. A dead one's damage as well (T-089): in a run of monsters
-		// the counts outlive the fights, and a respawn on the index would start at what the last one had left.
+		// the fight is closed below, which reconciles against it. A dead one's damage as well: a respawn on the index
+		// would otherwise start at what the last one had left.
 		if (current == null || current.isEnded() || current.getTargetIndex() != npc.getIndex())
 		{
 			// T-175: a boss's form leaving alive in a raid (Akkha, teleporting away while his shadow is fought) comes back to
@@ -6384,8 +6378,7 @@ public class PvmPerformancePlugin extends Plugin
 						&& switchesWithinRoom(current, ((NPC) self.getInteracting()).getId());
 					finalizeFight(false, System.currentTimeMillis(), "looked away before attacking",
 						keepsCountsOnLookAway(sameRoom, currentEncounter != null && !currentEncounter.isEnded()
-							&& currentEncounter.getFights().contains(current), current.getGroupName() != null,
-							current.isMonsterRoom()));
+							&& currentEncounter.getFights().contains(current), current.getGroupName() != null));
 				}
 			}
 			else
@@ -7454,11 +7447,11 @@ public class PvmPerformancePlugin extends Plugin
 	 * is already aimed at another of the room's targets (T-021), and now also while it is a part of a boss's room that
 	 * is still open: its boss's count is the room's. In Eric's 18:00 log (KC 353) a Void Flare killed by a cast that
 	 * booked nothing ended this way twice with nothing aimed at ([1980], [2407]), and each time Yama's count started
-	 * again: his kill reconciled 124 of 2500. A monster run (T-089) is left as it was.
+	 * again: his kill reconciled 124 of 2500.
 	 */
-	static boolean keepsCountsOnLookAway(boolean aimedInRoom, boolean inOpenRoom, boolean grouped, boolean monsterRun)
+	static boolean keepsCountsOnLookAway(boolean aimedInRoom, boolean inOpenRoom, boolean grouped)
 	{
-		return aimedInRoom || inOpenRoom && grouped && !monsterRun;
+		return aimedInRoom || inOpenRoom && grouped;
 	}
 
 	private void finalizeFight(boolean died, long now, String reason)
@@ -7556,7 +7549,7 @@ public class PvmPerformancePlugin extends Plugin
 		// T-164: held through the player's death, or a logout, and never fought again: the room ends as the death or the
 		// logout ended it before (T-100), not a kill.
 		if (held != null && (held.playerDied || held.cause == BossAway.Cause.LOGGED_OUT) && currentEncounter != null
-			&& !currentEncounter.isEnded() && !currentEncounter.isMonsterRoom() && currentEncounter.getFights().contains(current))
+			&& !currentEncounter.isEnded() && currentEncounter.getFights().contains(current))
 		{
 			currentEncounter.closeWithoutKill(now, held.playerDied ? "died" : "left");
 		}

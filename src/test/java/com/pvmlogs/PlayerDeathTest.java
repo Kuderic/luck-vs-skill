@@ -65,23 +65,6 @@ public class PlayerDeathTest
 			return this;
 		}
 
-		/** A monster, grouped as a run of its kind (T-089). */
-		Replay attackMonster(String name, int npcId, int index)
-		{
-			now += 600;
-			endOpen(false);
-			open = new Fight(name, npcId, index, 150, now, null, 0);
-			open.groupAsMonster();
-			open.recordAttackMade(false);
-			if (PvmPerformancePlugin.opensRoom(room, open))
-			{
-				room = new Encounter(open.encounterName(), null, now);
-				rooms.add(room);
-			}
-			room.add(open);
-			return this;
-		}
-
 		/** The open fight's target despawns alive with a loading screen (T-088's trip), unless the player is dead. */
 		Replay tripAway()
 		{
@@ -120,10 +103,6 @@ public class PlayerDeathTest
 			switch (PlayerDeath.outcome(raid != null, room))
 			{
 				case RAID_GOES_ON:
-					return this;
-				case RUN_ENDS:
-					endOpen(false);
-					room.endMonsterRoom(now);
 					return this;
 				case ROOM_ENDS:
 					endOpen(false);
@@ -262,22 +241,6 @@ public class PlayerDeathTest
 		// No trip in a raid makes a new attempt either: a boss part leaving and another index is the next phase.
 		r.tripAway().attack(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, 101);
 		assertEquals(1, r.rooms.size());
-	}
-
-	@Test
-	public void aDeathEndsARunOfMonstersWithItsKills()
-	{
-		final Replay r = new Replay().attackMonster("Abyssal demon", NpcID.KOUREND_ABYSSAL, 1);
-		r.open.recordKill();
-		r.attackMonster("Abyssal demon", NpcID.KOUREND_ABYSSAL, 2);
-		assertEquals(PlayerDeath.Outcome.RUN_ENDS, PlayerDeath.outcome(false, r.room));
-		r.die();
-		assertTrue(r.room.isEnded());
-		assertEquals(1, r.room.getKills());
-		assertTrue(r.room.isKilled());
-		// The next demon after the respawn is a new run.
-		r.respawn().attackMonster("Abyssal demon", NpcID.KOUREND_ABYSSAL, 3);
-		assertEquals(2, r.rooms.size());
 	}
 
 	@Test

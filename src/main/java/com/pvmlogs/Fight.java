@@ -11,13 +11,10 @@ import lombok.Getter;
 class Fight
 {
 	private final String targetName;
-	// The room or boss this fight is a part of, or null if it stands alone. A monster's fight (T-089) is grouped under its
-	// own name, so a run of them is one room: set once, as the fight opens.
+	// The room or boss this fight is a part of, or null if it stands alone: set once, as the fight opens.
 	private String groupName;
-	// T-089: this is a fight on a monster rather than a boss, in a room of every monster of its kind fought back to back,
-	// and the monsters of that kind that died to the player's damage while it was open, the ones a splash killed included.
-	// False and 0 on a fight saved before, which then stands alone as it always did.
-	private boolean monsterRoom;
+	// T-089: the monsters of this fight's kind that died to the player's damage while it was open, the ones a splash
+	// killed included.
 	private int kills;
 	// Overrides the group name where the room alone is too coarse to compare against itself - Olm's phases. Null unless
 	// set.
@@ -230,20 +227,6 @@ class Fight
 		this.maxHp = maxHp;
 		this.startMillis = now;
 		this.lastActivityMillis = now;
-	}
-
-	/**
-	 * A fight on a monster, not a boss (T-089): grouped under the monster's
-	 * name, so every fight on its kind fought back to back is one room. Not for a
-	 * fight already in a group.
-	 */
-	void groupAsMonster()
-	{
-		if (groupName == null)
-		{
-			groupName = targetName;
-			monsterRoom = true;
-		}
 	}
 
 	/**
