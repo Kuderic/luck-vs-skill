@@ -31,7 +31,6 @@ final class SidePanelDamageChart extends JComponent
 	private static final Color BAND = SidePanelStyle.alpha(SidePanelStyle.SECONDARY, 0.16);
 
 	private final SidePanelChartData data;
-	private PerfProbe perf;
 
 	private BufferedImage image;
 	private Graphics2D drawing;
@@ -56,11 +55,6 @@ final class SidePanelDamageChart extends JComponent
 		setOpaque(false);
 	}
 
-	void setPerf(PerfProbe perf)
-	{
-		this.perf = perf;
-	}
-
 	@Override
 	public Dimension getPreferredSize()
 	{
@@ -73,12 +67,7 @@ final class SidePanelDamageChart extends JComponent
 		updates++;
 		if (image != null && fits(scale))
 		{
-			final long started = PerfProbe.start(perf);
 			draw();
-			if (started != 0L)
-			{
-				perf.stopSwing(PerfProbe.SwingSlot.CHART_DRAW, started);
-			}
 		}
 		repaint();
 	}

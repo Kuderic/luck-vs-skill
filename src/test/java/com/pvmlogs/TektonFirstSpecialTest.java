@@ -191,7 +191,7 @@ public class TektonFirstSpecialTest
 	public void aCertainHammersDrainIsCertain()
 	{
 		final DrainTracker t = new DrainTracker(null);
-		final DrainLuck luck = new DrainLuck(t::tracked, (npcId, base, s) -> figuresAt(s), (e, v) -> { }, null);
+		final DrainLuck luck = new DrainLuck(t::tracked, (npcId, base, s) -> figuresAt(s), (e, v) -> { });
 		final Fight f = new Fight("Tekton", NPC, INDEX, 1000, 0L, null, 0);
 		final DrainRule.Target target = new DrainRule.Target(200, 100, 0, 200, 200, 100, 0, 0, false, false, false,
 			false, 0);

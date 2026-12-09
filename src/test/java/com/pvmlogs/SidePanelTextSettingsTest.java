@@ -342,56 +342,6 @@ public class SidePanelTextSettingsTest
 		}
 	}
 
-	/**
-	 * T-053 item 8: the Fight tab's software render (T-046's {@code panel software render}) in each mode, at 1× and
-	 * 1.5×, after a kill, timed by {@link PerfProbe} as in game. Printed; it fails only if nothing was timed, since a CI
-	 * runner's clock says nothing about Eric's PC.
-	 */
-	@Test
-	public void softwareRenderInEachMode()
-	{
-		for (boolean smooth : new boolean[]{false, true})
-		{
-			for (double scale : new double[]{1, 1.5})
-			{
-				final PvmPerformancePanel panel = panelWithEveryTab();
-				panel.setText(false, smooth);
-				final SidePanelFightTab tab = panel.fightTab();
-				tab.setSize(225, tab.getPreferredSize().height);
-				SidePanelPictures.layout(tab);
-				final BufferedImage screen = new BufferedImage((int) Math.ceil(225 * scale),
-					(int) Math.ceil(tab.getHeight() * scale), BufferedImage.TYPE_INT_ARGB);
-				final PerfProbe probe = new PerfProbe();
-				probe.setOn(true);
-				probe.fightStarted();
-				tab.setPerf(probe);
-				for (int i = 0; i < 600; i++)
-				{
-					if (i == 200)
-					{
-						// The first 200 warm up the JIT, as a long session would have.
-						probe.fightStarted();
-					}
-					final Graphics2D g = screen.createGraphics();
-					g.scale(scale, scale);
-					tab.paint(g);
-					g.dispose();
-				}
-				final List<String> report = probe.fightEnded("Vardorvis");
-				String line = null;
-				for (String l : report)
-				{
-					if (l.contains("panel software render"))
-					{
-						line = l;
-					}
-				}
-				assertTrue(String.join("\n", report), line != null && line.contains("400x"));
-				System.out.println("T-053 " + (smooth ? "Smooth font" : "RuneScape fonts") + " at " + scale + "x: " + line.trim());
-			}
-		}
-	}
-
 	private static List<SidePanelText> texts(Container c)
 	{
 		final List<SidePanelText> out = new java.util.ArrayList<>();

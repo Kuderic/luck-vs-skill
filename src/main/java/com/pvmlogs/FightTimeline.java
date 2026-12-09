@@ -135,19 +135,11 @@ final class FightTimeline
 	private boolean pending;
 	private final Map<Integer, int[]> waiting = new java.util.HashMap<>();
 	private Attack lastCredited;
-	// Times the hooks below while Debug logging is on (T-045); null in tests.
-	private final PerfProbe probe;
 
 	FightTimeline(IntSupplier clock)
 	{
-		this(clock, null);
-	}
-
-	FightTimeline(IntSupplier clock, PerfProbe probe)
-	{
 		this.clock = clock;
 		this.startTick = clock.getAsInt();
-		this.probe = probe;
 	}
 
 	// ---- Fed by Fight, where it counts ----
@@ -155,9 +147,7 @@ final class FightTimeline
 	/** {@link Fight#recordAttackMade}: an attack booked now. */
 	void attackMade()
 	{
-		final long t0 = PerfProbe.start(probe);
 		attackMadeTimed();
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void attackMadeTimed()
@@ -176,7 +166,6 @@ final class FightTimeline
 	/** As above, with the attack's max hit and chance to land (T-085), for the side panel's details; -1 for unknown. */
 	void expected(double mean, double damageVariance, int maxHit, double landedChance)
 	{
-		final long t0 = PerfProbe.start(probe);
 		final Attack attack = expectFor != null ? expectFor : latest();
 		if (attack != null)
 		{
@@ -190,7 +179,6 @@ final class FightTimeline
 			}
 		}
 		expectedTimed(mean, damageVariance);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void expectedTimed(double mean, double damageVariance)
@@ -221,9 +209,7 @@ final class FightTimeline
 	 */
 	void damage(int amount, boolean landed)
 	{
-		final long t0 = PerfProbe.start(probe);
 		damageTimed(amount, landed);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void damageTimed(int amount, boolean landed)
@@ -239,9 +225,7 @@ final class FightTimeline
 	/** {@link Fight#revokeDamageDealt}: what was actually taken back, from the attack it was last credited to. */
 	void revoked(int amount, boolean hit)
 	{
-		final long t0 = PerfProbe.start(probe);
 		revokedTimed(amount, hit);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void revokedTimed(int amount, boolean hit)
@@ -260,9 +244,7 @@ final class FightTimeline
 	/** {@link Fight#recordTickSpent}, when it counts. */
 	void tickSpent()
 	{
-		final long t0 = PerfProbe.start(probe);
 		tickSpentTimed();
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void tickSpentTimed()
@@ -276,10 +258,8 @@ final class FightTimeline
 	 */
 	void tickMechanic()
 	{
-		final long t0 = PerfProbe.start(probe);
 		setState(clock.getAsInt(), MECHANIC);
 		mechanicTicks++;
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	/**
@@ -301,9 +281,7 @@ final class FightTimeline
 	/** {@link Fight#recordTickLost}, when it counts. */
 	void tickLost(boolean eating)
 	{
-		final long t0 = PerfProbe.start(probe);
 		tickLostTimed(eating);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void tickLostTimed(boolean eating)
@@ -330,9 +308,7 @@ final class FightTimeline
 	/** As above, with the weapon's attack speed as thrown (T-110). */
 	void describeLatest(String key, int itemId, Spell spell, Style style, int thrownTick, int speed)
 	{
-		final long t0 = PerfProbe.start(probe);
 		describeLatestTimed(key, itemId, spell, style, thrownTick, speed);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void describeLatestTimed(String key, int itemId, Spell spell, Style style, int thrownTick, int speed)
@@ -417,9 +393,7 @@ final class FightTimeline
 	 */
 	void markLatestSpecial(String weapon)
 	{
-		final long t0 = PerfProbe.start(probe);
 		markLatestSpecialTimed(weapon);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void markLatestSpecialTimed(String weapon)
@@ -439,9 +413,7 @@ final class FightTimeline
 	/** The next expectation recorded is this attack's: a held sample resolving after other attacks went out. */
 	void expectNextFor(Attack attack)
 	{
-		final long t0 = PerfProbe.start(probe);
 		expectNextForTimed(attack);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void expectNextForTimed(Attack attack)
@@ -456,9 +428,7 @@ final class FightTimeline
 	 */
 	void attributeSplat(int thrownTick)
 	{
-		final long t0 = PerfProbe.start(probe);
 		attributeSplatTimed(thrownTick);
-		PerfProbe.stop(probe, PerfProbe.Slot.TIMELINE, t0);
 	}
 
 	private void attributeSplatTimed(int thrownTick)
@@ -825,17 +795,10 @@ final class FightTimeline
 		private final Deque<Fight> order = new ArrayDeque<>();
 		private IntSupplier clock = () -> 0;
 		private boolean enabled = true;
-		private PerfProbe probe;
 
 		void setClock(IntSupplier clock)
 		{
 			this.clock = clock;
-		}
-
-		/** Times the timelines' hooks (T-045): for those attached from now on. */
-		void setProbe(PerfProbe probe)
-		{
-			this.probe = probe;
 		}
 
 		void setEnabled(boolean enabled)
@@ -860,7 +823,7 @@ final class FightTimeline
 			{
 				return existing;
 			}
-			final FightTimeline line = new FightTimeline(clock, probe);
+			final FightTimeline line = new FightTimeline(clock);
 			byFight.put(fight, line);
 			order.addLast(fight);
 			fight.setTimeline(line);

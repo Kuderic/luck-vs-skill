@@ -56,7 +56,7 @@ public class DrainsPerStatTest
 
 	private DrainLuck luck()
 	{
-		return new DrainLuck(tracker::tracked, (npcId, base, s) -> figuresAt(base, s), (e, v) -> { }, null);
+		return new DrainLuck(tracker::tracked, (npcId, base, s) -> figuresAt(base, s), (e, v) -> { });
 	}
 
 	private static Fight fight()

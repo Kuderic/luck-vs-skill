@@ -55,7 +55,7 @@ public class DrainLuckTest
 		{
 			tripShift[0] += e;
 			tripShift[1] += v;
-		}, null);
+		});
 	}
 
 	private static Fight fight()
@@ -245,7 +245,7 @@ public class DrainLuckTest
 		assertEquals(2, saved.getSpecLuckDamage(), 1e-12);
 		assertEquals(8, saved.getDrainValueDamage(), 0);
 		assertEquals(10, saved.getDrainValueExpected(), 0);
-		assertNull(new DrainLuck(i -> null, null, null, null).end(saved));
+		assertNull(new DrainLuck(i -> null, null, null).end(saved));
 	}
 
 	@Test

@@ -317,30 +317,6 @@ public class SidePanelDefenceDrainTest
 		assertTrue(texts(tab).contains("Defence"));
 	}
 
-	/**
-	 * Timed as T-045's worst cases are: the after-kill snapshot with its Defence
-	 * card built and applied, warmed up first. Printed; it fails only if the work
-	 * breaks, since a CI runner's clock says nothing about Eric's PC.
-	 */
-	@Test
-	public void snapshotAndApplyTimed()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelModel.Input in = SidePanelExamples.twoHammersOneLanded();
-		final PerfProbe.Timer t = new PerfProbe.Timer(1000);
-		for (int i = 0; i < 1300; i++)
-		{
-			final long started = System.nanoTime();
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-			if (i >= 300)
-			{
-				t.add(System.nanoTime() - started);
-			}
-		}
-		assertEquals(1000, t.count());
-		System.out.println("T-052: " + PerfProbe.timerSummary("after-kill snapshot with the Defence card, built and applied", t));
-	}
-
 	private static List<String> texts(Container c)
 	{
 		final List<String> out = new ArrayList<>();

@@ -175,16 +175,14 @@ final class DrainLuck
 	private final IntFunction<DrainTracker.Tracked> tracked;
 	private final Evaluator evaluator;
 	private final ShiftSink trip;
-	private final PerfProbe perf;
 	private final Map<Fight, Entry> entries = new IdentityHashMap<>();
 	private final List<Fight> order = new ArrayList<>();
 
-	DrainLuck(IntFunction<DrainTracker.Tracked> tracked, Evaluator evaluator, ShiftSink trip, PerfProbe perf)
+	DrainLuck(IntFunction<DrainTracker.Tracked> tracked, Evaluator evaluator, ShiftSink trip)
 	{
 		this.tracked = tracked;
 		this.evaluator = evaluator;
 		this.trip = trip == null ? (e, v) -> { } : trip;
-		this.perf = perf;
 	}
 
 	/**
@@ -240,7 +238,6 @@ final class DrainLuck
 		{
 			return;
 		}
-		final long started = PerfProbe.start(perf);
 		final DrainTracker.Tracked t = tracked.apply(e.npcIndex);
 		final DrainRule.Target base = e.outcomes.target();
 		final DrainRule.State realized = t != null && t.target == base ? t.state : DrainRule.State.of(base);
@@ -281,7 +278,6 @@ final class DrainLuck
 				it.remove();
 			}
 		}
-		PerfProbe.stop(perf, PerfProbe.Slot.DRAIN_OUTCOMES, started);
 	}
 
 	/**
@@ -306,7 +302,6 @@ final class DrainLuck
 		{
 			return;
 		}
-		final long started = PerfProbe.start(perf);
 		final Snapshot snap = snapshotFor(e, madeTick, tick);
 		final double bookedVar = Math.max(0, variance);
 		// T-141: what this attack adds to the drain value, as SpecOutcomes counts it, to split by stat and source below.
@@ -350,7 +345,6 @@ final class DrainLuck
 		final double added = e.outcomes.realizedMean() - realizedBefore - (e.outcomes.undrainedMean() - undrainedBefore);
 		attribute(e, snap, added, special ? CombatCalc.AT_SPEC_MEAN : CombatCalc.AT_MEAN);
 		push(fight, e);
-		PerfProbe.stop(perf, PerfProbe.Slot.DRAIN_OUTCOMES, started);
 	}
 
 	// The tick the attack was made on, else the last before it, else the latest there is.
@@ -403,7 +397,6 @@ final class DrainLuck
 		{
 			return;
 		}
-		final long started = PerfProbe.start(perf);
 		for (Map.Entry<Fight, Entry> me : entries.entrySet())
 		{
 			final Entry e = me.getValue();
@@ -425,7 +418,6 @@ final class DrainLuck
 			e.outcomes.tick(now);
 			push(me.getKey(), e);
 		}
-		PerfProbe.stop(perf, PerfProbe.Slot.DRAIN_OUTCOMES, started);
 	}
 
 	private void readEvents(Entry e, DrainTracker.Tracked t, int now)

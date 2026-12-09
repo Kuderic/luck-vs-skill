@@ -34,7 +34,6 @@ final class SidePanelBuffer
 	private static boolean painting;
 
 	private BufferedImage image;
-	private PerfProbe perf;
 	/** T-133: buffered paints so far, each its own copy to the window; for tests and the repro. */
 	private int paints;
 	/**
@@ -57,11 +56,6 @@ final class SidePanelBuffer
 	int paints()
 	{
 		return paints;
-	}
-
-	void setPerf(PerfProbe perf)
-	{
-		this.perf = perf;
 	}
 
 	/** The image's size in device pixels, 0 by 0 before the first buffered paint; for tests. */
@@ -120,7 +114,6 @@ final class SidePanelBuffer
 
 		paints++;
 		lastStarted = System.nanoTime();
-		final long rendering = PerfProbe.start(perf);
 		final Graphics2D ig = image.createGraphics();
 		try
 		{
@@ -140,12 +133,6 @@ final class SidePanelBuffer
 			painting = false;
 			ig.dispose();
 		}
-		if (rendering != 0L)
-		{
-			perf.stopSwing(PerfProbe.SwingSlot.VIEW_RENDER, rendering);
-		}
-
-		final long copying = PerfProbe.start(perf);
 		final Graphics2D screen = (Graphics2D) g2.create();
 		try
 		{
@@ -156,10 +143,6 @@ final class SidePanelBuffer
 		finally
 		{
 			screen.dispose();
-		}
-		if (copying != 0L)
-		{
-			perf.stopSwing(PerfProbe.SwingSlot.VIEW_BLIT, copying);
 		}
 		lastEnded = System.nanoTime();
 	}

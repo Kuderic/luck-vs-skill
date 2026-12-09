@@ -397,39 +397,12 @@ public class SpecOutcomesTest
 	@Test
 	public void whatItCostsAtTheCap()
 	{
-		// The outcomes' own work at a full 32 states (prints, never fails on time): an attack, and a godsword branching
-		// every state over 61 damages. The figures themselves are CombatCalc's, one figuresAt per state a tick, timed in
-		// game by PerfProbe's "spec outcomes (T-050)" slot.
+		// The outcomes hold at most 32 states.
 		final DrainRule.Target t = boss(300, 0);
 		final SpecOutcomes o = new SpecOutcomes(t, DrainRule.State.of(t));
 		o.special(SpecialWeapon.BANDOS_GODSWORD, s -> godswordAt(s, 60), 25, 300, 0);
 		final double[] hammer = roll(accuracy(250), HAMMER_MAX);
 		o.special(SpecialWeapon.DRAGON_WARHAMMER, SpecOutcomesTest::hammerAt, hammer[0], hammer[1], 0);
 		assertEquals(SpecOutcomes.MAX_STATES, o.states());
-		final PerfProbe.Timer attack = new PerfProbe.Timer(2000);
-		final PerfProbe.Timer special = new PerfProbe.Timer(200);
-		for (int i = 0; i < 2300; i++)
-		{
-			final long start = System.nanoTime();
-			o.attack(SpecOutcomesTest::attackAt, 10, 100);
-			if (i >= 300)
-			{
-				attack.add(System.nanoTime() - start);
-			}
-		}
-		for (int i = 0; i < 300; i++)
-		{
-			final SpecOutcomes copy = new SpecOutcomes(t, DrainRule.State.of(t));
-			copy.special(SpecialWeapon.BANDOS_GODSWORD, s -> godswordAt(s, 60), 25, 300, 0);
-			copy.special(SpecialWeapon.DRAGON_WARHAMMER, SpecOutcomesTest::hammerAt, hammer[0], hammer[1], 0);
-			final long start = System.nanoTime();
-			copy.special(SpecialWeapon.BANDOS_GODSWORD, s -> godswordAt(s, 60), 25, 300, 0);
-			if (i >= 100)
-			{
-				special.add(System.nanoTime() - start);
-			}
-		}
-		System.out.println("T-050 cost: " + PerfProbe.timerSummary("an attack at 32 states", attack) + "; "
-			+ PerfProbe.timerSummary("a godsword branching 32 states", special));
 	}
 }
