@@ -61,8 +61,9 @@ public class SidePanelOneTabTest
 	@Test
 	public void damageAloneInEveryViewWithDamage()
 	{
-		assertEquals(Arrays.asList("damage"), ids(SidePanelExamples.dead()));
-		assertEquals(Arrays.asList("damage"), ids(SidePanelExamples.live()));
+		// Tools under it in every view (#295: Save log after a kill).
+		assertEquals(Arrays.asList("damage", "tools"), ids(SidePanelExamples.dead()));
+		assertEquals(Arrays.asList("damage", "tools"), ids(SidePanelExamples.live()));
 	}
 
 	@Test
