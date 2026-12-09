@@ -1,5 +1,7 @@
 package com.pvmlogs;
 
+import com.google.gson.JsonElement;
+import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -150,7 +152,6 @@ class CombatCalc
 	private static final int PRAYER_HELD = INTENDED_PRAYER;
 	private static final int BOOSTED = FULL_BOOST;
 	private static final int IDEAL = INTENDED_PRAYER | FULL_BOOST;
-	private static final int MODES = 4;
 	private int mode = REAL;
 	// The index of the NPC the figures are being computed against, so the defence read can account for what has been
 	// drained off it.
@@ -203,21 +204,21 @@ class CombatCalc
 	 */
 	SlayerTasks.Verdict slayerVerdict(int npcId)
 	{
-		final int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
-		final int taskId = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
-		final int bossId = client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID);
-		final int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
+		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
+		int taskId = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
+		int bossId = client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID);
+		int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
 		// Who gave the task: Krystilia's and Konar's crazy archaeologist tasks do not take the Deranged archaeologist
 		// (T-090).
 		final int master = client.getVarbitValue(VarbitID.SLAYER_MASTER);
-		final String key = count + "/" + taskId + "/" + bossId + "/" + area + "/" + master + "/" + npcId + "/"
+		String key = count + "/" + taskId + "/" + bossId + "/" + area + "/" + master + "/" + npcId + "/"
 			+ slayerWatch.learned().size();
 		if (!key.equals(slayerKey) || slayerVerdictMemo == null)
 		{
 			slayerKey = key;
-			final NPCComposition npc = npcId < 0 ? null : client.getNpcDefinition(npcId);
-			final String taskName = count > 0 ? slayerTaskName(taskId, bossId) : null;
-			final String areaName = count > 0 && area > 0 ? slayerAreaName(area) : null;
+			NPCComposition npc = npcId < 0 ? null : client.getNpcDefinition(npcId);
+			String taskName = count > 0 ? slayerTaskName(taskId, bossId) : null;
+			String areaName = count > 0 && area > 0 ? slayerAreaName(area) : null;
 			slayerWatch.noteTask(taskName, SlayerTasks.inWilderness(master, areaName), count);
 			slayerVerdictMemo = SlayerTasks.verdict(count, taskName, npc == null ? null : npc.getName(), area, master,
 				areaName, slayerWatch.learned());
@@ -236,16 +237,16 @@ class CombatCalc
 	 */
 	String onSlayerCountChanged(int tick)
 	{
-		final int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
+		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
 		if (count > 0)
 		{
 			// Still on the task: read it now, in case nothing has asked for a verdict since it was given.
 			final int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
-			final String areaName = area > 0 ? slayerAreaName(area) : null;
-			final String taskName = slayerTaskName(client.getVarpValue(VarPlayerID.SLAYER_TARGET),
+			String areaName = area > 0 ? slayerAreaName(area) : null;
+			String taskName = slayerTaskName(client.getVarpValue(VarPlayerID.SLAYER_TARGET),
 				client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID));
-			final boolean wilderness = SlayerTasks.inWilderness(client.getVarbitValue(VarbitID.SLAYER_MASTER), areaName);
-			final String line = slayerWatch.onCount(count, tick);
+			boolean wilderness = SlayerTasks.inWilderness(client.getVarbitValue(VarbitID.SLAYER_MASTER), areaName);
+			String line = slayerWatch.onCount(count, tick);
 			slayerWatch.noteTask(taskName, wilderness, count);
 			return line;
 		}
@@ -260,8 +261,8 @@ class CombatCalc
 	 */
 	String onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
 	{
-		final NPCComposition def = npc.getTransformedComposition();
-		final String name = def != null ? def.getName() : npc.getName();
+		NPCComposition def = npc.getTransformedComposition();
+		String name = def != null ? def.getName() : npc.getName();
 		return slayerWatch.onDeath(npc.getId(), name, mine, tick);
 	}
 
@@ -277,7 +278,7 @@ class CombatCalc
 	{
 		try
 		{
-			final List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID,
+			List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID,
 				0, area);
 			return rows.isEmpty() ? null
 				: (String) client.getDBTableField(rows.get(0), DBTableID.SlayerArea.COL_AREA_NAME_IN_HELPER, 0)[0];
@@ -294,10 +295,10 @@ class CombatCalc
 	{
 		try
 		{
-			final int row;
+			int row;
 			if (taskId == 98)
 			{
-				final List<Integer> bosses = client.getDBRowsByValue(DBTableID.SlayerTaskSublist.ID,
+				List<Integer> bosses = client.getDBRowsByValue(DBTableID.SlayerTaskSublist.ID,
 					DBTableID.SlayerTaskSublist.COL_TASK_SUBTABLE_ID, 0, bossId);
 				if (bosses.isEmpty())
 				{
@@ -307,7 +308,7 @@ class CombatCalc
 			}
 			else
 			{
-				final List<Integer> tasks = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0,
+				List<Integer> tasks = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0,
 					taskId);
 				if (tasks.isEmpty())
 				{
@@ -326,32 +327,13 @@ class CombatCalc
 	// Held for the tick. Equipment, varbits and the combat option cannot change within one, and an attack tick asks for
 	// the gear multipliers a dozen times. The ideal figures share it safely: they change levels, not gear.
 	private int memoTick = Integer.MIN_VALUE;
-	private AttackStyle memoStyle;
-	private String memoWeaponName;
-	private boolean memoWeaponNameSet;
-	private final int[] memoAttackBonus = new int[AttackType.values().length];
-	private final boolean[] memoAttackBonusSet = new boolean[AttackType.values().length];
-	private final int[] memoEquipmentBonus = new int[2];
-	private final boolean[] memoEquipmentBonusSet = new boolean[2];
-	private final int[] memoBaseMaxHit = new int[MODES];
-	private final boolean[] memoBaseMaxHitSet = new boolean[MODES];
-	private int memoGearNpc = Integer.MIN_VALUE;
-	private GearBonus memoGear;
+	// Each figure held for the tick under its name, the mode and npc in the name where it turns on them.
+	private final Map<String, Object> memo = new HashMap<>();
 	private Loadout memoLoadout;
 	// T-182: the item in Dizana's quiver's own ammo slot, -1 for none, QUIVER_UNREAD until first asked. Read from its varps
 	// once and then on their change (onVarpChanged), not every tick.
 	private static final int QUIVER_UNREAD = -2;
 	private int quiverAmmo = QUIVER_UNREAD;
-	// The magic formula's parts for a target, per mode, as the base max hit is: levels and prayers differ by mode.
-	private final MagicDamage[] memoMagic = new MagicDamage[MODES];
-	private final int[] memoMagicNpc = new int[MODES];
-	private final List<String>[] memoMagicWhy = newReasonSlots();
-
-	@SuppressWarnings("unchecked")
-	private static List<String>[] newReasonSlots()
-	{
-		return (List<String>[]) new List<?>[MODES];
-	}
 	// The gear search's answer, which outlives the tick memo: the answer names item ids, and a switch only moves one
 	// between the hand and the bag, so it keeps describing what the player should be wearing while they wear it.
 	private int memoBestGearNpc = Integer.MIN_VALUE;
@@ -405,13 +387,13 @@ class CombatCalc
 		long signature = 0;
 		for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 		{
-			final int id = gear().id(slot);
+			int id = gear().id(slot);
 			if (id >= 0)
 			{
 				signature += (long) id * 2654435761L;
 			}
 		}
-		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory != null)
 		{
 			for (Item item : inventory.getItems())
@@ -430,21 +412,25 @@ class CombatCalc
 
 	private void expireMemo()
 	{
-		final int tick = client.getTickCount();
-		if (tick == memoTick)
+		int tick = client.getTickCount();
+		if (tick != memoTick)
 		{
-			return;
+			memoTick = tick;
+			memo.clear();
+			memoLoadout = null;
 		}
-		memoTick = tick;
-		memoStyle = null;
-		memoWeaponNameSet = false;
-		memoGearNpc = Integer.MIN_VALUE;
-		memoGear = null;
-		memoLoadout = null;
-		Arrays.fill(memoAttackBonusSet, false);
-		Arrays.fill(memoEquipmentBonusSet, false);
-		Arrays.fill(memoBaseMaxHitSet, false);
-		Arrays.fill(memoMagic, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private <T> T memo(String key, java.util.function.Supplier<T> figure)
+	{
+		expireMemo();
+		// Not computeIfAbsent: a figure asks for others while it's worked out.
+		if (!memo.containsKey(key))
+		{
+			memo.put(key, figure.get());
+		}
+		return (T) memo.get(key);
 	}
 
 	// The gear every figure is worked out for. One object rather than a container read per question, so asking what
@@ -474,8 +460,8 @@ class CombatCalc
 	 */
 	private int readQuiverAmmo()
 	{
-		final int item = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO);
-		final int amount = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT);
+		int item = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO);
+		int amount = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT);
 		return item > 0 && amount > 0 ? item : -1;
 	}
 
@@ -491,7 +477,7 @@ class CombatCalc
 		{
 			return null;
 		}
-		final int was = quiverAmmo;
+		int was = quiverAmmo;
 		quiverAmmo = readQuiverAmmo();
 		if (quiverAmmo == was)
 		{
@@ -512,10 +498,10 @@ class CombatCalc
 		{
 			return "nothing known";
 		}
-		final StringBuilder b = new StringBuilder();
+		StringBuilder b = new StringBuilder();
 		for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 		{
-			final int id = gear.id(slot);
+			int id = gear.id(slot);
 			if (id < 0)
 			{
 				continue;
@@ -524,11 +510,11 @@ class CombatCalc
 			{
 				b.append(", ");
 			}
-			final String name = gear.name(slot);
+			String name = gear.name(slot);
 			b.append(slot.name().toLowerCase(Locale.ROOT)).append(' ').append(name == null ? "?" : name)
 				.append(" #").append(id);
 		}
-		final int quiver = gear.quiverAmmo();
+		int quiver = gear.quiverAmmo();
 		if (quiver >= 0)
 		{
 			// T-182: the quiver's own ammo slot, fired when the equipment's holds nothing the weapon fires.
@@ -548,7 +534,7 @@ class CombatCalc
 	/** The gear worn now, described only when asked: what a MAX EXCEEDED line names. */
 	java.util.function.Supplier<String> wornNow()
 	{
-		final Loadout snapshot = gear();
+		Loadout snapshot = gear();
 		return () -> describe(snapshot);
 	}
 
@@ -562,23 +548,16 @@ class CombatCalc
 	// applied - the bonuses and the max hit are memoised per tick.
 	private void useLoadout(Loadout gear)
 	{
+		memo.clear();
 		memoLoadout = gear;
-		memoStyle = null;
-		memoWeaponNameSet = false;
-		memoGearNpc = Integer.MIN_VALUE;
-		memoGear = null;
-		Arrays.fill(memoAttackBonusSet, false);
-		Arrays.fill(memoEquipmentBonusSet, false);
-		Arrays.fill(memoBaseMaxHitSet, false);
-		Arrays.fill(memoMagic, null);
 	}
 
 	// Expected damage for a loadout that is not being worn. Restores what was there afterwards, memo included, so a search
 	// leaves no trace.
 	private double averageHitWith(Loadout gear, int npcId, int as)
 	{
-		final Loadout worn = memoLoadout;
-		final int was = mode;
+		Loadout worn = memoLoadout;
+		int was = mode;
 		try
 		{
 			useLoadout(gear);
@@ -603,7 +582,7 @@ class CombatCalc
 	 */
 	int attackReach()
 	{
-		final AttackStyle style = attackStyle();
+		AttackStyle style = attackStyle();
 		return reachOf(style.getAttackType(), weaponCategory(), style.getCombatStyle(),
 			poweredStaffMaxHit() > 0 && activeManualCast() == null);
 	}
@@ -611,7 +590,7 @@ class CombatCalc
 	/** The reach of an attack of this type, weapon and style (T-097); see {@link #attackReach}. */
 	static int reachOf(AttackType type, WeaponCategory category, CombatStyle style, boolean poweredStaff)
 	{
-		final int base;
+		int base;
 		if (type == AttackType.MAGIC)
 		{
 			base = poweredStaff ? 7 : 10;
@@ -629,47 +608,22 @@ class CombatCalc
 
 	private AttackStyle attackStyle()
 	{
-		expireMemo();
-		if (memoStyle == null)
-		{
-			memoStyle = resolveAttackStyle();
-		}
-		return memoStyle;
+		return memo("style", this::resolveAttackStyle);
 	}
 
 	private String weaponName()
 	{
-		expireMemo();
-		if (!memoWeaponNameSet)
-		{
-			memoWeaponName = computeWeaponName();
-			memoWeaponNameSet = true;
-		}
-		return memoWeaponName;
+		return memo("weapon", this::computeWeaponName);
 	}
 
 	private int attackBonus(AttackType type)
 	{
-		expireMemo();
-		final int slot = type.ordinal();
-		if (!memoAttackBonusSet[slot])
-		{
-			memoAttackBonus[slot] = computeAttackBonus(type);
-			memoAttackBonusSet[slot] = true;
-		}
-		return memoAttackBonus[slot];
+		return memo("bonus " + type, () -> computeAttackBonus(type));
 	}
 
 	private int equipmentBonus(boolean melee)
 	{
-		expireMemo();
-		final int slot = melee ? 0 : 1;
-		if (!memoEquipmentBonusSet[slot])
-		{
-			memoEquipmentBonus[slot] = computeEquipmentBonus(melee);
-			memoEquipmentBonusSet[slot] = true;
-		}
-		return memoEquipmentBonus[slot];
+		return memo("strength " + melee, () -> computeEquipmentBonus(melee));
 	}
 
 	/**
@@ -678,25 +632,12 @@ class CombatCalc
 	 */
 	private int baseMaxHit()
 	{
-		expireMemo();
-		final int slot = mode;
-		if (!memoBaseMaxHitSet[slot])
-		{
-			memoBaseMaxHit[slot] = computeBaseMaxHit();
-			memoBaseMaxHitSet[slot] = true;
-		}
-		return memoBaseMaxHit[slot];
+		return memo("base " + mode, this::computeBaseMaxHit);
 	}
 
 	private GearBonus gearBonus(int npcId)
 	{
-		expireMemo();
-		if (memoGear == null || memoGearNpc != npcId)
-		{
-			memoGear = computeGearBonus(npcId);
-			memoGearNpc = npcId;
-		}
-		return memoGear;
+		return memo("gear " + npcId, () -> computeGearBonus(npcId));
 	}
 
 	/** Expected hit chance (0..1), or -1 with no data. A boss's modifier can replace it (T-057: "cannot miss"). */
@@ -711,9 +652,15 @@ class CombatCalc
 	 */
 	boolean hiddenModifiersApply(int npcId)
 	{
-		final NPC npc = targetNpc;
-		return modifiers != null && npc != null && npc.getId() == npcId && modifiers.hasModifiers(npc)
-			&& modifiers.hiddenApply(npc, weaponStyle(), landsInTicks(npc));
+		NPC npc = moddedTarget(npcId);
+		return npc != null && modifiers.hiddenApply(npc, weaponStyle(), landsInTicks(npc));
+	}
+
+	// The target, when it's this npc and a boss rule gives it modifiers; else null.
+	private NPC moddedTarget(int npcId)
+	{
+		NPC npc = targetNpc;
+		return modifiers != null && npc != null && npc.getId() == npcId && modifiers.hasModifiers(npc) ? npc : null;
 	}
 
 	/**
@@ -732,7 +679,7 @@ class CombatCalc
 
 	private int maxOf(MaxPart part, java.util.function.IntSupplier figure)
 	{
-		final MaxPart was = maxPart;
+		MaxPart was = maxPart;
 		maxPart = part;
 		try
 		{
@@ -766,8 +713,8 @@ class CombatCalc
 	 */
 	List<MaxHitProc> procs(int npcId)
 	{
-		final List<MaxHitProc> out = new ArrayList<>(1);
-		final MaxHitProc bolt = boltProc(npcId, false);
+		List<MaxHitProc> out = new ArrayList<>(1);
+		MaxHitProc bolt = boltProc(npcId, false);
 		if (bolt != null)
 		{
 			out.add(bolt);
@@ -792,7 +739,7 @@ class CombatCalc
 		{
 			return Collections.emptyList();
 		}
-		final MaxHitProc bolt = boltProc(npcId, true);
+		MaxHitProc bolt = boltProc(npcId, true);
 		return bolt == null ? Collections.emptyList() : Collections.singletonList(bolt);
 	}
 
@@ -802,15 +749,15 @@ class CombatCalc
 		{
 			return null;
 		}
-		final EnchantedBolt bolt = loadedBolt(npcId);
+		EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == null)
 		{
 			return null;
 		}
-		final boolean everyHit = special && specialAttack() == SpecialAttack.ZARYTE_CROSSBOW;
+		boolean everyHit = special && specialAttack() == SpecialAttack.ZARYTE_CROSSBOW;
 		// Only the ruby's hit needs the target: a fifth of its health now.
 		final boolean noTarget = bolt == EnchantedBolt.RUBY && (npcId < 0 || targetCurrentHp(npcId) <= 0);
-		final int hit = noTarget ? -1
+		int hit = noTarget ? -1
 			: maxOf(MaxPart.PROC, () -> special ? specialAttackMaxHit(npcId) : maxHit(npcId));
 		return new MaxHitProc(bolt.shortName(), bolt.chance(hasKandarinHardDiary()), everyHit, hit, bolt.rule());
 	}
@@ -822,7 +769,7 @@ class CombatCalc
 		{
 			return false;
 		}
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		return npc != null && npc.hasAttribute("kalphite");
 	}
 
@@ -832,7 +779,7 @@ class CombatCalc
 	 */
 	static String maxHitLabel(int ownMax, List<MaxHitProc> procs)
 	{
-		final StringBuilder b = new StringBuilder("max ").append(ownMax);
+		StringBuilder b = new StringBuilder("max ").append(ownMax);
 		for (int i = 0; i < procs.size(); i++)
 		{
 			b.append(i == 0 ? " (" : ", ").append(procs.get(i).logLabel());
@@ -852,23 +799,15 @@ class CombatCalc
 	/** The change to the target's magic defence bonus its modifiers make for an attack going out now (T-087). */
 	private int bossMagicDefenceChange(int npcId)
 	{
-		final NPC npc = targetNpc;
-		if (modifiers == null || npc == null || npc.getId() != npcId || !modifiers.hasModifiers(npc))
-		{
-			return 0;
-		}
-		return modifiers.magicDefenceChange(npc, weaponStyle(), landsInTicks(npc));
+		NPC npc = moddedTarget(npcId);
+		return npc == null ? 0 : modifiers.magicDefenceChange(npc, weaponStyle(), landsInTicks(npc));
 	}
 
 	/** T-135: the flat change to the target's magic defence bonus (Yama, by his target's style). */
 	private int bossMagicDefenceFlat(int npcId)
 	{
-		final NPC npc = targetNpc;
-		if (modifiers == null || npc == null || npc.getId() != npcId || !modifiers.hasModifiers(npc))
-		{
-			return 0;
-		}
-		return modifiers.magicDefenceFlat(npc, weaponStyle(), landsInTicks(npc));
+		NPC npc = moddedTarget(npcId);
+		return npc == null ? 0 : modifiers.magicDefenceFlat(npc, weaponStyle(), landsInTicks(npc));
 	}
 
 	/**
@@ -879,19 +818,16 @@ class CombatCalc
 	 */
 	private List<BossRules.ModifierRule> bossModifiers(int npcId)
 	{
-		final NPC npc = targetNpc;
-		if (modifiers == null || npc == null || npc.getId() != npcId || !modifiers.hasModifiers(npc))
-		{
-			return Collections.emptyList();
-		}
-		final List<BossRules.ModifierRule> mods = modifiers.forAttack(npc, weaponStyle(), landsInTicks(npc));
+		NPC npc = moddedTarget(npcId);
+		List<BossRules.ModifierRule> mods = npc == null ? Collections.emptyList()
+			: modifiers.forAttack(npc, weaponStyle(), landsInTicks(npc));
 		if (mods.isEmpty())
 		{
 			return mods;
 		}
 		// The conditions on the player's own attack (T-098: the araxytes' guaranteed max hit).
 		final WeaponCategory category = weaponCategory();
-		final List<BossRules.ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
+		List<BossRules.ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
 			category == null ? null : category.name(), attackStyle().getAttackType().name(), highestAccuracy());
 		return withPoise(applied, npcId);
 	}
@@ -949,12 +885,12 @@ class CombatCalc
 	 */
 	String poiseBand(int npcId)
 	{
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
 		if (lastPoisePercent < 0 || mods.isEmpty() || !ModifierTracker.isPoiseBand(mods))
 		{
 			return null;
 		}
-		final int max = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
+		int max = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
 		return String.format("poise %d%% (attack roll %d, defence roll %d) of max %d: %d to %d", lastPoisePercent,
 			lastPoiseRolls[0], lastPoiseRolls[1], max, ModifierTracker.rollFloor(mods, max), ModifierTracker.max(mods, max));
 	}
@@ -976,9 +912,9 @@ class CombatCalc
 	// the wiki's hit delay for the distance, plus the tick the client lags the server (as magicHitDelay measures it).
 	private int landsInTicks(NPC npc)
 	{
-		final Player me = client.getLocalPlayer();
-		final WorldArea area = npc.getWorldArea();
-		final int distance = me == null || area == null || me.getWorldLocation() == null ? 1
+		Player me = client.getLocalPlayer();
+		WorldArea area = npc.getWorldArea();
+		int distance = me == null || area == null || me.getWorldLocation() == null ? 1
 			: Math.max(0, area.distanceTo(me.getWorldLocation()));
 		switch (weaponStyle())
 		{
@@ -1009,27 +945,42 @@ class CombatCalc
 	 */
 	double hitChance(int npcId, SpecialAttack spec)
 	{
-		final MonsterStatsProvider.MonsterStats npc = attackStats(npcId);
+		MonsterStats npc = attackStats(npcId);
 		if (npc == null)
 		{
 			return -1;
 		}
-		final AttackStyle style = attackStyle();
+		AttackStyle style = attackStyle();
 		// Weaken rolls as a stab whatever style is selected (T-050).
 		final AttackType type = spec != null && spec.rollsAgainst() != null && style.getAttackType().isMelee()
 			? spec.rollsAgainst() : style.getAttackType();
-		final double gear = gearBonus(npcId).getAccuracy();
+		boolean magic = type == AttackType.MAGIC;
+		double gear = gearBonus(npcId).getAccuracy();
 		// A boss's modifiers on the defence roll (T-087: the Maggot King's punish, 85% off it for a crush).
 		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		int level = type.isMelee() ? (int) Math.floor(boostedLevel(Skill.ATTACK) * meleeAccuracyPrayer())
+			: magic ? (int) Math.floor(boostedLevel(Skill.MAGIC) * magicAccuracyPrayer())
+			: (int) Math.floor(boostedLevel(Skill.RANGED) * rangedAccuracyPrayer());
+		// Elemental weakness is worth as much accuracy as it is damage, a point each, and multiplies the roll as the gear
+		// effects do.
+		final int attRoll = ModifierTracker.attackRoll(mods, type.name(), scaled(attackRoll(voidScaled(level
+			+ style.attackLevelBonus() + (magic ? 9 : 8), type, false), attackBonus(type),
+			magic ? gear * (1.0 + elementalWeakness(npcId) / 100.0) : gear), spec));
+		int defBonus = magic ? magicDefenceBonus(npc, npcId) : type == AttackType.RANGED ? npc.getDefRanged()
+			: type == AttackType.STAB ? npc.getDefStab() : type == AttackType.SLASH ? npc.getDefSlash() : npc.getDefCrush();
+		int defRoll = ModifierTracker.defenceRoll(mods, type.name(),
+			tombsDefenceRoll(((magic ? magicDefenceLevel(npc) : defenceLevel(npc)) + 9) * (defBonus + 64), npcId));
+		noteRolls(attRoll, defRoll);
 		if (type.isMelee())
 		{
-			return meleeHitChance(style, type, npc, gear, spec, mods, npcId);
+			return meleeHitChanceFrom(attRoll, defRoll);
 		}
-		if (type == AttackType.RANGED)
-		{
-			return rangedHitChance(style, npc, gear, spec, mods, npcId);
-		}
-		return magicHitChance(style, npc, gear, npcId, spec, mods);
+		// The real chance for the attack about to be thrown, not the long-run average: the confliction gauntlets roll
+		// twice after a miss, so every attack is at one of two known chances. Armed against an index rather than a flag,
+		// and both sides must name a real enemy - no fight is -1 and unarmed is -1, and comparing them bare made the two
+		// nothings match.
+		return magic && hasConflictionGauntlets() && conflictionArmedAgainst(charge.armedIndex(), targetIndex)
+			? 1.0 - sharedDefenceMissChance(attRoll, defRoll) : hitChanceFrom(attRoll, defRoll);
 	}
 
 	/**
@@ -1037,11 +988,11 @@ class CombatCalc
 	 * version a boss's modifier names while it applies (the Maggot King "Nearby"
 	 * while it slams), else the version in use.
 	 */
-	private MonsterStatsProvider.MonsterStats attackStats(int npcId)
+	private MonsterStats attackStats(int npcId)
 	{
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		final String version = ModifierTracker.version(mods);
-		MonsterStatsProvider.MonsterStats stats = version == null ? null : monsters.get(npcId, version);
+		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		String version = ModifierTracker.version(mods);
+		MonsterStats stats = version == null ? null : monsters.get(npcId, version);
 		if (stats == null)
 		{
 			// T-157: while the other version is being weighed, it stands in for the one in use.
@@ -1062,7 +1013,7 @@ class CombatCalc
 	static final double VERSION_BAR = 0.01;
 
 	/** T-157: the other version, while {@link #checkVersions} works out the hit chance against it; null otherwise. */
-	private MonsterStatsProvider.MonsterStats versionWeighed;
+	private MonsterStats versionWeighed;
 	/** T-157: ids whose version check this fight has logged; cleared at each fight's start. */
 	private final java.util.Set<Integer> versionsLoggedThisFight = new java.util.HashSet<>();
 
@@ -1091,24 +1042,24 @@ class CombatCalc
 	 */
 	String checkVersions(int npcId)
 	{
-		final MonsterStatsProvider.MonsterStats inUse = monsters.get(npcId);
+		MonsterStats inUse = monsters.get(npcId);
 		if (inUse == null || inUse.getVersionNote() == null)
 		{
 			return null;
 		}
-		final boolean shown = monsters.versionsShown(npcId);
-		final boolean logged = versionsLoggedThisFight.contains(npcId);
+		boolean shown = monsters.versionsShown(npcId);
+		boolean logged = versionsLoggedThisFight.contains(npcId);
 		if (shown && logged)
 		{
 			return null;
 		}
-		final MonsterStatsProvider.MonsterStats other = monsters.alternative(npcId);
+		MonsterStats other = monsters.alternative(npcId);
 		if (other == null)
 		{
 			return null;
 		}
-		final double p = hitChance(npcId);
-		final double q;
+		double p = hitChance(npcId);
+		double q;
 		versionWeighed = other;
 		try
 		{
@@ -1118,7 +1069,7 @@ class CombatCalc
 		{
 			versionWeighed = null;
 		}
-		final boolean matters = versionsMatter(p, q);
+		boolean matters = versionsMatter(p, q);
 		if (matters && !shown)
 		{
 			monsters.versionsMatter(npcId);
@@ -1155,12 +1106,12 @@ class CombatCalc
 	 */
 	private int targetMaxHitpoints(int npcId)
 	{
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		if (npc != null && npc.getHitpoints() > 0)
 		{
 			return npc.getHitpoints();
 		}
-		final Integer known = npcManager.getHealth(npcId);
+		Integer known = npcManager.getHealth(npcId);
 		return known == null ? 0 : known;
 	}
 
@@ -1171,12 +1122,12 @@ class CombatCalc
 	 */
 	private int raidMaxHitpoints(int npcId)
 	{
-		final int table = targetMaxHitpoints(npcId);
+		int table = targetMaxHitpoints(npcId);
 		if (client == null || table <= 0)
 		{
 			return table;
 		}
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		return RaidScaling.hitpoints(client, table, npcId, npc == null ? null : npc.getVersion());
 	}
 
@@ -1186,7 +1137,7 @@ class CombatCalc
 	 */
 	int figuresCap(int npcId)
 	{
-		final int cap = overkillCap(npcId);
+		int cap = overkillCap(npcId);
 		return cap == Integer.MAX_VALUE ? -1 : cap;
 	}
 
@@ -1220,7 +1171,7 @@ class CombatCalc
 		// included - see TargetHealth. Both beat the count below, which saw only the player's and the thrall's damage. The
 		// count carries a boss rule's margin where it is known to run low (T-020, the Abyssal Sire).
 		final int known = targetIndex < 0 ? -1 : health.capRemaining(targetIndex, client.getTickCount());
-		final int max = raidMaxHitpoints(npcId);
+		int max = raidMaxHitpoints(npcId);
 		if (known > 0)
 		{
 			return phaseCapped(npcId, known, max);
@@ -1229,7 +1180,7 @@ class CombatCalc
 		{
 			return Integer.MAX_VALUE;
 		}
-		final int remaining = max - targetDamageTaken;
+		int remaining = max - targetDamageTaken;
 		// At or past zero the count has lost the target - something else killed it, or damage arrived that was not ours -
 		// and a cap of nothing would zero the expected damage. Not knowing caps nothing.
 		return remaining > 0 ? phaseCapped(npcId, remaining, max) : Integer.MAX_VALUE;
@@ -1242,14 +1193,14 @@ class CombatCalc
 	 */
 	private int phaseCapped(int npcId, int left, int full)
 	{
-		final BossRules.PhaseCaps caps = phaseCaps(monsters == null ? null : monsters.rules(), npcId);
+		BossRules.PhaseCaps caps = phaseCaps(monsters == null ? null : monsters.rules(), npcId);
 		return caps == null ? left : BossRules.PhaseCaps.cap(left, full, caps.percents);
 	}
 
 	/** T-229: the boss's phase caps, or null. */
 	static BossRules.PhaseCaps phaseCaps(BossRules rules, int npcId)
 	{
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
 		return boss == null ? null : boss.phaseCaps;
 	}
 
@@ -1268,7 +1219,7 @@ class CombatCalc
 	 */
 	private int voidScaled(int effectiveLevel, AttackType type, boolean damage)
 	{
-		final int tier = GearBonusCalc.voidTier(type, gear());
+		int tier = GearBonusCalc.voidTier(type, gear());
 		if (tier == GearBonusCalc.VOID_NONE)
 		{
 			return effectiveLevel;
@@ -1333,7 +1284,7 @@ class CombatCalc
 	 */
 	static int pickaxeLevelRequirement(String weaponName)
 	{
-		final String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
+		String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
 		if (name.contains("bronze") || name.contains("iron"))
 		{
 			return 1;
@@ -1379,7 +1330,7 @@ class CombatCalc
 		{
 			return 1.0;
 		}
-		final AttackType type = attackStyle().getAttackType();
+		AttackType type = attackStyle().getAttackType();
 		if (type == AttackType.MAGIC)
 		{
 			return 1.0;
@@ -1399,7 +1350,7 @@ class CombatCalc
 		{
 			return false;
 		}
-		final String name = weaponName.toLowerCase(Locale.ROOT);
+		String name = weaponName.toLowerCase(Locale.ROOT);
 		return name.contains("spear")
 			|| name.contains("halberd")
 			|| name.contains("osmumten's fang")
@@ -1408,35 +1359,26 @@ class CombatCalc
 
 	double averageHit(int npcId)
 	{
-		final DamageMoments moments = averageHitMoments(npcId);
+		DamageMoments moments = averageHitMoments(npcId);
 		return moments == null ? -1 : moments.mean;
 	}
 
-	/**
-	 * The variance of one ordinary attack's damage (T-028), from the same
-	 * distribution {@link #averageHit} averages; -1 where that has no figure.
-	 */
-	double averageHitVariance(int npcId)
-	{
-		final DamageMoments moments = averageHitMoments(npcId);
-		return moments == null ? -1 : moments.variance();
-	}
 
 	/** One ordinary attack's damage as moments: {@link #averageHit}'s working, with the second moment beside it. */
 	DamageMoments averageHitMoments(int npcId)
 	{
-		final double accuracy = hitChance(npcId);
-		final boolean push = pushesZero(npcId);
+		double accuracy = hitChance(npcId);
+		boolean push = pushesZero(npcId);
 		// A boss's damage modifiers (T-057) walk every roll of every hitsplat, so the game's rounding is kept per hit.
 		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
 		if (!mods.isEmpty())
 		{
-			final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
+			int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
 			if (accuracy < 0 || first <= 0)
 			{
 				return null;
 			}
-			final int[] maxima = rerolled(weaponStyle() == Style.MAGIC ? new int[]{first}
+			int[] maxima = rerolled(weaponStyle() == Style.MAGIC ? new int[]{first}
 				: shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId)), rerollCap(npcId));
 			return ModifierTracker.moments(mods, maxima, accuracy, heldCap(npcId), push, flatArmourShift(npcId));
 		}
@@ -1471,12 +1413,12 @@ class CombatCalc
 		final DamageMoments ordinary = shapeMoments(ordinaryShape(), averageMax, accuracy, hitsPerAttack(npcId), cap, push,
 			shift, rerollCap(npcId), missDeals(npcId));
 
-		final EnchantedBolt bolt = loadedBolt(npcId);
+		EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == null)
 		{
 			return ordinary;
 		}
-		final double procChance = bolt.chance(hasKandarinHardDiary());
+		double procChance = bolt.chance(hasKandarinHardDiary());
 		switch (bolt)
 		{
 			case RUBY:
@@ -1534,8 +1476,8 @@ class CombatCalc
 	/** The ordinary attack's shape for the weapon in hand and the style it attacks with. */
 	OrdinaryShape ordinaryShape()
 	{
-		final int weapon = weaponItemId();
-		final AttackType type = attackStyle().getAttackType();
+		int weapon = weaponItemId();
+		AttackType type = attackStyle().getAttackType();
 		if (type.isMelee())
 		{
 			if (isScytheEquipped())
@@ -1619,7 +1561,7 @@ class CombatCalc
 				return ordinaryMoments(averageMax, accuracy, scytheHits, cap, push, shift, reroll, missDeals);
 			case SPLIT:
 			{
-				final double first = Math.floor(averageMax / 2.0);
+				double first = Math.floor(averageMax / 2.0);
 				return roll(first, cap, push, shift, reroll).landingOr(accuracy, missDeals)
 					.plus(roll(averageMax - first, cap, push, shift, reroll).landingOr(accuracy, missDeals));
 			}
@@ -1633,12 +1575,12 @@ class CombatCalc
 			}
 			case TWO_FULL:
 			{
-				final DamageMoments arrow = roll(averageMax, cap, push, shift, reroll).landingOr(accuracy, missDeals);
+				DamageMoments arrow = roll(averageMax, cap, push, shift, reroll).landingOr(accuracy, missDeals);
 				return arrow.plus(arrow);
 			}
 			case TWO_THREE_QUARTERS:
 			{
-				final DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
+				DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
 				return thrown.plus(thrown);
 			}
 			case THREE_QUARTERS:
@@ -1655,7 +1597,7 @@ class CombatCalc
 		{
 			return maxima;
 		}
-		final int[] lowered = new int[maxima.length];
+		int[] lowered = new int[maxima.length];
 		for (int i = 0; i < maxima.length; i++)
 		{
 			lowered[i] = Math.min(maxima[i], reroll);
@@ -1723,7 +1665,7 @@ class CombatCalc
 		{
 			case SCYTHE:
 			{
-				final int[] maxima = new int[Math.max(1, scytheHits)];
+				int[] maxima = new int[Math.max(1, scytheHits)];
 				int hit = max;
 				for (int i = 0; i < maxima.length; i++)
 				{
@@ -1816,7 +1758,7 @@ class CombatCalc
 	 */
 	static DamageMoments dragonstoneMoments(double procChance, int extra, double landChance, DamageMoments ordinary)
 	{
-		final double ce = procChance * extra;
+		double ce = procChance * extra;
 		return new DamageMoments(ordinary.mean + landChance * ce,
 			ordinary.second + 2 * ce * ordinary.mean + landChance * ce * extra);
 	}
@@ -1834,12 +1776,12 @@ class CombatCalc
 	 */
 	private EnchantedBolt loadedBolt(int npcId)
 	{
-		final AttackStyle style = attackStyle();
+		AttackStyle style = attackStyle();
 		if (style.getAttackType() != AttackType.RANGED)
 		{
 			return null;
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category != WeaponCategory.CROSSBOW)
 		{
 			return null;
@@ -1848,7 +1790,7 @@ class CombatCalc
 		final EnchantedBolt bolt = EnchantedBolt.forAmmoName(firedAmmoName());
 		if (bolt == EnchantedBolt.ONYX)
 		{
-			final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+			MonsterStats npc = monsters.get(npcId);
 			if (npc != null && npc.hasAttribute("undead"))
 			{
 				return null;
@@ -1857,7 +1799,7 @@ class CombatCalc
 		if (bolt == EnchantedBolt.DRAGONSTONE)
 		{
 			// The wiki's "fiery monsters, such as dragons": the DPS calc's attributes for both.
-			final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+			final MonsterStats npc = monsters.get(npcId);
 			if (npc != null && (npc.hasAttribute("fiery") || npc.hasAttribute("dragon")))
 			{
 				return null;
@@ -1896,8 +1838,8 @@ class CombatCalc
 	 */
 	private int targetCurrentHp(int npcId)
 	{
-		final NPC npc = targetNpc;
-		final boolean ours = npc != null && healthBarBelongsTo(npc.getId(), npc.getIndex(), npcId, targetIndex);
+		NPC npc = targetNpc;
+		boolean ours = npc != null && healthBarBelongsTo(npc.getId(), npc.getIndex(), npcId, targetIndex);
 		return currentHp(ours ? health.remaining(targetIndex, client.getTickCount()) : -1,
 			targetMaxHitpoints(npcId), ours ? npc.getHealthRatio() : -1, ours ? npc.getHealthScale() : -1);
 	}
@@ -1943,7 +1885,7 @@ class CombatCalc
 	 * stats, so unscaled figures read too high - and in the flattering
 	 * direction, the harder the invocations the better the player looks.
 	 */
-	private int defenceLevel(MonsterStatsProvider.MonsterStats npc)
+	private int defenceLevel(MonsterStats npc)
 	{
 		// What the target has left, not what it started with: warhammers and godswords take real levels off it. In the Tombs
 		// the raid level scales the defence roll, not the level, so the drain comes off the unscaled level and that is the
@@ -1988,13 +1930,13 @@ class CombatCalc
 	 * or, for the few that roll magic defence off Defence (Ice demon, Verzik, by
 	 * boss-rules.json), its drained Defence.
 	 */
-	private int magicDefenceLevel(MonsterStatsProvider.MonsterStats npc)
+	private int magicDefenceLevel(MonsterStats npc)
 	{
 		if (npc.isMagicUsesDefence())
 		{
 			return defenceLevel(npc);
 		}
-		final int magic = RaidScaling.magic(client, npc.getMagicLevel(), npc.getName(), partyHitpoints.highest());
+		int magic = RaidScaling.magic(client, npc.getMagicLevel(), npc.getName(), partyHitpoints.highest());
 		return Math.max(0, magic - magicDrained());
 	}
 
@@ -2020,9 +1962,11 @@ class CombatCalc
 	 * floored at 0; T-135's flat changes, which aren't), then T-141: less the Eye of ayak's whole reduction, to no lower
 	 * than 0, a bonus at or below 0 left alone ({@link DrainRule#magicDefenceBonus}, the wiki's rule).
 	 */
-	private int magicDefenceBonus(MonsterStatsProvider.MonsterStats npc, int npcId)
+	// Burn stacks on the Maggot King take 20 each off its magic defence bonus (T-087). T-135: and the flat changes, which
+	// aren't floored (Yama's -30 while his target doesn't use magic). T-141: the Eye of ayak's reduction on what that leaves.
+	private int magicDefenceBonus(MonsterStats npc, int npcId)
 	{
-		final int bonus = magicDefenceWithChange(npc.getDefMagic(), bossMagicDefenceChange(npcId))
+		int bonus = magicDefenceWithChange(npc.getDefMagic(), bossMagicDefenceChange(npcId))
 			+ bossMagicDefenceFlat(npcId);
 		return DrainRule.magicDefenceBonus(bonus, magicDefenceDrained());
 	}
@@ -2045,59 +1989,12 @@ class CombatCalc
 
 	// ToA: 2% per five raid levels, additively. Defence level only - magic does not scale, nor do defence bonuses.
 	// Chambers scaling is in RaidScaling.
-	private int raidScaled(MonsterStatsProvider.MonsterStats npc)
+	private int raidScaled(MonsterStats npc)
 	{
 		return RaidScaling.defence(client, npc.getDefenceLevel(), npc.getName(), partyHitpoints.highest());
 	}
 
-	private double meleeHitChance(AttackStyle style, AttackType type,
-		MonsterStatsProvider.MonsterStats npc, double gear, SpecialAttack spec, List<BossRules.ModifierRule> mods, int npcId)
-	{
-		final int effAtk = voidScaled((int) Math.floor(boostedLevel(Skill.ATTACK) * meleeAccuracyPrayer())
-			+ style.attackLevelBonus() + 8, type, false);
-		final int attRoll = ModifierTracker.attackRoll(mods, type.name(), scaled(attackRoll(effAtk, attackBonus(type), gear),
-			spec));
-		final int defBonus = type == AttackType.STAB ? npc.getDefStab()
-			: type == AttackType.SLASH ? npc.getDefSlash() : npc.getDefCrush();
-		final int defRoll = ModifierTracker.defenceRoll(mods, type.name(),
-			tombsDefenceRoll((defenceLevel(npc) + 9) * (defBonus + 64), npcId));
-		noteRolls(attRoll, defRoll);
-		return meleeHitChanceFrom(attRoll, defRoll);
-	}
 
-	/**
-	 * Magic rolls against the target's magic level, not its defence, and starts
-	 * from +9 rather than +8. The 30/70 blend is the player rule; a monster's
-	 * magic defence is its Magic stat and its magic defence bonus (wiki).
-	 */
-	private double magicHitChance(AttackStyle style, MonsterStatsProvider.MonsterStats npc, double gear,
-		int npcId, SpecialAttack spec, List<BossRules.ModifierRule> mods)
-	{
-		final int effMagic = voidScaled((int) Math.floor(boostedLevel(Skill.MAGIC) * magicAccuracyPrayer())
-			+ style.attackLevelBonus() + 9, AttackType.MAGIC, false);
-		// Elemental weakness is worth as much accuracy as it is damage, a point each, and multiplies the roll as the gear
-		// effects do.
-		final int attRoll = ModifierTracker.attackRoll(mods, AttackType.MAGIC.name(), scaled(attackRoll(effMagic,
-			attackBonus(AttackType.MAGIC), gear * (1.0 + elementalWeakness(npcId) / 100.0)), spec));
-		// Burn stacks on the Maggot King take 20 each off its magic defence bonus (T-087).
-		// T-135: and the flat changes, which aren't floored (Yama's -30 while his target doesn't use magic).
-		// T-141: the Eye of ayak's reduction on what that leaves.
-		final int bonus = magicDefenceBonus(npc, npcId);
-		final int defRoll = ModifierTracker.defenceRoll(mods, AttackType.MAGIC.name(),
-			tombsDefenceRoll((magicDefenceLevel(npc) + 9) * (bonus + 64), npcId));
-		noteRolls(attRoll, defRoll);
-		if (!hasConflictionGauntlets())
-		{
-			return hitChanceFrom(attRoll, defRoll);
-		}
-		// The real chance for the attack about to be thrown, not the long-run average: the gauntlets roll twice after a miss,
-		// so every attack is at one of two known chances. Armed against an index rather than a flag, and both sides must name
-		// a real enemy - no fight is -1 and unarmed is -1, and comparing them bare made the two nothings match.
-		final boolean armed = conflictionArmedAgainst(charge.armedIndex(), targetIndex);
-		return armed
-			? 1.0 - sharedDefenceMissChance(attRoll, defRoll)
-			: hitChanceFrom(attRoll, defRoll);
-	}
 
 	/**
 	 * How a magic attack of mine ended, which says whether the next against
@@ -2177,24 +2074,11 @@ class CombatCalc
 	// Worn, and not disabled by a two-hander.
 	private boolean hasConflictionGauntlets()
 	{
-		final ItemEquipmentStats weapon = weaponStats();
+		ItemEquipmentStats weapon = weaponStats();
 		return conflictionGauntletsWork(equippedItemId(EquipmentInventorySlot.GLOVES),
 			weapon != null && weapon.isTwoHanded());
 	}
 
-	private double rangedHitChance(AttackStyle style, MonsterStatsProvider.MonsterStats npc,
-		double gear, SpecialAttack spec, List<BossRules.ModifierRule> mods, int npcId)
-	{
-		final int effRanged = voidScaled((int) Math.floor(boostedLevel(Skill.RANGED) * rangedAccuracyPrayer())
-			+ style.attackLevelBonus() + 8, AttackType.RANGED, false);
-		// T-120: the Royal Titans' x6 out of melee distance and during Elemental Blast.
-		final int attRoll = ModifierTracker.attackRoll(mods, AttackType.RANGED.name(),
-			scaled(attackRoll(effRanged, attackBonus(AttackType.RANGED), gear), spec));
-		final int defRoll = ModifierTracker.defenceRoll(mods, AttackType.RANGED.name(),
-			tombsDefenceRoll((defenceLevel(npc) + 9) * (npc.getDefRanged() + 64), npcId));
-		noteRolls(attRoll, defRoll);
-		return hitChanceFrom(attRoll, defRoll);
-	}
 
 	/**
 	 * The attack roll, floored at zero: a bonus below -64 turns the term
@@ -2231,7 +2115,7 @@ class CombatCalc
 		}
 		if (gearBonuses.inTombsOfAmascut())
 		{
-			final double miss = 1.0 - hitChanceFrom(attRoll, defRoll);
+			double miss = 1.0 - hitChanceFrom(attRoll, defRoll);
 			return 1.0 - miss * miss;
 		}
 		return 1.0 - sharedDefenceMissChance(attRoll, defRoll);
@@ -2242,70 +2126,26 @@ class CombatCalc
 	// becoming the (d+2)(2d+3)/6 term. Past attRoll every d misses outright. Checked against brute-force enumeration.
 	private static double sharedDefenceMissChance(int attRoll, int defRoll)
 	{
-		final double a = attRoll;
-		final double d = defRoll;
+		double a = attRoll;
+		double d = defRoll;
 		if (defRoll <= attRoll)
 		{
 			return (d + 2.0) * (2.0 * d + 3.0) / (6.0 * (a + 1.0) * (a + 1.0));
 		}
-		final double capped = (a + 2.0) * (2.0 * a + 3.0) / (6.0 * (a + 1.0));
+		double capped = (a + 2.0) * (2.0 * a + 3.0) / (6.0 * (a + 1.0));
 		return (capped + (d - a)) / (d + 1.0);
 	}
 
 	private boolean isFangEquipped()
 	{
-		final int weapon = weaponItemId();
+		int weapon = weaponItemId();
 		return weapon == ItemID.OSMUMTENS_FANG || weapon == ItemID.OSMUMTENS_FANG_ORNAMENT
 			|| weapon == ItemID.BR_OSMUMTENS_FANG;
 	}
 
 	private double meleeAccuracyPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getAttackMultiplier();
-		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
-		{
-			return 1.50;
-		}
-		if (prayerActive(Prayer.RP_DECIMATE))
-		{
-			return 1.30;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_STRENGTH))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.ZEAL))
-		{
-			return 1.25;
-		}
-		if (prayerActive(Prayer.PIETY))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.CHIVALRY))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.INCREDIBLE_REFLEXES))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.IMPROVED_REFLEXES))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.CLARITY_OF_THOUGHT))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("meleeAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	// The selected combat option: the weapon's category paired with the option index, never null. Category from the name
@@ -2313,8 +2153,8 @@ class CombatCalc
 	// reporting 24 made tridents resolve as melee weapons.
 	private WeaponCategory weaponCategory()
 	{
-		final String heading = combatTabCategory();
-		final int weapon = weaponItemId();
+		String heading = combatTabCategory();
+		int weapon = weaponItemId();
 		// The combat tab lags the equipment by a tick, so on a swap the heading still names the old weapon, and pairing it
 		// with the new one's bonuses halved accuracy for a tick. A heading that has not changed while the weapon has is
 		// stale, and is dropped for the weapon's own attack bonus.
@@ -2324,16 +2164,16 @@ class CombatCalc
 			headingWeapon = weapon;
 			headingText = heading;
 		}
-		final WeaponCategory named = stale ? null : WeaponCategory.forName(heading);
+		WeaponCategory named = stale ? null : WeaponCategory.forName(heading);
 		if (named != null)
 		{
 			return named;
 		}
 
-		final String weaponName = weaponName();
+		String weaponName = weaponName();
 		if (weaponName != null)
 		{
-			final String lower = weaponName.toLowerCase(Locale.ROOT);
+			String lower = weaponName.toLowerCase(Locale.ROOT);
 			if (lower.contains("blowpipe") || lower.contains("dart") || lower.contains("knife") || lower.contains("thrownaxe") || lower.contains("chinchompa") || lower.contains("toktz-xil-ul"))
 			{
 				return WeaponCategory.THROWN;
@@ -2352,17 +2192,10 @@ class CombatCalc
 			: WeaponCategory.forVarbit(client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY));
 	}
 
-	// The combat tab's category heading, e.g. "Category: Whip", or null. The text is null-checked as well as the widget:
-	// an interface can exist before its text is set, and Text.removeTags throws on null.
-	String categoryName()
-	{
-		final WeaponCategory category = weaponCategory();
-		return category == null ? "fallback:" + attackStyle().getAttackType() : category.name();
-	}
 
 	private String combatTabCategory()
 	{
-		final Widget widget = client.getWidget(InterfaceID.CombatInterface.CATEGORY);
+		Widget widget = client.getWidget(InterfaceID.CombatInterface.CATEGORY);
 		if (widget == null || widget.getText() == null)
 		{
 			return null;
@@ -2423,7 +2256,7 @@ class CombatCalc
 			return; // already set the way this attack needs it
 		}
 		meleeProvenAttack = !fromProjectile;
-		memoStyle = null; // the style turns on this
+		memo.remove("style"); // the style turns on this
 	}
 
 	// Spends the manual cast once one has gone out under it. The timer alone cannot end it: it has to outlast the click-
@@ -2509,9 +2342,9 @@ class CombatCalc
 	 */
 	String attackName()
 	{
-		final String weapon = weaponName();
-		final AttackStyle style = attackStyle();
-		final Spell spell = style.getAttackType() == AttackType.MAGIC && !"Powered staff".equals(style.getDisplayName())
+		String weapon = weaponName();
+		AttackStyle style = attackStyle();
+		Spell spell = style.getAttackType() == AttackType.MAGIC && !"Powered staff".equals(style.getDisplayName())
 			? activeSpell() : null;
 		return attackName(weapon, spell == null ? null : spell.getDisplayName());
 	}
@@ -2561,26 +2394,26 @@ class CombatCalc
 	/** The spell being cast, manual taking priority over autocast. */
 	String activeSpellName()
 	{
-		final Spell spell = activeSpell();
+		Spell spell = activeSpell();
 		return spell == null ? "none" : spell.getDisplayName();
 	}
 
 	boolean castLandsWithoutProjectile()
 	{
-		final Spell spell = activeSpell();
+		Spell spell = activeSpell();
 		return spell != null && spell.landsWithoutProjectile()
 			&& attackStyle().getAttackType() == AttackType.MAGIC;
 	}
 
 	private Spell activeSpell()
 	{
-		final Spell manual = activeManualCast();
+		Spell manual = activeManualCast();
 		return manual != null ? manual : autocastSpell();
 	}
 
 	private AttackStyle resolveAttackStyle()
 	{
-		final int varp = client.getVarpValue(VarPlayerID.COM_MODE);
+		int varp = client.getVarpValue(VarPlayerID.COM_MODE);
 		// A spell clicked onto an NPC is a magic attack whatever is held, so it is settled before the weapon. A manual cast
 		// is accurate whatever the combat option says.
 		if (!meleeProvenAttack && activeManualCast() != null)
@@ -2594,10 +2427,10 @@ class CombatCalc
 			return new AttackStyle(varp, "Powered staff", AttackType.MAGIC,
 				varp == 3 ? CombatStyle.LONGRANGE : CombatStyle.ACCURATE);
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category != null)
 		{
-			final AttackStyle style = category.styleFor(varp);
+			AttackStyle style = category.styleFor(varp);
 			if (style != null)
 			{
 				return style;
@@ -2612,8 +2445,8 @@ class CombatCalc
 	 */
 	private AttackStyle fallbackStyle(int varp)
 	{
-		final AttackType type = dominantAttackType();
-		final CombatStyle style;
+		AttackType type = dominantAttackType();
+		CombatStyle style;
 		if (type == AttackType.RANGED)
 		{
 			style = varp == 0 ? CombatStyle.ACCURATE
@@ -2636,12 +2469,12 @@ class CombatCalc
 	/** The attack type the equipped weapon is strongest in. */
 	private AttackType dominantAttackType()
 	{
-		final ItemEquipmentStats w = weaponStats();
+		ItemEquipmentStats w = weaponStats();
 		if (w == null)
 		{
 			return AttackType.CRUSH; // unarmed punches are crush
 		}
-		final int melee = Math.max(w.getAstab(), Math.max(w.getAslash(), w.getAcrush()));
+		int melee = Math.max(w.getAstab(), Math.max(w.getAslash(), w.getAcrush()));
 		if (w.getArange() > melee && w.getArange() >= w.getAmagic())
 		{
 			return AttackType.RANGED;
@@ -2692,12 +2525,12 @@ class CombatCalc
 	 */
 	private ItemEquipmentStats blowpipeDart()
 	{
-		final String weapon = weaponName();
+		String weapon = weaponName();
 		if (weapon == null || !weapon.toLowerCase().contains("blowpipe"))
 		{
 			return null;
 		}
-		final BlowpipeDart dart = loadedDart;
+		BlowpipeDart dart = loadedDart;
 		if (dart == null || dart == BlowpipeDart.NONE)
 		{
 			return null;
@@ -2706,7 +2539,7 @@ class CombatCalc
 		// dart seen does.
 		if (dart != cachedDart)
 		{
-			final ItemStats stats = itemManager.getItemStats(dart.getItemId());
+			ItemStats stats = itemManager.getItemStats(dart.getItemId());
 			cachedDartStats = stats == null ? null : stats.getEquipment();
 			cachedDart = dart;
 		}
@@ -2720,8 +2553,8 @@ class CombatCalc
 		{
 			return null;
 		}
-		final ItemStats stats = itemManager.getItemStats(itemId);
-		final ItemEquipmentStats e = stats == null ? null : stats.getEquipment();
+		ItemStats stats = itemManager.getItemStats(itemId);
+		ItemEquipmentStats e = stats == null ? null : stats.getEquipment();
 		return itemId == ItemID.KERIS_PARTISAN_AMASCUT ? kerisOfAmascut(e, gearBonuses.inTombsOfAmascut()) : e;
 	}
 
@@ -2734,7 +2567,7 @@ class CombatCalc
 	 */
 	static ItemEquipmentStats kerisOfAmascut(ItemEquipmentStats runelite, boolean inTombs)
 	{
-		final ItemEquipmentStats.ItemEquipmentStatsBuilder b = ItemEquipmentStats.builder()
+		ItemEquipmentStats.ItemEquipmentStatsBuilder b = ItemEquipmentStats.builder()
 			.slot(EquipmentInventorySlot.WEAPON.getSlotIdx())
 			.aslash(-2).acrush(57).amagic(2).prayer(3).aspeed(4);
 		if (runelite != null)
@@ -2751,7 +2584,7 @@ class CombatCalc
 	/** Sum of the worn gear's attack bonus for the type being rolled. */
 	private int computeAttackBonus(AttackType type)
 	{
-		final Loadout gear = gear();
+		Loadout gear = gear();
 		int total = wornBonus(gear, ammoSlotFeedsWeapon(), quiverFeedsWeapon(), this::equipmentStats, attackBonusOf(type));
 		if (type == AttackType.MAGIC && usingWeaponsOwnAttack())
 		{
@@ -2761,7 +2594,7 @@ class CombatCalc
 		}
 		if (type == AttackType.RANGED)
 		{
-			final ItemEquipmentStats dart = blowpipeDart();
+			ItemEquipmentStats dart = blowpipeDart();
 			if (dart != null)
 			{
 				total += dart.getArange();
@@ -2788,7 +2621,7 @@ class CombatCalc
 	 */
 	private boolean dizanasSunfire()
 	{
-		final Loadout gear = gear();
+		Loadout gear = gear();
 		return attackStyle().getAttackType() == AttackType.RANGED && ammoSlotFeedsWeapon()
 			&& sunfire(gear.id(EquipmentInventorySlot.CAPE), firedAmmoName(), weaponCategory());
 	}
@@ -2839,7 +2672,7 @@ class CombatCalc
 			{
 				continue;
 			}
-			final ItemEquipmentStats e = stats.apply(gear.id(slot));
+			ItemEquipmentStats e = stats.apply(gear.id(slot));
 			if (e != null)
 			{
 				total += bonus.applyAsInt(e);
@@ -2847,7 +2680,7 @@ class CombatCalc
 		}
 		if (firesQuiver)
 		{
-			final ItemEquipmentStats e = stats.apply(gear.quiverAmmo());
+			ItemEquipmentStats e = stats.apply(gear.quiverAmmo());
 			if (e != null)
 			{
 				total += bonus.applyAsInt(e);
@@ -2915,7 +2748,7 @@ class CombatCalc
 	 */
 	double expectedDps(int npcId)
 	{
-		final double average = gearRate(() -> averageHit(npcId));
+		double average = gearRate(() -> averageHit(npcId));
 		if (average < 0)
 		{
 			return -1;
@@ -2929,7 +2762,7 @@ class CombatCalc
 	 */
 	double specialAttackAverageShown(int npcId)
 	{
-		final DamageMoments m = gearRate(() -> specialAttackMoments(npcId));
+		DamageMoments m = gearRate(() -> specialAttackMoments(npcId));
 		return m == null ? -1 : m.mean;
 	}
 
@@ -2954,7 +2787,7 @@ class CombatCalc
 
 	private <T> T gearRate(java.util.function.Supplier<T> figure)
 	{
-		final boolean was = gearRate;
+		boolean was = gearRate;
 		gearRate = true;
 		try
 		{
@@ -2979,10 +2812,10 @@ class CombatCalc
 
 	int attackSpeedTicks()
 	{
-		final ItemEquipmentStats w = weaponStats();
-		final int speed = w == null ? 4 : w.getAspeed();
-		final int ticks = speed <= 0 ? 4 : speed;
-		final AttackStyle style = attackStyle();
+		ItemEquipmentStats w = weaponStats();
+		int speed = w == null ? 4 : w.getAspeed();
+		int ticks = speed <= 0 ? 4 : speed;
+		AttackStyle style = attackStyle();
 		if (style.getAttackType() == AttackType.MAGIC)
 		{
 			return castSpeedTicks(ticks);
@@ -2998,7 +2831,7 @@ class CombatCalc
 	 */
 	private int castSpeedTicks(int weaponTicks)
 	{
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		// A manual cast runs on the spell's clock even from a powered staff, so a trident being barraged off is 5 ticks.
 		// Recognising the staff by name matters here too: by category alone an unmapped one got the spell clock.
 		final boolean ownAttack = poweredStaffMaxHit() > 0
@@ -3035,19 +2868,19 @@ class CombatCalc
 	{
 		// What actually lands, which against Olm's hands is a third of it when the style is the wrong one for that hand.
 		final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		final int cap = damageCap(npcId);
+		int cap = damageCap(npcId);
 		// The most ONE ATTACK can deal, which for a scythe is all its hits: a 51 max against a 3x3 is 51 + 25 + 12, since the
 		// halving rounds down at every step. The cap is per hit, being a limit on what one blow may land.
 		// The other multi-hit weapons too (T-032): a dark bow's two arrows, the split hits, the tonalztics' throws.
 		int total = 0;
 		// A boss's modifiers (T-057): the cap while stunned, the halving, the doubling for magic into the wound.
 		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		final int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
+		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
 		// T-203: the target's flat armour on each hitsplat, after the boss's own modifiers and before the cap.
 		final int shift = flatArmourShift(npcId);
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
-			final int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
+			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
 			total += Math.min(cap, max > 0 ? Math.max(0, max + shift) : max);
 		}
 		if (weaponStyle() == Style.MAGIC)
@@ -3065,15 +2898,15 @@ class CombatCalc
 	 */
 	int largestHitsplatMax(int npcId)
 	{
-		final int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		final int cap = damageCap(npcId);
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
-		final int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
-		final int shift = flatArmourShift(npcId);
+		int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
+		int cap = damageCap(npcId);
+		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		int[] maxima = shapeMaxima(ordinaryShape(), first, hitsPerAttack(npcId));
+		int shift = flatArmourShift(npcId);
 		int largest = 0;
 		for (int hit = 0; hit < maxima.length; hit++)
 		{
-			final int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
+			int max = mods.isEmpty() ? maxima[hit] : ModifierTracker.max(mods, maxima[hit], hit);
 			largest = Math.max(largest, Math.min(cap, max > 0 ? Math.max(0, max + shift) : max));
 		}
 		if (weaponStyle() == Style.MAGIC)
@@ -3089,13 +2922,13 @@ class CombatCalc
 	 */
 	private String scytheBreakdown(int npcId)
 	{
-		final int hits = hitsPerAttack(npcId);
+		int hits = hitsPerAttack(npcId);
 		if (hits < 2)
 		{
 			return "";
 		}
-		final StringBuilder parts = new StringBuilder(" (");
-		final int cap = damageCap(npcId);
+		StringBuilder parts = new StringBuilder(" (");
+		int cap = damageCap(npcId);
 		int max = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
 		for (int hit = 0; hit < hits; hit++)
 		{
@@ -3117,7 +2950,7 @@ class CombatCalc
 	 */
 	double landChance(int npcId)
 	{
-		final double accuracy = hitChance(npcId);
+		double accuracy = hitChance(npcId);
 		if (accuracy < 0)
 		{
 			return accuracy;
@@ -3150,21 +2983,21 @@ class CombatCalc
 		{
 			return accuracy < 0 ? accuracy : 1.0;
 		}
-		final OrdinaryShape shape = ordinaryShape();
-		final int own = ownMaxHit(npcId);
-		final int[] maxima = rerolled(shapeMaxima(shape, Math.max(0, own), hitsPerAttack(npcId)), rerollCap(npcId));
-		final int shift = flatArmourShift(npcId);
-		final boolean push = pushesZero(npcId);
-		final double ordinary = shownChance(shape, accuracy, maxima, shift, push);
-		final EnchantedBolt bolt = loadedBolt(npcId);
+		OrdinaryShape shape = ordinaryShape();
+		int own = ownMaxHit(npcId);
+		int[] maxima = rerolled(shapeMaxima(shape, Math.max(0, own), hitsPerAttack(npcId)), rerollCap(npcId));
+		int shift = flatArmourShift(npcId);
+		boolean push = pushesZero(npcId);
+		double ordinary = shownChance(shape, accuracy, maxima, shift, push);
+		EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == EnchantedBolt.RUBY && EnchantedBolt.rubyDamage(targetCurrentHp(npcId)) > 0)
 		{
-			final double p = bolt.chance(hasKandarinHardDiary());
+			double p = bolt.chance(hasKandarinHardDiary());
 			return p + (1 - p) * ordinary;
 		}
 		if (bolt == EnchantedBolt.DIAMOND)
 		{
-			final double p = bolt.chance(hasKandarinHardDiary());
+			double p = bolt.chance(hasKandarinHardDiary());
 			return p * (1 - zeroShare((int) (1.15 * own), shift, push)) + (1 - p) * ordinary;
 		}
 		return ordinary;
@@ -3194,14 +3027,14 @@ class CombatCalc
 	/** T-228: the chance an attack of this shape shows a hitsplat over 0: each hitsplat's accuracy, less its rolls of 0. */
 	static double shownChance(OrdinaryShape shape, double accuracy, int[] maxima, int shift, boolean push)
 	{
-		final double first = accuracy * (1 - zeroShare(maxima[0], shift, push));
+		double first = accuracy * (1 - zeroShare(maxima[0], shift, push));
 		switch (shape)
 		{
 			case MACUAHUITL:
 			{
 				// The second hitsplat comes only after a first that landed (T-226): a first that rolled 0 can still be shown by it.
 				final double z = zeroShare(maxima[0], shift, push);
-				final double second = maxima.length > 1 ? accuracy * (1 - zeroShare(maxima[1], shift, push)) : 0;
+				double second = maxima.length > 1 ? accuracy * (1 - zeroShare(maxima[1], shift, push)) : 0;
 				return accuracy * (1 - z * (1 - second));
 			}
 			case SPLIT:
@@ -3291,7 +3124,7 @@ class CombatCalc
 	{
 		if (targetNpc != null && targetNpc.getId() == npcId)
 		{
-			final NPCComposition composition = targetNpc.getTransformedComposition();
+			NPCComposition composition = targetNpc.getTransformedComposition();
 			if (composition != null && composition.getSize() > 0)
 			{
 				return composition.getSize();
@@ -3299,13 +3132,13 @@ class CombatCalc
 		}
 		if (npcId >= 0)
 		{
-			final NPCComposition definition = client.getNpcDefinition(npcId);
+			NPCComposition definition = client.getNpcDefinition(npcId);
 			if (definition != null && definition.getSize() > 0)
 			{
 				return definition.getSize();
 			}
 		}
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		return npc == null ? 1 : npc.getSize();
 	}
 
@@ -3332,7 +3165,7 @@ class CombatCalc
 	 */
 	private int damageCap(int npcId)
 	{
-		final BossRules.HitsplatCap rule = capRule(npcId);
+		BossRules.HitsplatCap rule = capRule(npcId);
 		return rule == null ? Integer.MAX_VALUE
 			: rule.capFor(attackStyle().getAttackType().isMelee(), rule.crushCap != null && crushIsHighestAttackBonus());
 	}
@@ -3345,7 +3178,7 @@ class CombatCalc
 	/** T-226: whether a hitsplat over {@link #damageCap} is rolled again within it, rather than held at it. */
 	private boolean capRerolls(int npcId)
 	{
-		final BossRules.HitsplatCap rule = capRule(npcId);
+		BossRules.HitsplatCap rule = capRule(npcId);
 		return rule != null && rule.reroll;
 	}
 
@@ -3361,7 +3194,7 @@ class CombatCalc
 	/** T-226: what a missed hitsplat shows on this npc: 1 on the Hueycoatl's tail (measured), else 0. */
 	int missDeals(int npcId)
 	{
-		final BossRules.HitsplatCap rule = capRule(npcId);
+		BossRules.HitsplatCap rule = capRule(npcId);
 		return rule == null ? 0 : rule.missDeals;
 	}
 
@@ -3376,7 +3209,7 @@ class CombatCalc
 
 	private boolean crushIsHighestAttackBonus()
 	{
-		final int crush = attackBonus(AttackType.CRUSH);
+		int crush = attackBonus(AttackType.CRUSH);
 		return crush >= attackBonus(AttackType.STAB)
 			&& crush >= attackBonus(AttackType.SLASH)
 			&& crush >= attackBonus(AttackType.RANGED)
@@ -3407,8 +3240,8 @@ class CombatCalc
 		{
 			return cappedAverage(trueMax, cap);
 		}
-		final double whole = (trueMax + 1) * cappedAverage(trueMax, cap);
-		final double beneath = min * cappedAverage(min - 1, cap);
+		double whole = (trueMax + 1) * cappedAverage(trueMax, cap);
+		double beneath = min * cappedAverage(min - 1, cap);
 		return (whole - beneath) / (trueMax - min + 1);
 	}
 
@@ -3422,8 +3255,8 @@ class CombatCalc
 		{
 			return trueMax / 2.0;
 		}
-		final double atOrBelow = cap * (cap + 1) / 2.0;
-		final double collapsedOnto = (double) (trueMax - cap) * cap;
+		double atOrBelow = cap * (cap + 1) / 2.0;
+		double collapsedOnto = (double) (trueMax - cap) * cap;
 		return (atOrBelow + collapsedOnto) / (trueMax + 1);
 	}
 
@@ -3458,8 +3291,8 @@ class CombatCalc
 		{
 			return magicModel(npcId).maxHit();
 		}
-		final int hit = golembaneMax(npcId, ownGearMax(npcId)) + colossalBladeBonus(npcId) + elementalWeaknessBonus(npcId);
-		final EnchantedBolt bolt = loadedBolt(npcId);
+		int hit = golembaneMax(npcId, ownGearMax(npcId)) + colossalBladeBonus(npcId) + elementalWeaknessBonus(npcId);
+		EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == null || maxPart == MaxPart.OWN)
 		{
 			return hit;
@@ -3499,7 +3332,7 @@ class CombatCalc
 	 */
 	private int ownGearMax(int npcId)
 	{
-		final double damage = gearBonus(npcId).getDamage();
+		double damage = gearBonus(npcId).getDamage();
 		return maxPart == MaxPart.OWN && kerisCrit(npcId) ? kerisOwnMax(baseMaxHit(), damage) : (int) (baseMaxHit() * damage);
 	}
 
@@ -3519,7 +3352,7 @@ class CombatCalc
 		{
 			return 0;
 		}
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		return npc == null ? 0 : 2 * Math.min(npc.getSize(), 5);
 	}
 
@@ -3530,7 +3363,7 @@ class CombatCalc
 	 */
 	int golembaneMax(int npcId, int max)
 	{
-		final int[] bane = golembane(npcId);
+		int[] bane = golembane(npcId);
 		return bane == null ? max : golembaneMax(max, bane);
 	}
 
@@ -3542,7 +3375,7 @@ class CombatCalc
 	/** {@link #golembaneMax} for the average's max, which may carry a fraction: rounded down first, as the max is. */
 	private double golembaneAverage(int npcId, double max)
 	{
-		final int[] bane = golembane(npcId);
+		int[] bane = golembane(npcId);
 		return bane == null ? max : golembaneMax((int) Math.floor(max), bane);
 	}
 
@@ -3563,7 +3396,7 @@ class CombatCalc
 		return flatArmourShift(weaponStyle() == Style.MAGIC, monsters.get(npcId));
 	}
 
-	static int flatArmourShift(boolean magic, MonsterStatsProvider.MonsterStats npc)
+	static int flatArmourShift(boolean magic, MonsterStats npc)
 	{
 		return magic || npc == null ? 0 : -npc.getFlatArmour();
 	}
@@ -3571,13 +3404,13 @@ class CombatCalc
 	/** T-203: golembane and flat armour as they apply now, for the expected-figures log line; "" when neither does. */
 	String targetEffectsNote(int npcId)
 	{
-		final StringBuilder b = new StringBuilder();
-		final int[] bane = golembane(npcId);
+		StringBuilder b = new StringBuilder();
+		int[] bane = golembane(npcId);
 		if (bane != null)
 		{
 			b.append(", golembane +").append(Math.round(100.0 * (bane[0] - bane[1]) / bane[1])).append('%');
 		}
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		if (npc != null && npc.getFlatArmour() != 0)
 		{
 			b.append(", flat armour ").append(npc.getFlatArmour() > 0 ? "+" : "-").append(Math.abs(npc.getFlatArmour()));
@@ -3604,15 +3437,15 @@ class CombatCalc
 		final int max = (int) (unmitigatedSpecialAttackMaxHit(npcId) * mitigation(npcId));
 		// T-152: a modifier that applies to specials (the Wardens' core, x5) changes each hitsplat's max.
 		final List<BossRules.ModifierRule> mods = specialModifiers(npcId);
-		final SpecialAttack spec = specialAttack();
+		SpecialAttack spec = specialAttack();
 		// T-203: Hammer Blow's 5 and the target's flat armour on each hitsplat.
 		final int shift = spec == null ? 0 : specialFlatArmourShift(npcId, spec);
-		final int extra = spec == null ? 0 : spec.flatAddition();
+		int extra = spec == null ? 0 : spec.flatAddition();
 		if (mods.isEmpty() || spec == null || max <= 0)
 		{
 			return max <= 0 ? max : Math.max(0, max + extra + shift * (spec == null ? 1 : spec.hits()));
 		}
-		final int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
+		int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
 			: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
 		int total = 0;
 		for (int hit = 0; hit < maxima.length; hit++)
@@ -3624,7 +3457,7 @@ class CombatCalc
 
 	private int unmitigatedSpecialAttackMaxHit(int npcId)
 	{
-		final int weapon = weaponItemId();
+		int weapon = weaponItemId();
 		if (isFangEquipped())
 		{
 			// Eviscerate rolls to the true max instead of the narrowed 85%. Its other half is accuracy, which is not damage and
@@ -3633,20 +3466,20 @@ class CombatCalc
 		}
 		if (weapon == ItemID.ABYSSAL_BLUDGEON)
 		{
-			final int missingPrayer = Math.max(0,
+			int missingPrayer = Math.max(0,
 				client.getRealSkillLevel(Skill.PRAYER) - client.getBoostedSkillLevel(Skill.PRAYER));
 			return (int) (unmitigatedMaxHit(npcId) * (1.0 + 0.005 * missingPrayer));
 		}
 		if (weapon == ItemID.NIGHTMARE_STAFF_VOLATILE || weapon == ItemID.DEADMAN_BLIGHTED_VOLATILE_STAFF
 			|| weapon == ItemID.BR_NIGHTMARE_STAFF_VOLATILE || weapon == ItemID.DEADMAN_NIGHTMARE_STAFF_VOLATILE)
 		{
-			final int magic = boostedLevel(Skill.MAGIC);
+			int magic = boostedLevel(Skill.MAGIC);
 			// The spec is its own attack, not a spell, so no ancient bonus applies.
 			return applyMagicDamage(Math.min(58, 58 * magic / 99 + 1), null);
 		}
 		if (weapon == ItemID.NIGHTMARE_STAFF_ELDRITCH)
 		{
-			final int magic = boostedLevel(Skill.MAGIC);
+			int magic = boostedLevel(Skill.MAGIC);
 			// Wiki: min(floor(44 * magic / 99 + 1), 44), then the staff's own magic damage - the same shape as the volatile
 			// staff above, which is why it sits beside it.
 			return applyMagicDamage(Math.min(44, 44 * magic / 99 + 1), null);
@@ -3657,21 +3490,21 @@ class CombatCalc
 			// the magic level all leave Pulsate alone.
 			return SpecialAttack.DAWNBRINGER.fixedMax();
 		}
-		final SpecialAttack flat = SpecialAttack.forItem(weapon);
+		SpecialAttack flat = SpecialAttack.forItem(weapon);
 		if (flat != null && flat.hasFixedDamage())
 		{
 			// The dragonfire shields, which roll a flat range off the wielder's Defence rather than off any attack style or
 			// gear.
 			return flat.fixedMax();
 		}
-		final SpecialAttack spec = specialAttack();
+		SpecialAttack spec = specialAttack();
 		// The unmitigated hit: the caller applies mitigation, and taking it from maxHit() as well would apply Olm's third
 		// twice over.
 		if (spec == SpecialAttack.DARK_BOW)
 		{
 			// Two arrows at the special's own multiplier, a dragon arrow held to 48 (T-032).
 			final boolean dragon = firesDragonArrows();
-			final int arrow = (int) (unmitigatedMaxHit(npcId)
+			int arrow = (int) (unmitigatedMaxHit(npcId)
 				* (dragon ? DARK_BOW_DRAGON_MULTIPLIER : DARK_BOW_OTHER_MULTIPLIER));
 			return 2 * (dragon ? Math.min(DARK_BOW_DRAGON_CAP, arrow) : arrow);
 		}
@@ -3693,7 +3526,7 @@ class CombatCalc
 	 */
 	double specialAttackLandChance(int npcId)
 	{
-		final SpecialAttack spec = specialAttack();
+		SpecialAttack spec = specialAttack();
 		if (spec == null)
 		{
 			return attackLandChance(hitChance(npcId), npcId);
@@ -3707,7 +3540,7 @@ class CombatCalc
 		{
 			return 1.0;
 		}
-		final double accuracy = hitChance(npcId, spec);
+		double accuracy = hitChance(npcId, spec);
 		if (accuracy < 0)
 		{
 			return -1;
@@ -3744,7 +3577,7 @@ class CombatCalc
 	 */
 	double specialAttackAverageHit(int npcId)
 	{
-		final DamageMoments moments = specialAttackMoments(npcId);
+		DamageMoments moments = specialAttackMoments(npcId);
 		return moments == null ? -1 : moments.mean;
 	}
 
@@ -3760,8 +3593,8 @@ class CombatCalc
 		{
 			return new double[]{land >= 1 ? 1 : land, mean, variance};
 		}
-		final double landedMean = mean / land;
-		final double landedM2 = (Math.max(0, variance) + mean * mean) / land;
+		double landedMean = mean / land;
+		double landedM2 = (Math.max(0, variance) + mean * mean) / land;
 		return new double[]{1, landedMean, Math.max(0, landedM2 - landedMean * landedMean)};
 	}
 
@@ -3775,8 +3608,8 @@ class CombatCalc
 		{
 			return null;
 		}
-		final double[] out = row.clone();
-		final double[] landed = certainToLand(row[AT_SPEC_LAND], row[AT_SPEC_MEAN], row[AT_SPEC_VARIANCE]);
+		double[] out = row.clone();
+		double[] landed = certainToLand(row[AT_SPEC_LAND], row[AT_SPEC_MEAN], row[AT_SPEC_VARIANCE]);
 		if (row[AT_SPEC_MEAN] >= 0)
 		{
 			out[AT_SPEC_LAND] = landed[0];
@@ -3787,12 +3620,6 @@ class CombatCalc
 		return out;
 	}
 
-	/** The variance of one special's damage (T-028), from {@link #specialAttackAverageHit}'s distribution; -1 without one. */
-	double specialAttackVariance(int npcId)
-	{
-		final DamageMoments moments = specialAttackMoments(npcId);
-		return moments == null ? -1 : moments.variance();
-	}
 
 	// T-050: figuresAt's slots.
 	static final int AT_MEAN = 0;
@@ -3828,17 +3655,17 @@ class CombatCalc
 		levelsAt = at;
 		try
 		{
-			final double[] out = new double[AT_WIDTH];
-			final DamageMoments ordinary = averageHitMoments(npcId);
-			final DamageMoments special = specialAttackMoments(npcId);
-			final SpecialAttack spec = specialAttack();
+			double[] out = new double[AT_WIDTH];
+			DamageMoments ordinary = averageHitMoments(npcId);
+			DamageMoments special = specialAttackMoments(npcId);
+			SpecialAttack spec = specialAttack();
 			out[AT_MEAN] = ordinary == null ? -1 : ordinary.mean;
 			out[AT_VARIANCE] = ordinary == null ? -1 : ordinary.variance();
 			out[AT_SPEC_MEAN] = special == null ? -1 : special.mean;
 			out[AT_SPEC_VARIANCE] = special == null ? -1 : special.variance();
 			out[AT_SPEC_LAND] = specialAttackLandChance(npcId);
 			out[AT_SPEC_ACCURACY] = spec == null ? hitChance(npcId) : spec.alwaysHits() ? 1.0 : hitChance(npcId, spec);
-			final int specMax = specialAttackMaxHit(npcId);
+			int specMax = specialAttackMaxHit(npcId);
 			out[AT_SPEC_MAX] = specMax > 0 ? specMax : maxHit(npcId);
 			out[AT_CAP] = hitCap(npcId);
 			out[AT_MAGIC_DEFENCE] = magicDefenceBonus(monsters.get(npcId), npcId);
@@ -3854,13 +3681,13 @@ class CombatCalc
 	/** One special's damage as moments: {@link #specialAttackAverageHit}'s working, with the second moment beside it. */
 	DamageMoments specialAttackMoments(int npcId)
 	{
-		final SpecialAttack spec = specialAttack();
+		SpecialAttack spec = specialAttack();
 		if (spec == null)
 		{
 			// No special that changes the hit, so activating one deals what an ordinary attack deals.
 			return averageHitMoments(npcId);
 		}
-		final double accuracy = spec.alwaysHits() ? 1.0 : hitChance(npcId, spec);
+		double accuracy = spec.alwaysHits() ? 1.0 : hitChance(npcId, spec);
 		if (accuracy < 0)
 		{
 			return null;
@@ -3872,10 +3699,10 @@ class CombatCalc
 		final boolean push = pushesZero(npcId) && !spec.cascadingAccuracy();
 		// T-203: the target's flat armour on each landed hitsplat; none for the Voidwaker's, a magic hit.
 		final int shift = specialFlatArmourShift(npcId, spec);
-		final List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
+		List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
 		if (!specMods.isEmpty() && !spec.hasFixedDamage())
 		{
-			final int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
+			int[] maxima = spec.hitMaxima((int) ((spec.hasDamageMultipliers() ? unmitigatedMaxHit(npcId)
 				: unmitigatedSpecialAttackMaxHit(npcId)) * mitigation(npcId)));
 			return ModifierTracker.moments(specMods, maxima, ModifierTracker.accuracy(specMods, accuracy),
 				hitCap(npcId), push, shift);
@@ -3884,24 +3711,24 @@ class CombatCalc
 		// past its cap. Its floor is half its max, so it has no 0 to push.
 		if (spec.hasFixedDamage())
 		{
-			final int flatMax = spec.fixedMax();
+			int flatMax = spec.fixedMax();
 			return DamageMoments.capped((int) (flatMax * spec.minFraction()), flatMax,
 				spec.ignoresDamageCap() ? Integer.MAX_VALUE : damageCap(npcId));
 		}
 		// Chance-based gear is worth less over time than it is at the top of the roll, which is the whole reason averageHit
 		// has its own multiplier. The ratio carries that across without restating how a max hit is built.
 		final GearBonus bonus = gearBonus(npcId);
-		final double expectedShare = bonus.getDamage() > 0
+		double expectedShare = bonus.getDamage() > 0
 			? bonus.getExpectedDamage() / bonus.getDamage()
 			: 1.0;
-		final double scale = mitigation(npcId) * expectedShare;
+		double scale = mitigation(npcId) * expectedShare;
 		// Every other special is capped like an ordinary hit: the phase exempts the Dawnbringer's, not specials in general,
 		// so a godsword there is still held to ten a hitsplat. T-226: held at the cap, not re-rolled within it as the
 		// ordinary hits now are: the specials' own shapes (claws, the dinh's, a band) aren't walked for a re-roll yet.
 		final int cap = damageCap(npcId);
 		if (spec.cascadingAccuracy())
 		{
-			final int normalMax = (int) (unmitigatedMaxHit(npcId) * scale);
+			int normalMax = (int) (unmitigatedMaxHit(npcId) * scale);
 			return spec == SpecialAttack.BURNING_CLAWS
 				? burningClawsMoments(normalMax, accuracy, cap, shift)
 				: clawsMoments(normalMax, accuracy, cap, shift);
@@ -3918,10 +3745,10 @@ class CombatCalc
 		// The specials whose hits are not one roll each of the table's maxima (T-032).
 		if (spec == SpecialAttack.DARK_BOW)
 		{
-			final boolean dragon = firesDragonArrows();
+			boolean dragon = firesDragonArrows();
 			return darkBowSpecMoments((int) (base * scale), accuracy, dragon, cap);
 		}
-		final int[] maxima = spec.hitMaxima((int) (base * scale));
+		int[] maxima = spec.hitMaxima((int) (base * scale));
 		if (spec.flatAddition() > 0)
 		{
 			return hammerBlowMoments(maxima[0], accuracy, spec.flatAddition(), cap, push, shift);
@@ -3964,7 +3791,7 @@ class CombatCalc
 	 */
 	static DamageMoments hammerBlowMoments(int max, double accuracy, int addition, int cap, boolean push, int shift)
 	{
-		final DamageMoments hit = DamageMoments.shot(0, max, cap, push, addition + shift);
+		DamageMoments hit = DamageMoments.shot(0, max, cap, push, addition + shift);
 		return hit.weighted(accuracy).or(DamageMoments.fixed(Math.min(cap, addition)).weighted(1.0 - accuracy));
 	}
 
@@ -4001,17 +3828,17 @@ class CombatCalc
 	static DamageMoments withExtraSplat(int meleeMax, double accuracy, int cap, SpecialAttack spec, boolean push,
 		int shift)
 	{
-		final DamageMoments extra = spec == SpecialAttack.ANCIENT_GODSWORD
+		DamageMoments extra = spec == SpecialAttack.ANCIENT_GODSWORD
 			? DamageMoments.fixed(Math.min(cap, AttackSplats.BLOOD_SACRIFICE_DAMAGE))
 			: DamageMoments.capped(LIGHTNING_MIN, LIGHTNING_MAX, cap);
-		final DamageMoments melee = DamageMoments.shot(0, meleeMax, cap, push, shift);
+		DamageMoments melee = DamageMoments.shot(0, meleeMax, cap, push, shift);
 		return melee.plus(extra).landing(accuracy);
 	}
 
 	// Dragon arrows in the quiver, seeking ones included: Descent of Dragons rather than of Darkness (wiki, Dark bow).
 	private boolean firesDragonArrows()
 	{
-		final int ammo = firedAmmo();
+		int ammo = firedAmmo();
 		return ammo == ItemID.DRAGON_ARROW || ammo == ItemID.DRAGON_ARROW_P || ammo == ItemID.DRAGON_ARROW_P_
 			|| ammo == ItemID.DRAGON_ARROW_P__ || ammo == ItemID.SEEKING_DRAGON_ARROW;
 	}
@@ -4035,20 +3862,20 @@ class CombatCalc
 	 */
 	static DamageMoments darkBowSpecMoments(int normalMaxHit, double accuracy, boolean dragon, int cap)
 	{
-		final int top = (int) (normalMaxHit * (dragon ? DARK_BOW_DRAGON_MULTIPLIER : DARK_BOW_OTHER_MULTIPLIER));
-		final int ceiling = Math.min(cap, dragon ? DARK_BOW_DRAGON_CAP : Integer.MAX_VALUE);
-		final int minimum = Math.min(ceiling, dragon ? DARK_BOW_DRAGON_MINIMUM : DARK_BOW_OTHER_MINIMUM);
+		int top = (int) (normalMaxHit * (dragon ? DARK_BOW_DRAGON_MULTIPLIER : DARK_BOW_OTHER_MULTIPLIER));
+		int ceiling = Math.min(cap, dragon ? DARK_BOW_DRAGON_CAP : Integer.MAX_VALUE);
+		int minimum = Math.min(ceiling, dragon ? DARK_BOW_DRAGON_MINIMUM : DARK_BOW_OTHER_MINIMUM);
 		double mean = 0;
 		double second = 0;
 		for (int rolled = 0; rolled <= Math.max(0, top); rolled++)
 		{
-			final int dealt = Math.min(ceiling, Math.max(minimum, rolled));
+			int dealt = Math.min(ceiling, Math.max(minimum, rolled));
 			mean += dealt;
 			second += (double) dealt * dealt;
 		}
-		final int rolls = Math.max(0, top) + 1;
-		final DamageMoments hit = new DamageMoments(mean / rolls, second / rolls);
-		final DamageMoments arrow = hit.weighted(accuracy).or(DamageMoments.fixed(minimum).weighted(1.0 - accuracy));
+		int rolls = Math.max(0, top) + 1;
+		DamageMoments hit = new DamageMoments(mean / rolls, second / rolls);
+		DamageMoments arrow = hit.weighted(accuracy).or(DamageMoments.fixed(minimum).weighted(1.0 - accuracy));
 		return arrow.plus(arrow);
 	}
 
@@ -4101,13 +3928,13 @@ class CombatCalc
 		DamageMoments rolls = DamageMoments.ZERO;
 		for (int max : hitMaxima)
 		{
-			final int floor = Math.min(Math.max(flatMinimum, (int) (max * minFraction)), max);
-			final DamageMoments roll = DamageMoments.shot(floor, max, cap, push, shift);
+			int floor = Math.min(Math.max(flatMinimum, (int) (max * minFraction)), max);
+			DamageMoments roll = DamageMoments.shot(floor, max, cap, push, shift);
 			total += accuracy * roll.mean;
 			independent = independent.plus(roll.landing(accuracy));
 			rolls = rolls.plus(roll);
 		}
-		final double second = sharedRoll ? rolls.landing(accuracy).second : independent.second;
+		double second = sharedRoll ? rolls.landing(accuracy).second : independent.second;
 		return new DamageMoments(total, second);
 	}
 
@@ -4138,12 +3965,12 @@ class CombatCalc
 		double second = 0;
 		for (int hits = 1; hits <= KISTEN_ROLLS; hits++)
 		{
-			final double weight = binomial(KISTEN_ROLLS, hits)
+			double weight = binomial(KISTEN_ROLLS, hits)
 				* Math.pow(accuracy, hits) * Math.pow(1.0 - accuracy, KISTEN_ROLLS - hits);
-			final double floor = KISTEN_FLOORS[hits - 1];
-			final int lo = (int) (normalMaxHit * floor);
-			final int hi = (int) (normalMaxHit * (floor + KISTEN_BAND));
-			final DamageMoments band = push ? DamageMoments.successful(lo, hi, cap) : DamageMoments.capped(lo, hi, cap);
+			double floor = KISTEN_FLOORS[hits - 1];
+			int lo = (int) (normalMaxHit * floor);
+			int hi = (int) (normalMaxHit * (floor + KISTEN_BAND));
+			DamageMoments band = push ? DamageMoments.successful(lo, hi, cap) : DamageMoments.capped(lo, hi, cap);
 			expected += weight * band.mean;
 			second += weight * band.second;
 		}
@@ -4197,13 +4024,13 @@ class CombatCalc
 	 */
 	static DamageMoments clawsMoments(int normalMaxHit, double accuracy, int cap, int shift)
 	{
-		final DamageMoments[] byOutcome = new DamageMoments[CLAW_SHAPE.length];
+		DamageMoments[] byOutcome = new DamageMoments[CLAW_SHAPE.length];
 		for (int failed = 0; failed < byOutcome.length; failed++)
 		{
-			final double[] shape = failed < byOutcome.length - 1
+			double[] shape = failed < byOutcome.length - 1
 				? Arrays.copyOf(CLAW_SHAPE, byOutcome.length - failed)
 				: CLAW_LAST_RESORT;
-			final DamageMoments[] splats = new DamageMoments[shape.length];
+			DamageMoments[] splats = new DamageMoments[shape.length];
 			for (int i = 0; i < shape.length; i++)
 			{
 				splats[i] = DamageMoments.shot(0, (int) (normalMaxHit * shape[i]), cap, false, shift);
@@ -4253,17 +4080,17 @@ class CombatCalc
 	 */
 	double specialExtraAverage(int npcId)
 	{
-		final SpecialAttack spec = specialAttack();
+		SpecialAttack spec = specialAttack();
 		if (spec == SpecialAttack.SCORCHING_BOW)
 		{
-			final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+			MonsterStats npc = monsters.get(npcId);
 			return npc == null ? -1 : npc.hasAttribute("demon") ? SCORCHING_BURN : 0;
 		}
 		if (spec != SpecialAttack.BURNING_CLAWS && spec != SpecialAttack.ARKAN_BLADE)
 		{
 			return 0;
 		}
-		final double accuracy = hitChance(npcId, spec);
+		double accuracy = hitChance(npcId, spec);
 		if (accuracy < 0)
 		{
 			return -1;
@@ -4306,13 +4133,13 @@ class CombatCalc
 	/** As above, the flat armour on each of the connecting outcome's damaging hitsplats (T-203), as the claws'. */
 	static DamageMoments burningClawsMoments(int normalMaxHit, double accuracy, int cap, int shift)
 	{
-		final DamageMoments[] byOutcome = new DamageMoments[BURNING_CLAW_SHAPES.length];
+		DamageMoments[] byOutcome = new DamageMoments[BURNING_CLAW_SHAPES.length];
 		for (int failed = 0; failed < byOutcome.length; failed++)
 		{
-			final double floor = BURNING_CLAW_FLOORS[failed];
-			final double ceiling = BURNING_CLAW_CEILINGS[failed];
-			final double[] shape = BURNING_CLAW_SHAPES[failed];
-			final DamageMoments[] splats = new DamageMoments[shape.length];
+			double floor = BURNING_CLAW_FLOORS[failed];
+			double ceiling = BURNING_CLAW_CEILINGS[failed];
+			double[] shape = BURNING_CLAW_SHAPES[failed];
+			DamageMoments[] splats = new DamageMoments[shape.length];
 			for (int i = 0; i < shape.length; i++)
 			{
 				splats[i] = DamageMoments.shot(
@@ -4365,12 +4192,12 @@ class CombatCalc
 
 	private int meleeMaxHit()
 	{
-		final int level = boostedLevel(Skill.STRENGTH);
+		int level = boostedLevel(Skill.STRENGTH);
 		if (level <= 0)
 		{
 			return 0;
 		}
-		final int effective = voidScaled(
+		int effective = voidScaled(
 			(int) Math.floor(level * meleePrayer()) + attackStyle().strengthLevelBonus() + 8,
 			attackStyle().getAttackType(), true);
 		return maxHitFromStrength(effective, equipmentBonus(true));
@@ -4378,12 +4205,12 @@ class CombatCalc
 
 	private int rangedMaxHit()
 	{
-		final int level = boostedLevel(Skill.RANGED);
+		int level = boostedLevel(Skill.RANGED);
 		if (level <= 0)
 		{
 			return 0;
 		}
-		final int effective = voidScaled(
+		int effective = voidScaled(
 			(int) Math.floor(level * rangedPrayer()) + attackStyle().strengthLevelBonus() + 8,
 			AttackType.RANGED, true);
 		return maxHitFromStrength(effective, equipmentBonus(false));
@@ -4403,7 +4230,7 @@ class CombatCalc
 	 */
 	private int spellBaseMaxHit()
 	{
-		final Spell manual = activeManualCast();
+		Spell manual = activeManualCast();
 		if (manual != null)
 		{
 			return manual.maxHitAt(boostedLevel(Skill.MAGIC));
@@ -4412,12 +4239,12 @@ class CombatCalc
 		{
 			return 0;
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category == WeaponCategory.POWERED_STAFF || category == WeaponCategory.SALAMANDER)
 		{
 			return 0;
 		}
-		final Spell spell = autocastSpell();
+		Spell spell = autocastSpell();
 		return spell == null ? 0 : spell.maxHitAt(boostedLevel(Skill.MAGIC));
 	}
 
@@ -4432,12 +4259,12 @@ class CombatCalc
 	 */
 	private int elementalWeakness(int npcId)
 	{
-		final Spell spell = castSpell();
+		Spell spell = castSpell();
 		if (spell == null || attackStyle().getAttackType() != AttackType.MAGIC)
 		{
 			return 0;
 		}
-		final MonsterStatsProvider.MonsterStats npc = attackStats(npcId);
+		MonsterStats npc = attackStats(npcId);
 		if (npc == null || npc.getWeaknessElement() == null || npc.getWeaknessSeverity() <= 0)
 		{
 			return 0;
@@ -4454,7 +4281,7 @@ class CombatCalc
 	 */
 	private int elementalWeaknessBonus(int npcId)
 	{
-		final int severity = elementalWeakness(npcId);
+		int severity = elementalWeakness(npcId);
 		return severity <= 0 ? 0 : (int) Math.floor(spellBaseMaxHit() * severity / 100.0);
 	}
 
@@ -4474,13 +4301,13 @@ class CombatCalc
 		{
 			return applyMagicDamage(staff, null);
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category == WeaponCategory.POWERED_STAFF || category == WeaponCategory.SALAMANDER)
 		{
 			// A powered staff never casts the autocast spell, so one that isn't recognised is unknown rather than spell-shaped.
 			return 0;
 		}
-		final Spell spell = autocastSpell();
+		Spell spell = autocastSpell();
 		return spell == null ? 0
 			: applyMagicDamage(spell.maxHitAt(boostedLevel(Skill.MAGIC)), spell);
 	}
@@ -4504,13 +4331,13 @@ class CombatCalc
 	 */
 	private double magicDamagePercent(Spell spell)
 	{
-		final Loadout gear = gear();
+		Loadout gear = gear();
 		// Magic damage is a float: several items carry fractions of a percent, so summing into an int would truncate each one
 		// away.
 		double percent = 0;
 		for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 		{
-			final ItemEquipmentStats e = equipmentStats(gear.id(slot));
+			ItemEquipmentStats e = equipmentStats(gear.id(slot));
 			if (e != null)
 			{
 				percent += e.getMdmg();
@@ -4541,7 +4368,7 @@ class CombatCalc
 	 */
 	private Spell castSpell()
 	{
-		final Spell manual = activeManualCast();
+		Spell manual = activeManualCast();
 		if (manual != null)
 		{
 			return manual;
@@ -4550,7 +4377,7 @@ class CombatCalc
 		{
 			return null;
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category == WeaponCategory.POWERED_STAFF || category == WeaponCategory.SALAMANDER)
 		{
 			return null;
@@ -4565,7 +4392,7 @@ class CombatCalc
 	 */
 	private int magicBase(Spell spell, boolean onTask)
 	{
-		final int magic = boostedLevel(Skill.MAGIC);
+		int magic = boostedLevel(Skill.MAGIC);
 		if (spell == Spell.MAGIC_DART && onTask && weaponItemId() == ItemID.SLAYER_STAFF_ENCHANTED)
 		{
 			return Spell.enchantedSlayerStaffDart(magic);
@@ -4583,23 +4410,19 @@ class CombatCalc
 	 */
 	private MagicDamage magicModel(int npcId)
 	{
-		expireMemo();
-		final int slot = mode;
-		if (memoMagic[slot] == null || memoMagicNpc[slot] != npcId)
+		return memo("magic " + mode + " " + npcId, () ->
 		{
-			final MagicDamage m = new MagicDamage();
-			final Spell spell = castSpell();
-			final boolean onTask = slayerVerdict(npcId).onTask;
+			MagicDamage m = new MagicDamage();
+			Spell spell = castSpell();
+			boolean onTask = slayerVerdict(npcId).onTask;
 			m.base = magicBase(spell, onTask);
 			m.percent = magicDamagePercent(spell);
 			m.weaknessPercent = elementalWeakness(npcId);
 			// What the formula does not place itself: the dragon hunter wand, the revenant sceptres, leafy targets.
 			m.others = gearBonus(npcId).getDamage();
-			memoMagicWhy[slot] = gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask);
-			memoMagic[slot] = m;
-			memoMagicNpc[slot] = npcId;
-		}
-		return memoMagic[slot];
+			memo.put("magic why " + mode, gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask));
+			return m;
+		});
 	}
 
 	/**
@@ -4615,15 +4438,15 @@ class CombatCalc
 	// The staff's own attack, for powered staves, or 0 if this isn't one.
 	private int poweredStaffMaxHit()
 	{
-		final String name = weaponName();
+		String name = weaponName();
 		if (name == null || name.toLowerCase().contains("uncharged"))
 		{
 			return 0;
 		}
-		final int magic = boostedLevel(Skill.MAGIC);
+		int magic = boostedLevel(Skill.MAGIC);
 		// Trident of the seas is floor(magic / 3) - 5; the rest are offsets of it.
 		final int seas = magic / 3 - 5;
-		final String lower = name.toLowerCase();
+		String lower = name.toLowerCase();
 		if (lower.startsWith("trident of the seas"))
 		{
 			return Math.max(1, seas);
@@ -4658,22 +4481,22 @@ class CombatCalc
 	 */
 	List<String> describeLoadout(int npcId)
 	{
-		final List<String> lines = new ArrayList<>();
-		final AttackStyle style = attackStyle();
-		final WeaponCategory category = weaponCategory();
+		List<String> lines = new ArrayList<>();
+		AttackStyle style = attackStyle();
+		WeaponCategory category = weaponCategory();
 
 		lines.add(String.format("%s - %s, %s %s, %d tick",
 			weaponName() == null ? "Unarmed" : weaponName(),
 			category == null ? "unknown category" : category.getGameName(),
 			style.getAttackType(), style.getCombatStyle(), attackSpeedTicks()));
 
-		final Spell spell = activeSpell();
+		Spell spell = activeSpell();
 		if (spell != null)
 		{
 			lines.add("Casting " + spell.getDisplayName());
 		}
 
-		final MonsterStatsProvider.MonsterStats npc = monsters.get(npcId);
+		MonsterStats npc = monsters.get(npcId);
 		// The id is printed either way. When there are no stats for it, the id is the only thing that identifies what the
 		// player was actually looking at.
 		lines.add(npc == null
@@ -4689,7 +4512,7 @@ class CombatCalc
 			lines.add(monsters.describe(npcId));
 		}
 
-		final double accuracy = hitChance(npcId);
+		double accuracy = hitChance(npcId);
 		lines.add(accuracy < 0
 			? String.format("Max hit %d, no accuracy without target stats", maxHit(npcId))
 			: String.format("Max hit %d%s, accuracy %.1f%% (lands %.1f%%), avg hit %.2f (as scored: capped at the hp left), "
@@ -4702,8 +4525,8 @@ class CombatCalc
 		// than anything worn, which is the first thing to check when the figure looks too high or too low.
 		if (style.getAttackType() != AttackType.MAGIC)
 		{
-			final boolean melee = style.getAttackType().isMelee();
-			final ItemEquipmentStats dart = blowpipeDart();
+			boolean melee = style.getAttackType().isMelee();
+			ItemEquipmentStats dart = blowpipeDart();
 			lines.add(String.format("%s: str bonus %+d%s, level %d, attack bonus %+d",
 				melee ? "Melee" : "Ranged",
 				equipmentBonus(melee),
@@ -4717,13 +4540,13 @@ class CombatCalc
 			final StringBuilder perSlot = new StringBuilder();
 			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 			{
-				final int id = gear().id(slot);
-				final ItemEquipmentStats e = equipmentStats(id);
+				int id = gear().id(slot);
+				ItemEquipmentStats e = equipmentStats(id);
 				if (e == null)
 				{
 					continue;
 				}
-				final int str = melee ? e.getStr() : e.getRstr();
+				int str = melee ? e.getStr() : e.getRstr();
 				if (str != 0)
 				{
 					perSlot.append(perSlot.length() == 0 ? "" : ", ")
@@ -4738,32 +4561,33 @@ class CombatCalc
 		// nothing behind it.
 		if (style.getAttackType() == AttackType.MAGIC)
 		{
-			final Loadout gear = gear();
+			Loadout gear = gear();
 			double worn = 0;
 			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 			{
-				final ItemEquipmentStats e = equipmentStats(gear.id(slot));
+				ItemEquipmentStats e = equipmentStats(gear.id(slot));
 				if (e != null)
 				{
 					worn += e.getMdmg();
 				}
 			}
-			final Spell cast = activeSpell();
-			final boolean own = usingWeaponsOwnAttack();
+			Spell cast = activeSpell();
+			boolean own = usingWeaponsOwnAttack();
 			lines.add(String.format("Magic dmg: worn %.1f%%, ancient %.1f%%, prayer %.1f%%, shadow x%d (%s)",
 				worn, gearBonuses.virtusAncientDamagePercent(gear, cast), magicDamagePrayerPercent(),
 				own ? gearBonuses.shadowMultiplier(gear) : 1,
 				own ? "own attack" : "cast, passive does not apply"));
-			final GearBonus bonus = gearBonus(npcId);
-			final MagicDamage magic = magicModel(npcId);
-			final List<String> applied = memoMagicWhy[mode];
+			GearBonus bonus = gearBonus(npcId);
+			MagicDamage magic = magicModel(npcId);
+			@SuppressWarnings("unchecked")
+			final List<String> applied = (List<String>) memo.get("magic why " + mode);
 			lines.add(String.format("Gear multipliers: accuracy x%.3f, other damage x%.3f; magic bonuses: %s",
 				bonus.getAccuracy(), bonus.getDamage(),
 				applied == null || applied.isEmpty() ? "none" : String.join("; ", applied)));
 			lines.add("Magic max hit: " + magic.describe());
 			// Named even when it is nought, so "this target has none" reads differently from "the spell is the wrong element for
 			// it".
-			final MonsterStatsProvider.MonsterStats weak = monsters.get(npcId);
+			final MonsterStats weak = monsters.get(npcId);
 			lines.add(String.format("Elemental weakness: target %s, this spell gets %d%% (+%d max)",
 				weak == null || weak.getWeaknessElement() == null ? "none"
 					: weak.getWeaknessElement() + " " + weak.getWeaknessSeverity() + "%",
@@ -4784,14 +4608,14 @@ class CombatCalc
 			up.length() == 0 ? "none" : up.toString(), prayerGoal(),
 			hasOffensivePrayer() ? "met" : "NOT met"));
 
-		final int spec = specialAttackMaxHit(npcId);
+		int spec = specialAttackMaxHit(npcId);
 		if (spec > 0)
 		{
 			lines.add("Spec max hit " + spec);
 		}
-		final Skill main = attackStyle().getAttackType() == AttackType.MAGIC ? Skill.MAGIC
+		Skill main = attackStyle().getAttackType() == AttackType.MAGIC ? Skill.MAGIC
 			: attackStyle().getAttackType() == AttackType.RANGED ? Skill.RANGED : Skill.STRENGTH;
-		final int base = client.getRealSkillLevel(main);
+		int base = client.getRealSkillLevel(main);
 		lines.add(String.format("Efficiency goal: %s, %s at %d (+%d)",
 			prayerGoal(), main, base + maxBoost(main, base), maxBoost(main, base)));
 
@@ -4828,7 +4652,7 @@ class CombatCalc
 	/** The equipped weapon's name, or null when unarmed. */
 	private String computeWeaponName()
 	{
-		final int weapon = weaponItemId();
+		int weapon = weaponItemId();
 		return weapon < 0 ? null : itemManager.getItemComposition(weapon).getName();
 	}
 
@@ -4859,47 +4683,7 @@ class CombatCalc
 
 	private double meleePrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getStrengthMultiplier();
-		}
-		if (prayerActive(Prayer.RP_DECIMATE))
-		{
-			return 1.27;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_STRENGTH))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.ZEAL))
-		{
-			return 1.28;
-		}
-		if (prayerActive(Prayer.PIETY))
-		{
-			return 1.23;
-		}
-		if (prayerActive(Prayer.CHIVALRY))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.ULTIMATE_STRENGTH))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.SUPERHUMAN_STRENGTH))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.BURST_OF_STRENGTH))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("meleeStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
 	}
 
 	// Expected damage if the attack had been set up properly: the configured prayer up and stats at full boost, everything
@@ -4907,10 +4691,10 @@ class CombatCalc
 	// compared per tick; the weapon is held fixed, so today the speeds are the same and this is the plain average hit.
 	double idealAverageHit(int npcId)
 	{
-		final Loadout best = bestGear(npcId);
-		final double hit = averageHitWith(best, npcId, IDEAL);
-		final int bestSpeed = attackSpeedWith(best);
-		final int wornSpeed = attackSpeedTicks();
+		Loadout best = bestGear(npcId);
+		double hit = averageHitWith(best, npcId, IDEAL);
+		int bestSpeed = attackSpeedWith(best);
+		int wornSpeed = attackSpeedTicks();
 		return hit < 0 || bestSpeed == wornSpeed ? hit : hit * wornSpeed / bestSpeed;
 	}
 
@@ -4922,16 +4706,16 @@ class CombatCalc
 	 */
 	SwitchCheck switchCheck(int npcId)
 	{
-		final Loadout best = bestGear(npcId);
-		final Loadout worn = gear();
+		Loadout best = bestGear(npcId);
+		Loadout worn = gear();
 		if (best.sameItems(worn))
 		{
 			return SwitchCheck.NONE;
 		}
-		final double wornHit = averageHitWith(worn, npcId, IDEAL);
-		final double bestHit = averageHitWith(best, npcId, IDEAL);
-		final int wornSpeed = attackSpeedTicks();
-		final int bestSpeed = attackSpeedWith(best);
+		double wornHit = averageHitWith(worn, npcId, IDEAL);
+		double bestHit = averageHitWith(best, npcId, IDEAL);
+		int wornSpeed = attackSpeedTicks();
+		int bestSpeed = attackSpeedWith(best);
 		return new SwitchCheck(worn, best, wornHit, wornSpeed, bestHit, bestSpeed);
 	}
 
@@ -4991,7 +4775,7 @@ class CombatCalc
 			{
 				return null;
 			}
-			final StringBuilder swaps = new StringBuilder();
+			StringBuilder swaps = new StringBuilder();
 			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
 			{
 				if (worn.id(slot) != best.id(slot))
@@ -5022,10 +4806,10 @@ class CombatCalc
 	// maximises it.
 	private Loadout bestGear(int npcId)
 	{
-		final Loadout worn = gear();
-		final int weaponId = worn.id(EquipmentInventorySlot.WEAPON);
-		final AttackStyle style = attackStyle();
-		final long available = availableEquippableSignature();
+		Loadout worn = gear();
+		int weaponId = worn.id(EquipmentInventorySlot.WEAPON);
+		AttackStyle style = attackStyle();
+		long available = availableEquippableSignature();
 		if (memoBestGear != null && memoBestGearNpc == npcId && memoBestGearWeapon == weaponId
 			&& memoBestGearStyle == style && memoBestGearAvailable == available)
 		{
@@ -5040,7 +4824,7 @@ class CombatCalc
 			}
 			return memoBestGear;
 		}
-		final ItemEquipmentStats weapon = weaponStats();
+		ItemEquipmentStats weapon = weaponStats();
 		memoBestGearNpc = npcId;
 		memoBestGearWeapon = weaponId;
 		memoBestGearStyle = style;
@@ -5059,7 +4843,7 @@ class CombatCalc
 	// The attack speed a loadout would have, style included. Restores what was there afterwards, as averageHitWith does.
 	private int attackSpeedWith(Loadout gear)
 	{
-		final Loadout worn = memoLoadout;
+		Loadout worn = memoLoadout;
 		try
 		{
 			useLoadout(gear);
@@ -5075,20 +4859,20 @@ class CombatCalc
 	// could have been switched to without leaving.
 	private List<GearSearch.Candidate> carriedCandidates()
 	{
-		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory == null)
 		{
 			return Collections.emptyList();
 		}
-		final List<GearSearch.Candidate> candidates = new ArrayList<>();
+		List<GearSearch.Candidate> candidates = new ArrayList<>();
 		for (Item item : inventory.getItems())
 		{
-			final ItemEquipmentStats stats = equipmentStats(item.getId());
+			ItemEquipmentStats stats = equipmentStats(item.getId());
 			if (stats == null)
 			{
 				continue;
 			}
-			final EquipmentInventorySlot slot = SLOT_BY_INDEX.get(stats.getSlot());
+			EquipmentInventorySlot slot = SLOT_BY_INDEX.get(stats.getSlot());
 			if (slot != null)
 			{
 				candidates.add(new GearSearch.Candidate(slot, item.getId()));
@@ -5141,7 +4925,7 @@ class CombatCalc
 		{
 			return client.getBoostedSkillLevel(skill);
 		}
-		final int base = client.getRealSkillLevel(skill);
+		int base = client.getRealSkillLevel(skill);
 		return base + maxBoost(skill, base);
 	}
 
@@ -5190,7 +4974,7 @@ class CombatCalc
 	{
 		for (Skill skill : BOOSTED_SKILLS)
 		{
-			final int boost = client.getBoostedSkillLevel(skill) - client.getRealSkillLevel(skill);
+			int boost = client.getBoostedSkillLevel(skill) - client.getRealSkillLevel(skill);
 			fightPeakBoost.merge(skill, Math.max(0, boost), Math::max);
 		}
 	}
@@ -5198,7 +4982,7 @@ class CombatCalc
 	/** The strongest boost on hand for this stat, and where it came from. See IdealBoost. */
 	IdealBoost.Result idealBoost(Skill skill)
 	{
-		final int tick = client.getTickCount();
+		int tick = client.getTickCount();
 		if (tick != memoIdealTick)
 		{
 			memoIdealTick = tick;
@@ -5207,11 +4991,11 @@ class CombatCalc
 		IdealBoost.Result result = memoIdealBoost.get(skill);
 		if (result == null)
 		{
-			final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+			ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 			int[] ids = null;
 			if (inventory != null)
 			{
-				final Item[] items = inventory.getItems();
+				Item[] items = inventory.getItems();
 				ids = new int[items.length];
 				for (int i = 0; i < items.length; i++)
 				{
@@ -5236,7 +5020,7 @@ class CombatCalc
 	 */
 	String describeWorkedOut(int npcId)
 	{
-		final StringBuilder line = new StringBuilder("SETUP worked out:");
+		StringBuilder line = new StringBuilder("SETUP worked out:");
 		line.append(" melee ").append(boostText(Skill.ATTACK)).append(" / ").append(boostText(Skill.STRENGTH))
 			.append(", prayer ").append(prayerText(PrayerIdeal.Style.MELEE));
 		line.append("; ranged ").append(boostText(Skill.RANGED))
@@ -5251,8 +5035,8 @@ class CombatCalc
 
 	private String boostText(Skill skill)
 	{
-		final IdealBoost.Result ideal = idealBoost(skill);
-		final String source = ideal.source == IdealBoost.SEEN_THIS_FIGHT ? "seen this fight"
+		IdealBoost.Result ideal = idealBoost(skill);
+		String source = ideal.source == IdealBoost.SEEN_THIS_FIGHT ? "seen this fight"
 			: ideal.source == IdealBoost.NOTHING ? "nothing on hand"
 			: itemManager.getItemComposition(ideal.source).getName();
 		return String.format("%s %+d (%s)", skill.getName(), ideal.boost, source);
@@ -5260,7 +5044,7 @@ class CombatCalc
 
 	private String prayerText(PrayerIdeal.Style style)
 	{
-		final PrayerIdeal.Goal goal = prayerGoal(style);
+		PrayerIdeal.Goal goal = prayerGoal(style);
 		return goal.getName() + " (" + goal.why + ")";
 	}
 
@@ -5319,7 +5103,7 @@ class CombatCalc
 
 	PrayerIdeal.Goal prayerGoal(PrayerIdeal.Style style)
 	{
-		final int tick = client.getTickCount();
+		int tick = client.getTickCount();
 		if (tick != memoPrayerTick)
 		{
 			memoPrayerTick = tick;
@@ -5336,7 +5120,7 @@ class CombatCalc
 
 	private PrayerIdeal.Player prayerPlayer()
 	{
-		final PrayerIdeal.Player p = new PrayerIdeal.Player();
+		PrayerIdeal.Player p = new PrayerIdeal.Player();
 		p.prayer = client.getRealSkillLevel(Skill.PRAYER);
 		p.defence = client.getRealSkillLevel(Skill.DEFENCE);
 		p.attack = client.getRealSkillLevel(Skill.ATTACK);
@@ -5381,10 +5165,10 @@ class CombatCalc
 		{
 			return String.valueOf(prayerGoal());
 		}
-		final AttackType type = attackStyle().getAttackType();
-		final Prayer[] read = type == AttackType.MAGIC ? MAGIC_OFFENSIVE
+		AttackType type = attackStyle().getAttackType();
+		Prayer[] read = type == AttackType.MAGIC ? MAGIC_OFFENSIVE
 			: type == AttackType.RANGED ? RANGED_OFFENSIVE : MELEE_OFFENSIVE;
-		final StringBuilder up = new StringBuilder();
+		StringBuilder up = new StringBuilder();
 		for (Prayer p : read)
 		{
 			if (prayerActive(p))
@@ -5398,8 +5182,8 @@ class CombatCalc
 	/** T-221: {@code PIETY} as {@code Piety}, {@code RP_DECIMATE} as {@code Decimate}. */
 	static String prayerName(Prayer p)
 	{
-		final String n = p.name().startsWith("RP_") ? p.name().substring(3) : p.name();
-		final StringBuilder out = new StringBuilder();
+		String n = p.name().startsWith("RP_") ? p.name().substring(3) : p.name();
+		StringBuilder out = new StringBuilder();
 		for (String word : n.toLowerCase(java.util.Locale.ENGLISH).split("_"))
 		{
 			out.append(out.length() == 0 ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : " " + word);
@@ -5409,9 +5193,9 @@ class CombatCalc
 
 	boolean hasOffensivePrayer()
 	{
-		final PrayerIdeal.Goal goal = prayerGoal();
-		final double attack;
-		final double strength;
+		PrayerIdeal.Goal goal = prayerGoal();
+		double attack;
+		double strength;
 		switch (attackStyle().getAttackType())
 		{
 			case MAGIC:
@@ -5446,7 +5230,7 @@ class CombatCalc
 
 	private boolean isPotted(Skill skill)
 	{
-		final int base = client.getRealSkillLevel(skill);
+		int base = client.getRealSkillLevel(skill);
 		return client.getBoostedSkillLevel(skill) >= base + maxBoost(skill, base);
 	}
 
@@ -5471,7 +5255,7 @@ class CombatCalc
 
 	private double boostShare(Skill skill)
 	{
-		final int base = client.getRealSkillLevel(skill);
+		int base = client.getRealSkillLevel(skill);
 		return boostShare(client.getBoostedSkillLevel(skill), base, maxBoost(skill, base));
 	}
 
@@ -5506,57 +5290,48 @@ class CombatCalc
 	// is deprecated with no replacement.
 	private boolean prayerActive(Prayer prayer)
 	{
-		final int varbit = prayer.getVarbit();
+		int varbit = prayer.getVarbit();
 		// The server's copy, always. Clicking flips the client's copy at once so the orb responds without waiting, which
 		// answers for the click rather than the attack: flick off at the end of a tick and the client reads off while the
 		// server resolved the attack with it up.
 		return client.getServerVarbitValue(varbit) == 1;
 	}
 
-	// Magic attack prayer multiplier.
-	private double magicAccuracyPrayer()
+	// T-243: the offensive prayers each style reads, best first, as data/active-prayers.json lists them.
+	private static final Map<String, List<Map.Entry<Prayer, Double>>> ACTIVE_PRAYERS = new HashMap<>();
+
+	/** The table's figure for the first of its prayers that's on, or {@code none}; the ideal's when the prayer is intended. */
+	private double activePrayer(String table, double none, java.util.function.ToDoubleFunction<PrayerIdeal.Goal> ideal)
 	{
 		if (intendedPrayer())
 		{
-			return prayerGoal().getAttackMultiplier();
+			return ideal.applyAsDouble(prayerGoal());
 		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
+		for (Map.Entry<Prayer, Double> row : ACTIVE_PRAYERS.computeIfAbsent(table, CombatCalc::activePrayers))
 		{
-			return 1.50;
+			if (prayerActive(row.getKey()))
+			{
+				return row.getValue();
+			}
 		}
-		if (prayerActive(Prayer.RP_VAPORISE))
+		return none;
+	}
+
+	private static List<Map.Entry<Prayer, Double>> activePrayers(String table)
+	{
+		List<Map.Entry<Prayer, Double>> rows = new ArrayList<>();
+		for (JsonElement e : GameData.array("active-prayers.json", table))
 		{
-			return 1.30;
+			rows.add(new java.util.AbstractMap.SimpleImmutableEntry<>(Prayer.valueOf(e.getAsJsonArray().get(0).getAsString()),
+				e.getAsJsonArray().get(1).getAsDouble()));
 		}
-		if (prayerActive(Prayer.RP_ANCIENT_WILL))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.AUGURY))
-		{
-			return 1.25;
-		}
-		if (prayerActive(Prayer.MYSTIC_VIGOUR))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.MYSTIC_MIGHT))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.MYSTIC_LORE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.MYSTIC_WILL))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return rows;
+	}
+
+	// Magic attack prayer multiplier.
+	private double magicAccuracyPrayer()
+	{
+		return activePrayer("magicAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	/**
@@ -5565,127 +5340,18 @@ class CombatCalc
 	 */
 	private double magicDamagePrayerPercent()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getMagicDamagePercent();
-		}
-		if (prayerActive(Prayer.AUGURY))
-		{
-			return 4.0;
-		}
-		if (prayerActive(Prayer.RP_VAPORISE))
-		{
-			return 4.0;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_WILL))
-		{
-			return 3.0;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 2.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_VIGOUR))
-		{
-			return 3.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_MIGHT))
-		{
-			return 2.0;
-		}
-		if (prayerActive(Prayer.MYSTIC_LORE))
-		{
-			return 1.0;
-		}
-		// Mystic Will is deliberately absent: the wiki's magic damage table lists Lore, Might, Vigour and Augury only.
-		return 0.0;
+		return activePrayer("magicDamagePercent", 0.0, PrayerIdeal.Goal::getMagicDamagePercent);
 	}
 
 	/** Ranged attack prayer multiplier. Rigour gives less here than it does to strength. */
 	private double rangedAccuracyPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getAttackMultiplier();
-		}
-		if (prayerActive(Prayer.RP_INTENSIFY))
-		{
-			return 1.50;
-		}
-		if (prayerActive(Prayer.RP_ANNIHILATE))
-		{
-			return 1.30;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_SIGHT))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.RIGOUR))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.DEADEYE))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.EAGLE_EYE))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.HAWK_EYE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.SHARP_EYE))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("rangedAccuracy", 1.0, PrayerIdeal.Goal::getAttackMultiplier);
 	}
 
 	private double rangedPrayer()
 	{
-		if (intendedPrayer())
-		{
-			return prayerGoal().getStrengthMultiplier();
-		}
-		if (prayerActive(Prayer.RP_ANNIHILATE))
-		{
-			return 1.27;
-		}
-		if (prayerActive(Prayer.RP_ANCIENT_SIGHT))
-		{
-			return 1.20;
-		}
-		if (prayerActive(Prayer.RP_TRINITAS))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.RIGOUR))
-		{
-			return 1.23;
-		}
-		if (prayerActive(Prayer.DEADEYE))
-		{
-			return 1.18;
-		}
-		if (prayerActive(Prayer.EAGLE_EYE))
-		{
-			return 1.15;
-		}
-		if (prayerActive(Prayer.HAWK_EYE))
-		{
-			return 1.10;
-		}
-		if (prayerActive(Prayer.SHARP_EYE))
-		{
-			return 1.05;
-		}
-		return 1.0;
+		return activePrayer("rangedStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
 	}
 
 	/** Sum of the melee (str) or ranged (rstr) strength bonus across worn gear. */
@@ -5700,7 +5366,7 @@ class CombatCalc
 	// were missing, so their ammo slot was summed into the max), and the charged webweaver bow.
 	private static Set<Integer> ammolessBows()
 	{
-		final Set<Integer> bows = new HashSet<>(GearBonusCalc.CRYSTAL_BOWS);
+		Set<Integer> bows = new HashSet<>(GearBonusCalc.CRYSTAL_BOWS);
 		bows.add(ItemID.WILD_CAVE_WEBWEAVER_CHARGED);
 		return Collections.unmodifiableSet(bows);
 	}
@@ -5733,12 +5399,12 @@ class CombatCalc
 			// Ammunition carries no melee or magic bonus, so nothing changes hands.
 			return true;
 		}
-		final int weapon = weaponItemId();
+		int weapon = weaponItemId();
 		if (weapon == ItemID.ECLIPSE_ATLATL || weapon == ItemID.BR_ECLIPSE_ATLATL)
 		{
 			return true;
 		}
-		final WeaponCategory category = weaponCategory();
+		WeaponCategory category = weaponCategory();
 		if (category == WeaponCategory.THROWN || category == WeaponCategory.CHINCHOMPAS)
 		{
 			return false;
@@ -5748,12 +5414,12 @@ class CombatCalc
 
 	private int computeEquipmentBonus(boolean melee)
 	{
-		final Loadout gear = gear();
+		Loadout gear = gear();
 		int total = wornBonus(gear, ammoSlotFeedsWeapon(), quiverFeedsWeapon(), this::equipmentStats,
 			melee ? ItemEquipmentStats::getStr : ItemEquipmentStats::getRstr);
 		if (!melee)
 		{
-			final ItemEquipmentStats dart = blowpipeDart();
+			ItemEquipmentStats dart = blowpipeDart();
 			if (dart != null)
 			{
 				total += dart.getRstr();

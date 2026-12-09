@@ -56,7 +56,7 @@ public enum BlowpipeDart
 		{
 			return null;
 		}
-		final Matcher m = CHECK.matcher(message);
+		Matcher m = CHECK.matcher(message);
 		return m.find() ? named(m.group(1)) : null;
 	}
 
@@ -67,13 +67,13 @@ public enum BlowpipeDart
 		{
 			return null;
 		}
-		final Matcher m = USE.matcher(target);
+		Matcher m = USE.matcher(target);
 		return m.find() ? named(m.group(1)) : null;
 	}
 
 	private static BlowpipeDart named(String word)
 	{
-		final String w = word.toLowerCase(Locale.ROOT);
+		String w = word.toLowerCase(Locale.ROOT);
 		for (BlowpipeDart dart : values())
 		{
 			if (dart.displayName.toLowerCase(Locale.ROOT).equals(w))

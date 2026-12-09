@@ -227,7 +227,7 @@ enum SpecialAttack
 		final JsonObject row = GameData.object(GameData.file("specials.json"), name());
 		this.itemIds = GameData.ids(row, "items");
 		this.displayName = GameData.str(row, "special");
-		final int[] roll = GameData.ids(row, "roll");
+		int[] roll = GameData.ids(row, "roll");
 		this.attackRollNumerator = roll.length == 2 ? roll[0] : 1;
 		this.attackRollDenominator = roll.length == 2 ? roll[1] : 1;
 		this.hitMultipliers = GameData.doubles(row, "hits");
@@ -455,8 +455,8 @@ enum SpecialAttack
 		{
 			return key;
 		}
-		final String name = key.substring(0, key.length() - SPECIAL_SUFFIX.length());
-		final String weapon = specWeapons.get(0);
+		String name = key.substring(0, key.length() - SPECIAL_SUFFIX.length());
+		String weapon = specWeapons.get(0);
 		if (Spell.forDisplayName(name) == null || weapon == null || weapon.isEmpty())
 		{
 			return key;
@@ -475,7 +475,7 @@ enum SpecialAttack
 	 */
 	static SpecialAttack forItem(int itemId)
 	{
-		final SpecialAttack spec = BY_ITEM.get(itemId);
+		SpecialAttack spec = BY_ITEM.get(itemId);
 		return spec != null ? spec : BY_ITEM.get(ItemVariationMapping.map(itemId));
 	}
 
@@ -532,7 +532,7 @@ enum SpecialAttack
 		{
 			return new int[]{normalMaxHit};
 		}
-		final int[] maxima = new int[hitMultipliers.length];
+		int[] maxima = new int[hitMultipliers.length];
 		for (int hit = 0; hit < hitMultipliers.length; hit++)
 		{
 			maxima[hit] = (int) (normalMaxHit * hitMultipliers[hit]);

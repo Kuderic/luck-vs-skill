@@ -46,7 +46,7 @@ final class TimedBuff
 	/** Cast (or recast) on this tick, lasting this many ticks. */
 	String cast(int tick, int durationTicks, String detail)
 	{
-		final boolean refresh = up;
+		boolean refresh = up;
 		up = true;
 		castTick = tick;
 		endTick = tick + durationTicks;
@@ -71,7 +71,7 @@ final class TimedBuff
 			return String.format("%s up: its end warning on tick %d with no cast seen; ends tick %d", name, tick,
 				endTick);
 		}
-		final int was = endTick;
+		int was = endTick;
 		endTick = tick + ticksLeft;
 		return String.format("%s ending: warning on tick %d, ends tick %d (estimated %d)", name, tick, endTick, was);
 	}
@@ -79,7 +79,7 @@ final class TimedBuff
 	/** The fade message. */
 	String faded(int tick)
 	{
-		final String line = String.format("%s down: faded on tick %d%s", name, tick,
+		String line = String.format("%s down: faded on tick %d%s", name, tick,
 			up && endTick >= 0 ? String.format(" (expected %d)", endTick) : up ? "" : ", already down");
 		up = false;
 		why = "faded on tick " + tick;
@@ -102,7 +102,7 @@ final class TimedBuff
 	/** Forgotten, and assumed down: a login, a hop, the plugin starting. Null when it was down already. */
 	String reset(String reason)
 	{
-		final boolean was = up;
+		boolean was = up;
 		up = false;
 		castTick = -1;
 		endTick = -1;

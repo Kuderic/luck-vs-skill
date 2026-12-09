@@ -64,24 +64,24 @@ final class GameData
 
 	static JsonArray array(JsonObject o, String key)
 	{
-		final JsonElement e = o == null ? null : o.get(key);
+		JsonElement e = o == null ? null : o.get(key);
 		return e != null && e.isJsonArray() ? e.getAsJsonArray() : new JsonArray();
 	}
 
 	/** A member as an object; empty if it isn't one. */
 	static JsonObject object(JsonObject o, String key)
 	{
-		final JsonElement e = o == null ? null : o.get(key);
+		JsonElement e = o == null ? null : o.get(key);
 		return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
 	}
 
 	/** The ids in an array of {@code {"id": N, "name": …}} entries or bare numbers. */
 	static int[] ids(JsonArray a)
 	{
-		final int[] ids = new int[a.size()];
+		int[] ids = new int[a.size()];
 		for (int i = 0; i < ids.length; i++)
 		{
-			final JsonElement e = a.get(i);
+			JsonElement e = a.get(i);
 			ids[i] = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsInt() : e.getAsInt();
 		}
 		return ids;
@@ -90,7 +90,7 @@ final class GameData
 	/** One id, a {@code {"id": N, "name": …}} entry or a bare number; -1 if missing. */
 	static int id(JsonObject o, String key)
 	{
-		final JsonElement e = o.get(key);
+		JsonElement e = o.get(key);
 		return e == null || e.isJsonNull() ? -1 : e.isJsonObject() ? e.getAsJsonObject().get("id").getAsInt() : e.getAsInt();
 	}
 
@@ -102,7 +102,7 @@ final class GameData
 	/** The ids as an unmodifiable set. */
 	static Set<Integer> idSet(JsonArray a)
 	{
-		final Set<Integer> set = new HashSet<>();
+		Set<Integer> set = new HashSet<>();
 		for (int id : ids(a))
 		{
 			set.add(id);
@@ -117,32 +117,32 @@ final class GameData
 
 	static String str(JsonObject o, String key)
 	{
-		final JsonElement e = o.get(key);
+		JsonElement e = o.get(key);
 		return e != null && e.isJsonPrimitive() ? e.getAsString() : null;
 	}
 
 	static int num(JsonObject o, String key, int otherwise)
 	{
-		final JsonElement e = o.get(key);
+		JsonElement e = o.get(key);
 		return e == null || e.isJsonNull() ? otherwise : e.getAsInt();
 	}
 
 	static double dbl(JsonObject o, String key, double otherwise)
 	{
-		final JsonElement e = o.get(key);
+		JsonElement e = o.get(key);
 		return e == null || e.isJsonNull() ? otherwise : e.getAsDouble();
 	}
 
 	static boolean flag(JsonObject o, String key)
 	{
-		final JsonElement e = o.get(key);
+		JsonElement e = o.get(key);
 		return e != null && !e.isJsonNull() && e.getAsBoolean();
 	}
 
 	static double[] doubles(JsonObject o, String key)
 	{
-		final JsonArray a = array(o, key);
-		final double[] d = new double[a.size()];
+		JsonArray a = array(o, key);
+		double[] d = new double[a.size()];
 		for (int i = 0; i < d.length; i++)
 		{
 			d[i] = a.get(i).getAsDouble();

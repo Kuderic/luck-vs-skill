@@ -56,12 +56,12 @@ final class SlayerTasks
 
 	static
 	{
-		final Map<String, String[]> t = new HashMap<>();
+		Map<String, String[]> t = new HashMap<>();
 		// T-236: the table is data/slayer-tasks.json, with RuneLite's BSD-2 notice and each addition's source.
 		for (JsonElement e : GameData.array("slayer-tasks.json", "tasks"))
 		{
-			final JsonArray targets = GameData.array(e.getAsJsonObject(), "targets");
-			final String[] names = new String[targets.size()];
+			JsonArray targets = GameData.array(e.getAsJsonObject(), "targets");
+			String[] names = new String[targets.size()];
 			for (int k = 0; k < names.length; k++)
 			{
 				names[k] = targets.get(k).getAsString();
@@ -138,8 +138,8 @@ final class SlayerTasks
 		{
 			return false;
 		}
-		final String name = npcName.replace(' ', ' ');
-		final String task = key(taskName);
+		String name = npcName.replace(' ', ' ');
+		String task = key(taskName);
 		// OSRS Wiki, Bestiary/Slayer assignments: revenants belong to Revenants and
 		// Ghosts, not their living namesakes (also Slayer task/Ghosts).
 		if (name.regionMatches(true, 0, "Revenant ", 0, 9) && !task.equals("revenants") && !task.equals("ghosts"))
@@ -162,12 +162,12 @@ final class SlayerTasks
 		{
 			return true;
 		}
-		final String[] targets = TARGETS.get(key(taskName));
+		String[] targets = TARGETS.get(key(taskName));
 		if (targets == null)
 		{
 			return false;
 		}
-		final String[] notHere = inWilderness ? NOT_IN_WILDERNESS.get(key(taskName)) : null;
+		String[] notHere = inWilderness ? NOT_IN_WILDERNESS.get(key(taskName)) : null;
 		for (String target : targets)
 		{
 			// Rock is the troll's whole name (OSRS Wiki, Slayer task/Trolls).
@@ -230,12 +230,12 @@ final class SlayerTasks
 			// The tables could not be read: assume on task, as the old setting's default did.
 			return new Verdict(true, false, "task with " + count + " left, its name could not be read");
 		}
-		final String task = "task is " + taskName + ", " + count + " left" + (master > 0 ? ", master " + master : "");
+		String task = "task is " + taskName + ", " + count + " left" + (master > 0 ? ", master " + master : "");
 		if (npcName != null && learned.contains(learnedKey(taskName, npcName)))
 		{
 			return new Verdict(true, true, task + "; the game counted this NPC for it earlier (TASK MISMATCH)");
 		}
-		final boolean wilderness = inWilderness(master, areaName);
+		boolean wilderness = inWilderness(master, areaName);
 		if (!counts(taskName, npcName, wilderness))
 		{
 			if (wilderness && counts(taskName, npcName, false))
@@ -342,7 +342,7 @@ final class SlayerTasks
 		 */
 		String onCount(int newCount, int tick)
 		{
-			final int was = count;
+			int was = count;
 			count = newCount;
 			if (was > 0 && newCount < was && taskName != null)
 			{
@@ -368,8 +368,8 @@ final class SlayerTasks
 			{
 				return null;
 			}
-			final String task = taskName;
-			final boolean onTask = task != null && (counts(task, name, wilderness)
+			String task = taskName;
+			boolean onTask = task != null && (counts(task, name, wilderness)
 				|| learned.contains(learnedKey(task, name)));
 			deaths.addLast(new Death(npcId, name, mine, onTask, tick));
 			return check(tick);

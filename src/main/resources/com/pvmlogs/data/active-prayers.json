@@ -1,0 +1,67 @@
+{
+ "about": "T-243: the offensive prayers CombatCalc reads for the prayer that's on, per figure, best first: the first one on gives the figure (an attack or strength multiplier, or the magic damage percent added). The order is the old code's, which checked each in turn.",
+ "meleeAccuracy": [
+  ["RP_INTENSIFY", 1.5],
+  ["RP_DECIMATE", 1.3],
+  ["RP_ANCIENT_STRENGTH", 1.2],
+  ["RP_TRINITAS", 1.15],
+  ["ZEAL", 1.25],
+  ["PIETY", 1.2],
+  ["CHIVALRY", 1.15],
+  ["INCREDIBLE_REFLEXES", 1.15],
+  ["IMPROVED_REFLEXES", 1.1],
+  ["CLARITY_OF_THOUGHT", 1.05]
+ ],
+ "meleeStrength": [
+  ["RP_DECIMATE", 1.27],
+  ["RP_ANCIENT_STRENGTH", 1.2],
+  ["RP_TRINITAS", 1.15],
+  ["ZEAL", 1.28],
+  ["PIETY", 1.23],
+  ["CHIVALRY", 1.18],
+  ["ULTIMATE_STRENGTH", 1.15],
+  ["SUPERHUMAN_STRENGTH", 1.1],
+  ["BURST_OF_STRENGTH", 1.05]
+ ],
+ "magicAccuracy": [
+  ["RP_INTENSIFY", 1.5],
+  ["RP_VAPORISE", 1.3],
+  ["RP_ANCIENT_WILL", 1.2],
+  ["RP_TRINITAS", 1.15],
+  ["AUGURY", 1.25],
+  ["MYSTIC_VIGOUR", 1.18],
+  ["MYSTIC_MIGHT", 1.15],
+  ["MYSTIC_LORE", 1.1],
+  ["MYSTIC_WILL", 1.05]
+ ],
+ "magicDamagePercent": [
+  ["AUGURY", 4.0],
+  ["RP_VAPORISE", 4.0],
+  ["RP_ANCIENT_WILL", 3.0],
+  ["RP_TRINITAS", 2.0],
+  ["MYSTIC_VIGOUR", 3.0],
+  ["MYSTIC_MIGHT", 2.0],
+  ["MYSTIC_LORE", 1.0]
+ ],
+ "rangedAccuracy": [
+  ["RP_INTENSIFY", 1.5],
+  ["RP_ANNIHILATE", 1.3],
+  ["RP_ANCIENT_SIGHT", 1.2],
+  ["RP_TRINITAS", 1.15],
+  ["RIGOUR", 1.2],
+  ["DEADEYE", 1.18],
+  ["EAGLE_EYE", 1.15],
+  ["HAWK_EYE", 1.1],
+  ["SHARP_EYE", 1.05]
+ ],
+ "rangedStrength": [
+  ["RP_ANNIHILATE", 1.27],
+  ["RP_ANCIENT_SIGHT", 1.2],
+  ["RP_TRINITAS", 1.15],
+  ["RIGOUR", 1.23],
+  ["DEADEYE", 1.18],
+  ["EAGLE_EYE", 1.15],
+  ["HAWK_EYE", 1.1],
+  ["SHARP_EYE", 1.05]
+ ]
+}
