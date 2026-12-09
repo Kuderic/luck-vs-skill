@@ -8,6 +8,8 @@ A RuneLite plugin for bossing. It works out what each of your attacks should do,
 
 There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
+<!-- T-251: Eric's recording from slim goes here (T-232's process: 242 px wide, full chroma, every frame checked for names). -->
+
 <table>
 <tr>
 <td><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage"></td>
