@@ -7,8 +7,8 @@ import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 
 /**
- * The settings, by module (T-040): the two overlays together, then the fight
- * overlay's own, the side panel, and a closed Data &amp; debugging section.
+ * The settings, by module (T-040): the DPS overlay, the side panel, and a
+ * closed Data &amp; debugging section (T-242: the slim edition's).
  * <p>
  * Keys are users' saved values: a kept setting keeps its key whatever it is
  * now called. A setting whose meaning changed gets a new key, and
@@ -36,38 +36,26 @@ public interface PvmPerformanceConfig extends Config
 	 */
 	String INTERNAL_NAME = "luck-vs-skill";
 
-	/** How long a finished fight stays on the overlays at most (T-040): 600 s. */
+	/** How long a finished fight stays on the DPS overlay at most (T-040): 600 s. */
 	int MAX_HOLD_SECONDS = 600;
 
-	// ---- Overlays: what applies to both boxes ----
+	// ---- The DPS overlay ----
 
+	// The section's key stays "overlays" (T-242).
 	@ConfigSection(
-		name = "Overlays",
-		description = "The two boxes over the game: the fight overlay and the DPS overlay",
+		name = "DPS overlay",
+		description = "The box over the game with your attack's DPS, max hit and accuracy",
 		position = 0
 	)
 	String OVERLAYS_SECTION = "overlays";
-
-	@ConfigItem(
-		keyName = "showOverlay",
-		name = "Show fight overlay",
-		description = "The box with Luck, Damage/expected and Skill for the fight you're in, and its Summary once "
-			+ "it ends",
-		position = 1,
-		section = OVERLAYS_SECTION
-	)
-	default boolean showOverlay()
-	{
-		return true;
-	}
 
 	// T-073: the loadout overlay became the DPS overlay. The key stays, so a saved choice carries over.
 	@ConfigItem(
 		keyName = "overlayShowLoadout",
 		name = "Show DPS overlay",
-		description = "A second box with your attack's expected DPS, max hit, accuracy and spec against the monster it "
+		description = "A box with your attack's expected DPS, max hit, accuracy and spec against the monster it "
 			+ "names, before, during and after the fight. Drag it anywhere",
-		position = 2,
+		position = 1,
 		section = OVERLAYS_SECTION
 	)
 	default boolean overlayShowLoadout()
@@ -81,7 +69,7 @@ public interface PvmPerformanceConfig extends Config
 		name = "Always show DPS overlay",
 		description = "Keep the DPS overlay up outside fights too, against the last monster you fought, whatever "
 			+ "Bosses only and Keep last fight up say",
-		position = 3,
+		position = 2,
 		section = OVERLAYS_SECTION
 	)
 	default boolean overlayAlwaysDps()
@@ -97,7 +85,7 @@ public interface PvmPerformanceConfig extends Config
 		description = "With Always show DPS overlay on: this long after your last attack, the DPS overlay shows only "
 			+ "your attack, max hit and spec, as nothing is being fought. Your next attack brings the rest back. 0 never "
 			+ "simplifies",
-		position = 4,
+		position = 3,
 		section = OVERLAYS_SECTION
 	)
 	default int overlayDpsIdleSeconds()
@@ -110,9 +98,8 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "overlayBossesOnly",
 		name = "Bosses only",
-		description = "Show the overlays only while fighting a boss, or anything in a boss's room. The side panel and "
-			+ "your history still record every fight",
-		position = 5,
+		description = "Show the DPS overlay only while fighting a boss, or anything in a boss's room",
+		position = 4,
 		section = OVERLAYS_SECTION
 	)
 	default boolean overlayBossesOnly()
@@ -126,78 +113,13 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "overlayHoldSeconds",
 		name = "Keep last fight up (s)",
-		description = "How long a finished fight stays on the overlays. 0 keeps it up until your next fight",
-		position = 6,
+		description = "How long a finished fight stays on the DPS overlay. 0 keeps it up until your next fight",
+		position = 5,
 		section = OVERLAYS_SECTION
 	)
 	default int overlayHoldSeconds()
 	{
 		return 60;
-	}
-
-	// ---- Fight overlay: what it adds up, and which rows it shows ----
-
-	@ConfigSection(
-		name = "Fight overlay",
-		description = "What the fight overlay adds up, and which rows it shows",
-		position = 1
-	)
-	String FIGHT_OVERLAY_SECTION = "fightOverlay";
-
-	// Arodab's "Overlay: whole trip" and "Inside a raid, show" as one choice (T-040).
-	@ConfigItem(
-		keyName = "overlayCovers",
-		name = "Covers",
-		description = "This fight: the fight you're in, with a boss's adds and phases (in a raid, the room). Whole raid: "
-			+ "the raid so far. Whole trip: every fight since the trip started; start a new one from the side panel",
-		position = 1,
-		section = FIGHT_OVERLAY_SECTION
-	)
-	default OverlayCovers overlayCovers()
-	{
-		return OverlayCovers.FIGHT;
-	}
-
-	@ConfigItem(
-		keyName = "overlayLuck",
-		name = "Luck",
-		description = "Whether the rolls went your way: top or bottom N% of fights like this, and the seconds they saved "
-			+ "or cost",
-		position = 2,
-		section = FIGHT_OVERLAY_SECTION
-	)
-	default boolean overlayLuck()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "overlayParts",
-		name = "Under Skill",
-		description = "The rows under Skill: uptime, prayer, gear and stat boost with the seconds each cost, then "
-			+ "damage taken and eating. Costing only lists the parts that cost real time. All lists every part. Off leaves "
-			+ "Skill alone",
-		position = 3,
-		section = FIGHT_OVERLAY_SECTION
-	)
-	default ExecutionParts overlayParts()
-	{
-		// Costing only (T-073, Eric 2026-10-28: the brief said Off; he chose "show losses only"). RuneLite keeps a saved
-		// value, so this reaches new installs only.
-		return ExecutionParts.COSTING;
-	}
-
-	@ConfigItem(
-		keyName = "overlayDetails",
-		name = "Summary after the fight",
-		description = "Once the fight ends: your average time, hits against expected, thrall, recoil and burn damage, "
-			+ "what the boss healed, and the damage you took",
-		position = 4,
-		section = FIGHT_OVERLAY_SECTION
-	)
-	default boolean overlayDetails()
-	{
-		return true;
 	}
 
 	// ---- Side panel (side-panel-design.md §7, T-033) ----
@@ -206,8 +128,8 @@ public interface PvmPerformanceConfig extends Config
 	// list.
 	@ConfigSection(
 		name = "Side panel",
-		description = "The side panel's Fight, History and Trip tabs",
-		position = 2
+		description = "The side panel's Fight tab",
+		position = 1
 	)
 	String SIDE_PANEL_SECTION = "sidePanel";
 
@@ -224,32 +146,19 @@ public interface PvmPerformanceConfig extends Config
 		return true;
 	}
 
-	// Added by T-035 ahead of T-033; the key stays.
+	// Arodab's "Overlay: whole trip" and "Inside a raid, show" as one choice (T-040). Since T-242 only the side panel
+	// reads it: which the Fight tab opens on in a raid. The key stays.
 	@ConfigItem(
-		keyName = "panelCharts",
-		name = "Charts",
-		description = "The side panel's damage chart and tick strip. Off: they are not shown, and nothing is recorded for "
-			+ "them either",
+		keyName = "overlayCovers",
+		name = "In a raid, show",
+		description = "This room: the room you're in. Whole raid: the raid so far. The Fight tab's switch changes it for "
+			+ "the raid on show",
 		position = 2,
 		section = SIDE_PANEL_SECTION
 	)
-	default boolean panelCharts()
+	default OverlayCovers overlayCovers()
 	{
-		return true;
-	}
-
-	// T-188 (side panel chat): a new key; no existing one changes.
-	@ConfigItem(
-		keyName = "panelCelebrations",
-		name = "Celebrations",
-		description = "The die roll and flash on the kill card when a kill ends. Off, the card shows settled; the Fight tab "
-			+ "is the same either way",
-		position = 3,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelCelebrations()
-	{
-		return true;
+		return OverlayCovers.FIGHT;
 	}
 
 	// T-053 (side panel chat): the side panel's text. Read when the panel opens.
@@ -257,7 +166,7 @@ public interface PvmPerformanceConfig extends Config
 		keyName = "panelLargerText",
 		name = "Larger text",
 		description = "Bigger text in the side panel. Sharp at 100% and 200% scaling.",
-		position = 4,
+		position = 3,
 		section = SIDE_PANEL_SECTION
 	)
 	default boolean panelLargerText()
@@ -269,7 +178,7 @@ public interface PvmPerformanceConfig extends Config
 		keyName = "panelSmoothFont",
 		name = "Smooth font",
 		description = "Draws the side panel in your system's font, so it stays sharp at 125% or 150% scaling.",
-		position = 5,
+		position = 4,
 		section = SIDE_PANEL_SECTION
 	)
 	default boolean panelSmoothFont()
@@ -279,7 +188,7 @@ public interface PvmPerformanceConfig extends Config
 
 	/**
 	 * T-124: send the player's own figures to their RuneLite party, for the
-	 * party on the side panel's Fight tab (T-176; it was the Party tab). On by default, as RuneLite's DPS Counter shares
+	 * party on the side panel's Fight tab (T-176). On by default, as RuneLite's DPS Counter shares
 	 * when it's on. Off, nothing is sent; others' figures are still shown.
 	 * T-125 (Orchestrator, 2026-10-31): in the Side panel section, beside the
 	 * tab it feeds, rather than in Data &amp; debugging, which is closed by
@@ -288,10 +197,10 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "shareWithParty",
 		name = "Share with my RuneLite party",
-		description = "While you're in a RuneLite party, send your own damage, expected damage, Luck, Skill and attacks "
+		description = "While you're in a RuneLite party, send your own damage, expected damage, luck and attacks "
 			+ "to the party, so members with this plugin can compare. Only through RuneLite's party, never anywhere else, "
 			+ "and never your name, armour, location or history. Off: nothing is sent; others' numbers are still shown",
-		position = 6,
+		position = 5,
 		section = SIDE_PANEL_SECTION
 	)
 	default boolean shareWithParty()
@@ -304,7 +213,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",
-		position = 3,
+		position = 2,
 		closedByDefault = true
 	)
 	String DATA_SECTION = "data";
@@ -313,7 +222,7 @@ public interface PvmPerformanceConfig extends Config
 		keyName = "debugLogging",
 		name = "Debug logging",
 		description = "Stream everything the tracker sees - fights, attacks, hitsplats, every tick and why it counted - "
-			+ "to a file beside the CSV exports, for as long as it is on. You usually do not need this: the side panel's "
+			+ "to a file in the plugin's folder, for as long as it is on. You usually do not need this: the side panel's "
 			+ "Save debug log button writes out the last few thousand lines whenever you ask, with no warning needed. "
 			+ "Use this one for a session spent chasing something, or when the client is crashing",
 		position = 1,

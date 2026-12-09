@@ -1,5 +1,7 @@
 # Luck vs Skill
 
+> **This branch is the slim edition, work in progress; the full plugin is on `master`.**
+
 A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills, for you and your RuneLite party. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
 It works out what each of your attacks should have done, from your gear, levels, boosts and prayers against the boss's defence, and compares that with what you actually hit. The gap between your kill and a perfect one splits into two parts: **Luck** (the dice) and **Skill** (the time you weren't attacking, or were attacking without the right setup).

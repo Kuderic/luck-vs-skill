@@ -119,10 +119,8 @@ public class FightRecordTest
 	public void killCountAndDurationAreReadFromTheGamesMessages()
 	{
 		assertEquals(123, GameMessages.killCount("Your Araxxor kill count is: 123."));
-		assertEquals("Araxxor", GameMessages.killCountBoss("Your Araxxor kill count is: 123."));
 		assertEquals(1234, GameMessages.killCount("Your Vardorvis kill count is: 1,234."));
 		assertEquals(57, GameMessages.killCount("Your completion count for Tombs of Amascut is: 57."));
-		assertEquals("Tombs of Amascut", GameMessages.killCountBoss("Your completion count for Tombs of Amascut is: 57."));
 		assertEquals(23, GameMessages.killCount("Your completed Theatre of Blood count is: 23."));
 		assertEquals(5, GameMessages.killCount("Your Gauntlet completion count is: 5."));
 		assertEquals(9, GameMessages.killCount("Your Hespori harvest count is: 9."));

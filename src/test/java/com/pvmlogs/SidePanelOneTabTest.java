@@ -127,27 +127,6 @@ public class SidePanelOneTabTest
 		}
 	}
 
-	// ---- Celebrations: the moment only ----
-
-	@Test
-	public void theSettingSaysItIsTheMoment() throws Exception
-	{
-		final Method m = PvmPerformanceConfig.class.getMethod("panelCelebrations");
-		final ConfigItem item = m.getAnnotation(ConfigItem.class);
-		assertEquals("panelCelebrations", item.keyName());
-		assertEquals("Celebrations", item.name());
-		assertTrue(item.description(), item.description().startsWith("The die roll and flash on the kill card when a kill"
-			+ " ends."));
-		assertFalse(item.description(), item.description().toLowerCase().contains("tiles"));
-		// Default on.
-		final PvmPerformanceConfig config = (PvmPerformanceConfig) java.lang.reflect.Proxy.newProxyInstance(
-			PvmPerformanceConfig.class.getClassLoader(), new Class<?>[]{PvmPerformanceConfig.class},
-			(proxy, method, args) -> java.lang.invoke.MethodHandles.privateLookupIn(PvmPerformanceConfig.class,
-				java.lang.invoke.MethodHandles.lookup()).unreflectSpecial(method, PvmPerformanceConfig.class)
-				.bindTo(proxy).invokeWithArguments(args == null ? new Object[0] : args));
-		assertTrue(config.panelCelebrations());
-	}
-
 	// ---- helpers ----
 
 	private static List<String> ids(Container tab)

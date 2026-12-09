@@ -773,7 +773,6 @@ public class PvmPerformancePlugin extends Plugin
 		timelines.setClock(client::getTickCount);
 		// T-135: a boss's hitpoints for its modifiers (Yama's phase 3 from a third), as counted here.
 		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, client.getTickCount()), health.maxHp(index)});
-		timelines.setEnabled(config.panelCharts());
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
 		overlayManager.add(loadoutOverlay);
 
@@ -895,12 +894,6 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		if (!PvmPerformanceConfig.GROUP.equals(event.getGroup()))
 		{
-			return;
-		}
-		if ("panelCharts".equals(event.getKey()))
-		{
-			// Off: fights from now on get no timeline. Those already recorded are kept until they age out.
-			timelines.setEnabled(config.panelCharts());
 			return;
 		}
 		if (!"debugLogging".equals(event.getKey()))

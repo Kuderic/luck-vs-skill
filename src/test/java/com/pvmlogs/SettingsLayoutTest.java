@@ -25,8 +25,9 @@ import net.runelite.client.config.Range;
 import org.junit.Test;
 
 /**
- * T-040: the settings panel as approved. Four sections, every setting in one,
- * the kept keys kept, the removed ones no longer read, and the defaults.
+ * T-040: the settings panel as approved; T-242: the slim edition's three
+ * sections. Every setting in one, the kept keys kept, the removed ones no
+ * longer read, and the defaults.
  */
 public class SettingsLayoutTest
 {
@@ -78,13 +79,13 @@ public class SettingsLayoutTest
 	}
 
 	@Test
-	public void fourSectionsInOrderAndOnlyDataClosed()
+	public void threeSectionsInOrderAndOnlyDataClosed()
 	{
 		final List<ConfigSection> sorted = new ArrayList<>(sections().values());
 		sorted.sort(Comparator.comparingInt(ConfigSection::position));
-		assertEquals(Arrays.asList("Overlays", "Fight overlay", "Side panel", "Data & debugging"),
+		assertEquals(Arrays.asList("DPS overlay", "Side panel", "Data & debugging"),
 			sorted.stream().map(ConfigSection::name).collect(Collectors.toList()));
-		assertEquals(Arrays.asList(false, false, false, true),
+		assertEquals(Arrays.asList(false, false, true),
 			sorted.stream().map(ConfigSection::closedByDefault).collect(Collectors.toList()));
 	}
 
@@ -103,10 +104,8 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"showOverlay", "overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
-			"overlayHoldSeconds",
-			"overlayCovers", "overlayLuck", "overlayParts", "overlayDetails",
-			"panelLive", "panelCharts", "panelCelebrations", "panelLargerText", "panelSmoothFont", "shareWithParty",
+			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayHoldSeconds",
+			"panelLive", "overlayCovers", "panelLargerText", "panelSmoothFont", "shareWithParty",
 			"debugLogging"), keys());
 	}
 
@@ -130,21 +129,15 @@ public class SettingsLayoutTest
 	public void theNamesAsProposed()
 	{
 		final Map<String, String> names = items().stream().collect(Collectors.toMap(ConfigItem::keyName, ConfigItem::name));
-		assertEquals("Show fight overlay", names.get("showOverlay"));
 		// T-073: the loadout overlay is the DPS overlay; its key stays.
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
 		assertEquals("Always show DPS overlay", names.get("overlayAlwaysDps"));
 		assertEquals("DPS overlay simplifies after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
 		assertEquals("Keep last fight up (s)", names.get("overlayHoldSeconds"));
-		assertEquals("Covers", names.get("overlayCovers"));
-		assertEquals("Luck", names.get("overlayLuck"));
-		assertEquals("Under Skill", names.get("overlayParts"));
-		assertEquals("Summary after the fight", names.get("overlayDetails"));
+		// T-242: in the Side panel section; the key stays.
+		assertEquals("In a raid, show", names.get("overlayCovers"));
 		assertEquals("Update during fights", names.get("panelLive"));
-		assertEquals("Charts", names.get("panelCharts"));
-		// T-188.
-		assertEquals("Celebrations", names.get("panelCelebrations"));
 		// T-053.
 		assertEquals("Larger text", names.get("panelLargerText"));
 		assertEquals("Smooth font", names.get("panelSmoothFont"));
@@ -164,23 +157,15 @@ public class SettingsLayoutTest
 		final PvmPerformanceConfig d = new PvmPerformanceConfig()
 		{
 		};
-		assertTrue(d.showOverlay());
 		assertTrue(d.overlayShowLoadout());
 		// On for new installs (Eric, 2026-10-27).
 		assertTrue(d.overlayBossesOnly());
 		assertEquals(60, d.overlayHoldSeconds());
 		assertEquals(OverlayCovers.FIGHT, d.overlayCovers());
-		assertTrue(d.overlayLuck());
-		// T-073: Costing only for new installs (Eric, 2026-10-28; the brief said Off).
-		assertEquals(ExecutionParts.COSTING, d.overlayParts());
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
-		assertTrue(d.overlayDetails());
 		assertTrue(d.panelLive());
-		assertTrue(d.panelCharts());
-		// T-188: on (the brief's default, for Eric to confirm).
-		assertTrue(d.panelCelebrations());
 		// T-231 (Eric, 2026-12-07): both on for new installs (T-053 had them off).
 		assertTrue(d.panelLargerText());
 		assertTrue(d.panelSmoothFont());
@@ -201,7 +186,8 @@ public class SettingsLayoutTest
 	@Test
 	public void theCoversChoicesReadAsProposed()
 	{
-		assertEquals(Arrays.asList("This fight", "Whole raid", "Whole trip"),
+		// T-242: "Whole trip" went with the Trip; "This fight" reads "This room", as the Fight tab's switch does.
+		assertEquals(Arrays.asList("This room", "Whole raid"),
 			Arrays.stream(OverlayCovers.values()).map(OverlayCovers::toString).collect(Collectors.toList()));
 	}
 
@@ -209,9 +195,10 @@ public class SettingsLayoutTest
 	public void theRemovedKeysAreNoLongerRead() throws IOException
 	{
 		// Removed settings (T-022, T-040): nothing reads their keys. SettingsMigrations moved them until T-060 gave the
-		// plugin its own settings group, where they were never saved.
+		// plugin its own settings group, where they were never saved. T-242: the slim edition's removed six.
 		final List<String> removed = Arrays.asList("fightTimeoutTicks", "overlaySessionTotals", "raidScope",
-			"overlayExpectedOnly");
+			"overlayExpectedOnly", "showOverlay", "overlayLuck", "overlayParts", "overlayDetails", "panelCharts",
+			"panelCelebrations");
 		for (String key : removed)
 		{
 			assertFalse(key, keys().contains(key));
