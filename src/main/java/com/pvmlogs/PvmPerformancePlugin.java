@@ -18,7 +18,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
-import net.runelite.api.ActorSpotAnim;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -28,7 +27,6 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
-import net.runelite.api.ObjectComposition;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
@@ -45,7 +43,6 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GameObjectSpawned;
-import net.runelite.api.events.GraphicsObjectCreated;
 import net.runelite.api.events.FakeXpDrop;
 import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.HitsplatApplied;
@@ -338,7 +335,7 @@ public class PvmPerformancePlugin extends Plugin
 	// Expected figures for attacks that have gone out but not yet landed.
 	private final List<PendingSample> pendingSamples = new ArrayList<>();
 	// Hits above the max their attack was expected to have (T-056).
-	private MaxHitCheck maxHits = new MaxHitCheck(null);
+	private MaxHitCheck maxHits = new MaxHitCheck();
 	// The tick a projectile was last taken as mine, so at most one is taken per tick. A player cannot throw two attacks in
 	// one.
 	private int acceptedProjectileTick = Integer.MIN_VALUE;
@@ -352,13 +349,6 @@ public class PvmPerformancePlugin extends Plugin
 	// like, and which event proved it: a projectile is a cast or a shot, a hitsplat a melee blow.
 	private int attackObservedTick = -1;
 	private boolean attackObservedFromProjectile;
-	// Prayer and boost as they stood the instant the attack was proven, not at the end of the tick: a potion drunk after
-	// the attack but inside the same tick has already raised the boosted level by the time GameTick runs.
-	private boolean attackObservedPotted;
-	// How much of the full boost the attack's stats held, read with the potted flag (T-010).
-	private double attackObservedBoostShare = -1;
-	// Whether any stat the attack rolled on was below its base (T-015).
-	private boolean attackObservedDrained;
 	// The tick the attack left on, which is not always the tick its event surfaces: a projectile's start cycle can be a
 	// tick before the plugin hears of it, by which time the player may have switched. Melee has no such gap.
 	private int attackOriginTick = -1;
@@ -562,9 +552,7 @@ public class PvmPerformancePlugin extends Plugin
 	// up, so its varbit falling marks the rebound.
 	private final Reflect reflect = new Reflect();
 	private final Map<Integer, Integer> ringByTick = new HashMap<>();
-	// T-065: the boost as each tick's GameTick read it (potted, the share of the full boost, drained), for an attack seen
-	// ticks after it was thrown; and the recent ticks the worn items changed on, oldest first.
-	private final Map<Integer, double[]> setupByTick = new HashMap<>();
+	// The recent ticks the worn items changed on, oldest first.
 	private final java.util.ArrayDeque<Integer> gearChangeTicks = new java.util.ArrayDeque<>();
 	private boolean vengeanceUp;
 
@@ -746,7 +734,7 @@ public class PvmPerformancePlugin extends Plugin
 		// until their messages say otherwise (T-026).
 		gearBonuses.resetBuffs("the plugin has just started");
 		markMessageLogged = false;
-		maxHits = new MaxHitCheck(null);
+		maxHits = new MaxHitCheck();
 		// T-211: a hit over the shielded max ends the Hydra's shield, whatever the message says.
 		maxHits.setOnExceeded(damageModifiers::onMaxExceeded);
 		timelines.setClock(client::getTickCount);
@@ -830,7 +818,6 @@ public class PvmPerformancePlugin extends Plugin
 		extrasThisTick.clear();
 		engagedNpcs.clear();
 		ringByTick.clear();
-		setupByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
 		splatMaxByTick.clear();
@@ -2648,43 +2635,9 @@ public class PvmPerformancePlugin extends Plugin
 		return largest;
 	}
 
-	/** T-226: whether a fight is open with a boss whose state's signal is looked for. */
-	private boolean probingNow()
-	{
-		return current != null && !current.isEnded() && targetNpc != null && damageModifiers.probing(targetNpc);
-	}
-
-	/** T-226: one thing in a fight with a boss whose state's signal is looked for, logged by its probe. */
-	private void probe(String what)
-	{
-		if (probingNow())
-		{
-			damageModifiers.probe(targetNpc, what);
-		}
-	}
-
-	@Subscribe
-	public void onGraphicsObjectCreated(GraphicsObjectCreated event)
-	{
-		// T-226: only for the probe (the Hueycoatl's braziers lighting could be a graphic on the ground).
-		if (event.getGraphicsObject() != null && probingNow())
-		{
-			final LocalPoint at = event.getGraphicsObject().getLocation();
-			probe(String.format("graphics object %d at %s", event.getGraphicsObject().getId(),
-				at == null ? "?" : WorldPoint.fromLocal(client, at)));
-		}
-	}
-
 	private void handleGameObjectSpawned(GameObjectSpawned event)
 	{
 		final int id = event.getGameObject().getId();
-		if (probingNow())
-		{
-			// T-226: an object's own name, never a player's.
-			final ObjectComposition def = client.getObjectDefinition(id);
-			probe(String.format("object %d (%s) spawned at %s", id, def == null ? "?" : def.getName(),
-				event.getGameObject().getWorldLocation()));
-		}
 		if (OlmPhase.isHeadObject(id))
 		{
 			// A new phase begins with nothing known about it yet.
@@ -2787,16 +2740,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleGraphicChanged(GraphicChanged event)
 	{
-		// T-226: the graphics on the player, for the probe (a brazier's bonus could show on them).
-		if (event.getActor() != null && event.getActor() == client.getLocalPlayer() && probingNow())
-		{
-			final StringBuilder ids = new StringBuilder();
-			for (ActorSpotAnim spot : event.getActor().getSpotAnims())
-			{
-				ids.append(ids.length() == 0 ? "" : ", ").append(spot.getId());
-			}
-			probe("graphics on the player: " + (ids.length() == 0 ? "none" : ids.toString()));
-		}
 		// A splash produces no hitsplat, so this is what sees a missed cast - but only the fast route: it needs the spotanim
 		// id to be right and the splash to land on the NPC the fight is open on, neither of which holds for an area spell.
 		// resolveCasts answers the same question without either.
@@ -2903,8 +2846,6 @@ public class PvmPerformancePlugin extends Plugin
 		meleeByTick.put(client.getTickCount(), combatCalc.isMeleeEquipped());
 		spellByTick.put(client.getTickCount(), combatCalc.timelineSpell());
 		ringByTick.put(client.getTickCount(), wornRingId());
-		setupByTick.put(client.getTickCount(), new double[]{combatCalc.isPotted() ? 1 : 0, combatCalc.boostShare(),
-			combatCalc.isDrained() ? 1 : 0});
 		if (combatCalc.isMeleeEquipped())
 		{
 			lastMeleeTick = client.getTickCount();
@@ -2916,7 +2857,6 @@ public class PvmPerformancePlugin extends Plugin
 			meleeByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 			spellByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 			ringByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
-			setupByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
 		}
 		if (shown != null)
 		{
@@ -3453,7 +3393,7 @@ public class PvmPerformancePlugin extends Plugin
 		final boolean checkable = !special && combatCalc.maxIsOneSplat();
 		if (attackObservedLag == MELEE_BOOKING_LAG || attackObservedSplash)
 		{
-			maxHits.scored(fight, fight.getTargetIndex(), client.getTickCount(), maxHit, checkable, null, null);
+			maxHits.scored(fight.getTargetIndex(), client.getTickCount(), maxHit, checkable);
 			// Already landed: capped at what was left just before its splat (T-103), a thrall's in the tick between included.
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
@@ -3916,8 +3856,7 @@ public class PvmPerformancePlugin extends Plugin
 				i--;
 				continue;
 			}
-			maxHits.scored(sample.fight, sample.npcIndex, client.getTickCount(), sample.maxHit, sample.checkable, null,
-				null);
+			maxHits.scored(sample.npcIndex, client.getTickCount(), sample.maxHit, sample.checkable);
 			// Capped at what was left as it landed, not as it was thrown (T-103).
 			final double[] at = cappedAtLanding(sample.maxHit, sample.accuracy, sample.averageHit, sample.variance,
 				sample.capThen, npcIndex);
@@ -4209,12 +4148,6 @@ public class PvmPerformancePlugin extends Plugin
 			&& ((NPC) event.getActor()).getIndex() == current.getTargetIndex())
 		{
 			noteBossAnimation((NPC) event.getActor());
-		}
-		// T-226: the animations of an npc of the probe's (the Hueycoatl's seer).
-		if (event.getActor() instanceof NPC && targetNpc != null
-			&& damageModifiers.probesNpc(targetNpc, ((NPC) event.getActor()).getId()))
-		{
-			probe(String.format("npc %d animation %d", ((NPC) event.getActor()).getId(), event.getActor().getAnimation()));
 		}
 		// A boss's damage-modifier windows its animations open and close (T-057: the Leviathan's specials).
 		if (event.getActor() instanceof NPC && damageModifiers.hasModifiers((NPC) event.getActor()))
@@ -5569,15 +5502,8 @@ public class PvmPerformancePlugin extends Plugin
 				}
 				return;
 			}
-			// Read on the attack tick: this is when the prayers and boosts are the ones the attack actually rolled with. And
-			// the target's id then, which is the phase the attack was rolled against (T-020).
+			// The target's id on the attack tick: the phase the attack was rolled against (T-020).
 			final int targetId = targetIdOn(attacker, attackTick);
-			// A boss mechanic cast (T-066: the Leviathan's stun) deals nothing, so no prayer, potion or drain could have made it
-			// better: it reads as set up right, and its setup pair below is left out.
-			final boolean mechanic = attackIsMechanic;
-			final boolean potted = mechanic || attackObservedPotted;
-			final double boostShare = mechanic ? 1 : attackObservedBoostShare;
-			final boolean drained = !mechanic && attackObservedDrained;
 			// T-137: whether a special threw it, asked before the scoring below spends its energy fall.
 			final int thrownDrop = unspentSpecialFor(unspentSpecDrops, attackOriginTick, attackTick);
 			final SpecialAttack thrownSpecial = thrownDrop == Integer.MIN_VALUE ? null
@@ -5589,7 +5515,7 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				combatCalc.noteMagicResolved(attacker.getTargetIndex(), !dealtDamageOn(attackTick));
 			}
-			attacker.recordAttackMade(potted, boostShare, drained);
+			attacker.recordAttackMade(false);
 			describeForTimeline(attacker, attackTick, heldTick(attackSwitchTick, attackTick));
 			// The room remembers it too. From here every fight under it counts its ticks from the first one, rather than each
 			// waiting to be attacked in its own right.
@@ -5867,13 +5793,6 @@ public class PvmPerformancePlugin extends Plugin
 			attackObservedSpecVariance = earlier[EXP_SPEC_VARIANCE];
 			attackObservedCap = (int) earlier[EXP_CAP];
 		}
-		// The boost as it stood at the throw (T-065), where the attack is seen ticks after it: a potion drunk while a shot was
-		// in the air did not boost it, nor one drunk on the tick a melee blow's splat landed. A cast seen on its own tick has
-		// no row for it yet and reads it live, which is the same thing.
-		final double[] setup = bookingLag > 0 ? setupByTick.get(attackThrownTick) : null;
-		attackObservedPotted = setup != null ? setup[0] > 0 : combatCalc.isPotted();
-		attackObservedBoostShare = setup != null ? setup[1] : combatCalc.boostShare();
-		attackObservedDrained = setup != null ? setup[2] > 0 : combatCalc.isDrained();
 	}
 
 	/**
@@ -6127,11 +6046,6 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleVarbitChanged(VarbitChanged event)
 	{
-		if (event.getVarbitId() != -1 && probingNow())
-		{
-			// T-226: for the probe, in a fight with a boss whose state's signal is looked for.
-			probe(String.format("varbit %d -> %d", event.getVarbitId(), event.getValue()));
-		}
 		if (event.getVarbitId() == VarbitID.ARCEUUS_RESURRECTION_ACTIVE)
 		{
 			thralls.onResurrectionVarbit(event.getValue() == 1, client.getTickCount());
@@ -6182,13 +6096,6 @@ public class PvmPerformancePlugin extends Plugin
 			&& "Taste vengeance!".equals(event.getOverheadText()))
 		{
 			reflect.vengeanceFired(client.getTickCount());
-		}
-		// T-211: what the fight's boss says, for a boss whose states listen for game messages: logged.
-		// T-226: what an npc of the probe's says (the Hueycoatl's seer).
-		if (event.getActor() instanceof NPC && targetNpc != null
-			&& damageModifiers.probesNpc(targetNpc, ((NPC) event.getActor()).getId()))
-		{
-			probe(String.format("npc %d says: %s", ((NPC) event.getActor()).getId(), event.getOverheadText()));
 		}
 		// T-215: and handed to its states, in a fight or before one: the Hydra's roar as the vent sprays her ends her shield.
 		if (event.getActor() instanceof NPC)
@@ -6325,11 +6232,6 @@ public class PvmPerformancePlugin extends Plugin
 		// verdict must be on screen the moment the miss is known - safe ahead of the booking because a cast is never judged
 		// on its own tick.
 		resolveCasts(System.currentTimeMillis());
-		// The highest boost seen this fight is part of the ideal (T-015): a pre-pot counts after it has worn off.
-		if (current != null && !current.isEnded())
-		{
-			combatCalc.noteBoosts();
-		}
 		refreshExpected();
 		trackAttackCooldown();
 
@@ -6523,7 +6425,6 @@ public class PvmPerformancePlugin extends Plugin
 			bursts.clear();
 			reflect.clear();
 			ringByTick.clear();
-		setupByTick.clear();
 		gearChangeTicks.clear();
 		modifiersByTick.clear();
 		splatMaxByTick.clear();
@@ -6636,9 +6537,8 @@ public class PvmPerformancePlugin extends Plugin
 		targetLiveId = npc.getId();
 		targetNpc = npc;
 		combatCalc.setTarget(npc);
-		// A new fight's standard: the boosts seen in the last one no longer count, and this tick's do.
+		// A new fight: the version notes and the slayer read start again.
 		combatCalc.startFight();
-		combatCalc.noteBoosts();
 		labelOlmPhase(current);
 		labelNightmareTotem(current, npc.getId());
 		openEncounterFor(current, now);

@@ -110,10 +110,6 @@ public class SpecOutcomesTest
 			assertEquals(v, o.variance(), 1e-6);
 			assertTrue(o.branched());
 			assertEquals(2, o.states());
-			// The part of luck that came from the hammer: a landed one is good luck, a missed one bad.
-			final double realized = hammer[0] + n * attackAt(real)[0];
-			assertEquals(realized - e, o.specLuckDamage(), 1e-9);
-			assertEquals(landed, o.specLuckDamage() > 0);
 			// What the drain was worth: the attacks as made, less with nothing drained.
 			assertEquals(n * (attackAt(real)[0] - a0[0]), o.drainValueDamage(), 1e-9);
 			assertEquals(p * n * (a1[0] - a0[0]), o.drainValueExpected(), 1e-9);
@@ -232,7 +228,6 @@ public class SpecOutcomesTest
 		assertEquals(1, with.states());
 		assertEquals(0, with.expectedShift(), 0);
 		assertEquals(0, with.varianceShift(), 0);
-		assertEquals(0, with.specLuckDamage(), 0);
 		// The drain value is the earlier drains', the same as without the hammer.
 		// (the hammer's own expectation at the floor against at its base is part of it, as it is of every attack's).
 		assertEquals(without.drainValueDamage() + (hammer[0] - roll(accuracy(200), HAMMER_MAX)[0]), with.drainValueDamage(),
@@ -283,7 +278,6 @@ public class SpecOutcomesTest
 		alone.drainAsHappened(SpecialWeapon.BANDOS_GODSWORD, 30, true, 1);
 		alone.attack(SpecOutcomesTest::attackAt, booked(new DrainRule.State(170, 100, 0, 200, 200, 100)), 50);
 		assertFalse(alone.branched());
-		assertEquals(0, alone.specLuckDamage(), 0);
 		assertTrue(alone.drainValueDamage() > 0);
 	}
 

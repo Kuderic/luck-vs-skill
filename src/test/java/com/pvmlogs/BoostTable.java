@@ -93,8 +93,8 @@ final class BoostTable
 		for (JsonElement e : GameData.array("boosts.json", "boosts"))
 		{
 			final JsonObject row = e.getAsJsonObject();
-			final Boost boost = new Boost(GameData.flag(row, "divine"), GameData.flag(row, "heart"),
-				GameData.flag(row, "moonlight"));
+			final Boost boost = new Boost(flag(row, "divine"), flag(row, "heart"),
+				flag(row, "moonlight"));
 			for (Map.Entry<String, JsonElement> stat : GameData.object(row, "boost").entrySet())
 			{
 				boost.set(Skill.valueOf(stat.getKey()), stat.getValue().getAsJsonArray().get(0).getAsInt(),
@@ -122,5 +122,12 @@ final class BoostTable
 	static int size()
 	{
 		return TABLE.size();
+	}
+
+	// T-244: GameData.flag as it was; only this copy reads a flag now.
+	private static boolean flag(com.google.gson.JsonObject o, String key)
+	{
+		com.google.gson.JsonElement e = o.get(key);
+		return e != null && !e.isJsonNull() && e.getAsBoolean();
 	}
 }

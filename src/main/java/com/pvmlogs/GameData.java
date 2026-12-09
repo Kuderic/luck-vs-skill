@@ -133,12 +133,6 @@ final class GameData
 		return e == null || e.isJsonNull() ? otherwise : e.getAsDouble();
 	}
 
-	static boolean flag(JsonObject o, String key)
-	{
-		JsonElement e = o.get(key);
-		return e != null && !e.isJsonNull() && e.getAsBoolean();
-	}
-
 	static double[] doubles(JsonObject o, String key)
 	{
 		JsonArray a = array(o, key);

@@ -64,8 +64,6 @@ final class ModifierTracker
 		int npcId = -1;
 		/** T-152: its hitpoints share at the last reading, for {@link BossRules.StateRule#startOnHeal}; -1 before one. */
 		double lastShare = -1;
-		/** T-211: the ticks each shown state ({@link BossRules.StateRule#shownAs}) has been open, closed windows only. */
-		final Map<String, Integer> shownTicks = new HashMap<>();
 		/** T-211: how many windows of each shown state have opened, for the log line's phase. */
 		final Map<String, Integer> shownOpened = new HashMap<>();
 		/** T-215: states whose end signal came while they were closed ({@link BossRules.StateRule#endHeardBeforeStart}). */
@@ -180,7 +178,7 @@ final class ModifierTracker
 	}
 
 	/**
-	 * T-211: a shown state's window closed: its ticks added to the boss's, and a line for the log, as
+	 * T-211: a shown state's window closed: a line for the log, as
 	 * {@code SHIELD Alchemical Hydra phase 2: 9 ticks, 2 attacks shielded (the message "…")}; the phase is the state's
 	 * count of windows in the fight.
 	 */
@@ -191,42 +189,9 @@ final class ModifierTracker
 			return;
 		}
 		int ticks = Math.max(0, w.end - w.start);
-		b.shownTicks.merge(s.name, ticks, Integer::sum);
 		log.accept(String.format("%s %s phase %d: %d ticks, %d attacks shielded (%s)",
 			s.shownAs.toUpperCase(java.util.Locale.ROOT), b.name, b.shownOpened.getOrDefault(s.name, 1), ticks, w.hits,
 			signal));
-	}
-
-	/**
-	 * T-211: the ticks the boss's shown states ({@link BossRules.StateRule#shownAs}) have been open up to {@code tick},
-	 * by what they're shown as; an open window counts to now. Empty for a boss with none.
-	 */
-	Map<String, Integer> shownTicks(int npcIndex, int tick)
-	{
-		Boss b = bosses.get(npcIndex);
-		if (b == null)
-		{
-			return Collections.emptyMap();
-		}
-		Map<String, Integer> out = new HashMap<>();
-		for (BossRules.StateRule s : states(b.rules))
-		{
-			if (s.shownAs == null)
-			{
-				continue;
-			}
-			int ticks = b.shownTicks.getOrDefault(s.name, 0);
-			Window w = b.windows.get(s.name);
-			if (w != null && w.openAt(tick))
-			{
-				ticks += tick - w.start;
-			}
-			if (ticks > 0 || b.shownOpened.containsKey(s.name))
-			{
-				out.merge(s.shownAs, ticks, Integer::sum);
-			}
-		}
-		return out;
 	}
 
 	/** T-211: one of the player's hits landed on the boss: counted in each window open now. */

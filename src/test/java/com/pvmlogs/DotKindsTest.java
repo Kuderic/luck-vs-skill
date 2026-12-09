@@ -86,8 +86,6 @@ public class DotKindsTest
 		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
 		raid.add(room);
 		raid.add(other);
-		assertEquals(map("venom", 28, "burn", 20, "poison", 12), raid.getDotDamageByKind());
-		assertEquals(map("poison", 21, "venom", 12), raid.getDotTakenByKind());
 		assertEquals(60, raid.getDotDamage());
 	}
 
@@ -105,9 +103,6 @@ public class DotKindsTest
 		room.add(system);
 		assertEquals(map("burn", 16, "poison", 4), room.getDotDamageByKind());
 		assertEquals(map("burn", 10), room.getScoredDotDamageByKind());
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		assertEquals(map("burn", 10), raid.getScoredDotDamageByKind());
 	}
 
 	// ---- saving, and old kills ----

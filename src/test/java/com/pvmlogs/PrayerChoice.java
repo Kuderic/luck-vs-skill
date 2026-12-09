@@ -1,11 +1,9 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonArray;
-import lombok.Getter;
 
-// The offensive prayers and what each multiplies. Once the config's choice of prayer; since T-015 the table the ideal prayer
-// is picked from (PrayerIdeal), from what the player has unlocked and the levels they have.
-@Getter
+// The offensive prayers and what each multiplies: the table the ideal prayer was picked from (PrayerIdeal, T-015). T-244:
+// in the tests only, for CombatCalcOld.
 public enum PrayerChoice
 {
 	NONE,
@@ -64,6 +62,27 @@ public enum PrayerChoice
 		this.attackMultiplier = ok ? row.get(1).getAsDouble() : 1.0;
 		this.strengthMultiplier = ok ? row.get(2).getAsDouble() : 1.0;
 		this.magicDamagePercent = ok ? row.get(3).getAsDouble() : 0.0;
+	}
+
+	// T-244: moved into the tests for CombatCalcOld, where Lombok isn't run, so the getters are written out.
+	String getDisplayName()
+	{
+		return displayName;
+	}
+
+	double getAttackMultiplier()
+	{
+		return attackMultiplier;
+	}
+
+	double getStrengthMultiplier()
+	{
+		return strengthMultiplier;
+	}
+
+	double getMagicDamagePercent()
+	{
+		return magicDamagePercent;
 	}
 
 	@Override

@@ -66,7 +66,6 @@ public class HueycoatlBraziersTest
 		assertNotNull(RULES.forNpc(14012));
 		// The seer isn't a target of hers: the probe logs it by id.
 		assertNull(RULES.forNpc(14008));
-		assertNotNull(RULES.forNpc(14009).signalProbe);
 	}
 
 	@Test
