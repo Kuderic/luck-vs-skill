@@ -6,7 +6,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -26,8 +25,7 @@ public class HydraShieldTest
 	private static final ModifierTracker.InsideCheck NOWHERE = (id, range) -> false;
 	private static final String ROAR = "Roaaaaaaaaaaar!";
 
-	private final List<String> lines = new ArrayList<>();
-	private final ModifierTracker tracker = new ModifierTracker(lines::add);
+	private final ModifierTracker tracker = new ModifierTracker();
 
 	private static BossRules.Boss hydra(int npcId)
 	{
@@ -72,10 +70,8 @@ public class HydraShieldTest
 		assertFalse(tracker.isOpen(INDEX, "unweakened", 1720));
 		// The same form read again (each tick, each attack) opens nothing new and closes nothing.
 		form(8615, 2000);
-		final int opened = lines.size();
 		form(8615, 2001);
 		form(8615, 2002);
-		assertEquals(opened, lines.size());
 	}
 
 	private void roar(int tick)
@@ -88,8 +84,6 @@ public class HydraShieldTest
 	{
 		// T-215: she shouts as the vent sprays her (Eric's logs of 2026-11-11: 84 hits before it, 93% at 13 or under).
 		form(8615, 100);
-		tracker.onPlayerHit(INDEX, 102);
-		tracker.onPlayerHit(INDEX, 107);
 		// Other text, and her other messages, leave it open.
 		tracker.onOverheadText(INDEX, "Alchemical Hydra", rules(), "Hiss!", 108);
 		tracker.onGameMessage(INDEX, "Alchemical Hydra", rules(), "The chemicals are absorbed by the Alchemical Hydra, empowering it further!", 108);
@@ -97,8 +91,6 @@ public class HydraShieldTest
 		roar(109);
 		assertFalse(shielded(8615, 109));
 		assertTrue(shielded(8615, 108)); // an attack landing before it was still shielded
-		assertTrue(lines.toString(), lines.contains(
-			"SHIELD Alchemical Hydra phase 1: 9 ticks, 2 attacks shielded (it said \"" + ROAR + "\")"));
 		// A second roar in the same phase carries nothing over: the transition clears it.
 		roar(120);
 		form(8616, 140);
@@ -106,8 +98,6 @@ public class HydraShieldTest
 		assertTrue(shielded(8619, 152));
 		roar(160);
 		assertFalse(shielded(8619, 160));
-		assertTrue(lines.toString(), lines.contains(
-			"SHIELD Alchemical Hydra phase 2: 9 ticks, 0 attacks shielded (it said \"" + ROAR + "\")"));
 	}
 
 	@Test
@@ -120,14 +110,12 @@ public class HydraShieldTest
 		roar(145);
 		form(8619, 150);
 		assertFalse(shielded(8619, 151));
-		assertTrue(lines.toString(), lines.contains("SHIELD Alchemical Hydra phase 2: 0 ticks, 0 attacks shielded (it said \""
-			+ ROAR + "\", heard before it opened)"));
 		// Phase 3 without one starts shielded again.
 		form(8617, 200);
 		form(8620, 210);
 		assertTrue(shielded(8620, 211));
 		// Sprayed before the first attack: the roar before the fight counts for the form it starts in.
-		final ModifierTracker fresh = new ModifierTracker(lines::add);
+		final ModifierTracker fresh = new ModifierTracker();
 		fresh.onOverheadText(9, "Alchemical Hydra", rules(), ROAR, 50);
 		fresh.onNpcId(9, "Alchemical Hydra", rules(), 8615, 60);
 		assertFalse(fresh.isOpen(9, "unweakened", 61));
@@ -151,7 +139,7 @@ public class HydraShieldTest
 		tracker.onMaxExceeded(INDEX, 50, 25, 123);
 		assertEquals(1, tracker.warnings(INDEX).size());
 		// After her roar, a big hit is no warning.
-		final ModifierTracker other = new ModifierTracker(lines::add);
+		final ModifierTracker other = new ModifierTracker();
 		other.onNpcId(9, "Alchemical Hydra", rules(), 8615, 100);
 		other.onOverheadText(9, "Alchemical Hydra", rules(), ROAR, 105);
 		other.onMaxExceeded(9, 43, 25, 110);
@@ -166,20 +154,6 @@ public class HydraShieldTest
 		assertFalse(state.endOnMaxExceeded);
 		assertEquals(Collections.singletonList("Roaaaaaaaaaaar"), state.endOnOverheadText);
 		assertTrue(state.endHeardBeforeStart);
-	}
-
-	@Test
-	public void theChatLogKeepsWhatCouldTellAndNoNames()
-	{
-		assertTrue(DamageModifiers.worthLogging("The Alchemical Hydra becomes enraged!"));
-		assertTrue(DamageModifiers.worthLogging("The chemicals neutralise the Alchemical Hydra's defences!"));
-		assertTrue(DamageModifiers.worthLogging("The vent sprays you with liquid."));
-		// A broadcast naming a player, a drop, and messages that tell nothing of her.
-		assertFalse(DamageModifiers.worthLogging("Someone received a drop: Hydra leather"));
-		assertFalse(DamageModifiers.worthLogging("Valuable drop: Hydra's claw (1,000,000 coins)"));
-		assertFalse(DamageModifiers.worthLogging("Someone has reached a total level of 2000."));
-		assertFalse(DamageModifiers.worthLogging("Your divine ranging potion is about to expire."));
-		assertFalse(DamageModifiers.worthLogging(null));
 	}
 
 	@Test
@@ -280,7 +254,6 @@ public class HydraShieldTest
 		r.modifiers = Collections.singletonList(m);
 		assertTrue(ModifierTracker.opensOnNpcId(r));
 		assertTrue(ModifierTracker.listensForMessages(r));
-		assertTrue(ModifierTracker.hasShown(r));
 
 		tracker.onNpcId(7, "Warden", r, 1000, 10);
 		assertFalse(tracker.isOpen(7, "warded", 11));
@@ -316,11 +289,8 @@ public class HydraShieldTest
 	{
 		form(8615, 100);
 		message(ABSORBED, 104);
-		assertFalse(lines.toString(), lines.stream().anyMatch(l -> l.contains("shows it holding")));
 		message(NEUTRALISED, 106);
 		assertFalse(shielded(8615, 106));
-		assertTrue(lines.toString(), lines.contains(
-			"SHIELD Alchemical Hydra phase 1: 6 ticks, 0 attacks shielded (the message \"" + NEUTRALISED + "\")"));
 		// The roar on the same tick changes nothing, and carries nothing into the next phase.
 		roar(106);
 		form(8616, 140);
@@ -329,8 +299,6 @@ public class HydraShieldTest
 		// An absorbed hit while it's closed is logged: the end came too early.
 		message(NEUTRALISED, 150);
 		message(ABSORBED, 152);
-		assertTrue(lines.toString(), lines.stream().anyMatch(l -> l.startsWith(
-			"MOD Alchemical Hydra: unweakened is closed at tick 152, but the message")));
 		// No warning: the message ended each phase.
 		tracker.onMaxExceeded(INDEX, 50, 25, 151);
 		assertTrue(tracker.warnings(INDEX).isEmpty());
@@ -340,7 +308,6 @@ public class HydraShieldTest
 	public void aFightWithNeitherSignalStaysUnsure()
 	{
 		form(8615, 100);
-		tracker.onPlayerHit(INDEX, 103);
 		tracker.onMaxExceeded(INDEX, 44, 25, 110);
 		assertEquals(1, tracker.warnings(INDEX).size());
 		assertTrue(shielded(8615, 111));

@@ -52,7 +52,7 @@ public class SirePhaseStatsTest
 	{
 		final Client client = client();
 		final MonsterStatsProvider provider = new MonsterStatsProvider(null, GSON, null, client,
-			new DebugLog(client, null), new TargetHealth(), null);
+			new TargetHealth(), null);
 		final BossRules rules = BossRules.load(GSON, null);
 		try (InputStreamReader in = new InputStreamReader(
 			SirePhaseStatsTest.class.getResourceAsStream("monsters-sample.json"), StandardCharsets.UTF_8))

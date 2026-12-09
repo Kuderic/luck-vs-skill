@@ -27,8 +27,7 @@ public class LeviathanStunFollowupsTest
 	private static final ModifierTracker.InsideCheck NOWHERE = (id, range) -> false;
 	private static final ModifierTracker.InsideCheck IN_PATHFINDER = (id, range) -> id == PATHFINDER;
 
-	private final List<String> lines = new ArrayList<>();
-	private final ModifierTracker tracker = new ModifierTracker(lines::add);
+	private final ModifierTracker tracker = new ModifierTracker();
 	private final boolean[] pathfinderUp = {false};
 
 	public LeviathanStunFollowupsTest()
@@ -112,8 +111,6 @@ public class LeviathanStunFollowupsTest
 		// Its own splat closes the stun on 610, before the booking that tick: read then, the shot has no window at all.
 		tracker.onModifiersLanded(INDEX, "The Leviathan", rules(), atThrow, 610);
 		assertTrue(names(610, 612, true, NOWHERE).isEmpty());
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
-			"MOD The Leviathan: stunned off at tick 610 (a hit with into the wound"));
 		// So a projectile is scored from its throw's tick, where that tick has figures.
 		assertEquals(608, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, true, 608, 610));
 		// Without them, the tick it left on, as before; a switch since the throw still wins; melee and casts unchanged.
@@ -131,8 +128,6 @@ public class LeviathanStunFollowupsTest
 		assertTrue(names(614, 617, false, NOWHERE).isEmpty());
 		tracker.tick(616);
 		tracker.tick(617);
-		assertEquals(2, lines.size());
-		assertEquals("MOD The Leviathan: stunned off at tick 616 (ran out after 15 ticks)", lines.get(1));
 	}
 
 	@Test
@@ -140,11 +135,9 @@ public class LeviathanStunFollowupsTest
 	{
 		// Cast on 732, before the enrage: the stun is set to start on 738.
 		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 738);
-		assertEquals("MOD The Leviathan: stunned on at tick 738 (your SHADOW_RUSH, for 15 ticks)", lines.get(0));
 		// The pathfinder appears with the enrage on 737: the stun never starts.
 		pathfinderUp[0] = true;
 		tracker.tick(737);
-		assertEquals("MOD The Leviathan: stunned off at tick 737 (npc 12220 is here, after 0 ticks)", lines.get(1));
 		// The shots of 25 and 27, thrown on 743 and 747 from the front inside the pathfinder: no cap, its minimum of 8.
 		for (int thrown : new int[]{743, 747})
 		{
@@ -155,11 +148,8 @@ public class LeviathanStunFollowupsTest
 		}
 		// Nothing more is logged for it, not even when it would have run out.
 		tracker.tick(753);
-		assertEquals(2, lines.size());
 		// A cast while the pathfinder is up opens nothing.
 		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 790);
-		assertEquals("MOD The Leviathan: stunned not on at tick 790 (your SHADOW_RUSH, but npc 12220 is here)",
-			lines.get(2));
 		assertTrue(names(791, 793, false, NOWHERE).isEmpty());
 	}
 
@@ -170,7 +160,6 @@ public class LeviathanStunFollowupsTest
 		assertEquals(10, ModifierTracker.max(mods(702, 705, false, NOWHERE), 44));
 		pathfinderUp[0] = true;
 		tracker.tick(706);
-		assertEquals("MOD The Leviathan: stunned off at tick 706 (npc 12220 is here, after 6 ticks)", lines.get(1));
 		assertTrue(names(706, 709, false, NOWHERE).isEmpty());
 		// Thrown before it ended, landing after: not capped either, as any attack landing after a window.
 		assertTrue(names(704, 707, false, NOWHERE).isEmpty());

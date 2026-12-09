@@ -910,7 +910,7 @@ class CombatCalcOld
 	/** The modifiers, for the ATTACK line: their names, or "none". */
 	String describeBossModifiers(int npcId)
 	{
-		return ModifierTracker.names(bossModifiers(npcId));
+		return names(bossModifiers(npcId));
 	}
 
 	/**
@@ -5424,5 +5424,20 @@ class CombatCalcOld
 			default:
 				return Style.MELEE;
 		}
+	}
+
+	// T-244: ModifierTracker.names as it was (the ATTACK line's), gone from the plugin with the line.
+	private static String names(List<BossRules.ModifierRule> mods)
+	{
+		if (mods.isEmpty())
+		{
+			return "none";
+		}
+		StringBuilder b = new StringBuilder();
+		for (BossRules.ModifierRule m : mods)
+		{
+			b.append(b.length() == 0 ? "" : ", ").append(m.name);
+		}
+		return b.toString();
 	}
 }

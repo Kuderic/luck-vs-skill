@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * The boss states that change the player's damage (T-057): which of a boss's
@@ -32,8 +31,6 @@ final class ModifierTracker
 		boolean closed;
 		/** An attack thrown before the start lands free of it (T-078: the shot the stun's reset attack delay allows). */
 		boolean spareThrownBefore;
-		/** T-211: the player's hits that landed while it was open. */
-		int hits;
 
 		Window(String state, int start, int end)
 		{
@@ -64,8 +61,6 @@ final class ModifierTracker
 		int npcId = -1;
 		/** T-152: its hitpoints share at the last reading, for {@link BossRules.StateRule#startOnHeal}; -1 before one. */
 		double lastShare = -1;
-		/** T-211: how many windows of each shown state have opened, for the log line's phase. */
-		final Map<String, Integer> shownOpened = new HashMap<>();
 		/** T-215: states whose end signal came while they were closed ({@link BossRules.StateRule#endHeardBeforeStart}). */
 		final Map<String, String> endedEarly = new HashMap<>();
 		/** T-215: the warnings a hit over the max raised while a state held ({@link BossRules.StateRule#warnOnMaxExceeded}). */
@@ -85,7 +80,6 @@ final class ModifierTracker
 	}
 
 	private final Map<Integer, Boss> bosses = new HashMap<>();
-	private final Consumer<String> log;
 	// Whether an npc of this id is present now (T-078: the Leviathan's pathfinder), for the states that end while one is.
 	private java.util.function.IntPredicate present = id -> false;
 
@@ -109,11 +103,6 @@ final class ModifierTracker
 			}
 		}
 		return -1;
-	}
-
-	ModifierTracker(Consumer<String> log)
-	{
-		this.log = log == null ? line -> { } : log;
 	}
 
 	private Boss boss(int npcIndex, String name, BossRules.DamageModifierRules rules)
@@ -147,19 +136,11 @@ final class ModifierTracker
 		int ender = presentEnder(s);
 		if (ender >= 0)
 		{
-			log.accept(String.format("MOD %s: %s not on at tick %d (%s, but npc %d is here)", b.name, s.name, tick, signal,
-				ender));
 			return null;
 		}
 		int end = s.ticks > 0 ? tick + s.ticks : s.maxTicks > 0 ? tick + s.maxTicks : Integer.MAX_VALUE;
 		Window opened = new Window(s.name, tick, end);
 		b.windows.put(s.name, opened);
-		if (s.shownAs != null)
-		{
-			b.shownOpened.merge(s.name, 1, Integer::sum);
-		}
-		log.accept(String.format("MOD %s: %s on at tick %d (%s%s)", b.name, s.name, tick, signal,
-			s.ticks > 0 ? ", for " + s.ticks + " ticks" : ""));
 		return opened;
 	}
 
@@ -172,43 +153,6 @@ final class ModifierTracker
 		}
 		w.end = tick;
 		w.closed = true;
-		log.accept(String.format("MOD %s: %s off at tick %d (%s, after %d ticks)", b.name, s.name, tick, signal,
-			tick - w.start));
-		noteShown(b, s, w, signal);
-	}
-
-	/**
-	 * T-211: a shown state's window closed: a line for the log, as
-	 * {@code SHIELD Alchemical Hydra phase 2: 9 ticks, 2 attacks shielded (the message "…")}; the phase is the state's
-	 * count of windows in the fight.
-	 */
-	private void noteShown(Boss b, BossRules.StateRule s, Window w, String signal)
-	{
-		if (s.shownAs == null)
-		{
-			return;
-		}
-		int ticks = Math.max(0, w.end - w.start);
-		log.accept(String.format("%s %s phase %d: %d ticks, %d attacks shielded (%s)",
-			s.shownAs.toUpperCase(java.util.Locale.ROOT), b.name, b.shownOpened.getOrDefault(s.name, 1), ticks, w.hits,
-			signal));
-	}
-
-	/** T-211: one of the player's hits landed on the boss: counted in each window open now. */
-	void onPlayerHit(int npcIndex, int tick)
-	{
-		Boss b = bosses.get(npcIndex);
-		if (b == null)
-		{
-			return;
-		}
-		for (Window w : b.windows.values())
-		{
-			if (w.openAt(tick))
-			{
-				w.hits++;
-			}
-		}
 	}
 
 	/** T-211: a game message (tags removed) while the boss is fought: the states it opens and closes. */
@@ -232,16 +176,6 @@ final class ModifierTracker
 			if (matches(s.startOnGameMessage, message))
 			{
 				open(b, s, tick, signal);
-			}
-		}
-		// T-222: a message that shows a state holding, heard while it's closed: the state's end came too early, or never was.
-		for (BossRules.StateRule s : states(rules))
-		{
-			Window w = b.windows.get(s.name);
-			if (matches(s.holdsOnGameMessage, message) && (w == null || !w.openAt(tick)))
-			{
-				log.accept(String.format("MOD %s: %s is closed at tick %d, but %s shows it holding", b.name, s.name, tick,
-					signal));
 			}
 		}
 	}
@@ -288,8 +222,6 @@ final class ModifierTracker
 		else if (s.endHeardBeforeStart && !b.endedEarly.containsKey(s.name))
 		{
 			b.endedEarly.put(s.name, signal);
-			log.accept(String.format("MOD %s: %s ended before it opened at tick %d (%s): its next opening ends at once",
-				b.name, s.name, tick, signal));
 		}
 	}
 
@@ -319,19 +251,6 @@ final class ModifierTracker
 		for (BossRules.StateRule s : states(rules))
 		{
 			if (s.startOnNpcId != null || s.endOnNpcId != null)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** T-211: whether any of the boss's states is shown where the time went, or closes on a hit over the max. */
-	static boolean hasShown(BossRules.DamageModifierRules rules)
-	{
-		for (BossRules.StateRule s : states(rules))
-		{
-			if (s.shownAs != null || s.endOnMaxExceeded)
 			{
 				return true;
 			}
@@ -442,11 +361,10 @@ final class ModifierTracker
 			{
 				close(b, s, tick, String.format("a hit of %d over the max of %d", hit, max));
 			}
-			else if (holds && s.warnOnMaxExceeded != null && b.warnings.add(s.warnOnMaxExceeded))
+			else if (holds && s.warnOnMaxExceeded != null)
 			{
 				// T-215: proof its end was missed; not closed, so no high roll picks the close.
-				log.accept(String.format("MOD %s: a hit of %d over the max of %d while %s holds, so its end was missed: %s",
-					b.name, hit, max, s.name, s.warnOnMaxExceeded));
+				b.warnings.add(s.warnOnMaxExceeded);
 			}
 		}
 	}
@@ -550,14 +468,7 @@ final class ModifierTracker
 			}
 			b = b == null ? boss(npcIndex, name, rules) : b;
 			int count = Math.max(0, Math.min(r.max > 0 ? r.max : Integer.MAX_VALUE, amount));
-			int[] was = b.stacks.get(r.name);
-			int before = was == null || tick - was[1] > r.lapseTicks ? 0 : was[0];
 			b.stacks.put(r.name, new int[]{count, tick});
-			if (count != before)
-			{
-				log.accept(String.format("MOD %s: %s %d at tick %d (a %s splat of %d)", b.name, r.name, count, tick, kind,
-					amount));
-			}
 		}
 	}
 
@@ -636,24 +547,6 @@ final class ModifierTracker
 				}
 			}
 		}
-		for (BossRules.ModifierRule m : modifiers(rules))
-		{
-			if (m.npcIds == null)
-			{
-				continue;
-			}
-			boolean before = was >= 0 && contains(m.npcIds, was);
-			boolean after = contains(m.npcIds, npcId);
-			// T-219: a modifier that waits on a state isn't on while the state is shut, whatever the npc. The P3 Warden's
-			// "enraged" was logged on at each return from her invulnerable form (Eric's 11-11 duo, [7725], [7791], [7875],
-			// [7960]) with the state shut until [8001]; no attack was scored enraged, but the log said it was on.
-			final Window gate = m.state == null ? null : b.windows.get(m.state);
-			if (before != after && (m.state == null || gate != null && gate.openAt(tick)))
-			{
-				log.accept(String.format("MOD %s: %s %s at tick %d (npc %d)", b.name, m.name, after ? "on" : "off", tick,
-					npcId));
-			}
-		}
 	}
 
 	/** Once a tick: windows that ran out are logged closed, and those an npc's presence ends are closed (T-078). */
@@ -670,9 +563,6 @@ final class ModifierTracker
 					// One that has not started yet never does.
 					w.end = Math.max(now, w.start);
 					w.closed = true;
-					log.accept(String.format("MOD %s: %s off at tick %d (npc %d is here, after %d ticks)", b.name, s.name,
-						now, ender, Math.max(0, now - w.start)));
-					noteShown(b, s, w, "npc " + ender + " is here");
 				}
 			}
 			for (Iterator<Window> it = b.windows.values().iterator(); it.hasNext(); )
@@ -680,11 +570,6 @@ final class ModifierTracker
 				Window w = it.next();
 				if (w.end != Integer.MAX_VALUE && now >= w.end)
 				{
-					if (w.end == now && !w.closed)
-					{
-						log.accept(String.format("MOD %s: %s off at tick %d (ran out after %d ticks)", b.name, w.state,
-							now, now - w.start));
-					}
 					it.remove();
 				}
 			}
@@ -1334,18 +1219,4 @@ final class ModifierTracker
 		return false;
 	}
 
-	/** The names, for a log line. */
-	static String names(List<BossRules.ModifierRule> mods)
-	{
-		if (mods.isEmpty())
-		{
-			return "none";
-		}
-		StringBuilder b = new StringBuilder();
-		for (BossRules.ModifierRule m : mods)
-		{
-			b.append(b.length() == 0 ? "" : ", ").append(m.name);
-		}
-		return b.toString();
-	}
 }

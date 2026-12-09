@@ -43,7 +43,7 @@ public class YamaCalcTest
 
 	private static List<BossRules.ModifierRule> yama(String style, double hpShare, Boolean tankMagic)
 	{
-		return new ModifierTracker(null).applying(INDEX, modifiers(YAMA), YAMA, style, 7588, 7591, false,
+		return new ModifierTracker().applying(INDEX, modifiers(YAMA), YAMA, style, 7588, 7591, false,
 			(id, range) -> false, null, new ModifierTracker.Situation(hpShare, tankMagic));
 	}
 
@@ -117,20 +117,6 @@ public class YamaCalcTest
 	}
 
 	@Test
-	public void theModLine()
-	{
-		assertEquals("MOD Yama: targeting you (magic), 97% of its hitpoints left: tank uses magic (magic defence +60)",
-			DamageModifiers.situationLine("Yama", "you", new ModifierTracker.Situation(0.97, true),
-				yama("MAGIC", 0.97, true)));
-		assertEquals("MOD Yama: targeting another player (not magic), 50% of its hitpoints left: tank not using magic "
-			+ "(magic defence -30)", DamageModifiers.situationLine("Yama", "another player",
-			new ModifierTracker.Situation(0.5, false), yama("MAGIC", 0.5, false)));
-		assertEquals("MOD Yama: targeting you (magic), 12% of its hitpoints left: phase 3 (the Phase 3 version's stats)",
-			DamageModifiers.situationLine("Yama", "you", new ModifierTracker.Situation(0.12, true),
-				yama("MAGIC", 0.12, true)));
-	}
-
-	@Test
 	public void aWeaponsHighestBonusSaysMagic()
 	{
 		// A staff's magic bonus over its melee ones; a melee weapon's isn't.
@@ -159,7 +145,7 @@ public class YamaCalcTest
 	@Test
 	public void flaresAlwaysTakeAMagicMax()
 	{
-		final ModifierTracker t = new ModifierTracker(null);
+		final ModifierTracker t = new ModifierTracker();
 		final List<BossRules.ModifierRule> magic = ModifierTracker.forPlayer(t.applying(1, modifiers(FLARE), FLARE, "MAGIC",
 			100, 103, false, (id, r) -> false), -1, null, "MAGIC", "MAGIC");
 		assertEquals(1, magic.size());
@@ -245,7 +231,7 @@ public class YamaCalcTest
 	@Test
 	public void theJudgeAlwaysTakesAMax()
 	{
-		final ModifierTracker t = new ModifierTracker(null);
+		final ModifierTracker t = new ModifierTracker();
 		for (String style : new String[] {"MAGIC", "MELEE", "RANGED"})
 		{
 			final List<BossRules.ModifierRule> mods = ModifierTracker.forPlayer(t.applying(2, modifiers(JUDGE), JUDGE,

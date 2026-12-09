@@ -2,9 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import com.google.gson.Gson;
 import java.util.Map;
 import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
@@ -25,7 +22,7 @@ public class DrainsPerStatTest
 	/** T-135: his +60 while his target uses magic, which the figures add as the plugin's modifiers do. */
 	private static final int TANK_USES_MAGIC = 60;
 
-	private final DrainTracker tracker = new DrainTracker(null);
+	private final DrainTracker tracker = new DrainTracker();
 	private String inHand = "melee";
 
 	// A melee blow: attack roll 30000 against (Defence + 9) x 64, max 60. A cast: 40000 against (Magic + 9) x (64 + bonus),

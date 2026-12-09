@@ -39,7 +39,7 @@ public class WardensPhase2Test
 		assertEquals(240, p2.passedOn);
 		assertEquals(0, p2.poise.damage);
 		// The core's melee rule: its max at its own value, no x5.
-		final List<BossRules.ModifierRule> mods = new ModifierTracker(null).applying(9,
+		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(9,
 			RULES.forNpc(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED).damageModifiers, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED,
 			"MELEE", 100, 100, false, (id, range) -> false);
 		assertEquals(48.0, ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
@@ -90,7 +90,7 @@ public class WardensPhase2Test
 		assertSame(WardensPhase2.Kind.CORE, WardensPhase2.kindOf(NpcID.TOA_WARDEN_TUMEKEN_CORE));
 		assertNull(WardensPhase2.kindOf(NpcID.TOA_WARDEN_TUMEKEN_PHASE3));
 		// Tumeken's core is the same rule as Elidinis': the hit at its own value.
-		final List<BossRules.ModifierRule> mods = new ModifierTracker(null).applying(9,
+		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(9,
 			RULES.forNpc(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED).damageModifiers, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED,
 			"MELEE", 100, 100, false, (id, range) -> false);
 		assertEquals(48.0, ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
@@ -104,7 +104,7 @@ public class WardensPhase2Test
 	public void aMaxPoiseSplatAtAnExactTopIsNotOverIt()
 	{
 		// The bowfa's 50 at a share of 40%: 60% is 30 exactly, and its max-poise splat was 30 (type 55, [84435]'s fight).
-		final List<BossRules.ModifierRule> raw = new ModifierTracker(null).applying(9,
+		final List<BossRules.ModifierRule> raw = new ModifierTracker().applying(9,
 			RULES.forNpc(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE).damageModifiers, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE,
 			"RANGED", 100, 100, false, (id, range) -> false);
 		final List<BossRules.ModifierRule> at40 = ModifierTracker.withPoise(raw, 40);

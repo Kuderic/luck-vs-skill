@@ -220,10 +220,8 @@ class CombatCalc
 	/**
 	 * Varp SLAYER_COUNT changed. The task is read first, so a count that falls to none on the task's last kill still has
 	 * the task's name to be matched against.
-	 *
-	 * @return a TASK MISMATCH line for the debug log, or null
 	 */
-	String onSlayerCountChanged(int tick)
+	void onSlayerCountChanged(int tick)
 	{
 		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
 		if (count > 0)
@@ -234,30 +232,27 @@ class CombatCalc
 			String taskName = slayerTaskName(client.getVarpValue(VarPlayerID.SLAYER_TARGET),
 				client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID));
 			boolean wilderness = SlayerTasks.inWilderness(client.getVarbitValue(VarbitID.SLAYER_MASTER), areaName);
-			String line = slayerWatch.onCount(count, tick);
+			slayerWatch.onCount(count, tick);
 			slayerWatch.noteTask(taskName, wilderness, count);
-			return line;
+			return;
 		}
-		return slayerWatch.onCount(count, tick);
+		slayerWatch.onCount(count, tick);
 	}
 
 	/**
 	 * An NPC despawned dead.
 	 *
 	 * @param mine whether it was the target of the player's fight
-	 * @return a TASK MISMATCH line for the debug log, or null
 	 */
-	String onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
+	void onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
 	{
 		NPCComposition def = npc.getTransformedComposition();
-		String name = def != null ? def.getName() : npc.getName();
-		return slayerWatch.onDeath(npc.getId(), name, mine, tick);
+		slayerWatch.onDeath(npc.getId(), def != null ? def.getName() : npc.getName(), mine, tick);
 	}
 
-	/** @return a TASK MISMATCH line for the debug log, or null */
-	String onSlayerTick(int tick)
+	void onSlayerTick(int tick)
 	{
-		return slayerWatch.onTick(tick);
+		slayerWatch.onTick(tick);
 	}
 
 	// The name of Konar's area from the game's tables, as RuneLite's Slayer plugin reads it. Null when they cannot be
@@ -391,24 +386,20 @@ class CombatCalc
 	/**
 	 * T-182: a varp changed. The quiver's ammo is read again when one of its two varps does (the amount falls with every
 	 * shot from it, so this is reached often, but it's two reads).
-	 *
-	 * @return a GEAR quiver line for the debug log when the quiver's ammo is now a different item, or null
 	 */
-	String onVarpChanged(int varpId)
+	void onVarpChanged(int varpId)
 	{
 		if (varpId != VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO && varpId != VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT)
 		{
-			return null;
+			return;
 		}
 		int was = quiverAmmo;
 		quiverAmmo = readQuiverAmmo();
-		if (quiverAmmo == was)
+		if (quiverAmmo != was)
 		{
-			return null;
+			memoLoadout = null;
+			memoTick = Integer.MIN_VALUE;
 		}
-		memoLoadout = null;
-		memoTick = Integer.MIN_VALUE;
-		return "GEAR quiver: " + (quiverAmmo < 0 ? "empty" : itemLabel(quiverAmmo) + " #" + quiverAmmo);
 	}
 
 	/**
@@ -753,12 +744,6 @@ class CombatCalc
 		}
 	}
 
-	/** The modifiers, for the ATTACK line: their names, or "none". */
-	String describeBossModifiers(int npcId)
-	{
-		return ModifierTracker.names(bossModifiers(npcId));
-	}
-
 	/**
 	 * Hit chance with a special attack's roll modifier folded in.
 	 *
@@ -840,8 +825,6 @@ class CombatCalc
 
 	/** T-157: the other version, while {@link #checkVersions} works out the hit chance against it; null otherwise. */
 	private MonsterStats versionWeighed;
-	/** T-157: ids whose version check this fight has logged; cleared at each fight's start. */
-	private final java.util.Set<Integer> versionsLoggedThisFight = new java.util.HashSet<>();
 
 	/** T-157: whether two hit chances differ by the bar or more, relative to the one in use. */
 	static boolean versionsMatter(double inUse, double other)
@@ -861,28 +844,19 @@ class CombatCalc
 	 * T-157: once per scored attack, where the version in use has another it can't be told from (the provider's note), the
 	 * hit chance against each, both at this tick's gear and drains (so a switch between throw and booking isn't read as a
 	 * version difference). Past {@link #VERSION_BAR} the provider shows the note as a warning, for this fight and the
-	 * rest; under it, nothing shows. Nothing is worked out where there's no note, nor once it shows and this fight has
-	 * logged it.
-	 *
-	 * @return the line for the debug log, on each fight's first such attack and when it crosses the bar; null otherwise
+	 * rest; under it, nothing shows. Nothing is worked out where there's no note, or once it shows.
 	 */
-	String checkVersions(int npcId)
+	void checkVersions(int npcId)
 	{
 		MonsterStats inUse = monsters.get(npcId);
-		if (inUse == null || inUse.getVersionNote() == null)
+		if (inUse == null || inUse.getVersionNote() == null || monsters.versionsShown(npcId))
 		{
-			return null;
-		}
-		boolean shown = monsters.versionsShown(npcId);
-		boolean logged = versionsLoggedThisFight.contains(npcId);
-		if (shown && logged)
-		{
-			return null;
+			return;
 		}
 		MonsterStats other = monsters.alternative(npcId);
 		if (other == null)
 		{
-			return null;
+			return;
 		}
 		double p = hitChance(npcId);
 		double q;
@@ -895,21 +869,10 @@ class CombatCalc
 		{
 			versionWeighed = null;
 		}
-		boolean matters = versionsMatter(p, q);
-		if (matters && !shown)
+		if (versionsMatter(p, q))
 		{
 			monsters.versionsMatter(npcId);
 		}
-		if (logged && !(matters && !shown))
-		{
-			return null;
-		}
-		versionsLoggedThisFight.add(npcId);
-		return String.format("VERSIONS npc %d ('%s'): '%s' acc %.4f, '%s' acc %.4f (%+.2f%% of the expected damage): %s"
-				+ " - %s", npcId, inUse.getName(), inUse.getVersion(), p, other.getVersion(), q,
-			p > 0 ? 100 * (q - p) / p : 0,
-			matters ? "past the 1% bar, shown as a warning" : shown ? "already shown" : "under the 1% bar, not shown",
-			inUse.getVersionNote());
 	}
 
 	/**
@@ -4459,10 +4422,9 @@ class CombatCalc
 		return client.getBoostedSkillLevel(skill);
 	}
 
-	/** A new fight: what was seen in the last one no longer counts. */
+	/** A new fight: the slayer read starts again. */
 	void startFight()
 	{
-		versionsLoggedThisFight.clear();
 		slayerKey = null;
 	}
 

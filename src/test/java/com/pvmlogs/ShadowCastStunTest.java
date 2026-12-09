@@ -157,14 +157,12 @@ public class ShadowCastStunTest
 	@Test
 	public void theStunOpensOnTheCastsLandingAndTheWoundShotGetsItsMinimum()
 	{
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
+		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = levi().damageModifiers;
 		// Cast on 465 from five tiles: it lands on the hit delay, which is when the stun starts.
 		final int lands = 465 + PvmPerformancePlugin.magicHitDelay(5);
 		assertEquals(469, lands);
 		tracker.onPlayerSpell(INDEX, "The Leviathan", rules, Spell.SHADOW_RUSH.name(), lands);
-		assertEquals("MOD The Leviathan: stunned on at tick 469 (your SHADOW_RUSH, for 15 ticks)", lines.get(0));
 		final ModifierTracker.InsideCheck nowhere = (id, range) -> false;
 		assertTrue(tracker.applying(INDEX, rules, LEVI, "RANGED", lands - 1, true, nowhere).isEmpty());
 		// A bow shot into the wound landing within the 15 ticks: it cannot miss and hits at least 0.65 of a 44 max.
@@ -178,26 +176,6 @@ public class ShadowCastStunTest
 		assertTrue(tracker.applying(INDEX, rules, LEVI, "RANGED", lands + 15, true, nowhere).isEmpty());
 		// From the front it is capped at 10.
 		assertEquals(10, ModifierTracker.max(tracker.applying(INDEX, rules, LEVI, "RANGED", lands + 3, false, nowhere), 44));
-	}
-
-	@Test
-	public void aWindowsCloseIsLoggedOnce()
-	{
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
-		final BossRules.DamageModifierRules rules = levi().damageModifiers;
-		tracker.onBossAnim(INDEX, "The Leviathan", rules, 10285, 200);
-		tracker.onBossAnim(INDEX, "The Leviathan", rules, 10287, 240);
-		tracker.tick(240);
-		tracker.tick(241);
-		assertEquals(2, lines.size());
-		assertTrue(lines.get(1), lines.get(1).startsWith("MOD The Leviathan: special off at tick 240 (anim 10287"));
-		// One that runs out is still logged, once.
-		tracker.onBossAnim(INDEX, "The Leviathan", rules, 10288, 300);
-		tracker.tick(360);
-		tracker.tick(361);
-		assertEquals(4, lines.size());
-		assertTrue(lines.get(3), lines.get(3).contains("special off at tick 360 (ran out"));
 	}
 
 	@Test

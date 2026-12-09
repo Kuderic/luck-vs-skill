@@ -45,7 +45,7 @@ public class AraxyteMaxHitTest
 	private static List<BossRules.ModifierRule> taken(int npcId, String style, int weapon, String category,
 		String attackType, String highest)
 	{
-		final List<BossRules.ModifierRule> mods = new ModifierTracker(null).applying(INDEX, araxytes(npcId), npcId, style,
+		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(INDEX, araxytes(npcId), npcId, style,
 			100, 101, false, (id, range) -> false);
 		return ModifierTracker.forPlayer(mods, weapon, category, attackType, highest);
 	}
@@ -139,7 +139,7 @@ public class AraxyteMaxHitTest
 	{
 		// forPlayer drops only what names a condition: Araxxor's enrage names none.
 		final BossRules.DamageModifierRules rulesOfHim = rules.forNpc(NpcID.ARAXXOR).damageModifiers;
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(1, "Araxxor", rulesOfHim, 11488, 10);
 		final List<BossRules.ModifierRule> mods = tracker.applying(1, rulesOfHim, NpcID.ARAXXOR, "MELEE", 11, 12, false,
 			(id, range) -> false);

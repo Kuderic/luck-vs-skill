@@ -40,7 +40,7 @@ public class DrainLuckRewriteTest
 			final int cap = random.nextInt(4) == 0 ? 20 + random.nextInt(40) : Integer.MAX_VALUE;
 			final double scale = 0.5 + random.nextDouble();
 			final DrainLuck.Evaluator figures = (npcId, base, s) -> figuresAt(s, max, cap, scale);
-			final DrainTracker tracker = new DrainTracker(null);
+			final DrainTracker tracker = new DrainTracker();
 			final double[] shiftNow = new double[2];
 			final double[] shiftOld = new double[2];
 			final DrainLuck now = new DrainLuck(tracker::tracked, figures, (e, v) ->

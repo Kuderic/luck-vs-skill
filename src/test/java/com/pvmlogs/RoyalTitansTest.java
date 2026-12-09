@@ -72,7 +72,7 @@ public class RoyalTitansTest
 	@Test
 	public void outOfMeleeDistanceIsSixTimes()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		final List<BossRules.ModifierRule> away = applying(tracker, BRANDA_INDEX, BRANDA, "RANGED", 7168, false);
 		assertEquals(1, away.size());
 		assertEquals("out of melee distance", away.get(0).name);
@@ -91,7 +91,7 @@ public class RoyalTitansTest
 	@Test
 	public void theBlastIsSixTimesNextToHimToo()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		// ICE_GIANT_EDRIC_KING_ATTACK_AOE01 at [7353]: the charge.
 		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
 		// [7361] and [7365]: Eric's two bow shots at Eldric, inside the blast.
@@ -122,7 +122,7 @@ public class RoyalTitansTest
 	@Test
 	public void magicAndMeleeAreUnchanged()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
 		for (String style : new String[] {"MELEE", "MAGIC"})
 		{
@@ -155,7 +155,7 @@ public class RoyalTitansTest
 	@Test
 	public void ericsKillReplayed()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(ELDRIC_INDEX, NAME, modifiers(), 11979, 7353);
 		// The 14 shots: Branda's 12 each before her next melee animation (11974), so out of her melee distance (the log has
 		// no tiles: inferred from Eric switching to his tentacle each time she came in); Eldric's 2 inside his blast.

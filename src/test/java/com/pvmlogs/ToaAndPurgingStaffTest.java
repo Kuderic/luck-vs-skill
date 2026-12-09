@@ -115,7 +115,7 @@ public class ToaAndPurgingStaffTest
 	{
 		final BossRules.Boss boss = rules.forNpc(npcId);
 		assertNotNull(boss);
-		final List<BossRules.ModifierRule> mods = new ModifierTracker(null).applying(INDEX, boss.damageModifiers, npcId,
+		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(INDEX, boss.damageModifiers, npcId,
 			style, 100, 101, false, (id, range) -> false);
 		return ModifierTracker.forPlayer(mods, weapon, category, attackType, attackType);
 	}

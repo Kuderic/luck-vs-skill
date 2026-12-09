@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
-import java.util.ArrayList;
 import java.util.List;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Test;
@@ -45,7 +44,7 @@ public class WardensTest
 	public void aPoiseHitCannotMissAndIsItsBand()
 	{
 		final List<BossRules.ModifierRule> raw = applying(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, "RANGED",
-			new ModifierTracker(null), 100);
+			new ModifierTracker(), 100);
 		assertTrue(ModifierTracker.hasPoise(raw));
 		// Eric's bowfa: max 50 at 40%: 20 to 30, every one landing, 25 on average.
 		final List<BossRules.ModifierRule> mods = ModifierTracker.withPoise(raw, 40);
@@ -69,7 +68,7 @@ public class WardensTest
 		// T-172: the hit on the core at its own value (the core's splat is the attack's damage, T-153); its x5 is what the
 		// core passes on to her, kept apart (WardensPhase2), not scored.
 		final List<BossRules.ModifierRule> mods = applying(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, "MELEE",
-			new ModifierTracker(null), 100);
+			new ModifierTracker(), 100);
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.40), 0);
 		// The keris's 48: 48, certain, nothing to luck.
 		final DamageMoments keris = ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE);
@@ -87,7 +86,7 @@ public class WardensTest
 	{
 		// T-172: no rule left for a ranged or magic hit on the core: it rolls as it would, at its own value.
 		final List<BossRules.ModifierRule> mods = applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED, "RANGED",
-			new ModifierTracker(null), 100);
+			new ModifierTracker(), 100);
 		assertTrue(mods.isEmpty());
 		assertEquals(0.8, ModifierTracker.accuracy(mods, 0.8), 0);
 		assertEquals(50, ModifierTracker.max(mods, 50));
@@ -96,8 +95,7 @@ public class WardensTest
 	@Test
 	public void p3EnragesOnItsHeal()
 	{
-		final List<String> lines = new ArrayList<>();
-		final ModifierTracker tracker = new ModifierTracker(lines::add);
+		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = rulesFor(NpcID.TOA_WARDEN_TUMEKEN_PHASE3);
 		assertTrue(ModifierTracker.opensOnHitpoints(rules));
 		// 'Damaged' before: no version named.
@@ -106,7 +104,6 @@ public class WardensTest
 		assertNull(ModifierTracker.version(applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, "RANGED", tracker, 33780)));
 		// The heal to 495 of 2080 ([33783]): enraged, and it stays.
 		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 495, 2080, 33783);
-		assertTrue(lines.toString(), lines.stream().anyMatch(l -> l.contains("enraged on at tick 33783")));
 		assertEquals("Enraged", ModifierTracker.version(applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, "RANGED", tracker,
 			33790)));
 		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 11, 2080, 33880);
@@ -117,7 +114,7 @@ public class WardensTest
 	@Test
 	public void p3EnragesBelowFivePercentToo()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = rulesFor(NpcID.TOA_WARDEN_ELIDINIS_PHASE3);
 		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 104, 2080, 100);
 		assertEquals("Enraged", ModifierTracker.version(applying(NpcID.TOA_WARDEN_ELIDINIS_PHASE3, "MELEE", tracker,

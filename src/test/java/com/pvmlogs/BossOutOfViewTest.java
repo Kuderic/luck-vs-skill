@@ -134,7 +134,7 @@ public class BossOutOfViewTest
 	{
 		// [11623]: the warhammer takes her Defence 200 -> 140. The second spec at [11747] drained 200 -> 140 again: the
 		// first was forgotten with the index.
-		final DrainTracker tracker = new DrainTracker(null);
+		final DrainTracker tracker = new DrainTracker();
 		final DrainRule.Target mole = new DrainRule.Target(200, 200, 80, 200, 200, 1, 0, 0, false, false, false, false, 100);
 		tracker.track(54797, MOLE, "Giant Mole", mole);
 		tracker.ownThrow(11622, SpecialWeapon.DRAGON_WARHAMMER, 54797, MOLE, "Giant Mole", 11623, mole, false);

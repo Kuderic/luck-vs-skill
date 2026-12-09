@@ -29,8 +29,7 @@ public class DamageModifierTest
 	private static final int INDEX = 61375;
 	private static final ModifierTracker.InsideCheck NOWHERE = (id, range) -> false;
 
-	private final List<String> lines = new ArrayList<>();
-	private final ModifierTracker tracker = new ModifierTracker(lines::add);
+	private final ModifierTracker tracker = new ModifierTracker();
 
 	private static BossRules.DamageModifierRules rules(int npcId)
 	{
@@ -146,7 +145,6 @@ public class DamageModifierTest
 	{
 		assertTrue(mods(LEVI, "RANGED", 100, false, NOWHERE).isEmpty());
 		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(LEVI), "SHADOW_RUSH", 100);
-		assertTrue(lines.get(0), lines.get(0).startsWith("MOD The Leviathan: stunned on at tick 100 (your SHADOW_RUSH, for 15"));
 		assertEquals(Collections.singletonList("stunned, from the front"), names(LEVI, "RANGED", 100, false, NOWHERE));
 		assertEquals(Collections.singletonList("stunned, from the front"), names(LEVI, "RANGED", 114, false, NOWHERE));
 		// The edges: thrown inside, landing after it, is not capped; landing at the first tick is.
@@ -178,8 +176,6 @@ public class DamageModifierTest
 		// A hit into the wound breaks the stun.
 		tracker.onModifiersLanded(INDEX, "The Leviathan", rules(LEVI), Arrays.asList("into the wound"), 106);
 		assertTrue(names(LEVI, "RANGED", 107, true, NOWHERE).isEmpty());
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).startsWith(
-			"MOD The Leviathan: stunned off at tick 106 (a hit with into the wound"));
 	}
 
 	/** A special takes a third off, from its start animation to its end, not before three ticks. */
@@ -201,7 +197,6 @@ public class DamageModifierTest
 		assertFalse(names(LEVI, "RANGED", 359, false, NOWHERE).isEmpty());
 		assertTrue(names(LEVI, "RANGED", 360, false, NOWHERE).isEmpty());
 		tracker.tick(360);
-		assertTrue(lines.get(lines.size() - 1), lines.get(lines.size() - 1).contains("special off at tick 360 (ran out"));
 	}
 
 	/** The pathfinder: judged from where the attack goes out, whatever the player does while it flies. */
@@ -304,18 +299,7 @@ public class DamageModifierTest
 		assertTrue(tracker.applying(INDEX, null, 12223, "MELEE", 10, true, NOWHERE).isEmpty());
 		assertEquals(0.7, ModifierTracker.accuracy(Collections.emptyList(), 0.7), 1e-12);
 		assertEquals(39, ModifierTracker.max(Collections.emptyList(), 39));
-		assertEquals("none", ModifierTracker.names(Collections.emptyList()));
 		assertEquals(null, RULES.forNpc(12223).damageModifiers);
 	}
 
-	/** The id-keyed modifier logs as the Sire steps into and out of its walking form. */
-	@Test
-	public void theWalkLogsOnAndOff()
-	{
-		tracker.onNpcId(24479, "Abyssal Sire", rules(5889), 5888, 240);
-		tracker.onNpcId(24479, "Abyssal Sire", rules(5889), 5889, 242);
-		tracker.onNpcId(24479, "Abyssal Sire", rules(5889), 5890, 245);
-		assertEquals(Arrays.asList("MOD Abyssal Sire: walking on at tick 242 (npc 5889)",
-			"MOD Abyssal Sire: walking off at tick 245 (npc 5890)"), lines);
-	}
 }

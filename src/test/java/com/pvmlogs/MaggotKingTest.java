@@ -97,7 +97,7 @@ public class MaggotKingTest
 	@Test
 	public void aSlamMakesHimNearbyForItsFourTicks()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		assertNull(ModifierTracker.version(applying(tracker, "MAGIC", 100, 103)));
 		tracker.onBossAnim(INDEX, "Maggot King", modifiers(), SLAM, 100);
 		for (int land = 100; land < 104; land++)
@@ -130,7 +130,7 @@ public class MaggotKingTest
 	@Test
 	public void thePunishIsTheMeleeAttackLandingThreeTicksIntoTheSlam()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(INDEX, "Maggot King", modifiers(), SLAM, 100);
 		// Thrown 2 ticks in, landing the next: the punish.
 		final List<BossRules.ModifierRule> punish = applying(tracker, "MELEE", 102, 103);
@@ -156,7 +156,7 @@ public class MaggotKingTest
 	@Test
 	public void thePunishOnTheFirstHitOnlyAgainstBruteForce()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(INDEX, "Maggot King", modifiers(), SLAM, 100);
 		final List<BossRules.ModifierRule> punish = applying(tracker, "MELEE", 102, 103);
 		final int[] maxima = {40, 20};
@@ -186,7 +186,7 @@ public class MaggotKingTest
 	@Test
 	public void neitherThePunishNorTheSlamIsInTheLiveFigures()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(INDEX, "Maggot King", modifiers(), SLAM, 100);
 		final List<BossRules.ModifierRule> punish = applying(tracker, "MELEE", 102, 103);
 		final List<BossRules.ModifierRule> live = ModifierTracker.shownLive(punish);
@@ -203,7 +203,7 @@ public class MaggotKingTest
 	@Test
 	public void burnSplatsCountTheStacksUntilTheyLapse()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossDot(INDEX, "Maggot King", modifiers(), "burn", 3, 200);
 		assertEquals(3, tracker.stacks(INDEX, "burn", modifiers(), 200));
 		assertEquals(3, tracker.stacks(INDEX, "burn", modifiers(), 204));
@@ -376,7 +376,7 @@ public class MaggotKingTest
 	@Test
 	public void ericsPunishesAreCalibrated()
 	{
-		final ModifierTracker tracker = new ModifierTracker(null);
+		final ModifierTracker tracker = new ModifierTracker();
 		tracker.onBossAnim(INDEX, "Maggot King", modifiers(), SLAM, 100);
 		final List<BossRules.ModifierRule> punish = applying(tracker, "MELEE", 102, 103);
 		final int crush = (200 + 9) * (45 + 64);

@@ -47,7 +47,7 @@ public class DrainLuckTest
 		return new DrainRule.Target(200, 100, 0, 200, 200, 100, 0, 0, immune, false, false, false, 0);
 	}
 
-	private final DrainTracker tracker = new DrainTracker(null);
+	private final DrainTracker tracker = new DrainTracker();
 
 	private DrainLuck luck()
 	{

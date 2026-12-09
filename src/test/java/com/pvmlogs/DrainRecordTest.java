@@ -24,7 +24,7 @@ public class DrainRecordTest
 
 	private static DrainRecord recorded()
 	{
-		final DrainTracker tracker = new DrainTracker(null);
+		final DrainTracker tracker = new DrainTracker();
 		final DrainRule.Target t = new DrainRule.Target(200, 150, 100, 200, 200, 100, 50, 0, false, false, false,
 			false);
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, 7, 12345, "Boss", 101, t, false);
@@ -34,7 +34,7 @@ public class DrainRecordTest
 		tracker.ownSplat(7, 111, 33);
 		tracker.tick(111);
 		tracker.partyDrain(112, SpecialWeapon.SEERCULL, 20, 7, 12345, "Boss", t);
-		return tracker.record(7, 0);
+		return DrainRecords.of(tracker, 7, 0);
 	}
 
 	private static MonsterStatsProvider.MonsterStats stats(String version, boolean immune, String... attributes)

@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.runelite.api.gameval.AnimationID;
@@ -23,8 +22,7 @@ public class SeenSpecialsTest
 	private static final int CLAW_ID = 7555;
 	private static final int SLOT = 412;
 
-	private final List<String> lines = new ArrayList<>();
-	private final DrainTracker tracker = new DrainTracker(lines::add);
+	private final DrainTracker tracker = new DrainTracker();
 
 	/** Olm's left claw as a party of 3 leaves it: Defence 178, no floor. */
 	private static DrainRule.Target claw()
@@ -68,11 +66,6 @@ public class SeenSpecialsTest
 		assertTrue(e.seen);
 		assertFalse(e.own);
 		assertTrue(e.landed);
-		assertTrue(lines.toString(), lines.get(0).startsWith("SEEN Dragon Warhammer special by player slot 412 (outside the"
-			+ " party) at Great Olm (Left claw) (npc 7555, index 7): thrown 100, its splat due 101"));
-		assertTrue(lines.toString(), lines.get(1).contains("splat 40 on tick 101 of [40] (landed)"));
-		assertTrue(lines.toString(), lines.get(2).startsWith("DRAIN Dragon Warhammer by a player outside the party on Great"
-			+ " Olm (Left claw)"));
 	}
 
 	@Test
@@ -112,8 +105,6 @@ public class SeenSpecialsTest
 		tracker.othersSplat(CLAW, 201, 45);
 		ticks(200, 204);
 		assertEquals(125, tracker.tracked(CLAW).state.defence);
-		assertTrue(lines.toString(), lines.stream().anyMatch(l -> l.contains("not drained, 2 others' splats [0, 45]"
-			+ " that don't say which on tick 201")));
 		// A godsword drains by its damage, so two hits don't say how much: nothing.
 		assertNull(DrainTracker.seenOutcome(SpecialWeapon.BANDOS_GODSWORD, Arrays.asList(30, 45)));
 		assertEquals(30, DrainTracker.seenOutcome(SpecialWeapon.BANDOS_GODSWORD, Arrays.asList(30))[0]);
@@ -126,7 +117,6 @@ public class SeenSpecialsTest
 		ticks(100, 104);
 		assertNull(tracker.tracked(CLAW));
 		assertEquals(0, tracker.seenCount());
-		assertTrue(lines.toString(), lines.get(lines.size() - 1).contains("not drained, no others' splat on tick 101"));
 	}
 
 	@Test
@@ -141,8 +131,6 @@ public class SeenSpecialsTest
 		assertEquals(1, tracker.tracked(CLAW).events.size());
 		assertFalse(last().seen);
 		assertEquals(125, tracker.tracked(CLAW).state.defence);
-		assertTrue(lines.toString(), lines.stream().anyMatch(l -> l.contains("a party member's counter sent it, so it's"
-			+ " theirs")));
 		// Another weapon's counter message doesn't take it.
 		tracker.seenThrow(200, SpecialWeapon.DRAGON_WARHAMMER, SLOT, CLAW, CLAW_ID, "Great Olm (Left claw)", 201, claw());
 		tracker.othersSplat(CLAW, 201, 40);

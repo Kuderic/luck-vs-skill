@@ -1,10 +1,7 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Singleton;
@@ -103,9 +100,6 @@ class TargetHealth
 	// The boss rules in force, for the bosses that heal a phase back and the ones whose count is known to run low. Set by
 	// MonsterStatsProvider when it publishes the data those rules were read with.
 	private volatile BossRules rules = BossRules.empty();
-	// What changed in the bookkeeping that a debug log should say, until the plugin takes it.
-	private static final int MAX_NOTES = 32;
-	private final List<String> notes = new ArrayList<>();
 
 	void setRules(BossRules rules)
 	{
@@ -133,13 +127,6 @@ class TargetHealth
 		{
 			return;
 		}
-		// Bounded: the plugin takes them only while a fight is open, and a splat outside one can still change an id.
-		if (notes.size() < MAX_NOTES)
-		{
-			notes.add(String.format("HP RESTORED: npc index %d went %d -> %d on tick %d; %s heals back the %d taken "
-				+ "(%d healed) before, so the count starts again at full", index, e.npcId, toId, tick, boss.name, e.damage,
-				e.healed));
-		}
 		e.damage = 0;
 		e.healed = 0;
 		e.regenerated = 0;
@@ -159,18 +146,6 @@ class TargetHealth
 		{
 			entry(index, npcId, tick);
 		}
-	}
-
-	/** What changed since last asked, for the debug log. */
-	List<String> drainNotes()
-	{
-		if (notes.isEmpty())
-		{
-			return Collections.emptyList();
-		}
-		List<String> out = new ArrayList<>(notes);
-		notes.clear();
-		return out;
 	}
 
 	/** Full hitpoints from the tables, used until the bar says otherwise. Ignored when not positive. */
@@ -347,7 +322,6 @@ class TargetHealth
 	{
 		e.settleDue = false;
 		int max = fullHp(e);
-		int owedBefore = e.regenerated;
 		if (e.regenSeen && e.nextRegenTick != Integer.MIN_VALUE)
 		{
 			while (tick >= e.nextRegenTick && max - e.damage + e.healed < max)
@@ -359,13 +333,6 @@ class TargetHealth
 		}
 		int counted = (e.damage - e.gapDamage) - (e.healed - e.gapHealed);
 		int gained = e.hudHp - (e.gapHp - counted);
-		if (notes.size() < MAX_NOTES)
-		{
-			notes.add(String.format("HP SETTLED: npc index %d's bar %d on tick %d against %d on tick %d, %d counted since: %d of "
-					+ "its 20-tick steps given back, and %s", index, e.hudHp, tick, e.gapHp, e.gapTick, e.damage - e.gapDamage,
-				e.regenerated - owedBefore, gained > 0 ? gained + " more regained" : gained < 0 ? -gained
-					+ " taken by someone else while the player was away" : "nothing else"));
-		}
 		if (gained < 0)
 		{
 			e.damage -= gained;
@@ -504,11 +471,6 @@ class TargetHealth
 		{
 			int restored = hp - e.hudHp;
 			e.healed += restored;
-			if (notes.size() < MAX_NOTES)
-			{
-				notes.add(String.format("HP RESTORED: npc index %d's bar went back to full (%d -> %d of %d) on tick %d with "
-					+ "nothing counted since and no heal splat; counted as healed", index, e.hudHp, hp, base, tick));
-			}
 		}
 		e.hudHp = hp;
 		e.hudMax = base;
@@ -548,11 +510,6 @@ class TargetHealth
 			return;
 		}
 		e.healed += restored;
-		if (notes.size() < MAX_NOTES)
-		{
-			notes.add(String.format("HP RESTORED: npc index %d went %d -> %d on tick %d with its bar at %d, %d more than the "
-				+ "count left it; counted as healed", index, e.hudId, npcId, tick, hp, restored));
-		}
 	}
 
 	private void switchPool(int index, Entry e, int toBase, int tick)
@@ -566,12 +523,6 @@ class TargetHealth
 		e.damage = back == null ? 0 : back[0];
 		e.healed = back == null ? 0 : back[1];
 		e.unseen = back == null ? 0 : back[2];
-		if (notes.size() < MAX_NOTES)
-		{
-			notes.add(String.format("HP POOL: npc index %d's bar went from %d full to %d on tick %d; the count follows it, "
-				+ "%s", index, e.hudMax, toBase, tick, back == null ? "starting the new one at nothing taken"
-				: "taking up the " + back[0] + " counted on it before"));
-		}
 	}
 
 	private static boolean hudFresh(Entry e, int tick)
