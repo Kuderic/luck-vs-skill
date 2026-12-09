@@ -50,7 +50,6 @@ public class SidePanelPartyNotSharingTest
 		assertEquals("~9,870", partner.dmg[0]);
 		assertEquals("47%", partner.dmg[2]);
 		// The note that was under the meter is its tooltip: both figures, who it is and that the damage is estimated.
-		assertNull(t.othersNote);
 		assertTrue(partner.tip, partner.tip.startsWith("~9,870 damage, ~"));
 		assertTrue(partner.tip, partner.tip.contains(SidePanelParty.groupTip(in.unshared)));
 		assertTrue(partner.tip.contains("Ash Kettle"));
@@ -60,8 +59,6 @@ public class SidePanelPartyNotSharingTest
 		assertTrue(partner.tip.contains("thralls"));
 		// Your row is as it was.
 		assertEquals("53%", t.rows.get(0).dmg[2]);
-		// Not selectable: the selection stays on you.
-		assertNull(t.row(77));
 	}
 
 	@Test
@@ -76,7 +73,6 @@ public class SidePanelPartyNotSharingTest
 		assertNull(combined.hint);
 		assertEquals("~27.4k", combined.dmg[0]);
 		assertNull(combined.avatar);
-		assertNull(t.othersNote);
 		assertTrue(combined.tip.contains("Moss Pike and Brindle"));
 		assertTrue(combined.tip.contains("can't be split"));
 	}
@@ -111,9 +107,8 @@ public class SidePanelPartyNotSharingTest
 			true, 9_100, 9_000, 420, 0.5, 0, 0.9, 20), 420));
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
 		assertEquals(Arrays.asList("you", "Moss Pike", "Brindle"), names(t));
-		// A full row: clickable, with her figures.
+		// A full row, with her figures.
 		assertFalse(t.rows.get(1).others);
-		assertNotNull(t.row(81));
 		assertEquals("9,100", t.rows.get(1).dmg[0]);
 		// Brindle is the one left: the estimate row is hers now, by name.
 		assertTrue(t.rows.get(2).estimate);

@@ -101,8 +101,6 @@ public class SidePanelSkillWordTest
 			final String low = s.toLowerCase(java.util.Locale.ROOT);
 			assertFalse(s, low.contains("execution") || low.contains("your play"));
 		}
-		// The overlay's row and the party meter's word.
-		assertEquals("skill", SidePanelParty.Metric.EXEC.word());
 	}
 
 	@Test

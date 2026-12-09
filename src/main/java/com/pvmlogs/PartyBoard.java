@@ -12,8 +12,9 @@ import java.util.function.LongFunction;
  * T-124: what the party's Luck vs Skill players have shared, for the side
  * panel's Party card (T-125). Per member: the latest live figures, the last
  * room's summary, the damage series of each room (one point per live update:
- * scored ticks, damage, expected; T-216: luck and Skill so far) and, in a raid,
- * each room's summary.
+ * scored ticks, damage, expected) and, in a raid, each room's summary. T-247:
+ * no room Fight tabs, and no luck or Skill on the points (edition D has no
+ * party chart).
  *
  * <p>Fed from RuneLite's websocket thread and read from Swing's, so every
  * method is synchronized and {@link #view} hands out copies. Never saved:
@@ -43,38 +44,13 @@ final class PartyBoard
 		 * that didn't send it.
 		 */
 		final int clockTicks;
-		/**
-		 * T-216: luck so far at the update, its percentile 0 to 1 ({@link LuckVsSkillUpdate#p}), and Skill so far, 0 to 1
-		 * ({@link LuckVsSkillUpdate#x}): the party chart's luck and skill lines. -1 for none (not known yet, or a sender
-		 * that didn't send it).
-		 */
-		final double luck;
-		final double skill;
-
-		Point(int scoredTicks, int damage, double expected)
-		{
-			this(scoredTicks, damage, expected, 0);
-		}
 
 		Point(int scoredTicks, int damage, double expected, int clockTicks)
-		{
-			this(scoredTicks, damage, expected, clockTicks, -1, -1);
-		}
-
-		Point(int scoredTicks, int damage, double expected, int clockTicks, double luck, double skill)
 		{
 			this.scoredTicks = scoredTicks;
 			this.damage = damage;
 			this.expected = expected;
 			this.clockTicks = clockTicks;
-			this.luck = luck;
-			this.skill = skill;
-		}
-
-		/** The x the chart draws it at: the room's clock, or the scored ticks from a sender without it. */
-		int x()
-		{
-			return clockTicks > 0 ? clockTicks : scoredTicks;
 		}
 	}
 
@@ -95,21 +71,10 @@ final class PartyBoard
 		/** The current (or last) raid's room summaries, in the order they ended. */
 		final List<LuckVsSkillUpdate> raidRooms;
 		final long updatedMillis;
-		/** T-128: each room's Fight tab, as they sent it when it ended ({@link LuckVsSkillRoom}), by room key. */
-		final Map<String, LuckVsSkillRoom> fights;
 
 		View(long memberId, String name, LuckVsSkillUpdate live, LuckVsSkillUpdate lastRoom, String room,
 			Map<String, List<Point>> series, List<LuckVsSkillUpdate> raidRooms, long updatedMillis)
 		{
-			this(memberId, name, live, lastRoom, room, series, raidRooms, updatedMillis,
-				Collections.<String, LuckVsSkillRoom>emptyMap());
-		}
-
-		View(long memberId, String name, LuckVsSkillUpdate live, LuckVsSkillUpdate lastRoom, String room,
-			Map<String, List<Point>> series, List<LuckVsSkillUpdate> raidRooms, long updatedMillis,
-			Map<String, LuckVsSkillRoom> fights)
-		{
-			this.fights = fights;
 			this.memberId = memberId;
 			this.name = name;
 			this.live = live;
@@ -132,8 +97,6 @@ final class PartyBoard
 		String raidName;
 		int raid;
 		final LinkedHashMap<String, LuckVsSkillUpdate> raidRooms = new LinkedHashMap<>();
-		/** T-128: their rooms' Fight tabs. */
-		final LinkedHashMap<String, LuckVsSkillRoom> fights = new LinkedHashMap<>();
 		long updatedMillis;
 
 		Member(long id)
@@ -163,8 +126,7 @@ final class PartyBoard
 		final Point last = points.isEmpty() ? null : points.get(points.size() - 1);
 		if (last == null || last.scoredTicks != u.st || last.damage != u.d || last.clockTicks != u.ct)
 		{
-			// T-216: with luck and Skill so far, one point an update, for the party chart's luck and skill lines.
-			points.add(new Point(u.st, u.d, u.e, u.ct, u.p, u.x));
+			points.add(new Point(u.st, u.d, u.e, u.ct));
 			if (points.size() > MAX_POINTS)
 			{
 				points.remove(0);
@@ -194,24 +156,6 @@ final class PartyBoard
 				trim(m.raidRooms);
 			}
 		}
-		revision++;
-	}
-
-	/**
-	 * T-128: a room's Fight tab from {@code memberId}, sent once as it ended. Kept by its room key, as the series are,
-	 * for the last {@link #MAX_ROOMS} rooms.
-	 */
-	synchronized void acceptRoom(long memberId, LuckVsSkillRoom room, String nameOverride, long now)
-	{
-		if (room == null || room.r == null || room.f == null)
-		{
-			return;
-		}
-		final Member m = members.computeIfAbsent(memberId, Member::new);
-		m.nameOverride = nameOverride;
-		m.updatedMillis = Math.max(m.updatedMillis, now);
-		m.fights.put(room.roomKey(), room);
-		trim(m.fights);
 		revision++;
 	}
 
@@ -269,7 +213,7 @@ final class PartyBoard
 			m.series.forEach((room, points) -> series.put(room, Collections.unmodifiableList(new ArrayList<>(points))));
 			out.add(new View(m.id, name == null ? "Party member" : name, m.live, m.lastRoom, m.room,
 				Collections.unmodifiableMap(series), Collections.unmodifiableList(new ArrayList<>(m.raidRooms.values())),
-				m.updatedMillis, Collections.unmodifiableMap(new LinkedHashMap<>(m.fights))));
+				m.updatedMillis));
 		}
 		return Collections.unmodifiableList(out);
 	}

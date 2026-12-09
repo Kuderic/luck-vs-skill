@@ -8,7 +8,7 @@ import javax.swing.JPanel;
  * the switch, the title, the meter, the party's Damage over time, then a member's heading and their Fight panels. The
  * Fight tab has its own switch, title and panels, so what's left is {@link #top()}: the Party section ({@code party}),
  * the meter after the title; out of a fight, the party's line and the members listed (T-167). T-238 (edition D): no
- * party chart and no member click-in. Out of a party nothing is shown and nothing is reserved. The block is built only
+ * party chart and no member click-in. T-247: the rows' expected damage, and a sort by it. Out of a party nothing is shown and nothing is reserved. The block is built only
  * when its structure changes (members, the board's shape); otherwise the meter repaints and texts are set in place.
  */
 final class SidePanelPartySection
@@ -35,8 +35,9 @@ final class SidePanelPartySection
 	private SidePanelPartyMeter meter;
 	/** T-208: the "not in this fight" line under the meter; null without one. */
 	private SidePanelParts.Line awayLine;
-	/** T-216: your DPS from your live card; null after the fight. */
+	/** T-216: your DPS from your live card, and T-247 its expected DPS; null after the fight. */
 	private String yourDps;
+	private String yourExp;
 	private MetricSwitch words;
 
 	SidePanelPartySection(SidePanelFightTab.Actions actions, SidePanelSection.Folds folds)
@@ -192,14 +193,9 @@ final class SidePanelPartySection
 		{
 		});
 		meter.setMetric(metric);
-		meter.setYourDps(yourDps);
+		meter.setYours(yourDps, yourExp);
 		meter.set(t.rows);
 		card.add(meter);
-		if (t.othersNote != null)
-		{
-			card.add(new SidePanelParts.Paragraph(t.othersNote, SidePanelStyle.MUTED, SidePanelStyle.Type.SMALL,
-				SidePanelStyle.CONTENT_WIDTH - 14));
-		}
 		// T-208: who wasn't in the fight, set apart in one muted line; their names on its hover.
 		if (t.away != null)
 		{
@@ -242,13 +238,17 @@ final class SidePanelPartySection
 		}
 	}
 
-	/** T-216: your kill card: live, your row's DPS is the card's (T-200). Null, or after the fight, for none. A repaint. */
+	/**
+	 * T-216: your kill card: live, your row's DPS is the card's (T-200), and T-247 its expected DPS. Null, or after the
+	 * fight, for none. A repaint.
+	 */
 	void setYours(PanelSnapshot.KillCard card)
 	{
 		yourDps = card == null || !card.live ? null : card.dps;
+		yourExp = card == null || !card.live ? null : card.expDps;
 		if (meter != null)
 		{
-			meter.setYourDps(yourDps);
+			meter.setYours(yourDps, yourExp);
 		}
 	}
 
@@ -265,13 +265,15 @@ final class SidePanelPartySection
 	}
 
 	/**
-	 * The meter's {@code dmg · luck} ({@code dps · luck} live, T-216), as the Damage card's switch: the picked word
-	 * bright, a click picks. T-238: no skill (edition D hides the rows' Skill column).
+	 * The meter's {@code dmg · exp · luck} ({@code dps · exp · luck} live, T-216), as the Damage card's switch: the
+	 * picked word bright, a click picks. T-238: no skill. T-247: expected, to rank the party without luck.
 	 */
 	static final class MetricSwitch extends SidePanelFightTab.Segmented
 	{
-		static final String[] TIPS = {"Sort the rows by damage", "Sort the rows by luck"};
-		static final String[] LIVE_TIPS = {"Sort the rows by DPS", "Sort the rows by luck"};
+		static final String[] TIPS = {"Sort the rows by damage", "Sort the rows by expected damage: who did the most "
+			+ "without luck", "Sort the rows by luck"};
+		static final String[] LIVE_TIPS = {"Sort the rows by DPS", "Sort the rows by expected DPS: who is doing the most "
+			+ "without luck", "Sort the rows by luck"};
 
 		MetricSwitch(SidePanelParty.Metric picked, java.util.function.Consumer<SidePanelParty.Metric> onPick)
 		{
@@ -286,7 +288,8 @@ final class SidePanelPartySection
 
 		private static String[] labels(boolean live)
 		{
-			return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.LUCK.word(live)};
+			return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.EXP.word(live),
+				SidePanelParty.Metric.LUCK.word(live)};
 		}
 
 		void set(SidePanelParty.Metric m)

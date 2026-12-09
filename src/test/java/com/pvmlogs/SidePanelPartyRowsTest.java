@@ -90,7 +90,6 @@ public class SidePanelPartyRowsTest
 		// Its tooltip names who is in it and says the damage is estimated; the paragraph under the meter is gone.
 		assertTrue(group.tip, group.tip.contains("Ash Kettle"));
 		assertTrue(group.tip, group.tip.contains("estimated"));
-		assertNull(t.othersNote);
 		// Two in the fight: "2 members", which can't be split.
 		final SidePanelParty.Input both = SidePanelPartyExamples.yamaDuoWithAway(false);
 		both.inFight.add(78L);
@@ -136,7 +135,7 @@ public class SidePanelPartyRowsTest
 		final List<String> before = new ArrayList<>();
 		for (PanelSnapshot.PartyRow r : t.rows)
 		{
-			before.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.skill);
+			before.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.expText);
 		}
 		// By damage: you (6,240), Quillon, then the group.
 		assertEquals(SidePanelParty.YOU_ID, m.shown().get(0).id);
@@ -144,14 +143,14 @@ public class SidePanelPartyRowsTest
 		m.setMetric(SidePanelParty.Metric.LUCK);
 		assertEquals(QUILLON, m.shown().get(0).id);
 		assertTrue(m.shown().get(2).others);
-		// By skill: your 98% before Quillon's 93%.
-		m.setMetric(SidePanelParty.Metric.EXEC);
+		// T-247: by expected damage (Skill's column is gone): your 6,960 before Quillon's 5,210.
+		m.setMetric(SidePanelParty.Metric.EXP);
 		assertEquals(SidePanelParty.YOU_ID, m.shown().get(0).id);
 		// The figures are the same whatever is picked.
 		final List<String> after = new ArrayList<>();
 		for (PanelSnapshot.PartyRow r : t.rows)
 		{
-			after.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.skill);
+			after.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.expText);
 		}
 		assertEquals(before, after);
 		// In the panel: picking luck sorts the meter.
@@ -161,7 +160,39 @@ public class SidePanelPartyRowsTest
 		p.partySection().pick(SidePanelParty.Metric.LUCK);
 		assertEquals(QUILLON, p.partySection().meter().shown().get(0).id);
 		assertEquals(SidePanelParty.Metric.LUCK, p.partySection().meter().metric());
-		assertTrue(SidePanelPartySection.MetricSwitch.TIPS[1].startsWith("Sort the rows by luck"));
+		assertTrue(SidePanelPartySection.MetricSwitch.TIPS[2].startsWith("Sort the rows by luck"));
+	}
+
+	/**
+	 * T-247 (Eric, 12-08: "Expected value is important for knowing which player in the party did the most damage without
+	 * luck as a factor"): each sharing row's expected damage beside its damage, expected DPS live; none on the group's.
+	 */
+	@Test
+	public void eachMemberShowsExpectedBesideDamage()
+	{
+		for (boolean larger : new boolean[]{false, true})
+		{
+			SidePanelStyle.setText(larger, false);
+			final PanelSnapshot.PartyTab after = SidePanelParty.party(SidePanelPartyExamples.yamaDuoWithAway(false));
+			final SidePanelPartyMeter m = painted(after, "A");
+			// Their weapon's expected and the same other damage: 6,960 for you, 5,210 for Quillon (no thrall here).
+			assertEquals("6,960", m.lastExp(SidePanelParty.YOU_ID));
+			assertEquals("5,210", m.lastExp(QUILLON));
+			assertNull(m.lastExp(77L));
+			assertEquals(0, m.cutNames());
+			// Live: expected DPS over each member's own clock, as their DPS is.
+			final SidePanelParty.Input in = SidePanelPartyExamples.yamaDuoWithAway(true);
+			final PanelSnapshot.PartyTab live = SidePanelParty.party(in);
+			final SidePanelPartyMeter lm = painted(live, "A");
+			final LuckVsSkillUpdate q = in.members.get(1).figures;
+			assertEquals(String.format(java.util.Locale.ENGLISH, "%.1f", (q.e + q.o) / (q.ct * 0.6)), lm.lastExp(QUILLON));
+			// Yours live is the card's expected DPS.
+			lm.setYours("26.0", "29.4");
+			assertEquals("29.4", lm.exp(live.row(SidePanelParty.YOU_ID)));
+			// Both on the hover.
+			assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(after.row(QUILLON), null)).contains("Expected: 5,210 damage"));
+		}
+		SidePanelStyle.setText(false, false);
 	}
 
 	@Test

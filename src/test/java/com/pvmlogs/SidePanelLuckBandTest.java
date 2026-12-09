@@ -85,7 +85,8 @@ public class SidePanelLuckBandTest
 		assertTrue(live.luckWord.text, live.luckWord.text.matches("lucky|average|unlucky"));
 		// The party's.
 		final PanelSnapshot.PartyTab party = SidePanelParty.party(SidePanelPartyExamples.toa());
-		assertEquals("top 12%", party.rows.get(0).luck[0]);
+		// T-247: the band reads in the row's luck words (its luck column's text is gone).
+		assertTrue(party.rows.get(0).luckWords, party.rows.get(0).luckWords.startsWith("top 12% ("));
 	}
 
 	@Test

@@ -123,16 +123,17 @@ public class SidePanelAlignmentTest
 		party.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
 		final SidePanelPartySection.MetricSwitch metric = all(party.partySection().top(),
 			SidePanelPartySection.MetricSwitch.class).get(0);
-		assertEquals("[dmg, luck]", metric.words().toString());
+		// T-247: expected between damage and luck.
+		assertEquals("[dmg, exp, luck]", metric.words().toString());
 		hoverAndCheck(metric, SidePanelPartySection.MetricSwitch.TIPS);
 		// A click picks it.
-		final Rectangle r = metric.pill(1);
+		final Rectangle r = metric.pill(2);
 		for (java.awt.event.MouseListener l : metric.getMouseListeners())
 		{
 			l.mouseClicked(new MouseEvent(metric, MouseEvent.MOUSE_CLICKED, 0L, 0, r.x + 2, r.y + 2, 1, false));
 		}
 		assertEquals(SidePanelParty.Metric.LUCK, party.partySection().metric());
-		assertEquals(1, metric.picked());
+		assertEquals(2, metric.picked());
 	}
 
 	@Test

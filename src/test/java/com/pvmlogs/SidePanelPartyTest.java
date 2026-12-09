@@ -74,7 +74,6 @@ public class SidePanelPartyTest
 		assertEquals(SidePanelParty.COLOURS[1], t.rows.get(2).colour);
 		assertEquals(SidePanelParty.OTHERS, t.rows.get(3).colour);
 		// T-208: what others is, on its row's hover, not a paragraph under the meter.
-		assertNull(t.othersNote);
 		assertEquals(SidePanelParty.OTHERS_NOTE, t.rows.get(3).tip);
 	}
 
@@ -97,7 +96,6 @@ public class SidePanelPartyTest
 		assertEquals(0, SidePanelParty.others(in.othersDamage, in.members));
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
 		assertEquals(Arrays.asList("Moss Pike", "you", "Brindle"), names(t));
-		assertNull(t.othersNote);
 		// The duo: everyone's damage is a member's.
 		assertFalse(names(SidePanelParty.party(SidePanelPartyExamples.duo())).contains("others"));
 	}
@@ -111,51 +109,19 @@ public class SidePanelPartyTest
 	}
 
 	@Test
-	public void luckAndExecutionAfterTheRoomOnly()
+	public void luckAfterTheRoomOnly()
 	{
 		final PanelSnapshot.PartyTab after = SidePanelParty.party(SidePanelPartyExamples.toa());
 		assertTrue(after.after);
-		assertEquals(Arrays.asList("top 12%", "8 s"), Arrays.asList(after.rows.get(0).luck));
-		// T-194: luck's violet by the roll's strength: 88 bright, 9 dim.
-		assertEquals(SidePanelStyle.LUCK_BRIGHT, after.rows.get(0).luckColour);
-		assertEquals(Arrays.asList("bottom 9%", "12 s"), Arrays.asList(after.rows.get(2).luck));
-		assertEquals(SidePanelStyle.LUCK_DIM, after.rows.get(2).luckColour);
-		// Execution, and the uptime's idle ticks beside it (Eric's default).
-		assertEquals(Arrays.asList("84%", "-13t"), Arrays.asList(after.rows.get(2).exec));
+		// T-247: the band and its seconds are the row's luck words (its luck and Execution columns' texts are gone).
+		assertEquals("top 12% (8 s faster)", after.rows.get(0).luckWords);
+		assertEquals("bottom 9% (12 s slower)", after.rows.get(2).luckWords);
 		final PanelSnapshot.PartyTab live = SidePanelParty.party(SidePanelPartyExamples.tobLive());
 		assertFalse(live.after);
 		for (PanelSnapshot.PartyRow r : live.rows)
 		{
-			assertEquals("", r.luck[0]);
+			assertEquals("", r.luckWords);
 		}
-	}
-
-	@Test
-	public void aMembersBreakdownHasTheirAttacksLuckExecutionAndDamageTaken()
-	{
-		final PanelSnapshot.PartyRow you = SidePanelParty.party(SidePanelPartyExamples.toa()).row(SidePanelParty.YOU_ID);
-		final PanelSnapshot.PartyBreakdown b = you.breakdown;
-		assertEquals("You", b.title);
-		assertEquals("2nd of 3 · 29% · 22.9 dps", b.place);
-		assertEquals(2, b.attacks.size());
-		final PanelSnapshot.PartyAttack bow = b.attacks.get(0);
-		assertEquals("Twisted bow", bow.name);
-		assertEquals("2,410  81%", bow.right);
-		assertEquals("18.7 dps · 105% of expected", bow.line1);
-		assertEquals("hit 41 of 52", bow.line2);
-		assertEquals("Zaryte crossbow spec", b.attacks.get(1).name);
-		assertEquals("landed 3 of 4", b.attacks.get(1).line2);
-		final List<String> summary = new ArrayList<>();
-		for (PanelSnapshot.Row r : b.summary)
-		{
-			summary.add((r.indent ? "  " : "") + r.left.text + " | " + r.right.text);
-		}
-		assertEquals(Arrays.asList("luck | average (1 s slower)", "skill | 91%", "  uptime | 97% (-6 ticks)",
-			"  prayer | 100%", "  gear | 98% (-23 dmg)", "  stat boost | 97% (-35 dmg)", "damage taken | 71 (7 hits)"),
-			summary);
-		// The rows a sender summed the rest into, and a spell.
-		final LuckVsSkillUpdate.Row rest = SidePanelPartyExamples.attacks(-1, 3, 2, 40, 38, false);
-		assertEquals(SidePanelParty.OTHER_ATTACKS, SidePanelParty.attackName(rest, SidePanelPartyExamples::itemName));
 	}
 
 	@Test
@@ -170,19 +136,9 @@ public class SidePanelPartyTest
 		assertEquals(2_000, raid.d);
 		assertEquals(2_000, raid.e, 1e-9);
 		assertEquals(160, raid.st);
-		assertEquals(22, raid.il);
 		assertEquals("Theatre of Blood", raid.r);
-		// One scythe row, summed.
-		assertEquals(1, raid.rows().size());
-		assertEquals(50, raid.rows().get(0).a);
-		// Luck weighed by what was expected of each room; Execution by its ticks.
+		// Luck weighed by what was expected of each room.
 		assertEquals((0.8 * 1_100 + 0.2 * 900) / 2_000, raid.p, 1e-9);
-		assertEquals((0.9 * 100 + 0.8 * 60) / 160, raid.x, 1e-9);
-		// The rooms' series end to end.
-		final int[][] s = SidePanelParty.concat(Arrays.asList(Arrays.asList(new PartyBoard.Point(5, 100, 90),
-			new PartyBoard.Point(10, 300, 280)), Arrays.asList(new PartyBoard.Point(5, 50, 60))));
-		assertEquals(Arrays.asList(5, 10, 15), Arrays.asList(s[0][0], s[0][1], s[0][2]));
-		assertEquals(Arrays.asList(100, 300, 350), Arrays.asList(s[1][0], s[1][1], s[1][2]));
 		// The raid's tab has the switch on Whole raid, and a member who left stays, muted.
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.tobRaid());
 		assertEquals(Boolean.TRUE, t.wholeRaid);

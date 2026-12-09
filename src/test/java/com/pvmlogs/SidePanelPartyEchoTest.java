@@ -63,7 +63,6 @@ public class SidePanelPartyEchoTest
 			final String at = pair[1].scope + ": ";
 			// The header's party DPS is the total over the time.
 			assertEquals(at, off.partyDps, on.partyDps);
-			assertEquals(at, off.othersNote, on.othersNote);
 			// The Fight tab's line: your rank, of the members counted, and your share.
 			assertEquals(at, SidePanelPartyExamples.fightLine(off), SidePanelPartyExamples.fightLine(on));
 			// Every row but the echo's reads as it did, in the same order.
@@ -82,10 +81,6 @@ public class SidePanelPartyEchoTest
 				final PanelSnapshot.PartyRow b = counted.get(i);
 				assertEquals(at + a.name, a.name, b.name);
 				assertEquals(at + a.name, String.join("|", a.dmg), String.join("|", b.dmg));
-				if (a.breakdown != null)
-				{
-					assertEquals(at + a.name, a.breakdown.place, b.breakdown.place);
-				}
 			}
 			// The echo reads as you do, in your place.
 			final PanelSnapshot.PartyRow you = row(on, SidePanelParty.YOU_NAME);
@@ -93,7 +88,6 @@ public class SidePanelPartyEchoTest
 			assertTrue(echo.echo);
 			assertFalse(echo.others);
 			assertEquals(at, String.join("|", you.dmg), String.join("|", echo.dmg));
-			assertEquals(at, you.breakdown.place, echo.breakdown.place);
 		}
 	}
 

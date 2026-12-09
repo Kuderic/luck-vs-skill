@@ -18,7 +18,7 @@ import javax.swing.JComponent;
  * T-125: the party's meter (on the Fight tab since T-176). One row a member, a bar behind each filled to its share of
  * the top member's damage in the member's colour with a solid edge, the player's own row bold and white, the group of
  * members not running Luck vs Skill (or {@code others}) last in grey. One component paints every row: a board change is
- * one repaint, never a layout, and a hover only repaints (T-046). Clicking a member opens their breakdown.
+ * one repaint, never a layout, and a hover only repaints (T-046).
  * <p>
  * T-208 (Eric: "is there a way to show 3 numbers at the forefront ... dmg, luck, skill?"): every sharing member's row
  * shows all three at a glance, painted: the damage; luck as a mini track in its three strengths with the marker (white
@@ -27,8 +27,11 @@ import javax.swing.JComponent;
  * and skill are on the row's hover. The header's switch sorts the rows by damage, luck or skill.
  * <p>
  * T-216 (Eric: "The three numbers for dmg, luck, skill during the fight have no header"; "Do you think dps makes more
- * sense than dmg during a live fight?"): a header row over the columns, {@code dps luck skill} live and {@code dmg luck
- * skill} after, the switch's pick in its selected style; the first column DPS live (yours the card's), damage after.
+ * sense than dmg during a live fight?"): a header row over the columns, the switch's pick in its selected style; the
+ * first column DPS live (yours the card's), damage after.
+ * <p>
+ * T-247 (edition D): {@code dmg exp luck} ({@code dps exp luck} live): each member's expected damage (expected DPS live)
+ * beside their damage, and the rows sortable by it.
  */
 final class SidePanelPartyMeter extends JComponent
 {
@@ -41,8 +44,9 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-208: the rows in the order shown: the members by the switch's figure, the group and listed rows after. */
 	private List<PanelSnapshot.PartyRow> shown = Collections.emptyList();
 	private SidePanelParty.Metric metric = SidePanelParty.Metric.DMG;
-	/** T-216: your DPS as the card has it (T-200), live; null for none. */
+	/** T-216: your DPS as the card has it (T-200), and T-247 its expected DPS, live; null for none. */
 	private String yourDps;
+	private String yourExp;
 	private int hover = -1;
 	/** How many value columns the last paint fitted: the DPS column goes first where a name would be cut to nothing. */
 	private int shownColumns;
@@ -87,12 +91,13 @@ final class SidePanelPartyMeter extends JComponent
 		repaint();
 	}
 
-	/** T-216: your DPS on your row live, the card's (T-200); null for the model's. A repaint. */
-	void setYourDps(String dps)
+	/** T-216: your DPS and expected DPS on your row live, the card's (T-200); null for the model's. A repaint. */
+	void setYours(String dps, String exp)
 	{
-		if (!java.util.Objects.equals(dps, yourDps))
+		if (!java.util.Objects.equals(dps, yourDps) || !java.util.Objects.equals(exp, yourExp))
 		{
 			yourDps = dps;
+			yourExp = exp;
 			shown = order(rows, metric, yourRate());
 			repaint();
 		}
@@ -117,14 +122,21 @@ final class SidePanelPartyMeter extends JComponent
 		return r.you && r.live && yourDps != null ? yourDps : r.first();
 	}
 
+	/** T-247: the expected column's figure: expected DPS live (yours the card's), expected damage after. */
+	String exp(PanelSnapshot.PartyRow r)
+	{
+		return r.you && r.live && yourExp != null ? yourExp : r.exp();
+	}
+
 	/**
-	 * T-216: the header's words, one a column: {@code dps luck} live, {@code dmg luck} after (T-238: edition D hides the
-	 * Skill column).
+	 * T-216: the header's words, one a column: {@code dps exp luck} live, {@code dmg exp luck} after (T-238: no Skill
+	 * column; T-247: expected).
 	 */
 	String[] headerWords()
 	{
 		final boolean live = live();
-		return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.LUCK.word(live)};
+		return new String[]{SidePanelParty.Metric.DMG.word(live), SidePanelParty.Metric.EXP.word(live),
+			SidePanelParty.Metric.LUCK.word(live)};
 	}
 
 	/** T-216: a header over the rows wherever there's a member's figures: not over members listed alone. */
@@ -151,8 +163,8 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/**
-	 * T-208: the rows in the order shown. The members by {@code m}'s figure, highest first (damage; luck's percentile;
-	 * the Skill share), those without one after them, you first among equals; then the group, others and listed rows.
+	 * T-208: the rows in the order shown. The members by {@code m}'s figure, highest first (damage; T-247 expected damage;
+	 * luck's percentile), those without one after them, you first among equals; then the group, others and listed rows.
 	 */
 	static List<PanelSnapshot.PartyRow> order(List<PanelSnapshot.PartyRow> rows, SidePanelParty.Metric m)
 	{
@@ -189,10 +201,10 @@ final class SidePanelPartyMeter extends JComponent
 		}
 		else if (m != SidePanelParty.Metric.DMG)
 		{
-			// A stable sort: equals keep the damage order the model gave them.
+			// A stable sort: equals keep the damage order the model gave them. T-247: expected live by expected DPS.
 			members.sort(java.util.Comparator.comparingDouble((PanelSnapshot.PartyRow r) ->
 			{
-				final double v = m == SidePanelParty.Metric.LUCK ? r.luckP : r.skillShare;
+				final double v = m == SidePanelParty.Metric.LUCK ? r.luckP : r.live ? r.expRate : r.expected;
 				return Double.isNaN(v) || v < 0 ? Double.POSITIVE_INFINITY : -v;
 			}));
 		}
@@ -261,8 +273,8 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/**
-	 * T-208, T-216: what a member's row doesn't show: both figures, damage and DPS, its share, luck in words; {@code dps}
-	 * yours from the card, null for the row's.
+	 * T-208, T-216: what a member's row doesn't show: both figures, damage and DPS, its share, T-247 the expected of
+	 * each, luck in words; {@code dps} yours from the card, null for the row's.
 	 */
 	static String rowTip(PanelSnapshot.PartyRow r, String dps)
 	{
@@ -270,6 +282,10 @@ final class SidePanelPartyMeter extends JComponent
 		b.append(r.you ? "You" : r.name).append(": ").append(r.dmg[0]).append(" damage, ").append(r.dmg[2])
 			.append(" of the party's, ").append(dps != null ? dps : r.dmg[1]).append(" dps").append(r.live ? " so far."
 			: ".");
+		if (!r.expText.isEmpty())
+		{
+			b.append("<br>Expected: ").append(r.expText).append(" damage, ").append(r.expRateText).append(" dps.");
+		}
 		if (!r.luckWords.isEmpty())
 		{
 			b.append("<br>Luck: ").append(r.luckWords).append(r.live ? " so far." : ".");
@@ -318,9 +334,11 @@ final class SidePanelPartyMeter extends JComponent
 		final Font small = SidePanelStyle.Type.SMALL.font();
 		final FontMetrics fb = SidePanelStyle.metrics(g, body);
 		final FontMetrics fs = SidePanelStyle.metrics(g, small);
-		// T-208: figures on the right of each member's row: damage and luck's mini track (T-238: no skill), each column
-		// as wide as its widest; the group and others rows have their damage in the first column alone.
+		// T-208: figures on the right of each member's row: damage, T-247 expected damage and luck's mini track (T-238:
+		// no skill), each column as wide as its widest; the group and others rows have their damage in the first column
+		// alone.
 		int dmgW = 0;
+		int expW = 0;
 		final boolean header = header(rows);
 		final String[] words = headerWords();
 		for (PanelSnapshot.PartyRow r : shown)
@@ -330,16 +348,21 @@ final class SidePanelPartyMeter extends JComponent
 			if (!r.listed && !r.others)
 			{
 				dmgW = Math.max(dmgW, fs.stringWidth(first(r)));
+				expW = Math.max(expW, fs.stringWidth(exp(r)));
 			}
 		}
 		dmgW = header ? Math.max(dmgW, fs.stringWidth(words[0]) + 2 * PILL_PAD) : dmgW;
+		expW = header ? Math.max(expW, fs.stringWidth(words[1]) + 2 * PILL_PAD) : expW;
 		final int trackW = TRACK_W;
-		final int right = 3 + trackW + GAP + dmgW;
+		final int trackX = w - 3 - trackW;
+		final int expRight = trackX - GAP;
+		final int dmgRight = expRight - expW - GAP;
+		final int right = w - dmgRight + dmgW;
 		// T-128: with any Discord picture on the board, every member's row keeps a picture's room, so names line up.
 		final boolean pictures = anyPicture();
 		final int picture = pictures ? pictureSize() : 0;
 		final int nameX = NAME_X + (pictures ? picture + 4 : 0);
-		shownColumns = 2;
+		shownColumns = 3;
 		final int nameRoom = w - nameX - right - 4;
 		cutNames = 0;
 		final int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
@@ -348,9 +371,7 @@ final class SidePanelPartyMeter extends JComponent
 		if (header)
 		{
 			// T-216: the header, each word over its column's centre; the switch's pick in its selected style.
-			final int trackX = w - 3 - trackW;
-			final int dmgRight = trackX - GAP;
-			final int[] centre = {dmgRight - dmgW / 2, trackX + trackW / 2};
+			final int[] centre = {dmgRight - dmgW / 2, expRight - expW / 2, trackX + trackW / 2};
 			g.setFont(small);
 			headerBoxes.clear();
 			for (int c = 0; c < words.length; c++)
@@ -390,7 +411,7 @@ final class SidePanelPartyMeter extends JComponent
 			final String name = r.name + (r.left ? " (left)" : "");
 			// T-167: a listed member's row has no values: the name and its hint take the row. T-208: the group's row has its
 			// damage alone, in the damage column, so its name has the same room as a member's.
-			final int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, w - nameX - 4 - (3 + trackW + GAP)
+			final int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, dmgRight - nameX - 4
 				- fs.stringWidth(first(r))) : nameRoom;
 			final String shownName = cut(name, fn, room);
 			cutNames += shownName.equals(name) ? 0 : 1;
@@ -417,8 +438,6 @@ final class SidePanelPartyMeter extends JComponent
 				continue;
 			}
 			g.setFont(small);
-			final int trackX = w - 3 - trackW;
-			final int dmgRight = trackX - GAP;
 			g.setColor(muted || r.others ? SidePanelStyle.MUTED : SidePanelStyle.VALUE);
 			final String first = first(r);
 			g.drawString(first, dmgRight - fs.stringWidth(first), y + smallBase);
@@ -427,6 +446,11 @@ final class SidePanelPartyMeter extends JComponent
 			{
 				continue;
 			}
+			// T-247: the expected figure, a step quieter than the damage beside it.
+			final String exp = exp(r);
+			g.setColor(muted ? SidePanelStyle.MUTED : SidePanelStyle.BODY);
+			g.drawString(exp, expRight - fs.stringWidth(exp), y + smallBase);
+			lastExps.put(r.id, exp);
 			// Luck: the mini track in its three strengths, the marker where luck sits.
 			if (!Double.isNaN(r.luckP))
 			{
@@ -452,6 +476,14 @@ final class SidePanelPartyMeter extends JComponent
 	String lastFirst(long id)
 	{
 		return lastFirsts.get(id);
+	}
+
+	/** T-247: each row's expected figure at the last paint, for tests. */
+	private final java.util.Map<Long, String> lastExps = new java.util.HashMap<>();
+
+	String lastExp(long id)
+	{
+		return lastExps.get(id);
 	}
 
 	/** T-208: luck's mini track, as Luck's folded summary has it: three strengths, the marker 2 px over and under. */
@@ -542,16 +574,6 @@ final class SidePanelPartyMeter extends JComponent
 		g.drawImage(src, 0, 0, px, px, null);
 		g.dispose();
 		return out;
-	}
-
-	private static int right(int[] cw, boolean[] show)
-	{
-		int r = 3;
-		for (int c = 0; c < cw.length; c++)
-		{
-			r += show[c] ? cw[c] + GAP : 0;
-		}
-		return r;
 	}
 
 	/** T-167: the hint each row drew at the last paint, by id, for the fit tests; empty where none fitted. */
