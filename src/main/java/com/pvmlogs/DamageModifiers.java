@@ -302,13 +302,6 @@ class DamageModifiers
 		return npc == null ? null : tracker.window(npc.getIndex(), state, client.getTickCount());
 	}
 
-	/** The boss's uptime allowances (T-074); empty for one with none. */
-	List<BossRules.UptimeAllowance> uptimeAllowances(NPC npc)
-	{
-		BossRules rules = npc == null ? null : monsters.rules();
-		BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
-		return boss == null || boss.uptimeAllowances == null ? Collections.emptyList() : boss.uptimeAllowances;
-	}
 
 	/** A damage-over-time splat of this kind landed on the npc (T-087: the Maggot King's burn stacks). */
 	void onBossDot(NPC npc, String kind, int amount)

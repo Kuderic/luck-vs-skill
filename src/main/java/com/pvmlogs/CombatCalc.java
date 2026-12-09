@@ -4583,20 +4583,13 @@ class CombatCalc
 				up.append(up.length() == 0 ? "" : ", ").append(prayer);
 			}
 		}
-		lines.add(String.format("Prayers up: %s (goal %s, %s)",
-			up.length() == 0 ? "none" : up.toString(), prayerGoal(),
-			hasOffensivePrayer() ? "met" : "NOT met"));
+		lines.add("Prayers up: " + (up.length() == 0 ? "none" : up.toString()));
 
 		int spec = specialAttackMaxHit(npcId);
 		if (spec > 0)
 		{
 			lines.add("Spec max hit " + spec);
 		}
-		Skill main = attackStyle().getAttackType() == AttackType.MAGIC ? Skill.MAGIC
-			: attackStyle().getAttackType() == AttackType.RANGED ? Skill.RANGED : Skill.STRENGTH;
-		int base = client.getRealSkillLevel(main);
-		lines.add(String.format("Efficiency goal: %s, %s at %d (+%d)",
-			prayerGoal(), main, base + maxBoost(main, base), maxBoost(main, base)));
 
 		// Kept for bug reports: these raw values are what expose a misread. Every raid varbit that might say "I am in a
 		// raid", so the ones that clear on leaving can be told from the ones that do not - ToA's raid level and ToB's
@@ -4665,119 +4658,8 @@ class CombatCalc
 		return activePrayer("meleeStrength", 1.0, PrayerIdeal.Goal::getStrengthMultiplier);
 	}
 
-	// Expected damage if the attack had been set up properly: the configured prayer up and stats at full boost, everything
-	// else exactly as it is. Over the ticks the attack really took, so a loadout swinging at another speed would be
-	// compared per tick; the weapon is held fixed, so today the speeds are the same and this is the plain average hit.
-	double idealAverageHit(int npcId)
-	{
-		Loadout best = bestGear(npcId);
-		double hit = averageHitWith(best, npcId, IDEAL);
-		int bestSpeed = attackSpeedWith(best);
-		int wornSpeed = attackSpeedTicks();
-		return hit < 0 || bestSpeed == wornSpeed ? hit : hit * wornSpeed / bestSpeed;
-	}
 
-	/**
-	 * Whether a switch was available and not made, to what, and what it cost.
-	 * Compared by contents, never by identity: the answer is held across ticks
-	 * while the worn loadout is rebuilt each one, so the same gear is two objects
-	 * a tick later.
-	 */
-	SwitchCheck switchCheck(int npcId)
-	{
-		Loadout best = bestGear(npcId);
-		Loadout worn = gear();
-		if (best.sameItems(worn))
-		{
-			return SwitchCheck.NONE;
-		}
-		double wornHit = averageHitWith(worn, npcId, IDEAL);
-		double bestHit = averageHitWith(best, npcId, IDEAL);
-		int wornSpeed = attackSpeedTicks();
-		int bestSpeed = attackSpeedWith(best);
-		return new SwitchCheck(worn, best, wornHit, wornSpeed, bestHit, bestSpeed);
-	}
 
-	/**
-	 * One tick's switch check: whether the worn loadout fell short of the best
-	 * one on hand, and by how much. Holds the two loadouts rather than their
-	 * names, so the description costs nothing until a missed attack asks for it.
-	 */
-	static final class SwitchCheck
-	{
-		static final SwitchCheck NONE = new SwitchCheck(null, null, 0, 1, 0, 1);
-
-		private final Loadout worn;
-		private final Loadout best;
-		private final double wornHit;
-		private final int wornSpeed;
-		private final double bestHit;
-		private final int bestSpeed;
-
-		SwitchCheck(Loadout worn, Loadout best, double wornHit, int wornSpeed, double bestHit, int bestSpeed)
-		{
-			this.worn = worn;
-			this.best = best;
-			this.wornHit = wornHit;
-			this.wornSpeed = wornSpeed;
-			this.bestHit = bestHit;
-			this.bestSpeed = bestSpeed;
-		}
-
-		boolean isMissed()
-		{
-			return best != null;
-		}
-
-		/** Expected damage the attack lost by not switching. See GearSearch.switchCost. */
-		double cost()
-		{
-			return isMissed() ? GearSearch.switchCost(wornHit, wornSpeed, bestHit, bestSpeed) : 0;
-		}
-
-		/** What would have been switched to, and both loadouts' damage per tick, for the debug log. */
-		String describe()
-		{
-			if (!isMissed())
-			{
-				return "nothing better on hand";
-			}
-			return String.format("%s; damage per tick %.3f worn, %.3f switched (speed %d / %d), costing %.2f a hit",
-				swaps(), GearSearch.perTick(wornHit, wornSpeed), GearSearch.perTick(bestHit, bestSpeed), wornSpeed, bestSpeed,
-				cost());
-		}
-
-		/** The slots the best loadout swaps, by item name ("BODY Crystal body -> Masori body"); null when none. */
-		String swaps()
-		{
-			if (!isMissed())
-			{
-				return null;
-			}
-			StringBuilder swaps = new StringBuilder();
-			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
-			{
-				if (worn.id(slot) != best.id(slot))
-				{
-					swaps.append(swaps.length() == 0 ? "" : ", ").append(slot).append(' ')
-						.append(worn.id(slot) < 0 ? "empty" : worn.name(slot)).append(" -> ")
-						.append(best.id(slot) < 0 ? "empty" : best.name(slot));
-				}
-			}
-			return swaps.toString();
-		}
-
-		/** The best loadout's average hit and the worn one's, at the ideal prayer and boost; 0 when nothing better. */
-		double bestHit()
-		{
-			return bestHit;
-		}
-
-		double wornHit()
-		{
-			return wornHit;
-		}
-	}
 
 	// The best gear against this target, held until the weapon, the combat style or what the player has on them moves.
 	// Deliberately not the worn items: switching into the answer must not throw it away, or the search runs on every
@@ -4869,16 +4751,6 @@ class CombatCalc
 		return averageHitAs(npcId, prayerHeld ? PRAYER_HELD : REAL);
 	}
 
-	/**
-	 * The same attack with every stat it rolls on at the full boost, and nothing
-	 * else changed - the prayer as it was, the gear as worn. Less the actual
-	 * figure, that is what the missing boost cost.
-	 */
-	double boostedAverageHit(int npcId, boolean prayerHeld)
-	{
-		// With the intended prayer held, "that prayer at full boost" is the ideal setup on the worn gear.
-		return averageHitAs(npcId, prayerHeld ? IDEAL : BOOSTED);
-	}
 
 	private double averageHitAs(int npcId, int as)
 	{

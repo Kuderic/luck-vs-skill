@@ -304,10 +304,6 @@ class BossRules
 		DrainRules defenceDrain;
 		/** Schema 5: what it does to the player's damage, and when; null for nothing. */
 		DamageModifierRules damageModifiers;
-		/** T-074: the idle ticks its mechanics may excuse from uptime, by the damage-modifier state they ride on. */
-		List<UptimeAllowance> uptimeAllowances;
-		/** T-191: a stall the strategy guides teach (Cerberus's), excused from uptime after the fight; null for none. */
-		StallRule stall;
 		/**
 		 * T-226: the most one of the player's hitsplats may deal on some of its ids, and what happens to one over it; null
 		 * for none.
@@ -320,8 +316,6 @@ class BossRules
 		 * world is the same boss, whatever its index.
 		 */
 		boolean onePerWorld;
-		/** T-097: after it comes back into view (the Mole after a burrow), the run to it is excused by its length; null for none. */
-		ChaseRule chaseByDistance;
 		/** T-086: an attack on the tick of one of its animations that ignores the weapon's attack delay; null for none. */
 		MeleePunish meleePunish;
 		/** T-135: the hitpoints it spawns with while another boss is low (Yama's phase 3 flares, at half); null for full. */
@@ -426,26 +420,6 @@ class BossRules
 		int[] ticksAfterAnim;
 	}
 
-	/**
-	 * T-086: a boss move the player may answer with an attack outside the
-	 * weapon's speed (the Maggot King's slam). The attack thrown {@link
-	 * #afterTicks} after the boss starts {@link #onBossAnim} is the punish: it
-	 * neither waits for the weapon's cooldown nor starts one, so the weapon's
-	 * next attack is still due when it was. Booking only; what the punish does to
-	 * the attack's accuracy and damage is the calc's.
-	 */
-	/**
-	 * T-097: the run back to a boss that came back into view somewhere else
-	 * (the Giant Mole after a burrow). The idle ticks it excuses are the ticks
-	 * running takes to bring it within the weapon's reach, at 2 tiles a tick,
-	 * plus {@link #margin}.
-	 */
-	static final class ChaseRule
-	{
-		/** Ticks allowed beyond the run itself: seeing her, clicking, the swing going out. */
-		int margin;
-		String source;
-	}
 
 	static final class MeleePunish
 	{
@@ -456,50 +430,7 @@ class BossRules
 		String source;
 	}
 
-	/**
-	 * T-074: downtime a boss forces on the player. Idle ticks inside one of the
-	 * named state's windows, up to {@link #maxTicks} a window, are neutral
-	 * "mechanics" ticks rather than lost; those beyond the cap are still lost.
-	 */
-	static final class UptimeAllowance
-	{
-		/** The {@link StateRule} name whose windows it covers. */
-		String state;
-		/** {@code "cast"}: from the player's cast that started the window (the Leviathan's stun); else from its opening. */
-		String from;
-		/** The idle ticks one window may excuse. */
-		int maxTicks;
-		/** Ticks after the window closes it still covers (getting back into position after a special). */
-		int afterTicks;
-		String source;
 
-		boolean fromCast()
-		{
-			return "cast".equals(from);
-		}
-	}
-
-	/**
-	 * T-191: idle time a strategy calls for, held with the boss above an hp mark until her attack count passes a special:
-	 * Cerberus kept above 400 hp so her souls don't come on her 7th or 14th attack. An idle tick is the stall while she is
-	 * above {@link #holdAboveHp} by no more than {@link #hitsAbove} of the player's max hits, and before her
-	 * {@link #beforeAttack}th attack. Judged after the fight, from her attacks counted off her hits on the player, so
-	 * nothing live shows her count.
-	 */
-	static final class StallRule
-	{
-		/** What "Where the time went" calls it. */
-		String name;
-		/** The hp she is held above. */
-		int holdAboveHp;
-		/** How many of the player's max hits above the mark still count as held there. */
-		int hitsAbove;
-		/** The attack the stall waits for at the latest: idle from her starting it on is lost again. */
-		int beforeAttack;
-		/** Two of her hits on the player whose attacks started this far apart or more are two attacks; nearer, one. */
-		int attackGapTicks;
-		String source;
-	}
 
 	/**
 	 * Schema 5 (T-057): a boss's damage modifiers. {@code states} are windows the

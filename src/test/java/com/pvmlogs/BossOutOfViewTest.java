@@ -42,7 +42,6 @@ public class BossOutOfViewTest
 		assertEquals("burrowed", burrowed.name);
 		assertEquals(AnimationID.MOLE_BURROW_DOWN, burrowed.startOnBossAnim[0]);
 		assertEquals(AnimationID.MOLE_BURROW_UP, burrowed.endOnBossAnim[0]);
-		assertEquals("burrowed", mole.uptimeAllowances.get(0).state);
 		// No other boss is one per world yet.
 		assertFalse(RULES.forNpc(NpcID.SNAKEBOSS_BOSS_RANGED).onePerWorld);
 		assertFalse(RULES.forNpc(NpcID.MAGGOT_KING).onePerWorld);
