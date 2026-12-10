@@ -8,7 +8,9 @@ A RuneLite plugin for bossing. It works out what each of your attacks should do,
 
 There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
-<!-- T-251: Eric's recording from slim goes here (T-232's process: 242 px wide, full chroma, every frame checked for names). -->
+<img src="docs/images/recorded-party-yama.webp" alt="Video: the side panel through the end of a duo Yama kill: the card, the party meter and the damage by weapon update as the hits land, then the kill at 3:16 with average luck" width="242">
+
+A duo Yama kill on the side panel: the last ten seconds of hits (at double speed), then the kill at 3:16, luck average, the dice costing five seconds. The partner's name is covered (<a href="docs/images/recorded-party-yama.gif">GIF</a>).
 
 <table>
 <tr>
