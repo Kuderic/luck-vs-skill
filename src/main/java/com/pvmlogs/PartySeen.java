@@ -43,15 +43,15 @@ final class PartySeen
 	/** How long after a room ends a member's last update for it still counts (the room-end message comes after). */
 	static final long LATE_MILLIS = 60_000;
 
-	private static final class Seen
+	static final class Seen
 	{
 		final Set<Long> byScene = new HashSet<>();
 		final Set<Long> bySharing = new HashSet<>();
 	}
 
-	private final Map<Encounter, Seen> rooms = new WeakHashMap<>();
+	final Map<Encounter, Seen> rooms = new WeakHashMap<>();
 	// Members' updates from the websocket thread, waiting for the client thread to match them to a room.
-	private final List<Object[]> shared = new ArrayList<>();
+	final List<Object[]> shared = new ArrayList<>();
 
 	/** A name as both sides are matched: Jagex's form, lower case; null for none. */
 	static String key(String name)
@@ -146,20 +146,6 @@ final class PartySeen
 		{
 			rooms.computeIfAbsent(room, r -> new Seen());
 		}
-	}
-
-	/** How many were proved by their own updates (for the log). */
-	synchronized int sharing(Encounter room)
-	{
-		Seen s = room == null ? null : rooms.get(room);
-		return s == null ? 0 : s.bySharing.size();
-	}
-
-	/** The log line at the fight's end: counts only, never a name. */
-	static String line(String room, int inFight, int members, int sharing)
-	{
-		return String.format(Locale.ENGLISH, "PARTY SEEN %s: %d of %d members in the fight (%d of them by their own "
-			+ "updates)", room, inFight, members, sharing);
 	}
 
 	synchronized void clear()
