@@ -11,8 +11,8 @@ import net.runelite.client.party.PartyService;
 @Singleton
 class PartyHitpoints
 {
-	private final Client client;
-	private final PartyService partyService;
+	final Client client;
+	final PartyService partyService;
 
 	@Inject
 	PartyHitpoints(Client client, PartyService partyService)
@@ -39,7 +39,7 @@ class PartyHitpoints
 		}
 		for (PartyMember member : partyService.getMembers())
 		{
-			final int base = member.getStatBase(Skill.HITPOINTS);
+			int base = member.getStatBase(Skill.HITPOINTS);
 			if (base > highest)
 			{
 				highest = base;

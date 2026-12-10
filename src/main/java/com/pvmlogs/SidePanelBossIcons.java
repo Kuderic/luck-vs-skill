@@ -34,7 +34,7 @@ final class SidePanelBossIcons
 	/** The Fight tab header's icon box, px at 1×: beside the name and the line under it. */
 	static final int HEADER_BOX = 20;
 
-	private SidePanelBossIcons()
+	SidePanelBossIcons()
 	{
 	}
 
@@ -47,9 +47,9 @@ final class SidePanelBossIcons
 	 * Declared before the tables, which use it.
 	 */
 	static final HiscoreSkill FRACTURED_ARCHIVE = byName("THE_FRACTURED_ARCHIVE", "FRACTURED_ARCHIVE");
-	private static final Map<String, HiscoreSkill> HISCORES = hiscores();
+	static final Map<String, HiscoreSkill> HISCORES = hiscores();
 	/** The plugin's names that aren't the hiscores' own (T-054), by {@link #key}. */
-	private static final Map<String, HiscoreSkill> OTHER_NAMES = otherNames();
+	static final Map<String, HiscoreSkill> OTHER_NAMES = otherNames();
 
 	/**
 	 * The sprite for a boss or room name, or {@link #NONE}. {@code raid}: the
@@ -57,7 +57,7 @@ final class SidePanelBossIcons
 	 */
 	static int sprite(String name, RaidType raid)
 	{
-		final HiscoreSkill skill = skill(name, raid);
+		HiscoreSkill skill = skill(name, raid);
 		return skill == null ? NONE : skill.getSpriteId();
 	}
 
@@ -72,13 +72,13 @@ final class SidePanelBossIcons
 		{
 			return null;
 		}
-		final String k = key(name);
-		final HiscoreSkill own = HISCORES.get(k);
+		String k = key(name);
+		HiscoreSkill own = HISCORES.get(k);
 		if (own != null)
 		{
 			return own;
 		}
-		final HiscoreSkill other = OTHER_NAMES.get(k);
+		HiscoreSkill other = OTHER_NAMES.get(k);
 		if (other != null)
 		{
 			return other;
@@ -128,9 +128,9 @@ final class SidePanelBossIcons
 		return name.toLowerCase(Locale.ENGLISH).replace("'", "").replace("’", "").replace("`", "").trim();
 	}
 
-	private static Map<String, HiscoreSkill> hiscores()
+	static Map<String, HiscoreSkill> hiscores()
 	{
-		final Map<String, HiscoreSkill> m = new HashMap<>();
+		Map<String, HiscoreSkill> m = new HashMap<>();
 		for (HiscoreSkill s : HiscoreSkill.values())
 		{
 			if (s.getType() == HiscoreSkillType.BOSS)
@@ -141,19 +141,19 @@ final class SidePanelBossIcons
 		return Collections.unmodifiableMap(m);
 	}
 
-	private static Map<String, HiscoreSkill> otherNames()
+	static Map<String, HiscoreSkill> otherNames()
 	{
 		// T-236: the table is data/boss-icons.json.
-		final Map<String, HiscoreSkill> m = new HashMap<>();
+		Map<String, HiscoreSkill> m = new HashMap<>();
 		for (JsonElement e : GameData.array("boss-icons.json", "otherNames"))
 		{
-			final JsonArray skill = GameData.array(e.getAsJsonObject(), "skill");
-			final String[] names = new String[skill.size()];
+			JsonArray skill = GameData.array(e.getAsJsonObject(), "skill");
+			String[] names = new String[skill.size()];
 			for (int i = 0; i < names.length; i++)
 			{
 				names[i] = skill.get(i).getAsString();
 			}
-			final HiscoreSkill s = byName(names);
+			HiscoreSkill s = byName(names);
 			GameData.array(e.getAsJsonObject(), "names").forEach(n ->
 			{
 				if (s != null)
@@ -184,17 +184,17 @@ final class SidePanelBossIcons
 	// ---- loading, once ----
 
 	/** Where sprites come from: the panel's {@code SpriteManager}; none in tests and renders unless they give one. */
-	private static SidePanelIcons source = SidePanelIcons.NONE;
-	private static final Map<Integer, BufferedImage> loaded = new HashMap<>();
-	private static final Map<Integer, List<Runnable>> waiting = new HashMap<>();
+	static SidePanelIcons source = SidePanelIcons.NONE;
+	static final Map<Integer, BufferedImage> loaded = new HashMap<>();
+	static final Map<Integer, List<Runnable>> waiting = new HashMap<>();
 	/** Scaled copies, by sprite and device size. */
-	private static final Map<Long, BufferedImage> scaled = new HashMap<>();
-	private static int requests;
+	static final Map<Long, BufferedImage> scaled = new HashMap<>();
+	static int requests;
 
 	/** The panel's sprites (T-054). A new source starts a new cache. */
 	static void setSource(SidePanelIcons icons)
 	{
-		final SidePanelIcons s = icons == null ? SidePanelIcons.NONE : icons;
+		SidePanelIcons s = icons == null ? SidePanelIcons.NONE : icons;
 		if (s == source)
 		{
 			return;
@@ -223,17 +223,17 @@ final class SidePanelBossIcons
 			arrived.run();
 			return;
 		}
-		final List<Runnable> queue = waiting.get(sprite);
+		List<Runnable> queue = waiting.get(sprite);
 		if (queue != null)
 		{
 			queue.add(arrived);
 			return;
 		}
-		final List<Runnable> q = new ArrayList<>();
+		List<Runnable> q = new ArrayList<>();
 		q.add(arrived);
 		waiting.put(sprite, q);
 		requests++;
-		final SidePanelIcons from = source;
+		SidePanelIcons from = source;
 		from.sprite(sprite, img ->
 		{
 			if (img == null || from != source)
@@ -241,7 +241,7 @@ final class SidePanelBossIcons
 				return;
 			}
 			loaded.put(sprite, img);
-			final List<Runnable> run = waiting.remove(sprite);
+			List<Runnable> run = waiting.remove(sprite);
 			if (run != null)
 			{
 				for (Runnable r : run)
@@ -267,12 +267,12 @@ final class SidePanelBossIcons
 	 */
 	static BufferedImage scaled(int sprite, int box)
 	{
-		final BufferedImage src = loaded.get(sprite);
+		BufferedImage src = loaded.get(sprite);
 		if (src == null || box <= 0)
 		{
 			return null;
 		}
-		final long k = ((long) sprite << 32) | box;
+		long k = ((long) sprite << 32) | box;
 		BufferedImage img = scaled.get(k);
 		if (img == null)
 		{
@@ -285,39 +285,39 @@ final class SidePanelBossIcons
 	/** {@link #scaled}'s work, without the cache. */
 	static BufferedImage fit(BufferedImage src, int box)
 	{
-		final int w = src.getWidth();
-		final int h = src.getHeight();
-		final double f = Math.min((double) box / w, (double) box / h);
-		final int ow = Math.max(1, (int) Math.round(w * f));
-		final int oh = Math.max(1, (int) Math.round(h * f));
+		int w = src.getWidth();
+		int h = src.getHeight();
+		double f = Math.min((double) box / w, (double) box / h);
+		int ow = Math.max(1, (int) Math.round(w * f));
+		int oh = Math.max(1, (int) Math.round(h * f));
 		return ow == w && oh == h ? argb(src) : area(src, ow, oh);
 	}
 
-	private static BufferedImage argb(BufferedImage src)
+	static BufferedImage argb(BufferedImage src)
 	{
-		final BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = out.createGraphics();
+		BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
 		g.drawImage(src, 0, 0, null);
 		g.dispose();
 		return out;
 	}
 
 	/** Each output pixel the average of the source area it covers, alpha-weighted so edges don't darken. */
-	private static BufferedImage area(BufferedImage src, int ow, int oh)
+	static BufferedImage area(BufferedImage src, int ow, int oh)
 	{
-		final int w = src.getWidth();
-		final int h = src.getHeight();
-		final BufferedImage out = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_ARGB);
-		final double sx = (double) w / ow;
-		final double sy = (double) h / oh;
+		int w = src.getWidth();
+		int h = src.getHeight();
+		BufferedImage out = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_ARGB);
+		double sx = (double) w / ow;
+		double sy = (double) h / oh;
 		for (int oy = 0; oy < oh; oy++)
 		{
-			final double y0 = oy * sy;
-			final double y1 = y0 + sy;
+			double y0 = oy * sy;
+			double y1 = y0 + sy;
 			for (int ox = 0; ox < ow; ox++)
 			{
-				final double x0 = ox * sx;
-				final double x1 = x0 + sx;
+				double x0 = ox * sx;
+				double x1 = x0 + sx;
 				double a = 0;
 				double r = 0;
 				double g = 0;
@@ -325,16 +325,16 @@ final class SidePanelBossIcons
 				double total = 0;
 				for (int y = (int) y0; y < Math.min(h, Math.ceil(y1)); y++)
 				{
-					final double cy = Math.min(y1, y + 1) - Math.max(y0, y);
+					double cy = Math.min(y1, y + 1) - Math.max(y0, y);
 					for (int x = (int) x0; x < Math.min(w, Math.ceil(x1)); x++)
 					{
-						final double c = cy * (Math.min(x1, x + 1) - Math.max(x0, x));
+						double c = cy * (Math.min(x1, x + 1) - Math.max(x0, x));
 						if (c <= 0)
 						{
 							continue;
 						}
-						final int p = src.getRGB(x, y);
-						final double pa = ((p >>> 24) & 0xFF) / 255.0;
+						int p = src.getRGB(x, y);
+						double pa = ((p >>> 24) & 0xFF) / 255.0;
 						a += pa * c;
 						r += ((p >> 16) & 0xFF) * pa * c;
 						g += ((p >> 8) & 0xFF) * pa * c;
@@ -346,7 +346,7 @@ final class SidePanelBossIcons
 				{
 					continue;
 				}
-				final int alpha = (int) Math.round(255 * a / total);
+				int alpha = (int) Math.round(255 * a / total);
 				out.setRGB(ox, oy, (alpha << 24) | ((int) Math.round(r / a) << 16) | ((int) Math.round(g / a) << 8)
 					| (int) Math.round(b / a));
 			}
@@ -360,22 +360,22 @@ final class SidePanelBossIcons
 	 */
 	static boolean draw(Graphics2D g2, int sprite, int x, int y, int box)
 	{
-		final AffineTransform t = g2.getTransform();
+		AffineTransform t = g2.getTransform();
 		if (sprite == NONE || image(sprite) == null || t.getShearX() != 0 || t.getShearY() != 0)
 		{
 			return false;
 		}
 		// The box in device pixels, at the screen's own scale, and the sprite made for that size.
-		final double scale = Math.min(t.getScaleX(), t.getScaleY());
-		final int device = (int) Math.round(box * scale);
-		final BufferedImage img = scaled(sprite, device);
+		double scale = Math.min(t.getScaleX(), t.getScaleY());
+		int device = (int) Math.round(box * scale);
+		BufferedImage img = scaled(sprite, device);
 		if (img == null)
 		{
 			return false;
 		}
-		final Point2D corner = t.transform(new Point2D.Double(x, y), null);
-		final int dx = (int) Math.round(corner.getX()) + (device - img.getWidth()) / 2;
-		final int dy = (int) Math.round(corner.getY()) + (device - img.getHeight()) / 2;
+		Point2D corner = t.transform(new Point2D.Double(x, y), null);
+		int dx = (int) Math.round(corner.getX()) + (device - img.getWidth()) / 2;
+		int dy = (int) Math.round(corner.getY()) + (device - img.getHeight()) / 2;
 		g2.setTransform(new AffineTransform());
 		g2.drawImage(img, dx, dy, null);
 		g2.setTransform(t);

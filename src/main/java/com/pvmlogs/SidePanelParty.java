@@ -25,7 +25,7 @@ import java.util.Set;
  */
 final class SidePanelParty
 {
-	private SidePanelParty()
+	SidePanelParty()
 	{
 	}
 
@@ -76,12 +76,12 @@ final class SidePanelParty
 	 */
 	static String groupTip(List<Unshared> in)
 	{
-		final List<String> names = new ArrayList<>(in.size());
+		List<String> names = new ArrayList<>(in.size());
 		for (Unshared u : in)
 		{
 			names.add(u.name);
 		}
-		final String who = members(in.size()) + " not running Luck vs Skill: " + joined(names) + ".";
+		String who = members(in.size()) + " not running Luck vs Skill: " + joined(names) + ".";
 		return who + w(in.size() == 1 ? "estimatedOne" : "estimatedMany") + w("outsideToo");
 	}
 
@@ -103,7 +103,7 @@ final class SidePanelParty
 
 	static String awayTip(List<Unshared> away)
 	{
-		final List<String> names = new ArrayList<>(away.size());
+		List<String> names = new ArrayList<>(away.size());
 		for (Unshared u : away)
 		{
 			names.add(u.name);
@@ -208,7 +208,7 @@ final class SidePanelParty
 	 */
 	static List<Unshared> unshared(List<Unshared> party, long localId, Set<Long> onBoard)
 	{
-		final List<Unshared> out = new ArrayList<>();
+		List<Unshared> out = new ArrayList<>();
 		for (Unshared m : party)
 		{
 			if (m.id != localId && !onBoard.contains(m.id))
@@ -253,7 +253,7 @@ final class SidePanelParty
 		{
 			return unshared;
 		}
-		final List<Unshared> out = new ArrayList<>();
+		List<Unshared> out = new ArrayList<>();
 		for (Unshared u : unshared)
 		{
 			if (inFight.contains(u.id))
@@ -274,12 +274,12 @@ final class SidePanelParty
 		{
 			sharing |= !m.you;
 		}
-		final List<Unshared> unshared = in.inParty ? in.unshared : Collections.<Unshared>emptyList();
+		List<Unshared> unshared = in.inParty ? in.unshared : Collections.<Unshared>emptyList();
 		if (!sharing && unshared.isEmpty() || in.scope == null)
 		{
 			// T-129: out of a party; in one before anyone has shared; shared, but nothing of yours on show yet. T-167: the
 			// members who haven't shared listed under it, by name.
-			final List<PartyRow> listed = new ArrayList<>(unshared.size());
+			List<PartyRow> listed = new ArrayList<>(unshared.size());
 			for (Unshared u : unshared)
 			{
 				listed.add(PartyRow.listed(u.id, u.name, u.avatar, NO_FIGURES_YET, NO_FIGURES_YET_SHORT,
@@ -288,29 +288,29 @@ final class SidePanelParty
 			return PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
 				? waiting(in.partySize) : !sharing ? NOBODY : NOTHING_YET, listed).party(in.partyKey);
 		}
-		final int others = others(in.othersDamage, in.members);
-		final int total = total(in.members, others);
-		final List<Member> order = sorted(in.members);
-		final int top = Math.max(others, order.get(0).figures.all());
-		final double seconds = Math.max(0.6, in.seconds);
-		final List<PartyRow> rows = new ArrayList<>(order.size() + unshared.size() + 1);
+		int others = others(in.othersDamage, in.members);
+		int total = total(in.members, others);
+		List<Member> order = sorted(in.members);
+		int top = Math.max(others, order.get(0).figures.all());
+		double seconds = Math.max(0.6, in.seconds);
+		List<PartyRow> rows = new ArrayList<>(order.size() + unshared.size() + 1);
 		for (Member m : order)
 		{
 			rows.add(row(m, top, total, seconds));
 		}
-		final String[] othersDmg = {compact(others), "", share(others, total)};
-		final String[] aboutDmg = {APPROX + compact(others), "", share(others, total)};
+		String[] othersDmg = {compact(others), "", share(others, total)};
+		String[] aboutDmg = {APPROX + compact(others), "", share(others, total)};
 		// T-209: others is split only between the members who haven't shared and were in the fight; the rest are out of it.
-		final List<Unshared> fighting = atFight(unshared, in.inFight);
-		final List<Unshared> away = new ArrayList<>(unshared);
+		List<Unshared> fighting = atFight(unshared, in.inFight);
+		List<Unshared> away = new ArrayList<>(unshared);
 		away.removeAll(fighting);
-		final String othersDps = dps(others, seconds);
+		String othersDps = dps(others, seconds);
 		if (fighting.size() == 1)
 		{
 			// T-216 (Eric: "1 member should show the member's discord picture still when they're the only member in
 			// party"): one member not running Luck vs Skill is drawn as themselves, their picture and name, in a colour of
 			// their own; "~" before the estimated figure, what it is on hover.
-			final Unshared u = fighting.get(0);
+			Unshared u = fighting.get(0);
 			rows.add(PartyRow.estimate(u.id, u.name, u.avatar, estimateTip(fighting, others, othersDps),
 				fill(others, top), aboutDmg, COLOURS[Math.floorMod(freeSlot(in.members), COLOURS.length)]).rate(others / seconds,
 				APPROX + othersDps));
@@ -342,7 +342,7 @@ final class SidePanelParty
 	/** T-216: the first colour no sharing member has: the lone member not running Luck vs Skill's. */
 	static int freeSlot(List<Member> members)
 	{
-		final Set<Integer> used = new java.util.HashSet<>();
+		Set<Integer> used = new java.util.HashSet<>();
 		for (Member m : members)
 		{
 			if (!m.you && !m.echo)
@@ -372,23 +372,23 @@ final class SidePanelParty
 	/** {@code damage} over the member's clock, as {@link #rate(LuckVsSkillUpdate, double)} takes it. */
 	static double rate(double damage, LuckVsSkillUpdate f, double seconds)
 	{
-		final double own = f.ct > 0 ? f.ct * SECONDS_PER_TICK : seconds;
+		double own = f.ct > 0 ? f.ct * SECONDS_PER_TICK : seconds;
 		return own <= 0 ? 0 : damage / Math.max(0.6, own);
 	}
 
-	private static PartyRow row(Member m, int top, int total, double seconds)
+	static PartyRow row(Member m, int top, int total, double seconds)
 	{
-		final LuckVsSkillUpdate f = m.figures;
+		LuckVsSkillUpdate f = m.figures;
 		// T-134: all their damage: the weapon's and their thrall, recoil and damage over time.
-		final int all = f.all();
-		final double rate = rate(f, seconds);
-		final String[] dmg = {compact(all), String.format(Locale.ENGLISH, "%.1f", rate), share(all, total)};
+		int all = f.all();
+		double rate = rate(f, seconds);
+		String[] dmg = {compact(all), String.format(Locale.ENGLISH, "%.1f", rate), share(all, total)};
 		// T-247: expected damage against all of it: the weapon's expected and the same other damage, luck-neutral, as the
 		// card's expected DPS has it. Unknown without an expectation.
-		final double expected = f.e > 0 ? f.e + Math.max(0, f.o) : Double.NaN;
-		final double expRate = Double.isNaN(expected) ? Double.NaN : rate(expected, f, seconds);
-		final boolean luckKnown = f.p >= 0;
-		final String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
+		double expected = f.e > 0 ? f.e + Math.max(0, f.o) : Double.NaN;
+		double expRate = Double.isNaN(expected) ? Double.NaN : rate(expected, f, seconds);
+		boolean luckKnown = f.p >= 0;
+		String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
 			: "";
 		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
 			.with(m.avatar).echo(m.echo).luck(luckKnown ? f.p : Double.NaN, luckWords, false).rate(rate, dmg[1])
@@ -399,7 +399,7 @@ final class SidePanelParty
 	/** The members, biggest damage first; the player first among equals. */
 	static List<Member> sorted(List<Member> members)
 	{
-		final List<Member> out = new ArrayList<>(members);
+		List<Member> out = new ArrayList<>(members);
 		out.sort(Comparator.comparingInt((Member m) -> -m.figures.all()).thenComparing(m -> !m.you)
 			.thenComparingLong(m -> m.id));
 		return out;

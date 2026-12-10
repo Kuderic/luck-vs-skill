@@ -86,7 +86,7 @@ final class PartyBoard
 		}
 	}
 
-	private static final class Member
+	static final class Member
 	{
 		final long id;
 		String nameOverride;
@@ -105,8 +105,8 @@ final class PartyBoard
 		}
 	}
 
-	private final Map<Long, Member> members = new LinkedHashMap<>();
-	private long revision;
+	final Map<Long, Member> members = new LinkedHashMap<>();
+	long revision;
 
 	/**
 	 * An update from {@code memberId}. {@code nameOverride} names the loopback's
@@ -118,12 +118,12 @@ final class PartyBoard
 		{
 			return;
 		}
-		final Member m = members.computeIfAbsent(memberId, Member::new);
+		Member m = members.computeIfAbsent(memberId, Member::new);
 		m.nameOverride = nameOverride;
 		m.updatedMillis = now;
 		m.room = u.roomKey();
-		final List<Point> points = m.series.computeIfAbsent(m.room, k -> new ArrayList<>());
-		final Point last = points.isEmpty() ? null : points.get(points.size() - 1);
+		List<Point> points = m.series.computeIfAbsent(m.room, k -> new ArrayList<>());
+		Point last = points.isEmpty() ? null : points.get(points.size() - 1);
 		if (last == null || last.scoredTicks != u.st || last.damage != u.d || last.clockTicks != u.ct)
 		{
 			points.add(new Point(u.st, u.d, u.e, u.ct));
@@ -159,7 +159,7 @@ final class PartyBoard
 		revision++;
 	}
 
-	private static <V> void trim(LinkedHashMap<String, V> map)
+	static <V> void trim(LinkedHashMap<String, V> map)
 	{
 		for (Iterator<String> it = map.keySet().iterator(); map.size() > MAX_ROOMS && it.hasNext(); )
 		{
@@ -201,7 +201,7 @@ final class PartyBoard
 	/** Every member, in the order they first sent, named by {@code names} unless the loopback named them. */
 	synchronized List<View> view(LongFunction<String> names)
 	{
-		final List<View> out = new ArrayList<>();
+		List<View> out = new ArrayList<>();
 		for (Member m : members.values())
 		{
 			String name = m.nameOverride;
@@ -209,7 +209,7 @@ final class PartyBoard
 			{
 				name = names.apply(m.id);
 			}
-			final Map<String, List<Point>> series = new LinkedHashMap<>();
+			Map<String, List<Point>> series = new LinkedHashMap<>();
 			m.series.forEach((room, points) -> series.put(room, Collections.unmodifiableList(new ArrayList<>(points))));
 			out.add(new View(m.id, name == null ? "Party member" : name, m.live, m.lastRoom, m.room,
 				Collections.unmodifiableMap(series), Collections.unmodifiableList(new ArrayList<>(m.raidRooms.values())),

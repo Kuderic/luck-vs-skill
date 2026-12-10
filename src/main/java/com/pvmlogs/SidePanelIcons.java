@@ -33,7 +33,7 @@ interface SidePanelIcons
 	/** T-256: the spellbook sprite for a spell this plugin knows, from {@code words.properties}; -1 for any other. */
 	static int spellSprite(Spell spell)
 	{
-		final String id = spell == null ? null : SidePanelStyle.w("sprite." + spell.name());
+		String id = spell == null ? null : SidePanelStyle.w("sprite." + spell.name());
 		return id == null ? -1 : Integer.parseInt(id);
 	}
 }

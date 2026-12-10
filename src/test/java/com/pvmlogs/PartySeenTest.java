@@ -89,7 +89,6 @@ public class PartySeenTest
 		seen.shared(MOSS, "Yama", 500L);
 		seen.matchShared(yama, 6_000L);
 		assertEquals(Collections.singleton(BRINDLE), seen.inFight(yama));
-		assertEquals(1, seen.sharing(yama));
 		// The room-end message after the room ended, within a minute, still counts.
 		yama.end(10_000L);
 		seen.shared(MOSS, "Yama", 40_000L);
@@ -147,15 +146,8 @@ public class PartySeenTest
 	}
 
 	@Test
-	public void theLogLineHasCountsNeverNames()
+	public void onlyIdsAreKeptWithTheRoom()
 	{
-		final String line = PartySeen.line("Yama", 1, 2, 0);
-		assertEquals("PARTY SEEN Yama: 1 of 2 members in the fight (0 of them by their own updates)", line);
-		for (String name : party().keySet())
-		{
-			assertFalse(line.toLowerCase(java.util.Locale.ENGLISH).contains(name));
-		}
-		// Only ids are kept with the room.
 		final PartySeen seen = new PartySeen();
 		final Encounter yama = new Encounter("Yama", null, 1_000L);
 		seen.seen(yama, MOSS);

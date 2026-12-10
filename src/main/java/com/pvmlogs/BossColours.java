@@ -25,9 +25,9 @@ final class BossColours
 	/** A boss with no themed colour: a soft parchment gold, apart from the warning's yellow. */
 	static final int ACCENT = 0xE6D6A8;
 
-	private static final Map<String, Integer> COLOURS = build();
+	static final Map<String, Integer> COLOURS = build();
 
-	private BossColours()
+	BossColours()
 	{
 	}
 
@@ -37,7 +37,7 @@ final class BossColours
 	 */
 	static int of(String name)
 	{
-		final Integer themed = COLOURS.get(key(name));
+		Integer themed = COLOURS.get(key(name));
 		if (themed != null)
 		{
 			return themed;
@@ -51,18 +51,18 @@ final class BossColours
 		return raid == null ? -1 : of(raid.getDisplayName());
 	}
 
-	private static String key(String name)
+	static String key(String name)
 	{
 		return name == null ? "" : name.toLowerCase(Locale.ROOT).replace("'", "").replace("’", "").trim();
 	}
 
-	private static Map<String, Integer> build()
+	static Map<String, Integer> build()
 	{
 		// T-236: the table is data/boss-colours.json.
-		final Map<String, Integer> m = new HashMap<>();
+		Map<String, Integer> m = new HashMap<>();
 		for (JsonElement e : GameData.array("boss-colours.json", "colours"))
 		{
-			final int rgb = Integer.parseInt(GameData.str(e.getAsJsonObject(), "rgb"), 16);
+			int rgb = Integer.parseInt(GameData.str(e.getAsJsonObject(), "rgb"), 16);
 			GameData.array(e.getAsJsonObject(), "names").forEach(n -> m.put(key(n.getAsString()), rgb));
 		}
 		return Collections.unmodifiableMap(m);

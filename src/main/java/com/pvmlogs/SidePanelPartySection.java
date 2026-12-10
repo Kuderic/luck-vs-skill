@@ -24,25 +24,25 @@ final class SidePanelPartySection
 	 */
 	static final String PARTY = "party";
 
-	private final Folds folds;
+	final Folds folds;
 
-	private PartyTab shown;
-	private String builtFor;
-	private Metric metric = Metric.DMG;
-	private int rebuilds;
+	PartyTab shown;
+	String builtFor;
+	Metric metric = Metric.DMG;
+	int rebuilds;
 
 	/** T-176: the block the Fight tab places. Its children are built here; the panel itself is kept. */
-	private final JPanel top = new JPanel(new SidePanelStack(BLOCK_GAP));
+	final JPanel top = new JPanel(new SidePanelStack(BLOCK_GAP));
 
 	// The current components, for updates in place.
-	private Words header;
-	private SidePanelPartyMeter meter;
+	Words header;
+	SidePanelPartyMeter meter;
 	/** T-208: the "not in this fight" line under the meter; null without one. */
-	private Words awayLine;
+	Words awayLine;
 	/** T-216: your DPS from your live card, and T-247 its expected DPS; null after the fight. */
-	private String yourDps;
-	private String yourExp;
-	private MetricSwitch words;
+	String yourDps;
+	String yourExp;
+	MetricSwitch words;
 
 	SidePanelPartySection(Folds folds)
 	{
@@ -70,7 +70,7 @@ final class SidePanelPartySection
 			}
 			return;
 		}
-		final String structure = t.structure();
+		String structure = t.structure();
 		if (!structure.equals(builtFor))
 		{
 			build(t);
@@ -110,7 +110,7 @@ final class SidePanelPartySection
 		}
 	}
 
-	private void clear()
+	void clear()
 	{
 		builtFor = null;
 		top.removeAll();
@@ -149,7 +149,7 @@ final class SidePanelPartySection
 		return meter;
 	}
 
-	private void build(PartyTab t)
+	void build(PartyTab t)
 	{
 		rebuilds++;
 		top.removeAll();
@@ -160,7 +160,7 @@ final class SidePanelPartySection
 		if (!t.sharing)
 		{
 			// Before a fight of yours is on show: the party's line, the members listed by name and picture (T-167).
-			final JPanel card = SidePanelFold.card(t.rows.isEmpty() ? 0 : 5);
+			JPanel card = SidePanelFold.card(t.rows.isEmpty() ? 0 : 5);
 			card.add(new Words(t.empty, MUTED));
 			if (!t.rows.isEmpty())
 			{
@@ -184,9 +184,9 @@ final class SidePanelPartySection
 	 * T-205: one Party section: the party's DPS, the meter and the others' note on one card ({@code partyChart}'s old
 	 * fold key opens Party through the panel's MERGED).
 	 */
-	private void meterSection(PartyTab t)
+	void meterSection(PartyTab t)
 	{
-		final JPanel card = SidePanelFold.card(5);
+		JPanel card = SidePanelFold.card(5);
 		// T-132: the room's name and clock are the Fight tab's title, above: the party's DPS alone here.
 		header = new Words(t.partyDps, SECONDARY);
 		header.tip(t.where + " · " + headerRight(t));
@@ -205,14 +205,14 @@ final class SidePanelPartySection
 			awayLine.tip(t.awayTip);
 			card.add(awayLine);
 		}
-		final SidePanelFold section = new SidePanelFold(PARTY, "Party", flat(card), folds);
+		SidePanelFold section = new SidePanelFold(PARTY, "Party", flat(card), folds);
 		// T-216: live too, its first word "dps" as the column's: the sort follows it.
 		words = new MetricSwitch(metric, !t.after, this::pick);
 		section.setHintComponent(words);
 		top.add(section);
 	}
 
-	private void update(PartyTab t)
+	void update(PartyTab t)
 	{
 		if (!t.sharing)
 		{
@@ -260,7 +260,7 @@ final class SidePanelPartySection
 	}
 
 	/** T-206: a card as a section's body gives up its ground: it's the section's lower part. */
-	private static JPanel flat(JPanel card)
+	static JPanel flat(JPanel card)
 	{
 		card.setOpaque(false);
 		return card;
@@ -292,7 +292,7 @@ final class SidePanelPartySection
 				Metric.values()[i]));
 		}
 
-		private static String[] labels(boolean live)
+		static String[] labels(boolean live)
 		{
 			return new String[]{Metric.DMG.word(live), Metric.EXP.word(live),
 				Metric.LUCK.word(live)};

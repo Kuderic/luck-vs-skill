@@ -51,24 +51,24 @@ final class SidePanelPartyMeter extends JComponent
 	/** Left of the name: past the bar's edge. */
 	static final int NAME_X = 6;
 
-	private List<PartyRow> rows = Collections.emptyList();
+	List<PartyRow> rows = Collections.emptyList();
 	/** T-208: the rows in the order shown: the members by the switch's figure, the group and listed rows after. */
-	private List<PartyRow> shown = Collections.emptyList();
-	private Metric metric = Metric.DMG;
+	List<PartyRow> shown = Collections.emptyList();
+	Metric metric = Metric.DMG;
 	/** T-216: your DPS as the card has it (T-200), and T-247 its expected DPS, live; null for none. */
-	private String yourDps;
-	private String yourExp;
-	private int hover = -1;
+	String yourDps;
+	String yourExp;
+	int hover = -1;
 	/** How many value columns the last paint fitted: the DPS column goes first where a name would be cut to nothing. */
-	private int shownColumns;
-	private int paints;
+	int shownColumns;
+	int paints;
 	/** Names the last paint had to cut, for the fit tests. */
-	private int cutNames;
+	int cutNames;
 
 	SidePanelPartyMeter(LongConsumer onOpen)
 	{
 		setOpaque(false);
-		final MouseAdapter mouse = new MouseAdapter()
+		MouseAdapter mouse = new MouseAdapter()
 		{
 			@Override
 			public void mouseMoved(MouseEvent e)
@@ -91,8 +91,8 @@ final class SidePanelPartyMeter extends JComponent
 	/** New figures: a repaint; a layout only when the number of rows changed (the tab rebuilds for that anyway). */
 	void set(List<PartyRow> rows)
 	{
-		final boolean count = rows.size() != this.rows.size();
-		final boolean header = header(rows) != header(this.rows);
+		boolean count = rows.size() != this.rows.size();
+		boolean header = header(rows) != header(this.rows);
 		this.rows = rows;
 		this.shown = order(rows, metric, yourRate());
 		if (count || header)
@@ -115,7 +115,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-216: whether the rows are the fight's live ones: the first column is DPS. */
-	private boolean live()
+	boolean live()
 	{
 		for (PartyRow r : rows)
 		{
@@ -145,7 +145,7 @@ final class SidePanelPartyMeter extends JComponent
 	 */
 	String[] headerWords()
 	{
-		final boolean live = live();
+		boolean live = live();
 		return new String[]{Metric.DMG.word(live), Metric.EXP.word(live),
 			Metric.LUCK.word(live)};
 	}
@@ -168,7 +168,7 @@ final class SidePanelPartyMeter extends JComponent
 		return Type.SMALL.lineHeight() + 4;
 	}
 
-	private int top()
+	int top()
 	{
 		return header(rows) ? headerHeight() : 0;
 	}
@@ -183,7 +183,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-216: your DPS as the card has it, for the live sort; NaN for none. */
-	private double yourRate()
+	double yourRate()
 	{
 		try
 		{
@@ -198,8 +198,8 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: as {@link #order(List, SidePanelParty.Metric)}, live by DPS with yours at {@code yourRate} (NaN: the row's). */
 	static List<PartyRow> order(List<PartyRow> rows, Metric m, double yourRate)
 	{
-		final List<PartyRow> members = new ArrayList<>();
-		final List<PartyRow> rest = new ArrayList<>();
+		List<PartyRow> members = new ArrayList<>();
+		List<PartyRow> rest = new ArrayList<>();
 		for (PartyRow r : rows)
 		{
 			(r.others ? rest : members).add(r);
@@ -215,7 +215,7 @@ final class SidePanelPartyMeter extends JComponent
 			// A stable sort: equals keep the damage order the model gave them. T-247: expected live by expected DPS.
 			members.sort(Comparator.comparingDouble((PartyRow r) ->
 			{
-				final double v = m == Metric.LUCK ? r.luckP : r.live ? r.expRate : r.expected;
+				double v = m == Metric.LUCK ? r.luckP : r.live ? r.expRate : r.expected;
 				return Double.isNaN(v) || v < 0 ? Double.POSITIVE_INFINITY : -v;
 			}));
 		}
@@ -249,14 +249,14 @@ final class SidePanelPartyMeter extends JComponent
 		return Type.BODY.lineHeight() + 5;
 	}
 
-	private int rowAt(int y)
+	int rowAt(int y)
 	{
-		final int at = y - top();
-		final int i = at / rowHeight();
+		int at = y - top();
+		int i = at / rowHeight();
 		return at < 0 || i >= shown.size() ? -1 : i;
 	}
 
-	private void hover(int i)
+	void hover(int i)
 	{
 		if (i != hover)
 		{
@@ -269,12 +269,12 @@ final class SidePanelPartyMeter extends JComponent
 	@Override
 	public String getToolTipText(MouseEvent e)
 	{
-		final int i = rowAt(e.getY());
+		int i = rowAt(e.getY());
 		if (i < 0)
 		{
 			return null;
 		}
-		final PartyRow r = shown.get(i);
+		PartyRow r = shown.get(i);
 		if (r.others)
 		{
 			// T-167: others, others taken as members', or a member listed without figures: each says what it is.
@@ -289,7 +289,7 @@ final class SidePanelPartyMeter extends JComponent
 	 */
 	static String rowTip(PartyRow r, String dps)
 	{
-		final StringBuilder b = new StringBuilder();
+		StringBuilder b = new StringBuilder();
 		b.append(r.you ? "You" : r.name).append(": ").append(r.dmg[0]).append(" damage, ").append(r.dmg[2])
 			.append(" of the party's, ").append(dps != null ? dps : r.dmg[1]).append(" dps").append(r.live ? " so far."
 			: ".");
@@ -335,23 +335,23 @@ final class SidePanelPartyMeter extends JComponent
 		{
 			return;
 		}
-		final Graphics2D g = (Graphics2D) g0.create();
+		Graphics2D g = (Graphics2D) g0.create();
 		textHints(g);
 		lastTracks.clear();
-		final int w = getWidth();
-		final int rh = rowHeight();
-		final Font body = Type.BODY.font();
-		final Font bold = Type.TITLE.font();
-		final Font small = Type.SMALL.font();
-		final FontMetrics fb = metrics(g, body);
-		final FontMetrics fs = metrics(g, small);
+		int w = getWidth();
+		int rh = rowHeight();
+		Font body = Type.BODY.font();
+		Font bold = Type.TITLE.font();
+		Font small = Type.SMALL.font();
+		FontMetrics fb = metrics(g, body);
+		FontMetrics fs = metrics(g, small);
 		// T-208: figures on the right of each member's row: damage, T-247 expected damage and luck's mini track (T-238:
 		// no skill), each column as wide as its widest; the group and others rows have their damage in the first column
 		// alone.
 		int dmgW = 0;
 		int expW = 0;
-		final boolean header = header(rows);
-		final String[] words = headerWords();
+		boolean header = header(rows);
+		String[] words = headerWords();
 		for (PartyRow r : shown)
 		{
 			// T-216: the estimate rows' "~" figures are right-aligned in the column but don't widen it: their names take
@@ -364,33 +364,33 @@ final class SidePanelPartyMeter extends JComponent
 		}
 		dmgW = header ? Math.max(dmgW, fs.stringWidth(words[0]) + 2 * PILL_PAD) : dmgW;
 		expW = header ? Math.max(expW, fs.stringWidth(words[1]) + 2 * PILL_PAD) : expW;
-		final int trackW = TRACK_W;
-		final int trackX = w - 3 - trackW;
-		final int expRight = trackX - GAP;
-		final int dmgRight = expRight - expW - GAP;
-		final int right = w - dmgRight + dmgW;
+		int trackW = TRACK_W;
+		int trackX = w - 3 - trackW;
+		int expRight = trackX - GAP;
+		int dmgRight = expRight - expW - GAP;
+		int right = w - dmgRight + dmgW;
 		// T-128: with any Discord picture on the board, every member's row keeps a picture's room, so names line up.
-		final boolean pictures = anyPicture();
-		final int picture = pictures ? pictureSize() : 0;
-		final int nameX = NAME_X + (pictures ? picture + 4 : 0);
+		boolean pictures = anyPicture();
+		int picture = pictures ? pictureSize() : 0;
+		int nameX = NAME_X + (pictures ? picture + 4 : 0);
 		shownColumns = 3;
-		final int nameRoom = w - nameX - right - 4;
+		int nameRoom = w - nameX - right - 4;
 		cutNames = 0;
-		final int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
-		final int bodyBase = (rh + fb.getAscent() - fb.getDescent()) / 2;
-		final int top = header ? headerHeight() : 0;
+		int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
+		int bodyBase = (rh + fb.getAscent() - fb.getDescent()) / 2;
+		int top = header ? headerHeight() : 0;
 		if (header)
 		{
 			// T-216: the header, each word over its column's centre; the switch's pick in its selected style.
-			final int[] centre = {dmgRight - dmgW / 2, expRight - expW / 2, trackX + trackW / 2};
+			int[] centre = {dmgRight - dmgW / 2, expRight - expW / 2, trackX + trackW / 2};
 			g.setFont(small);
 			headerBoxes.clear();
 			for (int c = 0; c < words.length; c++)
 			{
-				final int ww = fs.stringWidth(words[c]);
-				final int x = Math.min(w - ww - PILL_PAD, centre[c] - ww / 2);
-				final boolean picked = c == metric.ordinal();
-				final Rectangle box = new Rectangle(x - PILL_PAD, 0, ww + 2 * PILL_PAD, headerHeight() - 2);
+				int ww = fs.stringWidth(words[c]);
+				int x = Math.min(w - ww - PILL_PAD, centre[c] - ww / 2);
+				boolean picked = c == metric.ordinal();
+				Rectangle box = new Rectangle(x - PILL_PAD, 0, ww + 2 * PILL_PAD, headerHeight() - 2);
 				if (picked)
 				{
 					g.setColor(SEGMENT_ON);
@@ -403,9 +403,9 @@ final class SidePanelPartyMeter extends JComponent
 		}
 		for (int i = 0; i < shown.size(); i++)
 		{
-			final PartyRow r = shown.get(i);
-			final int y = top + i * rh;
-			final boolean muted = r.others && !r.person() || r.left;
+			PartyRow r = shown.get(i);
+			int y = top + i * rh;
+			boolean muted = r.others && !r.person() || r.left;
 			// The bar behind the row: the member's colour dimmed under the text, a solid edge on the left.
 			g.setColor(SidePanelStyle.alpha(r.colour, r.left ? 0.18 : r.you ? 0.30 : r.others ? 0.45 : 0.42));
 			g.fillRect(0, y + 1, (int) Math.round(w * r.fill), rh - 2);
@@ -417,22 +417,22 @@ final class SidePanelPartyMeter extends JComponent
 				g.drawRect(0, y + 1, w - 1, rh - 3);
 			}
 			g.setFont(r.you ? bold : body);
-			final FontMetrics fn = metrics(g, r.you ? bold : body);
+			FontMetrics fn = metrics(g, r.you ? bold : body);
 			g.setColor(muted ? MUTED : r.you ? VALUE : BODY);
-			final String name = r.name + (r.left ? " (left)" : "");
+			String name = r.name + (r.left ? " (left)" : "");
 			// T-167: a listed member's row has no values: the name and its hint take the row. T-208: the group's row has its
 			// damage alone, in the damage column, so its name has the same room as a member's.
-			final int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, dmgRight - nameX - 4
+			int room = r.listed ? w - nameX - 3 : r.others ? Math.min(nameRoom + dmgW, dmgRight - nameX - 4
 				- fs.stringWidth(first(r))) : nameRoom;
-			final String shownName = cut(name, fn, room);
+			String shownName = cut(name, fn, room);
 			cutNames += shownName.equals(name) ? 0 : 1;
 			g.drawString(shownName, nameX, y + bodyBase);
 			if (r.hint != null && shownName.equals(name))
 			{
 				// T-167: muted after the name, its shorter form where it doesn't fit; never cut, and never at the name's cost.
 				g.setFont(small);
-				final int x0 = nameX + fn.stringWidth(name) + fs.stringWidth(" ");
-				final String hint = fit(r.hint, r.hintShort, fs, room - (x0 - nameX));
+				int x0 = nameX + fn.stringWidth(name) + fs.stringWidth(" ");
+				String hint = fit(r.hint, r.hintShort, fs, room - (x0 - nameX));
 				if (!hint.isEmpty())
 				{
 					g.setColor(MUTED);
@@ -450,7 +450,7 @@ final class SidePanelPartyMeter extends JComponent
 			}
 			g.setFont(small);
 			g.setColor(muted || r.others ? MUTED : VALUE);
-			final String first = first(r);
+			String first = first(r);
 			g.drawString(first, dmgRight - fs.stringWidth(first), y + smallBase);
 			lastFirsts.put(r.id, first);
 			if (r.others)
@@ -458,7 +458,7 @@ final class SidePanelPartyMeter extends JComponent
 				continue;
 			}
 			// T-247: the expected figure, a step quieter than the damage beside it.
-			final String exp = exp(r);
+			String exp = exp(r);
 			g.setColor(muted ? MUTED : BODY);
 			g.drawString(exp, expRight - fs.stringWidth(exp), y + smallBase);
 			lastExps.put(r.id, exp);
@@ -476,8 +476,8 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: the room either side of the header's picked word. */
 	static final int PILL_PAD = 3;
 	/** T-216: the header's words' boxes and each row's first figure at the last paint, for tests. */
-	private final List<Rectangle> headerBoxes = new ArrayList<>();
-	private final Map<Long, String> lastFirsts = new HashMap<>();
+	final List<Rectangle> headerBoxes = new ArrayList<>();
+	final Map<Long, String> lastFirsts = new HashMap<>();
 
 	List<Rectangle> headerBoxes()
 	{
@@ -490,7 +490,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-247: each row's expected figure at the last paint, for tests. */
-	private final Map<Long, String> lastExps = new HashMap<>();
+	final Map<Long, String> lastExps = new HashMap<>();
 
 	String lastExp(long id)
 	{
@@ -500,24 +500,24 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-208: luck's mini track, as Luck's folded summary has it: three strengths, the marker 2 px over and under. */
 	static final int TRACK_W = 28;
 
-	private static void miniTrack(Graphics2D g, int x, int y, int w, double p, Color marker, boolean muted)
+	static void miniTrack(Graphics2D g, int x, int y, int w, double p, Color marker, boolean muted)
 	{
-		final int a = x + w / 4;
-		final int b = x + w * 3 / 4;
-		final float alpha = muted ? 0.5f : 1f;
+		int a = x + w / 4;
+		int b = x + w * 3 / 4;
+		float alpha = muted ? 0.5f : 1f;
 		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_DIM, alpha));
 		g.fillRect(x, y, a - x, 4);
 		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_NORMAL, alpha));
 		g.fillRect(a, y, b - a, 4);
 		g.setColor(SidePanelStyle.alpha(LUCK_TRACK_BRIGHT, alpha));
 		g.fillRect(b, y, x + w - b, 4);
-		final int mx = x + (int) Math.round(Math.max(0, Math.min(1, p)) * (w - 2));
+		int mx = x + (int) Math.round(Math.max(0, Math.min(1, p)) * (w - 2));
 		g.setColor(marker);
 		g.fillRect(mx, y - 2, 2, 8);
 	}
 
 	/** T-208: each member's row's luck track at the last paint, by id, for tests. */
-	private final Map<Long, Rectangle> lastTracks = new HashMap<>();
+	final Map<Long, Rectangle> lastTracks = new HashMap<>();
 
 	Rectangle lastTrack(long id)
 	{
@@ -530,7 +530,7 @@ final class SidePanelPartyMeter extends JComponent
 		return Math.max(8, rowHeight() - 6);
 	}
 
-	private boolean anyPicture()
+	boolean anyPicture()
 	{
 		for (PartyRow r : rows)
 		{
@@ -543,14 +543,14 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-128: pictures scaled to the size drawn at, once per picture and size (the Discord plugin's are 256 px or so). */
-	private final Map<BufferedImage, BufferedImage> scaled =
+	final Map<BufferedImage, BufferedImage> scaled =
 		new java.util.WeakHashMap<>();
-	private int scaledFor;
+	int scaledFor;
 
 	/** The member's picture in a circle, or their colour as a round swatch without one. */
-	private void picture(Graphics2D g, PartyRow r, int x, int y, int size)
+	void picture(Graphics2D g, PartyRow r, int x, int y, int size)
 	{
-		final Graphics2D c = (Graphics2D) g.create();
+		Graphics2D c = (Graphics2D) g.create();
 		c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		if (r.avatar == null)
 		{
@@ -560,13 +560,13 @@ final class SidePanelPartyMeter extends JComponent
 			return;
 		}
 		// Scaled to the pixels it lands on, so it's sharp at 2× too.
-		final int px = (int) Math.round(size * Math.max(1, g.getTransform().getScaleX()));
+		int px = (int) Math.round(size * Math.max(1, g.getTransform().getScaleX()));
 		if (px != scaledFor)
 		{
 			scaled.clear();
 			scaledFor = px;
 		}
-		final BufferedImage img = scaled.computeIfAbsent(r.avatar, a -> scale(a, px));
+		BufferedImage img = scaled.computeIfAbsent(r.avatar, a -> scale(a, px));
 		c.setClip(new java.awt.geom.Ellipse2D.Double(x, y, size, size));
 		c.drawImage(img, x, y, size, size, null);
 		c.setClip(null);
@@ -576,9 +576,9 @@ final class SidePanelPartyMeter extends JComponent
 	/** A picture scaled to {@code px} square, smoothly. */
 	static BufferedImage scale(BufferedImage src, int px)
 	{
-		final BufferedImage out = new BufferedImage(px, px,
+		BufferedImage out = new BufferedImage(px, px,
 			BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = out.createGraphics();
+		Graphics2D g = out.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
 			RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
@@ -588,7 +588,7 @@ final class SidePanelPartyMeter extends JComponent
 	}
 
 	/** T-167: the hint each row drew at the last paint, by id, for the fit tests; empty where none fitted. */
-	private final Map<Long, String> lastHints = new HashMap<>();
+	final Map<Long, String> lastHints = new HashMap<>();
 
 	String lastHint(long id)
 	{
