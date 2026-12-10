@@ -54,10 +54,11 @@ public class SingleTargetSplatTest
 		// Its splats on one big target are counted against the one attack as before; only its arc is splash.
 		final AttackSplats scythe = AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
 		assertEquals(3, scythe.count);
-		final AttackSplats.Burst blow = new AttackSplats.Burst(100, 101, scythe, scythe, false, "Scythe of vitur");
-		assertTrue(blow.give(101));
-		assertTrue(blow.give(101));
-		assertFalse(blow.give(101));
+		final AttackSplats.Burst blow = new AttackSplats.Burst(100, 101, scythe, scythe, false);
+		blow.give(101);
+		blow.give(101);
+		assertEquals(3, blow.given());
+		assertTrue(blow.belongsOn(101));
 	}
 
 	/** An axe blow on Araxxor ({@code damage} at his x1.6) or a crossbow shot at the araxyte (x1.075). */

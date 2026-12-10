@@ -42,7 +42,7 @@ public class SidePanelNoLagTest
 				clock[0] = tick;
 				if (tick % 97 >= 90)
 				{
-					fight.recordTickLost(tick % 97 >= 95);
+					fight.recordTickSpent();
 					cooldown = 0;
 					continue;
 				}

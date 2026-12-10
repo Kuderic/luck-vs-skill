@@ -100,7 +100,7 @@ final class SidePanelTimelineExamples
 			}
 			if (in(t, lost) || in(t, eating))
 			{
-				f.recordTickLost(in(t, eating));
+				idle(f, clock);
 				cooldown = 0;
 				continue;
 			}
@@ -181,6 +181,16 @@ final class SidePanelTimelineExamples
 		}
 	}
 
+	/**
+	 * T-256: an idle tick in an example: the fight's time and no weapon's. The edition records no idle state (T-239), so the
+	 * tick is counted with the clock before the fight's first, where the timeline draws nothing.
+	 */
+	static void idle(Fight f, int[] clock)
+	{
+		clock[0] = -1;
+		f.recordTickSpent();
+	}
+
 	/** T-085: a fight played stretch by stretch, through the plugin's own calls, as {@link #fight} plays one weapon. */
 	static Built plan(String boss, Stretch... stretches)
 	{
@@ -223,8 +233,8 @@ final class SidePanelTimelineExamples
 			}
 			for (int k = 0; k < st.lostAfter; k++)
 			{
-				clock[0] = t++;
-				f.recordTickLost(false);
+				t++;
+				idle(f, clock);
 			}
 		}
 		final Encounter room = new Encounter(boss, null, startMillis);

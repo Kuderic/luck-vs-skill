@@ -241,17 +241,15 @@ public class MaggotKingKillTest
 	public void aPunishAndASwingATickApartAreTwoAttacks()
 	{
 		// [467]-[469]: a 58 thrown on 467 lands on 468, a 22 thrown on 468 lands on 469, each with its own experience drop.
-		final AttackSplats.Burst axe = new AttackSplats.Burst(467, 468, AttackSplats.ONE, AttackSplats.ONE, false,
-			"Zombie axe");
+		final AttackSplats.Burst axe = new AttackSplats.Burst(467, 468, AttackSplats.ONE, AttackSplats.ONE, false);
 		assertTrue(PvmPerformancePlugin.secondSplatIsOwnAttack(axe, 469));
 		// Not two ticks on (a new burst anyway), not a special, not a weapon with more splats to give.
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(axe, 470));
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(null, 469));
-		final AttackSplats.Burst special = new AttackSplats.Burst(467, 468, AttackSplats.ONE, AttackSplats.ONE, true,
-			"Zombie axe");
+		final AttackSplats.Burst special = new AttackSplats.Burst(467, 468, AttackSplats.ONE, AttackSplats.ONE, true);
 		final AttackSplats scythe = AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
 		assertTrue(scythe.count > 1);
-		final AttackSplats.Burst threeSplats = new AttackSplats.Burst(467, 468, scythe, scythe, false, "Scythe of vitur");
+		final AttackSplats.Burst threeSplats = new AttackSplats.Burst(467, 468, scythe, scythe, false);
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(special, 469));
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(threeSplats, 469));
 	}

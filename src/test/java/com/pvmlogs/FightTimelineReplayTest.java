@@ -102,7 +102,7 @@ public class FightTimelineReplayTest
 				}
 				else if (LOST.matcher(body).find())
 				{
-					current.recordTickLost(body.startsWith("tick LOST (eating"), !body.contains("NOT COUNTED"));
+					current.recordTickSpent(!body.contains("NOT COUNTED"));
 				}
 			}
 		}
@@ -125,8 +125,6 @@ public class FightTimelineReplayTest
 			assertEquals(what + " damage", fight.getDamageDealt(), line.totalDamage());
 			assertEquals(what + " expected", fight.getSumExpectedAverageHit(), line.totalExpected(), 1e-6);
 			assertEquals(what + " variance", fight.getSumExpectedDamageVariance(), line.totalVariance(), 1e-6);
-			assertEquals(what + " lost", fight.getTicksLost(), line.lostTicks());
-			assertEquals(what + " eating", fight.getTicksLostEating(), line.eatingTicks());
 			int attributed = 0;
 			for (FightTimeline.Attack attack : line.attacks())
 			{

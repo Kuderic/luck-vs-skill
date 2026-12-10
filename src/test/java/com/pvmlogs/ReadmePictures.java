@@ -409,7 +409,7 @@ public final class ReadmePictures
 				// Short idle stretches, and a bite to eat in each.
 				if (tick % 61 >= 57)
 				{
-					fight.recordTickLost(tick % 61 >= 59);
+					fight.recordTickSpent();
 					cooldown = 0;
 					continue;
 				}

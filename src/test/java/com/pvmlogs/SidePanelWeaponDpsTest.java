@@ -68,7 +68,7 @@ public class SidePanelWeaponDpsTest
 		// bow again at 6 and to the end.
 		final byte a = FightTimeline.ATTACK;
 		final byte c = FightTimeline.COOLDOWN;
-		final byte l = FightTimeline.LOST;
+		final byte l = FightTimeline.NONE;
 		final byte[] states = {a, c, a, c, l, l, a, c, c, c, c};
 		final List<FightTimeline.Attack> attacks = Arrays.asList(new FightTimeline.Attack(100),
 			new FightTimeline.Attack(102), new FightTimeline.Attack(106));

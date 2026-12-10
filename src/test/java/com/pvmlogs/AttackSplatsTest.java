@@ -39,8 +39,6 @@ public class AttackSplatsTest
 	{
 		final AttackSplats maca = ordinary(ItemID.DUAL_MACUAHUITL);
 		assertEquals(2, maca.count);
-		assertEquals(1, maca.firstTick);
-		assertTrue(maca.late);
 		assertEquals(2, special(ItemID.DUAL_MACUAHUITL).count);
 	}
 
@@ -49,8 +47,6 @@ public class AttackSplatsTest
 	{
 		final AttackSplats bow = ordinary(ItemID.DARKBOW);
 		assertEquals(2, bow.count);
-		assertEquals(2, bow.firstTick);
-		assertFalse(bow.late);
 		assertEquals(2, ordinary(ItemID.DARKBOW_WHITE).count);
 		assertEquals(2, special(ItemID.DARKBOW).count);
 	}
@@ -62,7 +58,6 @@ public class AttackSplatsTest
 		{
 			final AttackSplats twin = AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, spell);
 			assertEquals(spell.name(), 2, twin.count);
-			assertEquals(spell.name(), 1, twin.firstTick);
 		}
 		for (Spell spell : Arrays.asList(Spell.FIRE_STRIKE, Spell.FIRE_SURGE, Spell.ICE_BARRAGE, Spell.UNDEAD_GRASP))
 		{
@@ -81,7 +76,6 @@ public class AttackSplatsTest
 		{
 			final AttackSplats two = ordinary(weapon);
 			assertEquals(String.valueOf(weapon), 2, two.count);
-			assertFalse(String.valueOf(weapon), two.late);
 		}
 		assertEquals(2, ordinary(ItemID.INFERNAL_TECPATL).count);
 		assertEquals(4, special(ItemID.INFERNAL_TECPATL).count);
@@ -98,8 +92,6 @@ public class AttackSplatsTest
 		assertEquals(4, special(ItemID.WILD_CAVE_WEBWEAVER_CHARGED).count);
 		final AttackSplats burning = special(ItemID.BONE_CLAWS);
 		assertEquals(3, burning.count);
-		assertEquals(2, burning.firstTick);
-		assertTrue(burning.late);
 		for (int weapon : new int[]{ItemID.DRAGON_DAGGER, ItemID.DRAGON_DAGGER_P__, ItemID.ABYSSAL_DAGGER,
 			ItemID.DRAGON_HALBERD, ItemID.CRYSTAL_HALBERD, ItemID.SARADOMIN_SWORD, ItemID.MAGIC_SHORTBOW,
 			ItemID.MAGIC_SHORTBOW_I, ItemID.DRAGON_KNIFE, ItemID.DRAGON_KNIFE_P, ItemID.DINHS_BULWARK})
@@ -125,73 +117,18 @@ public class AttackSplatsTest
 	}
 
 	@Test
-	public void aOneHitBlowIsSpentByItsSplat()
-	{
-		// 19:34, 439: the tentacle's 0 landed, and a second 0 beside it is not the tentacle's.
-		final AttackSplats.Burst tentacle = new AttackSplats.Burst(438, 439, AttackSplats.ONE, AttackSplats.ONE, false,
-			"Abyssal tentacle");
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, tentacle.stateOn(439));
-		assertFalse(tentacle.give(439));
-		// The tick after is the cooldown's business, not the burst's.
-		assertEquals(AttackSplats.State.NONE, tentacle.stateOn(440));
-	}
-
-	@Test
-	public void aScytheOnALargeTargetHasThreeSplatsAndOnASmallOneOne()
-	{
-		final AttackSplats.Burst large = burst(AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null), false);
-		assertEquals(AttackSplats.State.ROOM_THIS_TICK, large.stateOn(101));
-		assertTrue(large.give(101));
-		assertTrue(large.give(101));
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, large.stateOn(101));
-		assertFalse(large.give(101));
-		assertEquals(4, large.given());
-
-		final AttackSplats.Burst small = burst(AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 1, null), false);
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, small.stateOn(101));
-	}
-
-	@Test
-	public void aClawSpecialHasFourThenTheFifthIsExtra()
+	public void aBurstCountsTheSplatsGivenToItAndTakesOneOnItsTickOrTheNext()
 	{
 		final AttackSplats.Burst claws = burst(ordinary(ItemID.DRAGON_CLAWS), special(ItemID.DRAGON_CLAWS), true);
-		assertTrue(claws.give(101));
-		assertTrue(claws.give(101));
-		assertTrue(claws.give(101));
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, claws.stateOn(101));
-		// Split two and two across two ticks instead, the count is per attack.
-		final AttackSplats.Burst split = burst(ordinary(ItemID.DRAGON_CLAWS), special(ItemID.DRAGON_CLAWS), true);
-		assertTrue(split.give(101));
-		assertEquals(AttackSplats.State.LATE_MAYBE, split.stateOn(102));
-		assertTrue(split.give(102));
-		assertEquals(AttackSplats.State.ROOM_THIS_TICK, split.stateOn(102));
-		assertTrue(split.give(102));
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, split.stateOn(102));
-		assertEquals(4, split.given());
-	}
-
-	@Test
-	public void burningClawsThirdSplatIsDueTheTickAfter()
-	{
-		final AttackSplats.Burst burning = burst(AttackSplats.ONE, special(ItemID.BONE_CLAWS), true);
-		assertTrue(burning.give(101));
-		// Two on the first tick, so a third there is not the claws'...
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, burning.stateOn(101));
-		// ...but on the next tick it is due.
-		assertEquals(AttackSplats.State.LATE_DUE, burning.stateOn(102));
-		assertTrue(burning.give(102));
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, burning.stateOn(102));
-		assertEquals(AttackSplats.State.NONE, burning.stateOn(103));
-	}
-
-	@Test
-	public void aDualMacuahuitlHasOneSplatATick()
-	{
-		final AttackSplats.Burst maca = burst(ordinary(ItemID.DUAL_MACUAHUITL), false);
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, maca.stateOn(101));
-		assertEquals(AttackSplats.State.LATE_DUE, maca.stateOn(102));
-		assertTrue(maca.give(102));
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, maca.stateOn(102));
+		assertEquals(1, claws.given());
+		claws.give(101);
+		assertTrue(claws.belongsOn(102));
+		claws.give(102);
+		claws.give(102);
+		assertEquals(4, claws.given());
+		assertEquals(102, claws.lastTick());
+		assertTrue(claws.belongsOn(103));
+		assertFalse(claws.belongsOn(104));
 	}
 
 	@Test
@@ -199,9 +136,9 @@ public class AttackSplatsTest
 	{
 		// The energy's varp can arrive after the first splat: until then the claws read as one hit.
 		final AttackSplats.Burst claws = burst(AttackSplats.ONE, special(ItemID.BONE_CLAWS), false);
-		assertEquals(AttackSplats.State.SPENT_THIS_TICK, claws.stateOn(101));
+		assertEquals(1, claws.splats().count);
 		claws.markSpecial();
-		assertEquals(AttackSplats.State.ROOM_THIS_TICK, claws.stateOn(101));
+		assertEquals(3, claws.splats().count);
 	}
 
 	@Test
@@ -210,13 +147,10 @@ public class AttackSplatsTest
 		// Claws specced, then the tentacle back in hand before the splats land: the claws' four still count.
 		final AttackSplats both = AttackSplats.atLeast(special(ItemID.ABYSSAL_TENTACLE), special(ItemID.DRAGON_CLAWS));
 		assertEquals(4, both.count);
-		assertEquals(4, both.firstTick);
 		assertEquals(AttackSplats.ONE, AttackSplats.atLeast(AttackSplats.ONE, AttackSplats.ONE));
 		assertEquals(AttackSplats.ONE, AttackSplats.atLeast(null, AttackSplats.ONE));
 		final AttackSplats maca = AttackSplats.atLeast(AttackSplats.ONE, ordinary(ItemID.DUAL_MACUAHUITL));
 		assertEquals(2, maca.count);
-		assertEquals(1, maca.firstTick);
-		assertTrue(maca.late);
 	}
 
 	@Test
@@ -240,6 +174,6 @@ public class AttackSplatsTest
 
 	private static AttackSplats.Burst burst(AttackSplats ordinary, AttackSplats special, boolean isSpecial)
 	{
-		return new AttackSplats.Burst(100, 101, ordinary, special, isSpecial, "test");
+		return new AttackSplats.Burst(100, 101, ordinary, special, isSpecial);
 	}
 }

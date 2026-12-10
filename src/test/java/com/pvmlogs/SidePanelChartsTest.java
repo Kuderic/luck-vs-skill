@@ -116,7 +116,7 @@ public class SidePanelChartsTest
 				}
 				else if (LOST.matcher(body).find())
 				{
-					current.recordTickLost(body.startsWith("tick LOST (eating"), !body.contains("NOT COUNTED"));
+					current.recordTickSpent(!body.contains("NOT COUNTED"));
 				}
 			}
 		}

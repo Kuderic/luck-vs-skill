@@ -29,9 +29,7 @@ public class FightAccountingTest
 	{
 		// Walking into range is not wasted combat time.
 		final Fight f = fight(NpcIds.GOBLIN);
-		f.recordTickLost(false);
 		f.recordTickSpent();
-		assertEquals(0, f.getTicksLost());
 		assertEquals(0, f.getCombatTicks());
 	}
 
@@ -42,15 +40,13 @@ public class FightAccountingTest
 		// is replaced - never got past the "walking to a boss is not wasted time" exemption, because each new fight arrived
 		// with nothing attacked yet. A real tightrope room booked 8 lost ticks against the 1354 that passed.
 		final Fight fresh = fight(NpcIds.GOBLIN);
-		fresh.recordTickLost(false, false);
 		fresh.recordTickSpent(false);
 		assertEquals("the FIRST fight in a room still gets the walk for free", 0, fresh.getCombatTicks());
 
 		final Fight next = fight(NpcIds.GOBLIN);
-		next.recordTickLost(false, true);
+		next.recordTickSpent(true);
 		next.recordTickSpent(true);
 		assertEquals(2, next.getCombatTicks());
-		assertEquals(1, next.getTicksLost());
 	}
 
 	@Test
@@ -59,30 +55,18 @@ public class FightAccountingTest
 		// Once the fight has attacked in its own right the flag changes nothing, so a room-level yes cannot inflate a fight
 		// that was already counting.
 		final Fight f = fought(NpcIds.GOBLIN, 5);
-		f.recordTickLost(false, true);
+		f.recordTickSpent(true);
 		f.recordTickSpent(true);
 		assertEquals(3, f.getCombatTicks());
-		assertEquals(1, f.getTicksLost());
 	}
 
 	@Test
-	public void aTickOnCooldownIsSpentAndNotLost()
+	public void aTickOnCooldownIsSpent()
 	{
 		final Fight f = fought(NpcIds.GOBLIN, 5);
 		f.recordTickSpent();
 		f.recordTickSpent();
-		assertEquals(0, f.getTicksLost());
 		assertEquals(3, f.getCombatTicks());
-	}
-
-	@Test
-	public void eatingIsSeparatedFromIdling()
-	{
-		final Fight f = fought(NpcIds.GOBLIN, 5);
-		f.recordTickLost(true);
-		f.recordTickLost(false);
-		assertEquals(1, f.getTicksLostEating());
-		assertEquals(2, f.getTicksLost());
 	}
 
 	@Test
@@ -91,8 +75,8 @@ public class FightAccountingTest
 		final Encounter room = new Encounter("Kephri", null, 0L);
 		final Fight boss = fought(NpcIds.KEPHRI, 40);
 		final Fight scarab = fought(NpcIds.KEPHRI_SCARAB, 10);
-		boss.recordTickLost(false);
-		scarab.recordTickLost(false);
+		boss.recordTickSpent();
+		scarab.recordTickSpent();
 		room.add(boss);
 		room.add(scarab);
 
@@ -103,7 +87,6 @@ public class FightAccountingTest
 		assertEquals(1, room.getHits());
 		// Ticks come from both, so the time spent below still shows.
 		assertEquals(4, room.getCombatTicks());
-		assertEquals(2, room.getTicksLost());
 	}
 
 	@Test

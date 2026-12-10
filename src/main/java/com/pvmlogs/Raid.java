@@ -136,16 +136,6 @@ class Raid
 		return total;
 	}
 
-	int getTicksLost()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getTicksLost();
-		}
-		return total;
-	}
-
 	int getCombatTicks()
 	{
 		int total = 0;

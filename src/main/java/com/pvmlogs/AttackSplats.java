@@ -4,19 +4,9 @@ import java.util.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
- * How many hitsplats one attack puts on its target, and over which ticks
- * (T-017). A splat beyond that count is not the attack's: with our thrall out
- * it is the thrall's to claim, and without one it is logged as an extra.
+ * How many hitsplats one attack puts on its target (T-017), and an attack's splats as they land ({@link Burst}).
  *
- * <p>Before this, any second "mine" splat on a tick a melee blow had already
- * landed was taken as the same attack's, whatever the weapon: on tick 439 of
- * Eric's 19:34 log a tentacle's miss and the zombie thrall's 0 landed together
- * and both went to the player.
- *
- * <p>From the OSRS Wiki (Multi-hit weapons, the weapons' own pages), read
- * 2026-10-26. Where the wiki gives no timing the splats are allowed to spill
- * onto the next tick: that only matters when fewer than the count arrived on
- * the first, which is exactly when the timing is spread.
+ * <p>From the OSRS Wiki (Multi-hit weapons, the weapons' own pages), read 2026-10-26.
  * <ul>
  * <li>Scythe of vitur: 3 against 3x3 and larger, 2 against 2x2, 1 against 1x1
  * (the arc beside it is other targets).</li>
@@ -41,11 +31,8 @@ import net.runelite.api.gameval.ItemID;
  * <li>Everything else: 1.</li>
  * </ul>
  *
- * <p>Left out, each a splat that could still be logged as an extra: Karil's
- * crossbow with its set (a 25% chance of a second hit), the ursine chainmace's
- * Bear Down damage (arriving ticks after the attack, outside any burst), and
- * recoil and vengeance (Part B). The ancient godsword's delayed 25 has its own
- * window: {@link Delayed} (T-037).
+ * <p>Left out: Karil's crossbow with its set (a 25% chance of a second hit). The ancient godsword's delayed 25 has
+ * its own window: {@link Delayed} (T-037).
  */
 final class AttackSplats
 {
@@ -73,8 +60,7 @@ final class AttackSplats
 	/**
 	 * Splats a special puts down long after its own (T-037): the ancient
 	 * godsword's 25, eight ticks on. It is the special's damage, so it must not
-	 * open a burst and book an attack, be reported as an extra, or be weighed as
-	 * the thrall's. Pure, so the plugin and the replay tests agree.
+	 * open a burst and book an attack. Pure, so the plugin and the replay tests agree.
 	 *
 	 * <p>Taken only at its full amount: a delayed hit cut short by the target's
 	 * last hitpoints is not recognised (a known gap; the target dies either way).
@@ -137,7 +123,7 @@ final class AttackSplats
 	}
 
 	/** An attack that puts one splat on its target, which is nearly all of them. */
-	static final AttackSplats ONE = new AttackSplats(1, 1, false);
+	static final AttackSplats ONE = new AttackSplats(1);
 
 	// T-236: these sets are data/weapons.json.
 	private static final String DATA = "weapons.json";
@@ -148,37 +134,17 @@ final class AttackSplats
 
 	/** All the splats the attack can put on this target. */
 	final int count;
-	/** How many of them can land on the attack's first tick. */
-	final int firstTick;
-	/** Whether any can land on the tick after the first. */
-	final boolean late;
 
-	AttackSplats(int count, int firstTick, boolean late)
+	private AttackSplats(int count)
 	{
 		this.count = count;
-		this.firstTick = firstTick;
-		this.late = late;
 	}
 
-	/** Several splats, any number of them on the first tick and the rest, if any, on the next. */
 	private static AttackSplats upTo(int count)
 	{
-		return count <= 1 ? ONE : new AttackSplats(count, count, true);
+		return count <= 1 ? ONE : new AttackSplats(count);
 	}
 
-	/** Several splats, all on one tick. */
-	private static AttackSplats sameTick(int count)
-	{
-		return new AttackSplats(count, count, false);
-	}
-
-	/** Several splats, this many on the first tick and the rest on the next. */
-	private static AttackSplats thenLate(int count, int first)
-	{
-		return new AttackSplats(count, first, true);
-	}
-
-	/** The dual macuahuitl: two hits a tick apart, the max split, the second only if the first landed (T-032). */
 	/** Whether this is a scythe of vitur, in any of its forms (T-092: it hits other targets in its arc too). */
 	static boolean isScythe(int weaponId)
 	{
@@ -222,31 +188,24 @@ final class AttackSplats
 			// The scythe has no special, and its swing is the same whatever is asked.
 			return upTo(CombatCalc.scytheHits(targetSize));
 		}
-		if (MACUAHUITLS.contains(weaponId))
+		if (MACUAHUITLS.contains(weaponId) || TWO_ON_ONE_TICK.contains(weaponId)
+			|| weaponId == ItemID.TONALZTICS_OF_RALOS_CHARGED)
 		{
-			return thenLate(2, 1);
-		}
-		if (TWO_ON_ONE_TICK.contains(weaponId))
-		{
-			return sameTick(2);
+			return upTo(2);
 		}
 		if (weaponId == ItemID.INFERNAL_TECPATL)
 		{
-			return special ? upTo(4) : upTo(2);
-		}
-		if (weaponId == ItemID.TONALZTICS_OF_RALOS_CHARGED)
-		{
-			return upTo(2);
+			return upTo(special ? 4 : 2);
 		}
 		if (weaponId == ItemID.TWINFLAME_STAFF)
 		{
 			// The same rule as the expected damage's second hit (T-026's Spell.twinflameFiresTwice), so the two cannot drift.
-			return spell != null && spell.twinflameFiresTwice() ? thenLate(2, 1) : ONE;
+			return upTo(spell != null && spell.twinflameFiresTwice() ? 2 : 1);
 		}
 		final SpecialAttack weapon = SpecialAttack.forItem(weaponId);
 		if (weapon == SpecialAttack.DARK_BOW)
 		{
-			return special ? upTo(2) : sameTick(2);
+			return upTo(2);
 		}
 		if (!special || weapon == null)
 		{
@@ -258,7 +217,7 @@ final class AttackSplats
 			case WEBWEAVER_BOW:
 				return upTo(4);
 			case BURNING_CLAWS:
-				return thenLate(3, 2);
+				return upTo(3);
 			case DRAGON_DAGGER:
 			case ABYSSAL_DAGGER:
 			case DRAGON_HALBERD:
@@ -275,7 +234,7 @@ final class AttackSplats
 	}
 
 	/**
-	 * The larger of two counts, splat for splat: what either of two weapons
+	 * The larger of two counts: what either of two weapons
 	 * could have put down. Used either side of a switch on the tick an attack
 	 * was thrown, so the switch never costs the attack its own splats.
 	 */
@@ -289,8 +248,7 @@ final class AttackSplats
 		{
 			return a;
 		}
-		final int count = Math.max(a.count, b.count);
-		return count == 1 ? ONE : new AttackSplats(count, Math.max(a.firstTick, b.firstTick), a.late || b.late);
+		return a.count >= b.count ? a : b;
 	}
 
 	/**
@@ -313,27 +271,6 @@ final class AttackSplats
 		return false;
 	}
 
-	@Override
-	public String toString()
-	{
-		return count == 1 ? "1" : count + (firstTick < count ? " (" + firstTick + " then " + (count - firstTick) + ")" : "");
-	}
-
-	/** Where a splat on the target stands against the attack landing there. */
-	enum State
-	{
-		/** No attack of the player's is landing on this target now. */
-		NONE,
-		/** The attack landed here this tick and has splats still to come on it. */
-		ROOM_THIS_TICK,
-		/** The attack landed here this tick and has put down all it can on this tick. */
-		SPENT_THIS_TICK,
-		/** The attack landed last tick and its remaining splats land now: a dual macuahuitl, burning claws' third. */
-		LATE_DUE,
-		/** The attack landed last tick and may still have a splat to land: a special whose timing is not known. */
-		LATE_MAYBE
-	}
-
 	/**
 	 * One attack's splats on one target as they arrive: how many it can put
 	 * down, and how many it has. Pure, so the plugin and the replay tests count
@@ -345,12 +282,10 @@ final class AttackSplats
 		// The tick the attack was booked as thrown on (T-059): what the timeline knows it by. The same as thrownTick but for
 		// a projectile, whose throw is read from its start cycle and whose booking is two ticks before it surfaced.
 		private final int bookedTick;
-		private final int startTick;
 		private final AttackSplats ordinary;
 		private final AttackSplats specialSplats;
-		private final String weapon;
 		private boolean special;
-		private int given;
+		private int given = 1;
 		private int lastTick;
 
 		/**
@@ -363,24 +298,19 @@ final class AttackSplats
 		 * @param isSpecial  whether it is known to have been the special; it can be
 		 *                   marked later, as the energy can fall after its first splat
 		 */
-		Burst(int thrownTick, int startTick, AttackSplats ordinary, AttackSplats special, boolean isSpecial,
-			String weapon)
+		Burst(int thrownTick, int startTick, AttackSplats ordinary, AttackSplats special, boolean isSpecial)
 		{
-			this(thrownTick, startTick, ordinary, special, isSpecial, weapon, thrownTick);
+			this(thrownTick, startTick, ordinary, special, isSpecial, thrownTick);
 		}
 
 		/** As above, with the tick the attack was booked as thrown on, where that differs. */
-		Burst(int thrownTick, int startTick, AttackSplats ordinary, AttackSplats special, boolean isSpecial,
-			String weapon, int bookedTick)
+		Burst(int thrownTick, int startTick, AttackSplats ordinary, AttackSplats special, boolean isSpecial, int bookedTick)
 		{
 			this.bookedTick = bookedTick;
 			this.thrownTick = thrownTick;
-			this.startTick = startTick;
 			this.ordinary = ordinary;
 			this.specialSplats = special;
 			this.special = isSpecial;
-			this.weapon = weapon;
-			this.given = 1;
 			this.lastTick = startTick;
 		}
 
@@ -410,11 +340,6 @@ final class AttackSplats
 			return bookedTick;
 		}
 
-		int startTick()
-		{
-			return startTick;
-		}
-
 		int given()
 		{
 			return given;
@@ -425,45 +350,17 @@ final class AttackSplats
 			return lastTick;
 		}
 
-		String weapon()
-		{
-			return weapon;
-		}
-
-		/** Where a splat landing on this target now stands. */
-		State stateOn(int tick)
-		{
-			final AttackSplats s = splats();
-			if (tick == lastTick)
-			{
-				return given < (tick == startTick ? Math.min(s.firstTick, s.count) : s.count)
-					? State.ROOM_THIS_TICK : State.SPENT_THIS_TICK;
-			}
-			if (tick == startTick + 1 && lastTick == startTick && s.late && given < s.count)
-			{
-				// Known to land a tick apart when the first tick could not take them all.
-				return s.firstTick < s.count ? State.LATE_DUE : State.LATE_MAYBE;
-			}
-			return State.NONE;
-		}
-
 		/** Whether a splat landing now can still be this attack's, on its own tick or the one after. */
 		boolean belongsOn(int tick)
 		{
 			return tick == lastTick || tick == lastTick + 1;
 		}
 
-		/**
-		 * Counts a splat given to the player as this attack's.
-		 *
-		 * @return whether it was within the count; one beyond it is an extra
-		 */
-		boolean give(int tick)
+		/** Counts a splat given to the player as this attack's. */
+		void give(int tick)
 		{
-			final State before = stateOn(tick);
 			given++;
 			lastTick = tick;
-			return before == State.ROOM_THIS_TICK || before == State.LATE_DUE || before == State.LATE_MAYBE;
 		}
 	}
 }

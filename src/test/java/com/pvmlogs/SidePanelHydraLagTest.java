@@ -61,7 +61,7 @@ public class SidePanelHydraLagTest
 				}
 				if (tick == 111 || tick == 116)
 				{
-					fight.recordTickLost(true);
+					fight.recordTickSpent();
 					continue;
 				}
 				// The shield phases: the Hydra can't be hurt, the ticks the rules excuse.
