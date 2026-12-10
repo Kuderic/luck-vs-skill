@@ -574,6 +574,17 @@ class XpLedger
 		return 0;
 	}
 
+	/**
+	 * T-258: whether an open award paid for a splat of just this much. What a thrall-sized splat needs before it may take
+	 * an award: a thrall's 2 on Yama between a cast's drop and its landing took the cast's award, and booked the cast
+	 * where the thrall hit.
+	 */
+	boolean paidExactly(int amount, int tick)
+	{
+		final Award a = awardFor(amount, tick);
+		return a != null && amount >= a.remainingLow && amount <= a.remainingHigh;
+	}
+
 	int attackTickFor(int amount, int tick)
 	{
 		final Award a = awardFor(amount, tick);

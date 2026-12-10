@@ -769,15 +769,20 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			// The tick the attack this splat finishes was thrown on, from the experience it paid: asked before the splat spends
 			// it. What books a shot whose projectile was never taken as mine (T-021).
-			final int paidOnTick = xpLedger.attackTickFor(hitsplat.getAmount(), tick());
-			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
-			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
-			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), tick());
 			// T-255: nothing tells a thrall's splat from the player's now (isMine() passes both). One small enough to be a
 			// thrall's while one is out teaches the ledger nothing; the core's passed-on damage was paid by the core's splat.
 			final boolean thrallSized = hitsplat.getAmount() <= THRALL_MAX_HIT
 				&& client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1;
-			if (!passedOn)
+			// T-258: and unless an award paid just that much, it is no award's: it neither books the attack the award is
+			// waiting on nor spends it. Eric's log of 2026-12-09 20:46 ([472], build 64d6f7b): a Purging staff cast at a Void
+			// Flare, booked nowhere in the flare's fight (attempts=0, damage=73). A cast with no projectile is booked by
+			// its award alone, and a thrall's splat on Yama in the ticks between the drop and the landing took it.
+			final boolean thralls = thrallSized && !xpLedger.paidExactly(hitsplat.getAmount(), tick());
+			final int paidOnTick = thralls ? NEVER : xpLedger.attackTickFor(hitsplat.getAmount(), tick());
+			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
+			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
+			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), tick());
+			if (!passedOn && !thralls)
 			{
 				xpLedger.spend(hitsplat.getAmount(), tick(), !thrallSized, npc.getId());
 			}
@@ -1584,6 +1589,8 @@ public class PvmPerformancePlugin extends Plugin
 		// so "from my tile" would take some for his shots. (T-255: its splat counts as the player's.)
 		if (source == null && Thralls.PROJECTILES.contains(projectile.getId()))
 		{
+			// T-258: and one of the thrall's attacks going out.
+			thrallAttack(((NPC) target).getIndex());
 			return;
 		}
 		// T-204: a cannonball is never an attack of the player's, whoever's cannon fired it. It sets off beside the player
@@ -5104,6 +5111,45 @@ public class PvmPerformancePlugin extends Plugin
 
 	// T-135: the last tick a thrall spawned, for the Mark of Darkness's fallback (GearBonusCalc.markFromCasts).
 	private int lastThrallSpawnTick = NEVER;
+	// T-258: the tick a thrall's attack was last expected on.
+	private int thrallTick;
+
+	/**
+	 * T-258: expects one attack of the player's thrall, if one is going out now. His is out while the resurrection
+	 * varbit is up (it carries no tier, HANDOFF.md), and a thrall attacks on a four-tick cycle, so at most one in four
+	 * ticks. It goes out when a thrall's projectile sets off at the fight's target ({@code targetIndex}; whose thrall
+	 * fired it nothing cheap says), or, called each tick with -1, by the clock where the thralls in view fire none
+	 * (zombies). The tier is the highest in view; the roll is capped at what the target has left, as an attack's is.
+	 */
+	private void thrallAttack(int targetIndex)
+	{
+		if (!inFight() || client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) != 1)
+		{
+			return;
+		}
+		int max = 0;
+		boolean fires = false;
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			if (npc != null)
+			{
+				max = Math.max(max, Thralls.maxHit(npc.getId()));
+				fires |= Thralls.FIRE.contains(npc.getId());
+			}
+		}
+		if (thrallGoesOut(tick() - thrallTick, targetIndex == current.getTargetIndex(), targetIndex < 0 && !fires))
+		{
+			thrallTick = tick();
+			final int left = capLeft(current.getTargetIndex());
+			current.thrallAttack(DamageMoments.capped(max, left < 0 ? max : left));
+		}
+	}
+
+	/** T-258: whether to expect a thrall's attack now: its projectile at the target, or the clock for one that fires none. */
+	static boolean thrallGoesOut(int ticksSinceLast, boolean projectileAtTarget, boolean clockOfAMeleeThrall)
+	{
+		return ticksSinceLast >= 4 && (projectileAtTarget || clockOfAMeleeThrall);
+	}
 
 	/** T-135: the Mark of Darkness from its cast, when no message said so (T-139: GearBonusCalc.markFromCasts). */
 	private void inferMark(int tick, String castNote, int castMagic)
@@ -5302,6 +5348,8 @@ public class PvmPerformancePlugin extends Plugin
 		if (inFight())
 		{
 			targetIds.record(tick(), current.getTargetIndex(), targetLiveId);
+			// T-258: a thrall that fires nothing (a zombie) is expected to attack by the clock.
+			thrallAttack(-1);
 		}
 		// Both before the attack is booked. The expected figures must describe the loadout that threw it, and the cast
 		// verdict must be on screen the moment the miss is known - safe ahead of the booking because a cast is never judged

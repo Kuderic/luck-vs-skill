@@ -1,7 +1,8 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonElement;
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -17,14 +18,14 @@ final class Thralls
 {
 	// T-236: the tables are data/thralls.json.
 	private static final String FILE = "thralls.json";
-	private static final Set<Integer> IDS = new HashSet<>();
+	private static final Map<Integer, Integer> MAX_HITS = new HashMap<>();
 	static
 	{
 		for (JsonElement e : GameData.array(FILE, "maxHits"))
 		{
 			for (int id : GameData.ids(e.getAsJsonObject(), "npcs"))
 			{
-				IDS.add(id);
+				MAX_HITS.put(id, GameData.num(e.getAsJsonObject(), "maxHit", 0));
 			}
 		}
 	}
@@ -32,12 +33,22 @@ final class Thralls
 	// The projectiles a thrall fires, for when one arrives without naming its source.
 	static final Set<Integer> PROJECTILES = GameData.idSet(FILE, "projectiles");
 
+	// T-258: the thralls that attack with a projectile: ghosts (magic) and skeletons (ranged), in every skin. Zombies
+	// hit in melee and fire nothing.
+	static final Set<Integer> FIRE = GameData.idSet(FILE, "firesProjectile");
+
 	private Thralls()
 	{
 	}
 
 	static boolean isThrall(int npcId)
 	{
-		return IDS.contains(npcId);
+		return maxHit(npcId) > 0;
+	}
+
+	/** T-258: the most this thrall's tier can hit (1, 2 or 3; it rolls 0 to that and never misses), or 0 for no thrall. */
+	static int maxHit(int npcId)
+	{
+		return MAX_HITS.getOrDefault(npcId, 0);
 	}
 }

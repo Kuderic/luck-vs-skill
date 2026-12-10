@@ -571,6 +571,17 @@ class Fight
 		return firstThrowTick != Integer.MIN_VALUE || attempts > 0;
 	}
 
+	/**
+	 * T-258: an attack of the player's thrall, by its roll. Nothing tells a thrall's splats from the player's since
+	 * T-255, so they count as his damage: this is the expected side of them, in the fight's expected damage and its
+	 * variance. No attack of the player's: it adds no sample, and nothing on the timeline, so it is no weapon's.
+	 */
+	void thrallAttack(DamageMoments roll)
+	{
+		sumExpectedAverageHit += roll.mean;
+		sumExpectedDamageVariance += roll.variance();
+	}
+
 	/** An attack thrown at this fight's target. */
 	void recordAttackMade()
 	{
