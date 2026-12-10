@@ -873,13 +873,17 @@ public class PvmPerformancePlugin extends Plugin
 			// Hitsplats arriving together are one attack: a claw special lands four across two ticks, a dark bow two on one.
 			// Grouped by adjacency, and nothing swings faster than two ticks, so no two real attacks merge.
 			final int tick = tick();
-			final Integer seen = lastHitsplatTick.put(npc.getIndex(), tick);
+			// T-260: a thrall's splat (T-258's test) is no part of any attack of the player's. It neither opens a burst nor
+			// holds one open (one a tick after a blowpipe's dart ran that dart's burst into the next dart's), and it lands
+			// nothing: Eric's Yama fights of 2026-12-09 21:49 read hits=20 on attempts=15, and STATS CHECK called the boss's
+			// stats wrong.
+			final Integer seen = thralls ? null : lastHitsplatTick.put(npc.getIndex(), tick);
 			final AttackSplats.Burst open = bursts.get(npc.getIndex());
 			// Or a single-hit melee weapon's second splat at a boss whose slam is punished (T-086): the punish and the weapon's
 			// own swing a tick apart are two attacks, not one blow's two splats.
-			final boolean newBurst = seen == null || tick - seen > 1
+			final boolean newBurst = !thralls && (seen == null || tick - seen > 1
 				|| punishRuleFor(npc.getId()) != null && combatCalc.isMeleeEquipped() && burstBooked.contains(npc.getIndex())
-				&& secondSplatIsOwnAttack(open, tick);
+				&& secondSplatIsOwnAttack(open, tick));
 			if (newBurst)
 			{
 				burstLanded.remove(npc.getIndex());
@@ -888,7 +892,7 @@ public class PvmPerformancePlugin extends Plugin
 			// The first hitsplat of the burst to actually deal damage is what makes its attack a landed one. A claw special that
 			// opens with a zero and then connects still landed once.
 			final boolean alreadyLanded = burstLanded.contains(npc.getIndex());
-			final boolean landedAttack = hitsplat.getAmount() > 0 && !alreadyLanded;
+			final boolean landedAttack = lands(hitsplat.getAmount(), alreadyLanded, thralls);
 			if (landedAttack)
 			{
 				burstLanded.add(npc.getIndex());
@@ -1051,6 +1055,15 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean thrownInCooldown(int thrownTick, int attackDueTick, boolean lastFromProjectile)
 	{
 		return attackDueTick != NEVER && thrownTick < attackDueTick - (lastFromProjectile ? 1 : 0);
+	}
+
+	/**
+	 * Whether this splat is the one that makes its attack a landed one: the first of its burst to deal anything. T-260:
+	 * never a thrall's, which is no attack of the player's and has nothing expected to land for it.
+	 */
+	static boolean lands(int amount, boolean alreadyLanded, boolean thralls)
+	{
+		return amount > 0 && !alreadyLanded && !thralls;
 	}
 
 	/** T-153: whether a landed attack counts as one in its fight: not in an unscored one, where none was expected. */
