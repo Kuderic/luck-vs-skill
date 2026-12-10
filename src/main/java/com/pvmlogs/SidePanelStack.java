@@ -34,7 +34,7 @@ final class SidePanelStack implements LayoutManager
 	@Override
 	public Dimension preferredLayoutSize(Container parent)
 	{
-		final Insets in = parent.getInsets();
+		Insets in = parent.getInsets();
 		int h = 0;
 		int w = 0;
 		boolean first = true;
@@ -44,7 +44,7 @@ final class SidePanelStack implements LayoutManager
 			{
 				continue;
 			}
-			final Dimension d = c.getPreferredSize();
+			Dimension d = c.getPreferredSize();
 			h += (first ? 0 : gap) + d.height;
 			w = Math.max(w, d.width);
 			first = false;
@@ -55,15 +55,15 @@ final class SidePanelStack implements LayoutManager
 	@Override
 	public Dimension minimumLayoutSize(Container parent)
 	{
-		final Dimension d = preferredLayoutSize(parent);
+		Dimension d = preferredLayoutSize(parent);
 		return new Dimension(0, d.height);
 	}
 
 	@Override
 	public void layoutContainer(Container parent)
 	{
-		final Insets in = parent.getInsets();
-		final int width = Math.max(0, parent.getWidth() - in.left - in.right);
+		Insets in = parent.getInsets();
+		int width = Math.max(0, parent.getWidth() - in.left - in.right);
 		int y = in.top;
 		for (Component c : parent.getComponents())
 		{
@@ -71,7 +71,7 @@ final class SidePanelStack implements LayoutManager
 			{
 				continue;
 			}
-			final int h = c.getPreferredSize().height;
+			int h = c.getPreferredSize().height;
 			c.setBounds(in.left, y, width, h);
 			y += h + gap;
 		}

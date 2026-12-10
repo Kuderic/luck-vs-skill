@@ -37,7 +37,7 @@ final class BossColours
 	 */
 	static int of(String name)
 	{
-		final Integer themed = COLOURS.get(key(name));
+		Integer themed = COLOURS.get(key(name));
 		if (themed != null)
 		{
 			return themed;
@@ -59,10 +59,10 @@ final class BossColours
 	private static Map<String, Integer> build()
 	{
 		// T-236: the table is data/boss-colours.json.
-		final Map<String, Integer> m = new HashMap<>();
+		Map<String, Integer> m = new HashMap<>();
 		for (JsonElement e : GameData.array("boss-colours.json", "colours"))
 		{
-			final int rgb = Integer.parseInt(GameData.str(e.getAsJsonObject(), "rgb"), 16);
+			int rgb = Integer.parseInt(GameData.str(e.getAsJsonObject(), "rgb"), 16);
 			GameData.array(e.getAsJsonObject(), "names").forEach(n -> m.put(key(n.getAsString()), rgb));
 		}
 		return Collections.unmodifiableMap(m);

@@ -85,7 +85,7 @@ final class SidePanelCadence
 			return false;
 		}
 		// The next attack is due by the player's rhythm: wait for it (a few ticks at most), not build a tick before it.
-		final boolean nextDue = rhythm > 0 && rhythm <= RHYTHM_MAX_TICKS && sinceBooking < rhythm;
+		boolean nextDue = rhythm > 0 && rhythm <= RHYTHM_MAX_TICKS && sinceBooking < rhythm;
 		return !nextDue || sinceBuild >= HOLD_MAX_TICKS;
 	}
 }

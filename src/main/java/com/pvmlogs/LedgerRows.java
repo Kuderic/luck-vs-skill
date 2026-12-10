@@ -232,7 +232,7 @@ final class LedgerRows
 				? Double.NaN : scoredClock * (damage - expected) / (expected + other);
 			dps = scoredClock <= 0 ? Double.NaN : (damage + other) / scoredClock;
 			expectedDps = scoredClock <= 0 || expected <= 0 ? Double.NaN : (expected + other) / scoredClock;
-			final double p = expected > 0 ? DamageMoments.percentile(damage, expected, s.damageVariance()) : -1;
+			double p = expected > 0 ? DamageMoments.percentile(damage, expected, s.damageVariance()) : -1;
 			percentile = p < 0 ? Double.NaN : p;
 		}
 	}
@@ -253,11 +253,11 @@ final class LedgerRows
 		{
 			return null;
 		}
-		final String label = VARIANT_TAG.matcher(attack).replaceAll("").trim();
-		final Matcher m = SPELL.matcher(label);
+		String label = VARIANT_TAG.matcher(attack).replaceAll("").trim();
+		Matcher m = SPELL.matcher(label);
 		if (m.matches())
 		{
-			final Spell spell = Spell.forDisplayName(m.group(1));
+			Spell spell = Spell.forDisplayName(m.group(1));
 			if (spell != null)
 			{
 				return spell.getDisplayName();
@@ -280,7 +280,7 @@ final class LedgerRows
 		for (int end = text.length() - 1; end > 0; end--)
 		{
 			// Trailing spaces only: a sub-row keeps its indent when cut (" vs Eldric the Fire Qu…").
-			final String shorter = text.substring(0, end).stripTrailing() + CUT;
+			String shorter = text.substring(0, end).stripTrailing() + CUT;
 			if (width.applyAsInt(shorter) <= room)
 			{
 				return shorter;
@@ -317,7 +317,7 @@ final class LedgerRows
 	 */
 	static String fasterOrSlower(double secondsSaved)
 	{
-		final long r = roundHalfAway(secondsSaved);
+		long r = roundHalfAway(secondsSaved);
 		if (r == 0)
 		{
 			return EVEN;
@@ -336,7 +336,7 @@ final class LedgerRows
 			return 0;
 		}
 		// The nearest of a millionth of a tick first, so 3.6 / 0.6 (5.999…) is 6 and 0.3 / 0.6 (0.4999…) is a half.
-		final double t = Math.round(seconds / SECONDS_PER_TICK * 1e6) / 1e6;
+		double t = Math.round(seconds / SECONDS_PER_TICK * 1e6) / 1e6;
 		return roundHalfAway(t);
 	}
 
@@ -378,9 +378,9 @@ final class LedgerRows
 
 	private static String hms(long seconds)
 	{
-		final long h = seconds / 3600;
-		final long m = seconds % 3600 / 60;
-		final long s = seconds % 60;
+		long h = seconds / 3600;
+		long m = seconds % 3600 / 60;
+		long s = seconds % 60;
 		return h > 0 ? String.format(Locale.ENGLISH, "%d:%02d:%02d", h, m, s)
 			: String.format(Locale.ENGLISH, "%d:%02d", m, s);
 	}

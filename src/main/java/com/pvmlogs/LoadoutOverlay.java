@@ -82,18 +82,18 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return null;
 		}
-		final Fight fight = plugin.getDisplayFight();
-		final boolean always = config.overlayAlwaysDps();
+		Fight fight = plugin.getDisplayFight();
+		boolean always = config.overlayAlwaysDps();
 		if (!shows(fight, always, config, System.currentTimeMillis()))
 		{
 			return null;
 		}
-		final Font font = graphics.getFont();
-		final int saved = savedWidth(getPreferredSize());
-		final int tick = client.getTickCount();
-		final boolean idle = idleView(fight, always, tick, plugin.getLastAttackSeenTick(), config.overlayDpsIdleSeconds());
-		final List<Object> key = Arrays.asList(tick, fight, idle, font, saved);
-		final Lines built = lines.get(key, () -> lines(graphics,
+		Font font = graphics.getFont();
+		int saved = savedWidth(getPreferredSize());
+		int tick = client.getTickCount();
+		boolean idle = idleView(fight, always, tick, plugin.getLastAttackSeenTick(), config.overlayDpsIdleSeconds());
+		List<Object> key = Arrays.asList(tick, fight, idle, font, saved);
+		Lines built = lines.get(key, () -> lines(graphics,
 			loadout(idle ? idleLoadout(plugin) : loadout(plugin, fight),
 				!idle && fight != null && plugin.getStatsWarning(fight) != null), getPreferredSize()));
 		if (built == null)
@@ -142,7 +142,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return true;
 		}
-		final int ticks = (int) Math.round(idleSeconds / SECONDS_PER_TICK);
+		int ticks = (int) Math.round(idleSeconds / SECONDS_PER_TICK);
 		return tick - lastAttackTick >= ticks;
 	}
 
@@ -153,7 +153,7 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	static Loadout loadout(PvmPerformancePlugin plugin, Fight fight)
 	{
-		final Loadout l = loadout(plugin);
+		Loadout l = loadout(plugin);
 		l.versus = versus(fight);
 		l.versusRgb = versusColour(fight);
 		return l;
@@ -175,7 +175,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return BossColours.of(fight.getRaidName());
 		}
-		final int room = BossColours.of(fight.encounterName());
+		int room = BossColours.of(fight.encounterName());
 		return room >= 0 ? room : BossColours.of(fight.getTargetName());
 	}
 
@@ -192,17 +192,17 @@ class LoadoutOverlay extends OverlayPanel
 	/** Idle (T-073): the attack's name, max hit and the spec's max, all with no monster; nothing that needs one. */
 	static Loadout idleLoadout(PvmPerformancePlugin plugin)
 	{
-		final Loadout l = new Loadout();
+		Loadout l = new Loadout();
 		l.attack = plugin.getAttackName();
 		// The plugin works these out on the tick the overlay goes idle; until it has, the last figures stand in.
-		final boolean worked = plugin.getIdleMaxHit() > 0;
+		boolean worked = plugin.getIdleMaxHit() > 0;
 		l.maxHit = worked ? plugin.getIdleMaxHit() : plugin.getExpectedMaxHit();
 		// T-212: the attack's own max, and each proc with its rule where its hit needs a monster.
 		l.ownMaxHit = worked ? plugin.getIdleOwnMaxHit() : plugin.getExpectedOwnMaxHit();
 		l.procs = worked ? plugin.getIdleProcs() : plugin.getExpectedProcs();
 		if (plugin.getSpecialAttack() != null)
 		{
-			final boolean spec = plugin.getIdleSpecMaxHit() > 0;
+			boolean spec = plugin.getIdleSpecMaxHit() > 0;
 			l.specMaxHit = spec ? plugin.getIdleSpecMaxHit() : plugin.getExpectedSpecMaxHit();
 			l.specOwnMaxHit = spec ? plugin.getIdleSpecOwnMaxHit() : plugin.getExpectedSpecOwnMaxHit();
 			l.specProcs = spec ? plugin.getIdleSpecProcs() : plugin.getExpectedSpecProcs();
@@ -213,7 +213,7 @@ class LoadoutOverlay extends OverlayPanel
 	/** The plugin's figures for the loadout against the current target, as the side panel's Loadout card reads them too. */
 	static Loadout loadout(PvmPerformancePlugin plugin)
 	{
-		final Loadout l = new Loadout();
+		Loadout l = new Loadout();
 		l.attack = plugin.getAttackName();
 		l.maxHit = plugin.getExpectedMaxHit();
 		// T-212: the max hit row shows the attack's own; each proc gets a muted row under it.
@@ -262,21 +262,21 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return null;
 		}
-		final FontRoles fonts = FontRoles.of(graphics.getFont());
-		final List<LineComponent> components = new ArrayList<>(rows.size());
-		final List<Row> fitted = new ArrayList<>(rows.size());
+		FontRoles fonts = FontRoles.of(graphics.getFont());
+		List<LineComponent> components = new ArrayList<>(rows.size());
+		List<Row> fitted = new ArrayList<>(rows.size());
 		// A width the player dragged the panel to wins over ours (OverlayPanel.render), and a row wider than it wraps
 		// onto a second line, so the panel grows taller (Eric, 2026-10-26, "Abyssal tentacle (or)"). The attack's name
 		// is shortened to fit instead.
-		final int panelWidth = savedWidth(saved);
+		int panelWidth = savedWidth(saved);
 		int widest = 0;
 		for (Row given : rows)
 		{
-			final Font left = fonts.get(given.leftFont);
-			final Font right = fonts.get(given.rightFont);
-			final FontMetrics leftMetrics = graphics.getFontMetrics(left);
-			final FontMetrics rightMetrics = graphics.getFontMetrics(right);
-			final Row row = fit(given, t -> leftMetrics.stringWidth(Text.removeTags(t)),
+			Font left = fonts.get(given.leftFont);
+			Font right = fonts.get(given.rightFont);
+			FontMetrics leftMetrics = graphics.getFontMetrics(left);
+			FontMetrics rightMetrics = graphics.getFontMetrics(right);
+			Row row = fit(given, t -> leftMetrics.stringWidth(Text.removeTags(t)),
 				t -> rightMetrics.stringWidth(Text.removeTags(t)), panelWidth);
 			fitted.add(row);
 			widest = Math.max(widest, leftMetrics.stringWidth(Text.removeTags(row.left))
@@ -340,7 +340,7 @@ class LoadoutOverlay extends OverlayPanel
 		// A long figure with a short form (T-029: Luck's band without its seconds) gives way first.
 		if (row.shortRight != null)
 		{
-			final int line = panelWidth - BORDER - MIN_GAP;
+			int line = panelWidth - BORDER - MIN_GAP;
 			return leftWidth.applyAsInt(row.left) + rightWidth.applyAsInt(row.right) <= line
 				? row : row.withRight(row.shortRight);
 		}
@@ -350,7 +350,7 @@ class LoadoutOverlay extends OverlayPanel
 	/** {@link #fit(Row, ToIntFunction, ToIntFunction, int)} for a row with a fixed right side. */
 	static Row fit(Row row, ToIntFunction<String> leftWidth, int rightWidth, int panelWidth)
 	{
-		final int room = panelWidth - BORDER - rightWidth - (row.right.isEmpty() ? 0 : MIN_GAP);
+		int room = panelWidth - BORDER - rightWidth - (row.right.isEmpty() ? 0 : MIN_GAP);
 		if (row.shortLeft == null || leftWidth.applyAsInt(row.left) <= room)
 		{
 			return row;
@@ -435,7 +435,7 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return false;
 		}
-		final boolean ownRoomUnderway = room != null && isUnderway(room) && containsSame(room, fight);
+		boolean ownRoomUnderway = room != null && isUnderway(room) && containsSame(room, fight);
 		return !ownRoomUnderway;
 	}
 
@@ -509,8 +509,8 @@ class LoadoutOverlay extends OverlayPanel
 
 		static FontRoles of(Font body)
 		{
-			final Font regular = FontManager.getRunescapeFont();
-			final Font small = FontManager.getRunescapeSmallFont();
+			Font regular = FontManager.getRunescapeFont();
+			Font small = FontManager.getRunescapeSmallFont();
 			if (body.getSize() == 16)
 			{
 				// Regular and Bold share a family; isBold tells them apart.
@@ -639,7 +639,7 @@ class LoadoutOverlay extends OverlayPanel
 			{
 				return false;
 			}
-			final Row r = (Row) o;
+			Row r = (Row) o;
 			return left.equals(r.left) && right.equals(r.right) && leftFont == r.leftFont && rightFont == r.rightFont
 				&& leftColour == r.leftColour && rightColour == r.rightColour && Objects.equals(shortLeft, r.shortLeft)
 				&& Objects.equals(shortRight, r.shortRight) && leftRgb == r.leftRgb;
@@ -698,12 +698,12 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	static List<Row> loadout(Loadout l, boolean warning)
 	{
-		final List<Row> figures = loadout(l);
+		List<Row> figures = loadout(l);
 		if (figures.isEmpty() || !warning)
 		{
 			return figures;
 		}
-		final List<Row> rows = new ArrayList<>(figures.size() + 1);
+		List<Row> rows = new ArrayList<>(figures.size() + 1);
 		rows.add(row(WARNING_TEXT, "", FontRole.BODY, FontRole.BODY, Colour.WARNING, Colour.NEUTRAL));
 		rows.addAll(figures);
 		return rows;
@@ -720,7 +720,7 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	private static List<Row> loadout(Loadout l)
 	{
-		final List<Row> rows = new ArrayList<>();
+		List<Row> rows = new ArrayList<>();
 		if (l.dps >= 0)
 		{
 			rows.add(main("DPS", oneDecimal(l.dps)));
@@ -756,13 +756,13 @@ class LoadoutOverlay extends OverlayPanel
 			return rows;
 		}
 		// The attack's name on a row of its own (T-073), its figures under it. A name too wide for a saved width is cut.
-		final String name = attackLabel(l.attack);
-		final String label = name == null ? "Loadout" : name;
+		String name = attackLabel(l.attack);
+		String label = name == null ? "Loadout" : name;
 		rows.add(0, new Row(label, "", FontRole.EMPHASIS, FontRole.VALUE, Colour.NEUTRAL, Colour.NEUTRAL, label));
 		if (l.versus != null && !l.versus.isEmpty())
 		{
 			// Straight under the attack (Eric, 2026-10-28), so it reads "Bow of Faerdhinen vs The Leviathan".
-			final String versus = VERSUS + l.versus;
+			String versus = VERSUS + l.versus;
 			// In the boss's colour, as the fight overlay's title (Eric, 2026-10-28).
 			rows.add(1, l.versusRgb < 0
 				? new Row(versus, "", FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, Colour.NEUTRAL, versus)
@@ -782,11 +782,11 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return Collections.emptyList();
 		}
-		final List<Row> rows = new ArrayList<>(procs.size());
+		List<Row> rows = new ArrayList<>(procs.size());
 		for (MaxHitProc p : procs)
 		{
-			final String name = " " + p.name;
-			final String left = name + (p.name.endsWith("crit") ? " " : " proc ") + p.chanceLabel();
+			String name = " " + p.name;
+			String left = name + (p.name.endsWith("crit") ? " " : " proc ") + p.chanceLabel();
 			rows.add(new Row(left, p.hitLabel(), FontRole.DETAIL, FontRole.DETAIL, Colour.MUTED, Colour.MUTED, name));
 		}
 		return rows;
@@ -799,10 +799,10 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	static Row specExpected(Loadout l)
 	{
-		final double extra = Math.max(0, l.specExtra);
-		final String total = oneDecimal(l.specAverage + extra) + " dmg";
-		final boolean named = extra >= 0.05 && l.specExtraKind != null;
-		final String figure = named ? total + " (" + oneDecimal(extra) + " " + l.specExtraKind + ")" : total;
+		double extra = Math.max(0, l.specExtra);
+		String total = oneDecimal(l.specAverage + extra) + " dmg";
+		boolean named = extra >= 0.05 && l.specExtraKind != null;
+		String figure = named ? total + " (" + oneDecimal(extra) + " " + l.specExtraKind + ")" : total;
 		return new Row(EXPECTED, figure, FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, Colour.NEUTRAL, null,
 			named ? total : null);
 	}

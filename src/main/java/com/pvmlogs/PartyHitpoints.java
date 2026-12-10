@@ -39,7 +39,7 @@ class PartyHitpoints
 		}
 		for (PartyMember member : partyService.getMembers())
 		{
-			final int base = member.getStatBase(Skill.HITPOINTS);
+			int base = member.getStatBase(Skill.HITPOINTS);
 			if (base > highest)
 			{
 				highest = base;

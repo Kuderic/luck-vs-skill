@@ -60,17 +60,17 @@ final class PartySeen
 		{
 			return null;
 		}
-		final String jagex = Text.toJagexName(Text.removeTags(name));
+		String jagex = Text.toJagexName(Text.removeTags(name));
 		return jagex == null || jagex.isEmpty() ? null : jagex.toLowerCase(Locale.ENGLISH);
 	}
 
 	/** The party's members but you, by {@link #key}: their ids. */
 	static Map<String, Long> byKey(Map<Long, String> membersById, long localId)
 	{
-		final Map<String, Long> out = new HashMap<>();
+		Map<String, Long> out = new HashMap<>();
 		for (Map.Entry<Long, String> e : membersById.entrySet())
 		{
-			final String k = key(e.getValue());
+			String k = key(e.getValue());
 			if (e.getKey() != localId && k != null)
 			{
 				out.put(k, e.getKey());
@@ -113,10 +113,10 @@ final class PartySeen
 		{
 			return;
 		}
-		final long end = room.isEnded() ? room.getEndMillis() + LATE_MILLIS : Long.MAX_VALUE;
+		long end = room.isEnded() ? room.getEndMillis() + LATE_MILLIS : Long.MAX_VALUE;
 		shared.removeIf(u ->
 		{
-			final long millis = (Long) u[2];
+			long millis = (Long) u[2];
 			if (room.getName().equals(u[1]) && millis >= room.getStartMillis() && millis <= end)
 			{
 				rooms.computeIfAbsent(room, r -> new Seen()).bySharing.add((Long) u[0]);
@@ -129,12 +129,12 @@ final class PartySeen
 	/** The members in the room's fight, seen or sharing; null when none was looked for (not in a party). */
 	synchronized Set<Long> inFight(Encounter room)
 	{
-		final Seen s = room == null ? null : rooms.get(room);
+		Seen s = room == null ? null : rooms.get(room);
 		if (s == null)
 		{
 			return null;
 		}
-		final Set<Long> all = new HashSet<>(s.byScene);
+		Set<Long> all = new HashSet<>(s.byScene);
 		all.addAll(s.bySharing);
 		return Collections.unmodifiableSet(all);
 	}
@@ -151,7 +151,7 @@ final class PartySeen
 	/** How many were proved by their own updates (for the log). */
 	synchronized int sharing(Encounter room)
 	{
-		final Seen s = room == null ? null : rooms.get(room);
+		Seen s = room == null ? null : rooms.get(room);
 		return s == null ? 0 : s.bySharing.size();
 	}
 

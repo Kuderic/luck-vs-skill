@@ -70,7 +70,7 @@ final class SidePanelPartySection
 			}
 			return;
 		}
-		final String structure = t.structure();
+		String structure = t.structure();
 		if (!structure.equals(builtFor))
 		{
 			build(t);
@@ -160,7 +160,7 @@ final class SidePanelPartySection
 		if (!t.sharing)
 		{
 			// Before a fight of yours is on show: the party's line, the members listed by name and picture (T-167).
-			final JPanel card = SidePanelFold.card(t.rows.isEmpty() ? 0 : 5);
+			JPanel card = SidePanelFold.card(t.rows.isEmpty() ? 0 : 5);
 			card.add(new Words(t.empty, MUTED));
 			if (!t.rows.isEmpty())
 			{
@@ -186,7 +186,7 @@ final class SidePanelPartySection
 	 */
 	private void meterSection(PartyTab t)
 	{
-		final JPanel card = SidePanelFold.card(5);
+		JPanel card = SidePanelFold.card(5);
 		// T-132: the room's name and clock are the Fight tab's title, above: the party's DPS alone here.
 		header = new Words(t.partyDps, SECONDARY);
 		header.tip(t.where + " · " + headerRight(t));
@@ -205,7 +205,7 @@ final class SidePanelPartySection
 			awayLine.tip(t.awayTip);
 			card.add(awayLine);
 		}
-		final SidePanelFold section = new SidePanelFold(PARTY, "Party", flat(card), folds);
+		SidePanelFold section = new SidePanelFold(PARTY, "Party", flat(card), folds);
 		// T-216: live too, its first word "dps" as the column's: the sort follows it.
 		words = new MetricSwitch(metric, !t.after, this::pick);
 		section.setHintComponent(words);

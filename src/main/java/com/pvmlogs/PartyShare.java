@@ -35,7 +35,7 @@ final class PartyShare
 	/** T-209: whether the environment asks for the dev loopback: {@link #ECHO_ENV} set to {@code true} (or 1). */
 	static boolean echoAsked(String env)
 	{
-		final String v = env == null ? "" : env.trim();
+		String v = env == null ? "" : env.trim();
 		return "true".equalsIgnoreCase(v) || "1".equals(v);
 	}
 
@@ -78,9 +78,9 @@ final class PartyShare
 	 */
 	static LuckVsSkillUpdate build(int kind, Encounter room, Iterable<FightTimeline.Attack> attacks, int raidNumber)
 	{
-		final LedgerRows.Scope scope = LedgerRows.of(room);
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
-		final LuckVsSkillUpdate u = new LuckVsSkillUpdate();
+		LedgerRows.Scope scope = LedgerRows.of(room);
+		LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
+		LuckVsSkillUpdate u = new LuckVsSkillUpdate();
 		u.k = kind;
 		u.r = room.getName();
 		u.rs = room.getStartMillis();
@@ -109,15 +109,15 @@ final class PartyShare
 	 */
 	static List<Row> rows(Iterable<FightTimeline.Attack> attacks)
 	{
-		final Map<String, Row> byKey = new LinkedHashMap<>();
+		Map<String, Row> byKey = new LinkedHashMap<>();
 		if (attacks != null)
 		{
 			for (FightTimeline.Attack a : attacks)
 			{
-				final int spell = a.spell == null ? 0 : a.spell.getVarbitValue();
-				final Row row = byKey.computeIfAbsent(a.itemId + "/" + spell + "/" + a.special, k ->
+				int spell = a.spell == null ? 0 : a.spell.getVarbitValue();
+				Row row = byKey.computeIfAbsent(a.itemId + "/" + spell + "/" + a.special, k ->
 				{
-					final Row r = new Row();
+					Row r = new Row();
 					r.i = a.itemId;
 					r.s = spell;
 					r.x = a.special;
@@ -126,9 +126,9 @@ final class PartyShare
 				add(row, a);
 			}
 		}
-		final List<Row> all = new ArrayList<>(byKey.values());
+		List<Row> all = new ArrayList<>(byKey.values());
 		all.sort(Comparator.comparingInt((Row r) -> r.d).reversed());
-		final List<Row> out = new ArrayList<>();
+		List<Row> out = new ArrayList<>();
 		Row rest = null;
 		for (Row r : all)
 		{

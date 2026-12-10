@@ -267,7 +267,7 @@ final class PanelSnapshot
 		static PartyRow estimate(long id, String name, BufferedImage avatar, String tip, double fill,
 			String[] dmg, Color colour)
 		{
-			final PartyRow r = new PartyRow(id, name, false, false, true, colour, fill, dmg, null, null, tip, false);
+			PartyRow r = new PartyRow(id, name, false, false, true, colour, fill, dmg, null, null, tip, false);
 			r.avatar = avatar;
 			r.estimate = true;
 			return r;
@@ -277,7 +277,7 @@ final class PanelSnapshot
 		static PartyRow listed(long id, String name, BufferedImage avatar, String hint,
 			List<String> hintShort, String tip)
 		{
-			final PartyRow r = new PartyRow(id, name, false, false, true, SidePanelParty.OTHERS, 0,
+			PartyRow r = new PartyRow(id, name, false, false, true, SidePanelParty.OTHERS, 0,
 				new String[]{"", "", ""}, hint, hintShort, tip, true);
 			r.avatar = avatar;
 			return r;

@@ -49,7 +49,7 @@ final class SidePanelStyle
 	/** A word from {@code words.properties}, its {@code %s} filled in. */
 	static String w(String key, Object... args)
 	{
-		final String s = WORDS.getProperty(key);
+		String s = WORDS.getProperty(key);
 		return args.length == 0 ? s : String.format(Locale.ENGLISH, s, args);
 	}
 
@@ -214,7 +214,7 @@ final class SidePanelStyle
 				return;
 			}
 			this.family = smoothFamily(families);
-			final float step = larger ? LARGER_STEP : 0f;
+			float step = larger ? LARGER_STEP : 0f;
 			fonts[Type.TITLE.ordinal()] = new Font(family, Font.BOLD, 1).deriveFont(SMOOTH_TITLE + step);
 			fonts[Type.BODY.ordinal()] = new Font(family, Font.PLAIN, 1).deriveFont(SMOOTH_BODY + step);
 			fonts[Type.SMALL.ordinal()] = new Font(family, Font.PLAIN, 1).deriveFont(SMOOTH_SMALL + step);
@@ -227,7 +227,7 @@ final class SidePanelStyle
 
 		private void measure()
 		{
-			final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
+			Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 			if (fractional())
 			{
 				// Fractional advances: a string's width is the same at every scale, as it's drawn (see textHints).
@@ -303,7 +303,7 @@ final class SidePanelStyle
 	 */
 	static boolean setText(boolean larger, boolean smooth)
 	{
-		final TextStyle now = text;
+		TextStyle now = text;
 		if (now.larger == larger && now.smooth == smooth)
 		{
 			return false;
@@ -340,7 +340,7 @@ final class SidePanelStyle
 	{
 		try
 		{
-			final Object hints = Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
+			Object hints = Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
 			return hints instanceof Map ? (Map<?, ?>) hints : null;
 		}
 		catch (RuntimeException e)
@@ -357,7 +357,7 @@ final class SidePanelStyle
 	 */
 	static void textHints(Graphics2D g)
 	{
-		final TextStyle t = text;
+		TextStyle t = text;
 		if (!t.smooth)
 		{
 			if (t.larger)
@@ -367,7 +367,7 @@ final class SidePanelStyle
 			}
 			return;
 		}
-		final boolean opaque = g.getDeviceConfiguration().getColorModel().getTransparency() == Transparency.OPAQUE;
+		boolean opaque = g.getDeviceConfiguration().getColorModel().getTransparency() == Transparency.OPAQUE;
 		if (t.desktopHints != null)
 		{
 			g.addRenderingHints(t.desktopHints);
@@ -390,14 +390,14 @@ final class SidePanelStyle
 	 */
 	static FontMetrics metrics(java.awt.Component c, Font f)
 	{
-		final FontMetrics m = text.fractionalMetrics(f);
+		FontMetrics m = text.fractionalMetrics(f);
 		return m != null ? m : c.getFontMetrics(f);
 	}
 
 	/** The metrics a text is drawn by: both off, the graphics' own, as before; with either setting on, as laid out. */
 	static FontMetrics metrics(java.awt.Graphics g, Font f)
 	{
-		final FontMetrics m = text.fractionalMetrics(f);
+		FontMetrics m = text.fractionalMetrics(f);
 		return m != null ? m : g.getFontMetrics(f);
 	}
 
@@ -433,11 +433,11 @@ final class SidePanelStyle
 			body = body.substring(6);
 		}
 		body = body.replace("</html>", "").replace("\n", "<br>");
-		final StringBuilder out = new StringBuilder("<html>");
+		StringBuilder out = new StringBuilder("<html>");
 		int lines = 0;
 		for (String paragraph : body.split("<br>", -1))
 		{
-			final String text = drawable(unescape(paragraph)).trim();
+			String text = drawable(unescape(paragraph)).trim();
 			if (text.isEmpty() || "null".equals(text))
 			{
 				continue;
@@ -453,7 +453,7 @@ final class SidePanelStyle
 				{
 					continue;
 				}
-				final int len = word.length();
+				int len = word.length();
 				if (line > 0 && line + 1 + len > TIP_LINE)
 				{
 					out.append("<br>");

@@ -37,7 +37,7 @@ final class SidePanelWeaponRows
 			reset(null);
 			return new ArrayList<>();
 		}
-		final List<Attack> attacks = view.attacks;
+		List<Attack> attacks = view.attacks;
 		// Another scope, or a list that isn't the one the sums came from (shorter, or another attack where the last
 		// settled one was): start over.
 		if (!scopeKey.equals(scope) || attacks.size() < settledCount
@@ -45,9 +45,9 @@ final class SidePanelWeaponRows
 		{
 			reset(scopeKey);
 		}
-		final int cutoff = view.startTick + view.states.length - 1 - SETTLE_TICKS;
+		int cutoff = view.startTick + view.states.length - 1 - SETTLE_TICKS;
 		// T-200: never the latest landed attack or one after it: their ticks change as their cooldown runs.
-		final int landed = lastLanded(view);
+		int landed = lastLanded(view);
 		while (settledCount < attacks.size() && settledCount < landed && attacks.get(settledCount).tick <= cutoff)
 		{
 			lastSettled = attacks.get(settledCount);
@@ -55,7 +55,7 @@ final class SidePanelWeaponRows
 			settledCount++;
 			added++;
 		}
-		final Map<String, WeaponRow> rows = new LinkedHashMap<>();
+		Map<String, WeaponRow> rows = new LinkedHashMap<>();
 		for (Map.Entry<String, WeaponRow> e : settled.entrySet())
 		{
 			rows.put(e.getKey(), copy(e.getValue()));
@@ -108,8 +108,8 @@ final class SidePanelWeaponRows
 		{
 			return 0;
 		}
-		final int n = heldTicks(view, i);
-		final Attack a = view.attacks.get(i);
+		int n = heldTicks(view, i);
+		Attack a = view.attacks.get(i);
 		if (i == view.attacks.size() - 1 && a.speed > 0 && scoredAttack(view, a))
 		{
 			return Math.max(n, a.speed);
@@ -120,8 +120,8 @@ final class SidePanelWeaponRows
 	/** The view's attacks grouped by the name shown and whether it was the special, in the order first thrown. */
 	static List<WeaponRow> rows(View view)
 	{
-		final Map<String, WeaponRow> byKey = new LinkedHashMap<>();
-		final int landed = view == null ? -1 : lastLanded(view);
+		Map<String, WeaponRow> byKey = new LinkedHashMap<>();
+		int landed = view == null ? -1 : lastLanded(view);
 		for (int i = 0; view != null && i < view.attacks.size(); i++)
 		{
 			add(byKey, view.attacks.get(i), ticks(view, i, landed));
@@ -141,7 +141,7 @@ final class SidePanelWeaponRows
 			return 0;
 		}
 		// After the fight, nothing is still in flight.
-		final int landed = ended ? view.attacks.size() - 1 : lastLanded(view);
+		int landed = ended ? view.attacks.size() - 1 : lastLanded(view);
 		int d = 0;
 		for (int i = Math.max(0, landed); i < view.attacks.size(); i++)
 		{
@@ -163,10 +163,10 @@ final class SidePanelWeaponRows
 	 */
 	static int lastLanded(View view)
 	{
-		final int last = view.startTick + view.states.length - 1;
+		int last = view.startTick + view.states.length - 1;
 		for (int i = view.attacks.size() - 1; i >= 0; i--)
 		{
-			final Attack a = view.attacks.get(i);
+			Attack a = view.attacks.get(i);
 			if (a.mean >= 0 || a.hits > 0 || a.damage > 0 || last - a.tick > MAX_FLIGHT)
 			{
 				return i;
@@ -178,7 +178,7 @@ final class SidePanelWeaponRows
 	/** T-200: whether the attack's own tick is drawn as an attack or a special (not on an unscored tick). */
 	private static boolean scoredAttack(View view, Attack a)
 	{
-		final int k = a.tick - view.startTick;
+		int k = a.tick - view.startTick;
 		return k >= 0 && k < view.states.length && (view.states[k] == ATTACK
 			|| view.states[k] == SPECIAL);
 	}
@@ -186,14 +186,14 @@ final class SidePanelWeaponRows
 	/** T-085's count: the ticks drawn as the attack, the special or cooldown from attack {@code i} to the next. */
 	private static int heldTicks(View view, int i)
 	{
-		final List<Attack> attacks = view.attacks;
-		final int from = attacks.get(i).tick - view.startTick;
-		final int to = Math.min(view.states.length, i + 1 < attacks.size() ? attacks.get(i + 1).tick - view.startTick
+		List<Attack> attacks = view.attacks;
+		int from = attacks.get(i).tick - view.startTick;
+		int to = Math.min(view.states.length, i + 1 < attacks.size() ? attacks.get(i + 1).tick - view.startTick
 			: view.states.length);
 		int n = 0;
 		for (int k = Math.max(0, from); k < to; k++)
 		{
-			final byte s = view.states[k];
+			byte s = view.states[k];
 			if (s == ATTACK || s == SPECIAL || s == COOLDOWN)
 			{
 				n++;
@@ -211,11 +211,11 @@ final class SidePanelWeaponRows
 	/** One attack into its row, as {@link SidePanelModel#weaponRows} adds it, with the ticks spent on it (T-085). */
 	static void add(Map<String, WeaponRow> rows, Attack a, int ticks)
 	{
-		final String label = LedgerRows.attackLabel(a.key);
-		final String name = label == null ? a.key : label;
+		String label = LedgerRows.attackLabel(a.key);
+		String name = label == null ? a.key : label;
 		// Grouped by the name shown, not the key booked (T-071): a kill saved before casts were named by the spell alone
 		// has "Kodai wand (Ice Barrage)" and "Harmonised nightmare staff (Ice Barrage)", one row of Ice Barrage.
-		final WeaponRow w = rows.computeIfAbsent(a.special ? name + " (special)" : name,
+		WeaponRow w = rows.computeIfAbsent(a.special ? name + " (special)" : name,
 			k -> new WeaponRow());
 		w.name = name;
 		w.special = a.special;
@@ -255,7 +255,7 @@ final class SidePanelWeaponRows
 
 	private static WeaponRow copy(WeaponRow r)
 	{
-		final WeaponRow c = new WeaponRow();
+		WeaponRow c = new WeaponRow();
 		c.name = r.name;
 		c.special = r.special;
 		c.attacks = r.attacks;
