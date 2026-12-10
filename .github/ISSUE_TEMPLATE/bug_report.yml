@@ -1,0 +1,61 @@
+name: Bug report
+description: A number that looks wrong, something that doesn't show, or an error.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A debug log lets us see what the plugin saw, so please attach one if you can.
+
+        **Before attaching a log or screenshot,** check it for names: yours, your party's and anyone else's. A screenshot can show them in the party meter, the chat box or the window title. Cover or crop them, or remove the lines from the log.
+  - type: input
+    id: boss
+    attributes:
+      label: Boss
+      description: Which boss or raid room, and its phase if it matters.
+      placeholder: e.g. Yama, Zebak (Tombs of Amascut, raid level 300), the Alchemical Hydra
+    validations:
+      required: true
+  - type: dropdown
+    id: party
+    attributes:
+      label: Solo or party
+      options:
+        - Solo
+        - Party, the others run Luck vs Skill
+        - Party, some others don't run it
+        - Not in a fight (the DPS overlay, settings, the panel)
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw
+      description: The figures or what happened. A screenshot helps (names covered).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What it should have shown, and why if you know (for example the OSRS Wiki's DPS calculator gives a different max hit).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or build
+      description: |
+        The first line of a debug log names it: `release 1.0` from the Plugin Hub, or `build <commit> (…)` from a dev build.
+      placeholder: release 1.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: |
+        To save one: turn on **Debug logging** in the plugin's settings (Data & debugging) before the fight, or press **Save log** under the side panel's Tools right after it.
+        The file is in `.runelite/plugin-data/luck-vs-skill/` (on Windows, `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`), named `pvm-debug-….log`. Drag it into this box.
+    validations:
+      required: false
