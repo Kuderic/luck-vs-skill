@@ -199,12 +199,12 @@ public class SidePanelSkillWordTest
 			assertTrue(t.card.expDps, t.card.expDps.matches("\\d+\\.\\d"));
 			assertTrue(t.card.dpsTip, t.card.dpsTip.contains("Exp " + t.card.expDps));
 		}
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelExamples.burn(SidePanelKillCardExamples.araxxorKill(), 51));
 		final PanelSnapshot.Source tentacle = t.damage.rows.get(0);
 		assertEquals("10.8 dps · exp 9.3", tentacle.sub);
 		assertEquals(Arrays.asList("10.8 dps"), tentacle.subShort);
 		assertEquals("901 · exp 804", t.damage.hint.text);
-		assertTrue(t.damage.tooltip, t.damage.tooltip.contains("thrall"));
+		assertTrue(t.damage.tooltip, t.damage.tooltip.contains("51 burn"));
 		assertTrue(t.damage.tooltip, t.damage.tooltip.contains("All your damage: 952."));
 		// Under the warning: no expected anywhere.
 		final SidePanelModel.Input unsure = SidePanelKillCardExamples.araxxorKill();

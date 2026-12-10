@@ -44,11 +44,20 @@ final class SidePanelExamples
 		return in;
 	}
 
-	/** During the fight: Eric's 1:13, 370 against 418, thrall 48. */
+	/** T-255: {@code damage} of burn on the scope and the input, in place of an example's old thrall. */
+	static SidePanelModel.Input burn(SidePanelModel.Input in, int damage)
+	{
+		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
+		s.dotDamage += damage;
+		in.scoredDot += damage;
+		in.scoredDotByKind = java.util.Collections.singletonMap("burn", in.scoredDot);
+		return in;
+	}
+
+	/** During the fight: Eric's 1:13, 370 against 418. */
 	static SidePanelModel.Input live()
 	{
 		final SidePanelModel.Input in = room("Vardorvis", midScope());
-		in.scoredThrall = 48;
 		// T-036: the tentacle and one claw spec, as the canvas splits it.
 		in.view = SidePanelTimelineExamples.live().view();
 		return in;
@@ -61,7 +70,6 @@ final class SidePanelExamples
 		in.ended = true;
 		in.killed = true;
 		in.endMillis = at(15, 31);
-		in.scoredThrall = 80;
 		in.view = SidePanelTimelineExamples.kill().view();
 		return in;
 	}
@@ -158,7 +166,7 @@ final class SidePanelExamples
 
 	/**
 	 * T-042: Eric's 20:15 kill, shaped on his screenshot: 1:16 on the clock,
-	 * uptime +2 s, eating +2 s, stat boost +1 s, thrall 49 and burn 47, and
+	 * uptime +2 s, eating +2 s, stat boost +1 s, burn 47, and
 	 * weapon damage set so luck comes to about {@code luckSeconds} (L = T(A − E)
 	 * ÷ (E + O), E 600, O 96). The spread puts 15 s in the top few per cent and
 	 * 2 s in the middle half. Your average 1:45, off the bar.
@@ -168,7 +176,6 @@ final class SidePanelExamples
 		final LedgerExamples.FakeScope s = new LedgerExamples.FakeScope();
 		s.combatTicks = 127;
 		s.expectedDamage = 600;
-		s.thrallDamage = 49;
 		s.dotDamage = 47;
 		s.damage = (int) Math.round(600 + luckSeconds * 696 / (127 * LedgerRows.SECONDS_PER_TICK));
 		s.damageVariance = 2500;
@@ -186,7 +193,6 @@ final class SidePanelExamples
 		in.ended = true;
 		in.killed = true;
 		in.endMillis = at(20, 15);
-		in.scoredThrall = 49;
 		in.scoredDot = 47;
 		in.scoredDotByKind = kinds("burn", 47);
 		return in;
@@ -223,7 +229,6 @@ final class SidePanelExamples
 		in.ended = ended;
 		in.killed = ended;
 		in.endMillis = ended ? at(16, 3) : 0;
-		in.scoredThrall = 80;
 		return in;
 	}
 

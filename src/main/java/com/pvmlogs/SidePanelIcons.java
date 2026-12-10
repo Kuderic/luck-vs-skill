@@ -2,8 +2,6 @@ package com.pvmlogs;
 
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
-import net.runelite.api.SpriteID;
-import net.runelite.api.gameval.ItemID;
 
 /**
  * Where the Damage rows' icons come from (T-036; spec 3.1): an item's image
@@ -27,11 +25,6 @@ interface SidePanelIcons
 		{
 		}
 	};
-
-	/** The thrall row's icon: the Resurrect spells' ghost (1.13.4 has a sprite for the lesser one only). */
-	int THRALL_SPRITE = SpriteID.SPELL_RESURRECT_LESSER_GHOST;
-	/** The recoil and vengeance row's icon. */
-	int RECOIL_ITEM = ItemID.RING_OF_RECOIL;
 
 	void item(int itemId, Consumer<BufferedImage> done);
 

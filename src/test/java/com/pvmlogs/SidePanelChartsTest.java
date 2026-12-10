@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.runelite.api.SpriteID;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -208,10 +209,9 @@ public class SidePanelChartsTest
 	{
 		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
 		final SidePanelModel.Input in = SidePanelTimelineExamples.input(kill, true);
-		in.scoredThrall = 80;
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false);
-		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 768."));
+		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 688."));
 		assertEquals("Abyssal tentacle", d.rows.get(0).name);
 		assertEquals("612", d.rows.get(0).damage);
 		// T-085: the expected damage is in the row's details; its sub-line has the DPS against expected.
@@ -222,12 +222,9 @@ public class SidePanelChartsTest
 		assertEquals("2 specs (average 88)", d.rows.get(1).sub);
 		// A special's colour: its style's, 70% toward white (#FFD6DA from melee's #E06C75, rounded).
 		assertEquals(SidePanelStyle.towardWhite(SidePanelStyle.MELEE, 0.7), d.rows.get(1).colour);
-		assertEquals("Thrall", d.rows.get(2).name);
-		assertEquals(SidePanelIcons.THRALL_SPRITE, d.rows.get(2).spriteId);
-		// 612 + 76 + 80 = 768: 80%, 10%, 10% (spec §10).
-		assertEquals(Arrays.asList("80%", "10%", "10%"), Arrays.asList(d.rows.get(0).share, d.rows.get(1).share,
-			d.rows.get(2).share));
-		assertEquals(3, d.rows.size());
+		// 612 + 76 = 688: 89%, 11% (spec §10).
+		assertEquals(Arrays.asList("89%", "11%"), Arrays.asList(d.rows.get(0).share, d.rows.get(1).share));
+		assertEquals(2, d.rows.size());
 	}
 
 	private static List<java.awt.Component> all(java.awt.Container c)
@@ -275,16 +272,16 @@ public class SidePanelChartsTest
 				pending.add(done);
 			}
 		};
-		// T-248: the rows ask once for each icon, the thrall's sprite when its row comes.
+		// T-248: the rows ask once for each icon, a spell's sprite when its row comes.
 		final SidePanelFight.Rows rows = new SidePanelFight.Rows(icons);
 		final PanelSnapshot.Source tentacle = new PanelSnapshot.Source("Abyssal tentacle", "27 attacks", null, "330", 0.79,
 			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1, null, null, null);
 		rows.set(Arrays.asList(tentacle), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE), asked);
 		pending.get(0).accept(new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB));
-		rows.set(Arrays.asList(tentacle, new PanelSnapshot.Source("Thrall", "no luck either way", null, "48", 0.11,
-			SidePanelStyle.THRALL, -1, SidePanelIcons.THRALL_SPRITE, null, null, null)), null, null);
-		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE, -SidePanelIcons.THRALL_SPRITE), asked);
+		rows.set(Arrays.asList(tentacle, new PanelSnapshot.Source("Ice Barrage", "3 casts", null, "48", 0.11,
+			SidePanelStyle.MAGIC, -1, SpriteID.SPELL_ICE_BARRAGE, null, null, null)), null, null);
+		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE, -SpriteID.SPELL_ICE_BARRAGE), asked);
 	}
 
 	// ---- the saved kill view ----

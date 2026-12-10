@@ -188,17 +188,17 @@ public class LedgerRowsTest
 	{
 		final LedgerRows.Numbers kill = new LedgerRows.Numbers(LedgerExamples.kill());
 		assertEquals(136.8, kill.clock, 1e-9);
-		// 136.8 x (688 - 778) / (778 + 80)
-		assertEquals(-14.35, kill.luck, 0.01);
-		// T-134: DPS is all your damage over the scored clock, (688 + 80) / 136.8.
-		assertEquals(5.61, kill.dps, 0.01);
-		// Against the expected and the same thrall: (778 + 80) / 136.8.
-		assertEquals(6.27, kill.expectedDps, 0.01);
+		// 136.8 x (688 - 778) / 778
+		assertEquals(-15.83, kill.luck, 0.01);
+		// T-134: DPS is all your damage over the scored clock, 688 / 136.8.
+		assertEquals(5.03, kill.dps, 0.01);
+		// Against the expected: 778 / 136.8.
+		assertEquals(5.69, kill.expectedDps, 0.01);
 
-		assertEquals(-7.54, new LedgerRows.Numbers(LedgerExamples.midFight()).luck, 0.01);
+		assertEquals(-8.41, new LedgerRows.Numbers(LedgerExamples.midFight()).luck, 0.01);
 		assertEquals(-15.0, new LedgerRows.Numbers(LedgerExamples.ended()).luck, 0.01);
-		assertEquals(-13.53, new LedgerRows.Numbers(LedgerExamples.trip()).luck, 0.01);
-		assertEquals(13.46, new LedgerRows.Numbers(LedgerExamples.raid()).luck, 0.01);
+		assertEquals(-14.45, new LedgerRows.Numbers(LedgerExamples.trip()).luck, 0.01);
+		assertEquals(14.14, new LedgerRows.Numbers(LedgerExamples.raid()).luck, 0.01);
 		assertTrue(Double.isNaN(new LedgerRows.Numbers(LedgerExamples.noData()).luck));
 	}
 
@@ -319,19 +319,6 @@ public class LedgerRowsTest
 	// ---- damage taken, after the fight (T-019) ----
 
 	// ---- T-023: reflected damage in O, and rates over the scored fights ----
-
-	@Test
-	public void reflectedDamageIsLuckNeutralLikeThrallAndDot()
-	{
-		// Eric's kill: 688 dealt against 778 expected, thrall 80. With 20 of recoil the same gap is spread over more of the
-		// boss's HP that wasn't the weapon's rolls, so it costs fewer seconds.
-		final FakeScope kill = LedgerExamples.kill();
-		final double without = new LedgerRows.Numbers(kill).luck;
-		kill.reflectDamage = 20;
-		final double with = new LedgerRows.Numbers(kill).luck;
-		assertEquals(136.8 * (688 - 778) / (778 + 80 + 20.0), with, 1e-9);
-		assertTrue(with > without);
-	}
 
 	@Test
 	public void aRealRoomScoresOverItsScoredFightsOnly()

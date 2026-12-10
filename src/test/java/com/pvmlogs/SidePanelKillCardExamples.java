@@ -96,7 +96,7 @@ final class SidePanelKillCardExamples
 
 	/**
 	 * Eric's Araxxor kill at KC 555 (history.json, 2026-11-09; read in place): 1:26, 901 against 803.6 expected over a
-	 * variance of 11,966, thrall 51; one idle tick and two of eating in 144; setup 99.38% (stat boost 0.61 of it).
+	 * variance of 11,966; one idle tick and two of eating in 144; setup 99.38% (stat boost 0.61 of it).
 	 * Execution 98.7%, luck the 80th percentile, 10 s saved. The room's three fights (Araxxor, a Mirrorback, Araxxor)
 	 * are one scope here; the weapons are its own: a hammer spec, the tentacle (or), the sunlight crossbow on the add.
 	 */
@@ -106,7 +106,6 @@ final class SidePanelKillCardExamples
 		s.combatTicks = 144;
 		s.damage = 901;
 		s.expectedDamage = 803.6;
-		s.thrallDamage = 51;
 		s.damageVariance = 11_966;
 		s.ticksLost = 3;
 		s.ticksLostEating = 2;
@@ -134,7 +133,6 @@ final class SidePanelKillCardExamples
 		s.combatTicks = 70;
 		s.damage = 428;
 		s.expectedDamage = 403.2;
-		s.thrallDamage = 25;
 		s.damageVariance = 5_000;
 		s.ticksLost = 2;
 		s.ticksLostEating = 0;
@@ -161,7 +159,6 @@ final class SidePanelKillCardExamples
 		in.scoredName = "Araxxor";
 		in.maxHp = 1020;
 		in.solo = true;
-		in.scoredThrall = s.thrallDamage;
 		in.endMillis = SidePanelExamples.at(20, 41);
 		return in;
 	}
