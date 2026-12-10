@@ -571,29 +571,22 @@ class Fight
 		return firstThrowTick != Integer.MIN_VALUE || attempts > 0;
 	}
 
-	// T-258: the roll of the player's thrall while it is out, else nothing; the plugin sets it each tick. Nothing tells
-	// a thrall's splats from the player's since T-255, so they count as his damage: this is the expected side of them.
-	transient DamageMoments thrall = DamageMoments.ZERO;
-
 	/**
-	 * A tick of the fight's time. T-258: with the player's thrall out, every fourth one expects an attack of its (a
-	 * thrall attacks on a four-tick cycle), in the fight's expected damage and its variance. No attack of the player's:
-	 * it adds no sample, and nothing on the timeline, so it is no weapon's.
+	 * T-258: an attack of the player's thrall, by its roll. Nothing tells a thrall's splats from the player's since
+	 * T-255, so they count as his damage: this is the expected side of them, in the fight's expected damage and its
+	 * variance. No attack of the player's: it adds no sample, and nothing on the timeline, so it is no weapon's.
 	 */
-	private void countTick()
+	void thrallAttack(DamageMoments roll)
 	{
-		if (++combatTicks % 4 == 0)
-		{
-			sumExpectedAverageHit += thrall.mean;
-			sumExpectedDamageVariance += thrall.variance();
-		}
+		sumExpectedAverageHit += roll.mean;
+		sumExpectedDamageVariance += roll.variance();
 	}
 
 	/** An attack thrown at this fight's target. */
 	void recordAttackMade()
 	{
 		attacking = true;
-		countTick();
+		combatTicks++;
 		attacksMade++;
 		// The npc it was aimed at. Anything else it catches adds itself as the hitsplats arrive.
 		targets++;
@@ -620,7 +613,7 @@ class Fight
 	{
 		if (attacking || roomEngaged)
 		{
-			countTick();
+			combatTicks++;
 			if (timeline != null)
 			{
 				timeline.tickSpent();

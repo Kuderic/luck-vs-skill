@@ -1589,6 +1589,8 @@ public class PvmPerformancePlugin extends Plugin
 		// so "from my tile" would take some for his shots. (T-255: its splat counts as the player's.)
 		if (source == null && Thralls.PROJECTILES.contains(projectile.getId()))
 		{
+			// T-258: and one of the thrall's attacks going out.
+			thrallAttack(((NPC) target).getIndex());
 			return;
 		}
 		// T-204: a cannonball is never an attack of the player's, whoever's cannon fired it. It sets off beside the player
@@ -5109,6 +5111,45 @@ public class PvmPerformancePlugin extends Plugin
 
 	// T-135: the last tick a thrall spawned, for the Mark of Darkness's fallback (GearBonusCalc.markFromCasts).
 	private int lastThrallSpawnTick = NEVER;
+	// T-258: the tick a thrall's attack was last expected on.
+	private int thrallTick;
+
+	/**
+	 * T-258: expects one attack of the player's thrall, if one is going out now. His is out while the resurrection
+	 * varbit is up (it carries no tier, HANDOFF.md), and a thrall attacks on a four-tick cycle, so at most one in four
+	 * ticks. It goes out when a thrall's projectile sets off at the fight's target ({@code targetIndex}; whose thrall
+	 * fired it nothing cheap says), or, called each tick with -1, by the clock where the thralls in view fire none
+	 * (zombies). The tier is the highest in view; the roll is capped at what the target has left, as an attack's is.
+	 */
+	private void thrallAttack(int targetIndex)
+	{
+		if (!inFight() || client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) != 1)
+		{
+			return;
+		}
+		int max = 0;
+		boolean fires = false;
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			if (npc != null)
+			{
+				max = Math.max(max, Thralls.maxHit(npc.getId()));
+				fires |= Thralls.FIRE.contains(npc.getId());
+			}
+		}
+		if (thrallGoesOut(tick() - thrallTick, targetIndex == current.getTargetIndex(), targetIndex < 0 && !fires))
+		{
+			thrallTick = tick();
+			final int left = capLeft(current.getTargetIndex());
+			current.thrallAttack(DamageMoments.capped(max, left < 0 ? max : left));
+		}
+	}
+
+	/** T-258: whether to expect a thrall's attack now: its projectile at the target, or the clock for one that fires none. */
+	static boolean thrallGoesOut(int ticksSinceLast, boolean projectileAtTarget, boolean clockOfAMeleeThrall)
+	{
+		return ticksSinceLast >= 4 && (projectileAtTarget || clockOfAMeleeThrall);
+	}
 
 	/** T-135: the Mark of Darkness from its cast, when no message said so (T-139: GearBonusCalc.markFromCasts). */
 	private void inferMark(int tick, String castNote, int castMagic)
@@ -5307,20 +5348,8 @@ public class PvmPerformancePlugin extends Plugin
 		if (inFight())
 		{
 			targetIds.record(tick(), current.getTargetIndex(), targetLiveId);
-			// T-258: the thrall's roll for this tick. Out while the resurrection varbit is up (it carries no tier, HANDOFF.md)
-			// and a thrall is in view, whose npc id gives the tier: the highest in view, since nothing cheap says which of two
-			// is the player's. None in view expects nothing: a guard, should the varbit outlast the thrall (not seen in a
-			// log). Capped at what the target has left, as an attack's figures are.
-			int max = 0;
-			if (client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1)
-			{
-				for (NPC npc : client.getTopLevelWorldView().npcs())
-				{
-					max = Math.max(max, npc == null ? 0 : Thralls.maxHit(npc.getId()));
-				}
-			}
-			final int left = capLeft(current.getTargetIndex());
-			current.thrall = DamageMoments.capped(max, left < 0 ? max : left);
+			// T-258: a thrall that fires nothing (a zombie) is expected to attack by the clock.
+			thrallAttack(-1);
 		}
 		// Both before the attack is booked. The expected figures must describe the loadout that threw it, and the cast
 		// verdict must be on screen the moment the miss is known - safe ahead of the booking because a cast is never judged

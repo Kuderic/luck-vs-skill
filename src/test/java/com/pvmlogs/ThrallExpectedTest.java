@@ -9,68 +9,55 @@ import org.junit.Test;
 
 /**
  * T-258: with the XP check out (T-255) a thrall's splats count as the player's damage, so while his thrall is out its
- * attacks are expected too: one every fourth tick of the fight, a roll of 0 to its tier's max that never misses. And
- * the Void Flare cast of Eric's log of 2026-12-09 20:46, which a thrall's splat took the award of.
+ * attacks are expected too: a roll of 0 to its tier's max that never misses, once for each of its projectiles at the
+ * fight's target, at most one in four ticks. And the Void Flare cast of Eric's log of 2026-12-09 20:46, which a
+ * thrall's splat took the award of.
  */
 public class ThrallExpectedTest
 {
 	private static final int NONE = Integer.MIN_VALUE;
 	private static final double EXACT = 1e-9;
 
-	/** A fight with one attack booked and scored (so its spread is known), then {@code ticks - 1} ticks on cooldown. */
-	private static Fight fought(DamageMoments thrall, int ticks)
+	/** A fight with one attack booked and scored (so its spread is known), then the thrall's {@code attacks}. */
+	private static Fight fought(DamageMoments roll, int attacks)
 	{
 		final Fight f = new Fight("Yama", NpcID.VARDORVIS, 1, 2500, 0L, null, 0);
-		f.thrall = thrall;
 		f.recordAttackMade();
 		f.recordExpected(58, 0.7, 20.0, 400.0);
-		for (int i = 1; i < ticks; i++)
+		for (int i = 0; i < 39; i++)
 		{
 			f.recordTickSpent();
+		}
+		for (int i = 0; i < attacks; i++)
+		{
+			f.thrallAttack(roll);
 		}
 		return f;
 	}
 
 	@Test
-	public void aThrallOutAddsAnAttackOfItsEveryFourthTick()
+	public void eachAttackOfTheThrallsAddsItsRoll()
 	{
 		// A greater thrall: 0 to 3, each as likely. Mean 1.5; variance (0 + 1 + 4 + 9) / 4 - 1.5² = 1.25.
 		final DamageMoments greater = DamageMoments.capped(3, 3);
 		assertEquals(1.5, greater.mean, EXACT);
 		assertEquals(1.25, greater.variance(), EXACT);
-		final Fight none = fought(DamageMoments.ZERO, 40);
-		final Fight with = fought(greater, 40);
-		assertEquals(40, with.getCombatTicks());
-		// Forty ticks: ten attacks of the thrall's.
-		assertEquals(none.getSumExpectedAverageHit() + 10 * 1.5, with.getSumExpectedAverageHit(), EXACT);
-		assertEquals(none.damageVariance() + 10 * 1.25, with.damageVariance(), EXACT);
-		// Thirty-nine: nine. The count is the fight's own ticks, so a short fight expects none.
-		assertEquals(20.0 + 9 * 1.5, fought(greater, 39).getSumExpectedAverageHit(), EXACT);
-		assertEquals(20.0, fought(greater, 3).getSumExpectedAverageHit(), EXACT);
-	}
-
-	@Test
-	public void noThrallChangesNothing()
-	{
-		final Fight f = fought(DamageMoments.ZERO, 40);
-		assertEquals(20.0, f.getSumExpectedAverageHit(), 0);
-		assertEquals(400.0, f.damageVariance(), 0);
-		// A fight the plugin has not yet set a roll on (it sets one each tick) expects none.
-		final Fight fresh = new Fight("Yama", NpcID.VARDORVIS, 1, 2500, 0L, null, 0);
-		for (int i = 0; i < 8; i++)
-		{
-			fresh.recordAttackMade();
-		}
-		assertEquals(0.0, fresh.getSumExpectedAverageHit(), 0);
+		final Fight none = fought(greater, 0);
+		final Fight with = fought(greater, 10);
+		assertEquals(20.0, none.getSumExpectedAverageHit(), 0);
+		assertEquals(400.0, none.damageVariance(), 0);
+		assertEquals(20.0 + 10 * 1.5, with.getSumExpectedAverageHit(), EXACT);
+		assertEquals(400.0 + 10 * 1.25, with.damageVariance(), EXACT);
 	}
 
 	@Test
 	public void itIsNoAttackOfThePlayers()
 	{
-		final Fight none = fought(DamageMoments.ZERO, 40);
-		final Fight with = fought(DamageMoments.capped(3, 3), 40);
-		// No attempt, no expected sample, nothing STATS CHECK counts landings against: only the damage expected.
+		final Fight none = fought(DamageMoments.capped(3, 3), 0);
+		final Fight with = fought(DamageMoments.capped(3, 3), 10);
+		// No attempt, no tick, no expected sample, nothing STATS CHECK counts landings against: only the damage expected.
 		assertEquals(none.getAttempts(), with.getAttempts());
+		assertEquals(none.getCombatTicks(), with.getCombatTicks());
 		assertEquals(none.getExpectedTargetSamples(), with.getExpectedTargetSamples());
 		assertEquals(none.expectedMaxHit(), with.expectedMaxHit(), 0);
 		assertEquals(none.expectedAccuracy(), with.expectedAccuracy(), 0);
@@ -84,13 +71,29 @@ public class ThrallExpectedTest
 		final DamageMoments last = DamageMoments.capped(3, 1);
 		assertEquals(0.75, last.mean, EXACT);
 		assertEquals(0.1875, last.variance(), EXACT);
-		final Fight f = fought(last, 8);
+		final Fight f = fought(last, 2);
 		assertEquals(20.0 + 2 * 0.75, f.getSumExpectedAverageHit(), EXACT);
 		assertEquals(400.0 + 2 * 0.1875, f.damageVariance(), EXACT);
 		// Nothing left, and no thrall in view (max 0): nothing expected.
 		assertEquals(0.0, DamageMoments.capped(3, 0).mean, 0);
 		assertEquals(0.0, DamageMoments.capped(0, 0).mean, 0);
 		assertEquals(0.0, DamageMoments.capped(0, 0).variance(), 0);
+	}
+
+	@Test
+	public void oneGoesOutWithItsProjectileAtMostOnceInFourTicks()
+	{
+		// A projectile of a thrall's at the fight's target, four ticks or more after the last one counted.
+		assertTrue(PvmPerformancePlugin.thrallGoesOut(4, true, false));
+		assertTrue(PvmPerformancePlugin.thrallGoesOut(9, true, false));
+		// A second thrall's (a party member's) inside the same four ticks is not another attack of the player's.
+		assertFalse(PvmPerformancePlugin.thrallGoesOut(1, true, false));
+		assertFalse(PvmPerformancePlugin.thrallGoesOut(3, true, false));
+		// No projectile at the target: a thrall that fires them is not attacking, however long since.
+		assertFalse(PvmPerformancePlugin.thrallGoesOut(40, false, false));
+		// A zombie fires none, so the clock stands in: every fourth tick.
+		assertTrue(PvmPerformancePlugin.thrallGoesOut(4, false, true));
+		assertFalse(PvmPerformancePlugin.thrallGoesOut(3, false, true));
 	}
 
 	@Test
@@ -103,7 +106,10 @@ public class ThrallExpectedTest
 		for (int id = 0; id < 20000; id++)
 		{
 			assertEquals("npc " + id, Math.max(0, ThrallsOld.maxHit(id)), Thralls.maxHit(id));
+			assertEquals("npc " + id, ThrallsOld.firesProjectile(id), Thralls.FIRE.contains(id));
 		}
+		assertTrue(Thralls.FIRE.contains(NpcID.ARCEUUS_THRALL_GHOST_GREATER));
+		assertFalse(Thralls.FIRE.contains(NpcID.ARCEUUS_THRALL_ZOMBIE_GREATER));
 	}
 
 	/** A Purging staff cast for 77 at a Void Flare, as [3223] of Eric's log of 2026-11-29 paid it. */

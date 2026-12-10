@@ -33,6 +33,10 @@ final class Thralls
 	// The projectiles a thrall fires, for when one arrives without naming its source.
 	static final Set<Integer> PROJECTILES = GameData.idSet(FILE, "projectiles");
 
+	// T-258: the thralls that attack with a projectile: ghosts (magic) and skeletons (ranged), in every skin. Zombies
+	// hit in melee and fire nothing.
+	static final Set<Integer> FIRE = GameData.idSet(FILE, "firesProjectile");
+
 	private Thralls()
 	{
 	}
