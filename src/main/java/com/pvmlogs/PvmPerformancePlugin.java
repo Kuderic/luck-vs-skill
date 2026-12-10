@@ -769,15 +769,20 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			// The tick the attack this splat finishes was thrown on, from the experience it paid: asked before the splat spends
 			// it. What books a shot whose projectile was never taken as mine (T-021).
-			final int paidOnTick = xpLedger.attackTickFor(hitsplat.getAmount(), tick());
-			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
-			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
-			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), tick());
 			// T-255: nothing tells a thrall's splat from the player's now (isMine() passes both). One small enough to be a
 			// thrall's while one is out teaches the ledger nothing; the core's passed-on damage was paid by the core's splat.
 			final boolean thrallSized = hitsplat.getAmount() <= THRALL_MAX_HIT
 				&& client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1;
-			if (!passedOn)
+			// T-258: and unless an award paid just that much, it is no award's: it neither books the attack the award is
+			// waiting on nor spends it. Eric's log of 2026-12-09 20:46 ([472], build 64d6f7b): a Purging staff cast at a Void
+			// Flare, booked nowhere in the flare's fight (attempts=0, damage=73). A cast with no projectile is booked by
+			// its award alone, and a thrall's splat on Yama in the ticks between the drop and the landing took it.
+			final boolean thralls = thrallSized && !xpLedger.paidExactly(hitsplat.getAmount(), tick());
+			final int paidOnTick = thralls ? NEVER : xpLedger.attackTickFor(hitsplat.getAmount(), tick());
+			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
+			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
+			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), tick());
+			if (!passedOn && !thralls)
 			{
 				xpLedger.spend(hitsplat.getAmount(), tick(), !thrallSized, npc.getId());
 			}
@@ -5302,6 +5307,20 @@ public class PvmPerformancePlugin extends Plugin
 		if (inFight())
 		{
 			targetIds.record(tick(), current.getTargetIndex(), targetLiveId);
+			// T-258: the thrall's roll for this tick. Out while the resurrection varbit is up (it carries no tier, HANDOFF.md)
+			// and a thrall is in view, whose npc id gives the tier: the highest in view, since nothing cheap says which of two
+			// is the player's. None in view expects nothing: a guard, should the varbit outlast the thrall (not seen in a
+			// log). Capped at what the target has left, as an attack's figures are.
+			int max = 0;
+			if (client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1)
+			{
+				for (NPC npc : client.getTopLevelWorldView().npcs())
+				{
+					max = Math.max(max, npc == null ? 0 : Thralls.maxHit(npc.getId()));
+				}
+			}
+			final int left = capLeft(current.getTargetIndex());
+			current.thrall = DamageMoments.capped(max, left < 0 ? max : left);
 		}
 		// Both before the attack is booked. The expected figures must describe the loadout that threw it, and the cast
 		// verdict must be on screen the moment the miss is known - safe ahead of the booking because a cast is never judged
