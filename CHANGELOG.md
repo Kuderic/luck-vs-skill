@@ -20,7 +20,7 @@ Luck vs Skill is its own Plugin Hub entry. It began as a fork of Arodab's PvM Pe
 
 **What's counted**
 - Fights open for bosses only. A boss with parts, phases or adds is one kill; weak adds are swatted in passing. Zalcano, a skilling boss, isn't scored.
-- Your thrall's hits are kept out of your damage (your XP drops show which splats were yours). A cannon's count as yours.
+- A thrall's, recoil's, vengeance's and a cannon's damage count as yours.
 - Boss stats from the DPS calculator's data, the right version picked from the health bar, and the bosses' own mechanics where they change your damage (the Leviathan, the Sire, the Royal Titans, Yama, the Wardens, the Alchemical Hydra's shield and others).
 - A draining special that misses isn't counted as bad luck: luck covers the damage dice only.
 

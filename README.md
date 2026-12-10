@@ -44,7 +44,7 @@ Below the party, the side panel shows the kill on a card:
 
 <table>
 <tr>
-<td><img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, DPS 7.5 against 7.4 expected, and the damage by weapon" width="242"></td>
+<td><img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, DPS 6.8 against 6.8 expected, and the damage by weapon" width="242"></td>
 <td><img src="docs/images/panel-fight-live.png" alt="The side panel during the same kill: the clock at 0:22, luck so far, and the damage by weapon so far" width="242"></td>
 </tr>
 <tr><td>After the kill</td><td>During the fight (<a href="docs/images/panel-fight-live.gif">animated</a>)</td></tr>
@@ -52,12 +52,10 @@ Below the party, the side panel shows the kill on a card:
 
 - **Time:** the kill's clock.
 - **Luck:** where your damage falls among all the ways the same attacks could have rolled: **top N%** when the dice were kind, **bottom N%** when they weren't, **average** for the middle half. A marker on the track shows where, and the seconds it saved or cost.
-- **DPS against expected** (`DPS 7.5 · exp 7.4`), counted over the time your attacks took.
+- **DPS against expected** (`DPS 6.8 · exp 6.8`), counted over the time your attacks took.
 - **Damage:** your damage against expected (`234 · exp 234`), then each weapon, spell and special with its DPS against expected, to judge which does best against a boss or its adds. At a boss with adds, switch between the boss, its adds or both.
 
 The card updates as your hits land. Every number explains itself in its tooltip.
-
-**Your thrall's hits are kept out of your damage** (your XP drops show which splats were yours), and it gets its own row.
 
 Bosses with parts, phases or adds are one kill each; weak adds are swatted in passing without opening a fight. Only bosses open a fight; the DPS overlay works against any monster.
 
@@ -87,7 +85,7 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
 - **Your RuneLite party** (on by default): only while you're in a party, and only through RuneLite's own party service to that party's members. Turn off **Share with my RuneLite party** and nothing is sent; others' numbers still show.
   - **During a boss fight,** at most every 5 ticks, and once as the room ends:
     - the room's name and start, and the raid's name if you're in one;
-    - your damage and its expected damage, and other damage of yours (thrall and the like);
+    - your damage and its expected damage, and other damage of yours (burn, poison and the like);
     - your attacks, combat ticks and the kill;
     - your luck (its percentile and seconds);
     - up to 8 attack rows, each a weapon or spell by its game id, with its attacks, landings, damage and expected damage.
@@ -102,7 +100,7 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
 Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Nothing about the boss's attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.
 
 ## Known limits
-- **Thralls and cannons:** a thrall's damage is kept out of yours, but a cannon's counts as yours.
+- **Thralls, recoil, vengeance and cannons:** their damage counts as yours.
 - **Drained Defence:**
   - specials by players outside your party aren't seen;
   - a party member's specials are seen only when their client sends them: RuneLite's Special Attack Counter or Better Party Defence must be on for them;
@@ -119,10 +117,9 @@ Only your own output and your party members' own output: your damage, DPS, luck 
   - burn from burning claws in *expected* damage;
   - the Theatre of Blood hasn't been checked; shields and poise there (Verzik's first phase) may count as damage.
 - **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements).
-- **Thralls:** a zombie thrall's timing hasn't been confirmed in a log, and in a group where teammates summon at the same moment, a teammate's thrall could be taken for yours.
 
 ## Where it came from
-Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker), and builds on his combat model. It fixed the build against current RuneLite and counts thrall hits apart from your own ([Arodab's issue #1](https://github.com/Arodab/pvm-performance-tracker/issues/1)).
+Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker), and builds on his combat model. It fixed the build against current RuneLite, and its full version counts thrall hits apart from your own ([Arodab's issue #1](https://github.com/Arodab/pvm-performance-tracker/issues/1)).
 
 It's its own plugin, with its own settings and its own folder. Nothing it does reads, moves or changes PvM Performance Tracker's settings or fight history, so the two can be installed side by side.
 
@@ -189,3 +186,4 @@ From the full version, and may come back later:
 - **Skill grading:** how close you came to a perfect fight, graded against your own kills.
 - **The in-fight overlay:** damage against expected, luck and the breakdown over the game while you fight.
 - **CSV export** of your fights.
+- **Thrall and other damage kept apart from yours:** your XP drops show which splats were yours, so a thrall's, recoil's and vengeance's hits stay out of your damage and luck.
