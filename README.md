@@ -123,8 +123,13 @@ Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://gith
 
 It's its own plugin, with its own settings and its own folder. Nothing it does reads, moves or changes PvM Performance Tracker's settings or fight history, so the two can be installed side by side.
 
-## Changes
-See [`CHANGELOG.md`](CHANGELOG.md).
+## Changelog
+**1.0**, the first release:
+- **The DPS overlay:** DPS, max hit and accuracy against the monster you're fighting, following its drained Defence, its phase and raid scaling.
+- **Party DPS:** each member's damage, expected damage and luck, ranked by any of the three.
+- **Luck for every kill,** in seconds too, with your damage by weapon against expected.
+
+The full notes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Developing
 These are the steps that work on Windows. Run them in PowerShell, from the repo folder.
@@ -148,7 +153,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Party echo (testing the party meter alone):** set `LUCKVSSKILL_PARTY_ECHO=true` before `run` (PowerShell: `$env:LUCKVSSKILL_PARTY_ECHO="true"`) to see your own figures back as "You (echo)". Off by default, since in a real party it shows your damage twice.
 
-**Side by side with the full edition:** the full plugin, with the features under [Planned](#planned), is on the `master` branch.
+**Side by side with the full edition:** the full plugin, with the features under [Planned](#planned-features-returning-from-the-full-version), is on the `master` branch.
 - **Run both:** `.\gradlew.bat runOracle` (or `./gradlew runOracle`) starts the dev client with this edition and the full one loaded together, so both see the same fights. Run `git fetch` first; `-PoracleRef=<branch or commit>` loads another one.
 - **The full one** shows as **Luck vs Skill (master)**, with its own settings and its own folder, `plugin-data\luck-vs-skill-oracle\`.
 - **Compare:** turn on **Debug logging** in both plugins' settings, play, then compare the two logs:
@@ -180,8 +185,8 @@ java "-Djava.awt.headless=true" -cp build\libs\pvm-logs-unspecified-all.jar com.
 - Chambers of Xeric scaling math taken from **GearScape**;
 - Defence drain tracking follows RuneLite's Special Attack Counter and was checked against Better Party Defence (with OSParty) and Party Defence Tracker, all BSD-2; notices in `THIRD-PARTY.md`.
 
-## Planned
-From the full version, and may come back later:
+## Planned: features returning from the full version
+These are in the full version, and may come back in a later update:
 - **Kill history and personal bests:** every kill saved, with your bests and progress at each boss.
 - **Skill grading:** how close you came to a perfect fight, graded against your own kills.
 - **The in-fight overlay:** damage against expected, luck and the breakdown over the game while you fight.
