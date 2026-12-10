@@ -59,6 +59,45 @@ public class SidePanelDpsTest
 			+ " 0.2."));
 	}
 
+	/**
+	 * Eric, 2026-12-10: "Not matched to an attack · 0 · average 78 · 0%" on a Yama kill. T-258's thrall expected is no
+	 * weapon's, and its splats are in the weapons' rows, so expected with no damage gets no row: the DPS line's hover
+	 * says expected counts the thrall. Damage no attack holds still gets its row.
+	 */
+	@Test
+	public void theThrallsExpectedAloneShowsNoRowAndTheHoverSaysSo()
+	{
+		final String thrall = SidePanelStyle.w("thrallExpected");
+		final SidePanelModel.Input plain = SidePanelExamples.dead();
+		final PanelSnapshot.FightTab without = SidePanelModel.fight(plain);
+		assertFalse(names(without).contains("Not matched to an attack"));
+		assertFalse(card(without).dpsTip, card(without).dpsTip.contains(thrall));
+
+		final SidePanelModel.Input withThrall = SidePanelExamples.dead();
+		((LedgerExamples.FakeScope) withThrall.scope).expectedDamage += 78;
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(withThrall);
+		assertEquals(names(without), names(t));
+		assertTrue(card(t).dpsTip, card(t).dpsTip.contains(thrall));
+		// The 78 is still in the kill's expected: 688 against 778 + 78.
+		assertEquals("688 · exp 856", t.damage.hint.text);
+
+		final SidePanelModel.Input unheld = SidePanelExamples.dead();
+		((LedgerExamples.FakeScope) unheld.scope).damage += 20;
+		final PanelSnapshot.FightTab u = SidePanelModel.fight(unheld);
+		assertTrue(names(u).toString(), names(u).contains("Not matched to an attack"));
+		assertFalse(card(u).dpsTip, card(u).dpsTip.contains(thrall));
+	}
+
+	private static List<String> names(PanelSnapshot.FightTab t)
+	{
+		final List<String> out = new ArrayList<>();
+		for (PanelSnapshot.Source s : t.damage.rows)
+		{
+			out.add(s.name);
+		}
+		return out;
+	}
+
 	@Test
 	public void withoutOtherDamageItsTheWeaponsAndSaysSo()
 	{

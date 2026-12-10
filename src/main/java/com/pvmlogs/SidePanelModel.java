@@ -258,7 +258,7 @@ final class SidePanelModel
 		{
 			t.unscoredNote = w("unscored", in.scoredName, duration(n.scoredClock));
 		}
-		t.damage = damage(n, in, warning);
+		t.damage = damage(n, in, warning, t.card);
 		if (in.bossOnly != null && in.addsOnly != null)
 		{
 			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning), side(ADDS, in.addsOnly, warning),
@@ -280,7 +280,7 @@ final class SidePanelModel
 				w("noneScored", p.scoredName));
 		}
 		Numbers n = new Numbers(p.scope);
-		return new TargetView(label, damage(n, p, warning), number(whole(n, p)) + " on the "
+		return new TargetView(label, damage(n, p, warning, null), number(whole(n, p)) + " on the "
 			+ p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 	}
 
@@ -466,11 +466,6 @@ final class SidePanelModel
 		{
 			parts.add(e.getKey() + " " + oneDecimal(e.getValue() / over));
 		}
-		int named = in.scoredDot;
-		if (n.other > named)
-		{
-			parts.add((named == 0 ? "thrall, recoil and DoT " : "other ") + oneDecimal((n.other - named) / over));
-		}
 		return oneDecimal((n.damage + n.other) / over) + " DPS over " + duration(over)
 			+ " of scored fighting:<br>" + String.join(", ", parts) + ".";
 	}
@@ -490,7 +485,7 @@ final class SidePanelModel
 	 * of them, scored fights only, so they add to 100%. Weapon damage no attack holds gets a row of its own, so the rows
 	 * always add up to the scope's totals. T-199: the header against expected, {@code 952 · exp 803}.
 	 */
-	static Sources damage(Numbers n, Input in, boolean warning)
+	static Sources damage(Numbers n, Input in, boolean warning, KillCard card)
 	{
 		List<WeaponRow> weapons = in.weaponRows != null ? in.weaponRows : SidePanelWeaponRows.rows(in.view);
 		int whole = whole(n, in);
@@ -510,13 +505,17 @@ final class SidePanelModel
 			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
 			int unmatched = Math.max(0, n.damage) - held;
 			double unmatchedExpected = Math.max(0, n.expected) - heldExpected;
-			if (unmatched != 0 || Math.abs(unmatchedExpected) >= 0.5)
+			if (unmatched != 0)
 			{
-				String expected = number(Math.round(unmatchedExpected));
 				rows.add(new Source("Not matched to an attack", warning ? "weapon damage"
-					: "weapon damage (average " + expected + ")", warning ? null : Collections.singletonList("weapon damage"),
-					number(unmatched), whole <= 0 ? 0
+					: "weapon damage (average " + number(Math.round(unmatchedExpected)) + ")", warning ? null
+					: Collections.singletonList("weapon damage"), number(unmatched), whole <= 0 ? 0
 					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1, null, null, null));
+			}
+			// T-258: expected with no damage is the thrall's (its splats are in the weapons' rows): no row, a word.
+			else if (card != null && unmatchedExpected >= 0.5)
+			{
+				card.dpsTip = tipLines(card.dpsTip, w("thrallExpected"));
 			}
 		}
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
