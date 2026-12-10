@@ -117,14 +117,10 @@ class Fight
 
 	private int attacksMade;
 
-	// Ticks the weapon was off cooldown with no attack made, against those elapsed since the first attack. Eating is
-	// separated out because it is a choice with a known cost.
 	// Npcs reached, not attacks thrown: one per attack for the one it was aimed at, plus one for each other npc it
 	// caught. The two are the same number until an AoE weapon comes out.
 	private int targets;
 
-	private int ticksLostEating;
-	private int ticksLostOther;
 	private int combatTicks;
 	private boolean attacking;
 	// This session's attack-by-attack and tick-by-tick record (T-035), fed from the methods below where each counts, so
@@ -592,63 +588,16 @@ class Fight
 		}
 	}
 
-	/** Every tick off cooldown with no attack, whatever the reason. */
-	int getTicksLost()
-	{
-		return ticksLostEating + ticksLostOther;
-	}
-
-	/**
-	 * A tick that passed with the weapon off cooldown and no attack made.
-	 * Ignored before the first attack: walking to a boss is not wasted time.
-	 */
-	void recordTickLost(boolean eating)
-	{
-		recordTickLost(eating, false);
-	}
-
-	/**
-	 * As above, but the exemption is the ROOM's rather than this fight's.
-	 *
-	 * <p>It was written for the walk to a boss and it is right for the first
-	 * fight in a room. Applied to every fight it becomes a hole: a room whose
-	 * fights are one attack each - chinning a pile of adds opens a fight per
-	 * npc, and a target that dies and is replaced does the same - never gets
-	 * past the exemption, so the tick loss reads zero however long the room
-	 * takes. A real tightrope room booked 8 lost ticks against 1354 that
-	 * passed.
-	 *
-	 * <p>Once anything in the room has been attacked, the walk is over and every
-	 * fight under it counts from its first tick.
-	 */
-	void recordTickLost(boolean eating, boolean roomEngaged)
-	{
-		if (!attacking && !roomEngaged)
-		{
-			return;
-		}
-		if (eating)
-		{
-			ticksLostEating++;
-		}
-		else
-		{
-			ticksLostOther++;
-		}
-		combatTicks++;
-		if (timeline != null)
-		{
-			timeline.tickLost(eating);
-		}
-	}
-
-	/** A tick that passed while the weapon was still on cooldown. */
+	/** A tick that passed with no attack booked. Ignored before the first attack: walking to a boss is not the fight's time. */
 	void recordTickSpent()
 	{
 		recordTickSpent(false);
 	}
 
-	/** As above, under the room's exemption rather than this fight's. */
+	/**
+	 * As above, but the exemption is the room's rather than this fight's: once anything in the room has been attacked the
+	 * walk is over, and a room of one-attack fights (a pile of adds) would otherwise never count a tick.
+	 */
 	void recordTickSpent(boolean roomEngaged)
 	{
 		if (attacking || roomEngaged)

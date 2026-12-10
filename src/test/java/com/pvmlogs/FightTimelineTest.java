@@ -62,9 +62,9 @@ public class FightTimelineTest
 		now = 103;
 		fight.recordTickSpent(false);
 		now = 104;
-		fight.recordTickLost(true, false);
+		fight.recordTickSpent(false);
 		now = 105;
-		fight.recordTickLost(false, false);
+		fight.recordTickSpent(false);
 
 		// A special: burning claws, two splats over two ticks.
 		now = 106;
@@ -87,8 +87,6 @@ public class FightTimelineTest
 		assertEquals(fight.getDamageDealt(), line.totalDamage());
 		assertEquals(fight.getSumExpectedAverageHit(), line.totalExpected(), 1e-9);
 		assertEquals(fight.getSumExpectedDamageVariance(), line.totalVariance(), 1e-9);
-		assertEquals(fight.getTicksLost(), line.lostTicks());
-		assertEquals(fight.getTicksLostEating(), line.eatingTicks());
 		int attributed = 0;
 		for (FightTimeline.Attack a : line.attacks())
 		{
@@ -100,8 +98,7 @@ public class FightTimelineTest
 		assertEquals(100, line.startTick());
 		assertEquals(FightTimeline.ATTACK, line.stateAt(1));
 		assertEquals(FightTimeline.COOLDOWN, line.stateAt(2));
-		assertEquals(FightTimeline.EATING, line.stateAt(4));
-		assertEquals(FightTimeline.LOST, line.stateAt(5));
+		assertEquals(FightTimeline.COOLDOWN, line.stateAt(5));
 		assertEquals(FightTimeline.SPECIAL, line.stateAt(6));
 		// Copies from an index: what the panel sends a tick at a time.
 		assertEquals(3, line.states(5).length);
