@@ -203,31 +203,6 @@ class MonsterStatsProvider
 		return null;
 	}
 
-	/**
-	 * One line on which version of this npc is in use and why, its defence as it
-	 * stands, and any warning against it: for the debug header and ::loadout, so a
-	 * figure that looks wrong can be traced to the entry it came from.
-	 */
-	String describe(int npcId)
-	{
-		Parsed d = data;
-		Choice choice = resolve(d, npcId);
-		if (choice == null)
-		{
-			return String.format("Monster data: nothing for npc %d (rules %s)", npcId, d.rules.provenance());
-		}
-		MonsterStats now = applyRules(d, npcId, choice.stats);
-		int tick = client.getTickCount();
-		int left = health.remainingForId(npcId, tick);
-		return String.format("Monster data: '%s'%s, %d hp, defence %d now (%s), xp bonus x%.3f%s; rules %s",
-			now.getName(), now.getVersion().isEmpty() ? "" : " (" + now.getVersion() + ")", now.getHitpoints(),
-			now.getDefenceLevel(), left < 0 ? "hitpoints not known yet" : left + " hp left", now.getXpMultiplier(),
-			" - " + choice.reason + (now.getWarning() == null ? "" : "; WARNING: " + now.getWarning())
-				+ (now.getVersionNote() == null || d.materialVersions.contains(npcId) ? ""
-				: "; " + now.getVersionNote() + " (not shown: the difference hasn't mattered yet)"),
-			d.rules.provenance());
-	}
-
 	private Choice resolve(Parsed d, int npcId)
 	{
 		// T-227: a boss the plugin keeps but can't score (Zalcano) is given no stats, as one the data doesn't have.

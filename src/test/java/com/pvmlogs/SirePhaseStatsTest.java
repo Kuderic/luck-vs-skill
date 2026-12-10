@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import java.io.InputStreamReader;
 import java.lang.reflect.Proxy;
@@ -78,7 +77,6 @@ public class SirePhaseStatsTest
 		assertEquals("Phase 2", provider.get(5890).getVersion());
 		assertEquals("Phase 3 (stage 1)", provider.get(5891).getVersion());
 		assertEquals("Phase 3 (stage 2)", provider.get(5908).getVersion());
-		assertTrue(provider.describe(5888), provider.describe(5888).contains("boss rule: npc 5888 is 'Phase 1'"));
 	}
 
 	@Test

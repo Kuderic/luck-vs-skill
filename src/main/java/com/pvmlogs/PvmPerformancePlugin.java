@@ -34,7 +34,6 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.ChatMessage;
-import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.GameObjectSpawned;
@@ -642,8 +641,7 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		// Turned off and on again, the plugin cannot know what happened in between: Mark of Darkness and Charge read down
 		// until their messages say otherwise (T-026).
-		gearBonuses.resetBuffs("the plugin has just started");
-		markMessageLogged = false;
+		gearBonuses.resetBuffs();
 		maxHits = new MaxHitCheck();
 		// T-211: a hit over the shielded max ends the Hydra's shield, whatever the message says.
 		maxHits.setOnExceeded(damageModifiers::onMaxExceeded);
@@ -1545,38 +1543,6 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * Prints how the loadout was resolved, so a player hitting a wrong figure
-	 * can report why it is wrong rather than only that it is. Also logs the
-	 * game's own combat option data, which is what identifies a category this
-	 * plugin has wrong.
-	 */
-	@Subscribe
-	public void onCommandExecuted(CommandExecuted event)
-	{
-		handleCommandExecuted(event);
-	}
-
-	private void handleCommandExecuted(CommandExecuted event)
-	{
-		if (!"loadout".equalsIgnoreCase(event.getCommand()))
-		{
-			return;
-		}
-		final Fight shown = getDisplayFight();
-		// The form the target wears now, not the one the fight opened on: a boss that has transformed is described as it
-		// stands.
-		final int targetId = current != null && !current.isEnded() ? targetLiveId
-			: shown == null ? -1 : shown.getTargetId();
-		// Mirrored to the log as well as the chatbox. ::loadout is the tool for settling a wrong figure, and a chat message
-		// cannot be read back out of client.log afterwards - which cost a round trip the first time it was needed.
-		for (String line : combatCalc.describeLoadout(targetId))
-		{
-			log.debug("::loadout {}", line);
-			client.addChatMessage(ChatMessageType.CONSOLE, PvmPerformanceConfig.DISPLAY_NAME, line, null);
-		}
-	}
-
-	/**
 	 * Writes the last few thousand log lines to a file, with the setup that
 	 * produced them at the top.
 	 *
@@ -1587,16 +1553,8 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		clientThread.invoke(() ->
 		{
-			final List<String> header = new ArrayList<>();
-			final Fight shown = getDisplayFight();
-			final int targetId = current != null && !current.isEnded() ? targetLiveId
-				: shown == null ? -1 : shown.getTargetId();
-			// What used to be settings, now worked out from the game (T-015).
-			header.add(combatCalc.describeWorkedOut(targetId));
-			header.add(combatCalc.describeWorn());
-			header.add(String.format("fight timeout %d ticks, file logging %b",
-				FIGHT_TIMEOUT_TICKS, debug.isOn()));
-			header.addAll(combatCalc.describeLoadout(targetId));
+			// T-256: the build line (the saved log's own header) and the gear worn, with ids; master keeps the rest.
+			final List<String> header = Collections.singletonList(combatCalc.describeWorn());
 			executor.execute(() ->
 			{
 				final Filepath written = debug.saveRecent(header);
@@ -5193,14 +5151,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	// T-135: the last tick a thrall spawned, for the Mark of Darkness's fallback (GearBonusCalc.markFromCasts).
 	private int lastThrallSpawnTick = Integer.MIN_VALUE;
-	// T-139: the Mark's message still isn't seen with SPAM taken: its raw text and type, logged once a session.
-	private boolean markMessageLogged;
 
 	/** T-135: the Mark of Darkness from its cast, when no message said so (T-139: GearBonusCalc.markFromCasts). */
 	private void inferMark(int tick, String castNote, int castMagic)
 	{
-		final String line = gearBonuses.markFromCasts(tick, castMagic, castNote, lastThrallSpawnTick == tick);
-		if (line != null)
+		if (gearBonuses.markFromCasts(tick, castMagic, castNote, lastThrallSpawnTick == tick))
 		{
 			combatCalc.invalidateGear();
 		}
@@ -5212,13 +5167,6 @@ public class PvmPerformancePlugin extends Plugin
 		// T-135: the buffs' messages come as SPAM too, as RuneLite's Timers & Buffs takes them: the Mark of Darkness was
 		// never seen at Yama (Eric's 14:02 log, [7572]), so its +50% and accuracy were missing.
 		final boolean game = event.getType() == ChatMessageType.GAMEMESSAGE;
-		// T-139: what the game sends for the Mark, as it comes, once a session: every MARK up so far is the fallback's.
-		// Any type, as GAMEMESSAGE and SPAM both missed it; no sender, so a player's chat can't take the one line.
-		if (!markMessageLogged && event.getMessage() != null && event.getMessage().contains("Mark of Darkness")
-			&& (event.getName() == null || event.getName().isEmpty()))
-		{
-			markMessageLogged = true;
-		}
 		if (!game && event.getType() != ChatMessageType.SPAM)
 		{
 			return;
@@ -5235,8 +5183,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			damageModifiers.onGameMessage(targetNpc, message, event.getType().name());
 		}
-		final String buff = gearBonuses.onGameMessage(message, client.getTickCount());
-		if (buff != null)
+		if (gearBonuses.onGameMessage(message, client.getTickCount()))
 		{
 			combatCalc.invalidateGear();
 		}
@@ -5391,7 +5338,7 @@ public class PvmPerformancePlugin extends Plugin
 		damageModifiers.onGameTick(targetNpc);
 		RaidScaling.setTombsRaidLevel(gearBonuses.tombsRaidLevel());
 		// A buff whose fade message never came is let go once its duration is well past (T-026).
-		for (String line : gearBonuses.tickBuffs(client.getTickCount()))
+		if (gearBonuses.tickBuffs(client.getTickCount()))
 		{
 			combatCalc.invalidateGear();
 		}
@@ -5609,7 +5556,7 @@ public class PvmPerformancePlugin extends Plugin
 			targetIds.clear();
 			// Whether Mark of Darkness or Charge outlasts a logout or a hop is not known here, so both read down until a
 			// message says otherwise (T-026).
-			gearBonuses.resetBuffs(state == GameState.LOGIN_SCREEN ? "logged out" : "hopped");
+			gearBonuses.resetBuffs();
 			if (state == GameState.LOGIN_SCREEN)
 			{
 				// Possibly another account next: its experience is not a gain on this one's.

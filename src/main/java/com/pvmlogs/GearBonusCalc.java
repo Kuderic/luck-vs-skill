@@ -102,8 +102,8 @@ class GearBonusCalc
 	private final Client client;
 	// Mark of Darkness and Charge, from their chat messages and their durations. No varbit carries either: the ones
 	// named for them only say whether the buff bar shows them (T-026).
-	private final TimedBuff mark = new TimedBuff("MARK");
-	private final TimedBuff charge = new TimedBuff("CHARGE");
+	final TimedBuff mark = new TimedBuff();
+	final TimedBuff charge = new TimedBuff();
 	// Whether the tome of fire holds searing pages, from its Check message; null until one is seen.
 	private Boolean tomeSearing;
 
@@ -693,18 +693,17 @@ class GearBonusCalc
 
 	/**
 	 * What the gear, the buffs and the target put into a magic attack's damage,
-	 * each in its place in the wiki's formula ({@link MagicDamage}), with a reason
-	 * for each one that applied, for the debug log. The caller has filled in the
-	 * base, the worn magic damage, virtus, the prayer and elemental weakness.
+	 * each in its place in the wiki's formula ({@link MagicDamage}). The caller has
+	 * filled in the base, the worn magic damage, virtus, the prayer and elemental
+	 * weakness.
 	 *
 	 * @param spell the spell being cast, or null for a powered staff's own attack
 	 */
-	List<String> fillMagic(MagicDamage m, Loadout gear, MonsterStats npc, int npcId, Spell spell, boolean onSlayerTask)
+	void fillMagic(MagicDamage m, Loadout gear, MonsterStats npc, int npcId, Spell spell, boolean onSlayerTask)
 	{
-		List<String> why = new ArrayList<>();
 		if (gear == null)
 		{
-			return why;
+			return;
 		}
 		int weapon = gear.id(WEAPON);
 		boolean standard = spell != null && spell.getSpellbook() == Spellbook.STANDARD;
@@ -712,7 +711,6 @@ class GearBonusCalc
 		if (spell != null && spell.isBolt() && gear.id(GLOVES) == ItemID.GAUNTLETS_OF_CHAOS)
 		{
 			m.flat += 3;
-			why.add("chaos gauntlets +3 (bolt spell)");
 		}
 		// "added before magic damage and elemental weakness modifiers are applied" (wiki, Amulet of fire), as the chaos
 		// gauntlets' +3 is (T-087: Eric's Maggot King kills, whose Twinflame first hits reached 48 against the 45 the
@@ -720,92 +718,50 @@ class GearBonusCalc
 		if (elementalAmuletFits(gear.id(AMULET), element))
 		{
 			m.flat += 2;
-			why.add(gear.id(AMULET) == ItemID.ELEMENTAL_AMULET
-				? "elemental amulet +2 (" + element + " spell)" : "amulet of " + element + " +2");
 		}
-		if (spell != null && spell.isGodSpell())
+		if (spell != null && spell.isGodSpell() && charge.isUp() && chargeCapeFits(spell, gear.id(CAPE)))
 		{
-			boolean fits = charge.isUp() && chargeCapeFits(spell, gear.id(CAPE));
-			m.flat += fits ? 10 : 0;
-			why.add(!charge.isUp() ? "Charge down: god spell at its usual max"
-				: fits ? "Charge +10 (up, matching god cape)" : "Charge up but no matching god cape: no bonus");
+			m.flat += 10;
 		}
 		// The slayer helm only counts without salve or avarice against what they work on (wiki, Maximum magic hit).
 		final GearBonus salve = salveBonus(AttackType.MAGIC, npc, gear);
-		int salvePercent = (int) Math.round((salve.getDamage() - 1.0) * 100);
 		if (!salve.isNone())
 		{
-			m.percent += salvePercent;
-			why.add("salve +" + salvePercent + "% (undead, added to magic damage)");
+			m.percent += (int) Math.round((salve.getDamage() - 1.0) * 100);
 		}
 		else if (avarice(npc, gear))
 		{
 			m.percent += 20;
-			why.add("amulet of avarice +20% (revenant, added to magic damage; Forinthry surge not modelled)");
 		}
 		else if (!blackMaskBonus(AttackType.MAGIC, gear, onSlayerTask).isNone())
 		{
 			m.slayerPercent = 15;
-			why.add("slayer helm (i) +15% (on task)");
 		}
 		if (voidTier(AttackType.MAGIC, gear) == VOID_ELITE)
 		{
 			m.percent += 5;
-			why.add("elite void +5% (added to magic damage)");
 		}
-		if (standard && SMOKE_STAVES.contains(weapon))
+		if (standard && (SMOKE_STAVES.contains(weapon) || weapon == ItemID.TWINFLAME_STAFF))
 		{
 			m.percent += 10;
-			why.add("smoke staff +10% (standard spellbook)");
-		}
-		if (standard && weapon == ItemID.TWINFLAME_STAFF)
-		{
-			m.percent += 10;
-			why.add("twinflame staff +10% (standard spellbook)");
-			m.twinflame = spell.twinflameFiresTwice();
-			if (m.twinflame)
-			{
-				why.add("twinflame second hit, 40% of the first (bolt, blast or wave)");
-			}
+			m.twinflame = weapon == ItemID.TWINFLAME_STAFF && spell.twinflameFiresTwice();
 		}
 		int offHand = gear.id(SHIELD);
 		m.tomePercent = tomePercent(spell, offHand);
-		if (m.tomePercent > 0)
-		{
-			why.add("tome +" + m.tomePercent + "% (charged, " + element + " spell)");
-		}
 		boolean searing = Boolean.TRUE.equals(tomeSearing)
 			&& (offHand == ItemID.TOME_OF_FIRE || offHand == ItemID.BR_TOME_OF_FIRE);
 		if ("fire".equals(element) && (carriesSunfireRunes() || searing))
 		{
 			m.tenthMinimum = true;
-			why.add("min hit 10% of the max before the tome (" + (searing ? "searing pages" : "sunfire runes") + ")");
 		}
 		if (spell != null && spell.isDemonbane() && npc != null && npc.hasAttribute("demon"))
 		{
-			boolean purging = isPurgingStaff(weapon);
-			m.markPercent = markDamagePercent(mark.isUp(), purging);
+			m.markPercent = markDamagePercent(mark.isUp(), isPurgingStaff(weapon));
 			m.effectivenessPercent = demonbaneEffectiveness(npcId, npc.getName());
-			GearBonus accuracy = scaleByDemonbaneEffectiveness(demonbaneSpellAccuracy(mark.isUp(), purging),
-				m.effectivenessPercent);
-			why.add(String.format("demonbane: mark %s, %s, accuracy %+.0f%%, damage %+d%% on the roll%s",
-				mark.isUp() ? "UP" : "down", purging ? "purging staff" : "no purging staff",
-				(accuracy.getAccuracy() - 1.0) * 100, m.markPercent * m.effectivenessPercent / 100,
-				m.effectivenessPercent == 100 ? "" : " (" + m.effectivenessPercent + "% effective)"));
-		}
-		if (spell == Spell.MAGIC_DART && weapon == ItemID.SLAYER_STAFF_ENCHANTED)
-		{
-			why.add(onSlayerTask ? "slayer's staff (e) on task: Magic Dart max floor(Magic / 6) + 13"
-				: "slayer's staff (e) off task: the ordinary Magic Dart");
 		}
 		m.ahrims = startsWith(gear.name(AMULET), "Amulet of the damned") && startsWith(gear.name(WEAPON), "Ahrim's staff")
 			&& startsWith(gear.name(HEAD), "Ahrim's hood") && startsWith(gear.name(BODY), "Ahrim's robetop")
 			&& startsWith(gear.name(LEGS), "Ahrim's robeskirt");
-		if (m.ahrims)
-		{
-			why.add("ahrim's + damned: 25% chance of +30%");
-		}
-		return why;
 	}
 
 	/**
@@ -889,50 +845,50 @@ class GearBonusCalc
 	}
 
 	/**
-	 * A game message, read for the Mark, Charge and the tome's pages. Returns the
-	 * line to log, or null when it said nothing about them. The messages are the
-	 * wiki's (Mark of Darkness, Charge); the tome's Check wording is not in it and
-	 * is matched loosely (any message naming searing or burnt pages and a tome),
-	 * which is a guess until a log shows the real text.
+	 * A game message, read for the Mark, Charge and the tome's pages: true when it
+	 * said something about them. The messages are the wiki's (Mark of Darkness,
+	 * Charge); the tome's Check wording is not in it and is matched loosely (any
+	 * message naming searing or burnt pages and a tome), which is a guess until a
+	 * log shows the real text.
 	 */
-	String onGameMessage(String raw, int tick)
+	boolean onGameMessage(String raw, int tick)
 	{
 		if (raw == null)
 		{
-			return null;
+			return false;
 		}
 		String message = plainText(raw);
+		String lower = message.toLowerCase(Locale.ROOT);
 		if (message.contains("You have placed a Mark of Darkness upon yourself"))
 		{
 			markMessageTick = tick;
-			boolean purging = wearsPurgingStaff();
-			int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
-			return mark.cast(tick, markDurationTicks(baseMagic, purging),
-				(purging ? "purging staff, x5" : "no purging staff") + ", base Magic " + baseMagic + "; from the message");
+			mark.cast(tick, markDurationTicks(client.getRealSkillLevel(Skill.MAGIC), wearsPurgingStaff()));
 		}
-		if (message.contains("Your Mark of Darkness is about to run out"))
+		else if (message.contains("Your Mark of Darkness is about to run out"))
 		{
-			return mark.warned(tick, MARK_WARNING_TICKS);
+			mark.warned(tick, MARK_WARNING_TICKS);
 		}
-		if (message.contains("Your Mark of Darkness has faded away"))
+		else if (message.contains("Your Mark of Darkness has faded away"))
 		{
-			return mark.faded(tick);
+			mark.faded();
 		}
-		if (message.contains("You feel charged with magic power"))
+		else if (message.contains("You feel charged with magic power"))
 		{
-			return charge.cast(tick, CHARGE_TICKS, "from the message");
+			charge.cast(tick, CHARGE_TICKS);
 		}
-		if (message.contains("Your magical charge fades away"))
+		else if (message.contains("Your magical charge fades away"))
 		{
-			return charge.faded(tick);
+			charge.faded();
 		}
-		String lower = message.toLowerCase(Locale.ROOT);
-		if (lower.contains("tome") && (lower.contains("searing page") || lower.contains("burnt page")))
+		else if (lower.contains("tome") && (lower.contains("searing page") || lower.contains("burnt page")))
 		{
 			tomeSearing = lower.contains("searing page");
-			return "TOME pages: " + (tomeSearing ? "searing" : "burnt") + ", from \"" + message + "\"";
 		}
-		return null;
+		else
+		{
+			return false;
+		}
+		return true;
 	}
 
 	// T-140: the game's colour tokens, which aren't <tags>: the Mark's message came as "@mes_hl_pur@You have placed a Mark
@@ -948,30 +904,17 @@ class GearBonusCalc
 		return COLOUR_TOKEN.matcher(message.replaceAll("<[^>]*>", "")).replaceAll("").trim();
 	}
 
-	/** Each tick: a buff whose fade was never shown is let go once its duration is well past. */
-	List<String> tickBuffs(int tick)
+	/** Each tick: a buff whose fade was never shown is let go once its duration is well past. True when one was. */
+	boolean tickBuffs(int tick)
 	{
-		List<String> lines = new ArrayList<>(2);
-		addIfNotNull(lines, mark.tick(tick));
-		addIfNotNull(lines, charge.tick(tick));
-		return lines;
+		return mark.tick(tick) | charge.tick(tick);
 	}
 
 	/** A login, a hop or a restart: neither buff can be known, so both are assumed down until seen again. */
-	List<String> resetBuffs(String why)
+	void resetBuffs()
 	{
-		List<String> lines = new ArrayList<>(2);
-		addIfNotNull(lines, mark.reset(why));
-		addIfNotNull(lines, charge.reset(why));
-		return lines;
-	}
-
-	private static void addIfNotNull(List<String> lines, String line)
-	{
-		if (line != null)
-		{
-			lines.add(line);
-		}
+		mark.faded();
+		charge.faded();
 	}
 
 	boolean hasMarkOfDarkness()
@@ -1006,19 +949,16 @@ class GearBonusCalc
 	 * @param castMagic the Magic this tick's casts paid ({@link XpLedger#castMagic})
 	 * @param castNote this tick's cast line ({@link XpLedger#castNote}), for its own thrall cast
 	 * @param thrallSpawned whether a thrall spawned on this tick
-	 * @return the MARK line, or null when nothing changed
+	 * @return whether the Mark changed
 	 */
-	String markFromCasts(int tick, int castMagic, String castNote, boolean thrallSpawned)
+	boolean markFromCasts(int tick, int castMagic, String castNote, boolean thrallSpawned)
 	{
-		String line = null;
+		boolean changed = false;
 		if (markCastTick == tick - 1)
 		{
 			boolean ownThrall = castNote != null && castNote.contains("thrall");
-			String beside = XpLedger.markBeside(markCastMagic, markCastSpawn || thrallSpawned && !ownThrall);
-			if (beside != null)
-			{
-				line = markFromCast(markCastTick, tick, markCastPurging, markCastMagic, beside);
-			}
+			changed = XpLedger.markBeside(markCastMagic, markCastSpawn || thrallSpawned && !ownThrall) != null
+				&& markFromCast(markCastTick, tick, markCastPurging);
 			markCastTick = Integer.MIN_VALUE;
 		}
 		if (castMagic > 0 && (XpLedger.markBeside(castMagic, false) != null
@@ -1029,7 +969,7 @@ class GearBonusCalc
 			markCastSpawn = thrallSpawned;
 			markCastPurging = wearsPurgingStaff();
 		}
-		return line;
+		return changed;
 	}
 
 	/**
@@ -1043,30 +983,17 @@ class GearBonusCalc
 	 * the wiki has the staff "equipped" as the Mark is cast, and switching afterwards keeps the duration (the 18:30
 	 * log: the staff at [84], the Emberlight by [85], the Mark still up at [449]).
 	 *
-	 * @param magic the cast's Magic, for the line
-	 * @param beside what else the tick cast ("" when the Mark alone), for the line
+	 * @return whether it was taken
 	 */
-	String markFromCast(int castTick, int tick, boolean purgingOnCast, int magic, String beside)
+	boolean markFromCast(int castTick, int tick, boolean purgingOnCast)
 	{
 		if (markMessageTick >= castTick && markMessageTick <= tick)
 		{
-			return null;
+			return false;
 		}
-		int baseMagic = client.getRealSkillLevel(Skill.MAGIC);
-		String from = beside == null || beside.isEmpty()
-			? "from the +" + magic + " Magic cast on tick " + castTick + " with no thrall"
-			: "from a +" + magic + " drop on tick " + castTick + ", " + beside + " + the Mark";
-		String line = mark.cast(castTick, markDurationTicks(baseMagic, purgingOnCast),
-			(purgingOnCast ? "purging staff on the cast's tick, x5" : "no purging staff on the cast's tick")
-				+ ", base Magic " + baseMagic + "; " + from + ": no message seen");
+		mark.cast(castTick, markDurationTicks(client.getRealSkillLevel(Skill.MAGIC), purgingOnCast));
 		mark.tick(tick);
-		return line;
-	}
-
-	/** Mark of Darkness and Charge in a few words, for the SETUP line. */
-	String describeBuffs()
-	{
-		return "mark of darkness " + mark.describe() + "; charge " + charge.describe();
+		return true;
 	}
 
 

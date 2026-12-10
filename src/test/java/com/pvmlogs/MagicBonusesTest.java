@@ -2,12 +2,9 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
@@ -169,11 +166,9 @@ public class MagicBonusesTest
 	{
 		markUp(ItemID.PURGING_STAFF);
 		final MagicDamage m = darkDemonbane();
-		final List<String> why = calc.fillMagic(m, gear(ItemID.PURGING_STAFF), monsters.get(SIRE), SIRE,
-			Spell.DARK_DEMONBANE, false);
+		calc.fillMagic(m, gear(ItemID.PURGING_STAFF), monsters.get(SIRE), SIRE, Spell.DARK_DEMONBANE, false);
 		assertEquals(50, m.markPercent);
 		assertEquals(49, m.maxHit());
-		assertTrue(why.toString(), why.toString().contains("demonbane: mark UP, purging staff, accuracy +80%"));
 	}
 
 	/**
@@ -252,15 +247,11 @@ public class MagicBonusesTest
 	{
 		wield(ItemID.PURGING_STAFF);
 		assertFalse(calc.hasMarkOfDarkness());
-		final String line = calc.markFromCast(7572, 7573, true, 70, "");
-		assertNotNull(line);
-		assertTrue(line, line.startsWith("MARK up: cast on tick 7572"));
-		assertTrue(line, line.contains("from the +70 Magic cast on tick 7572 with no thrall"));
-		assertTrue(line, line.contains("lasts 1485 ticks"));
+		assertTrue(calc.markFromCast(7572, 7573, true));
 		assertTrue(calc.hasMarkOfDarkness());
-		final String again = calc.markFromCast(7600, 7601, true, 70, "");
-		assertTrue(again, again.startsWith("MARK refreshed: cast on tick 7600"));
-		assertTrue(again, again.endsWith("to tick 9085"));
+		assertEquals(7572 + 1485, calc.mark.endTick());
+		assertTrue(calc.markFromCast(7600, 7601, true));
+		assertEquals(9085, calc.mark.endTick());
 	}
 
 	/**
@@ -273,18 +264,18 @@ public class MagicBonusesTest
 		wield(ItemID.PURGING_STAFF);
 		final String raw = "@mes_hl_pur@You have placed a Mark of Darkness upon yourself.</col>";
 		assertEquals("You have placed a Mark of Darkness upon yourself.", GearBonusCalc.plainText(raw));
-		final String line = calc.onGameMessage(raw, 118);
-		assertNotNull(line);
-		assertTrue(line, line.startsWith("MARK up: cast on tick 118 (purging staff, x5, base Magic 99; from the message)"));
+		assertTrue(calc.onGameMessage(raw, 118));
 		assertTrue(calc.hasMarkOfDarkness());
+		// The purging staff's x5 at base Magic 99.
+		assertEquals(118 + 1485, calc.mark.endTick());
 		// The fallback, a tick later, leaves the cast the message took.
-		assertNull(calc.markFromCasts(118, 70, null, false));
-		assertNull(calc.markFromCasts(119, 0, null, false));
+		assertFalse(calc.markFromCasts(118, 70, null, false));
+		assertFalse(calc.markFromCasts(119, 0, null, false));
+		assertEquals(118 + 1485, calc.mark.endTick());
 		// The warning and the fade, in the same shape: a guess at their tokens, until a log shows them.
-		assertTrue(calc.onGameMessage("@mes_hl_pur@Your Mark of Darkness is about to run out.</col>", 1593)
-			.startsWith("MARK ending: warning on tick 1593"));
-		assertTrue(calc.onGameMessage("<col=ef1020>Your Mark of Darkness has faded away.</col>", 1603)
-			.startsWith("MARK down: faded on tick 1603"));
+		assertTrue(calc.onGameMessage("@mes_hl_pur@Your Mark of Darkness is about to run out.</col>", 1593));
+		assertEquals(1603, calc.mark.endTick());
+		assertTrue(calc.onGameMessage("<col=ef1020>Your Mark of Darkness has faded away.</col>", 1603));
 		assertFalse(calc.hasMarkOfDarkness());
 	}
 
@@ -292,12 +283,12 @@ public class MagicBonusesTest
 	@Test
 	public void chargesMessagesWithAColourToken()
 	{
-		assertTrue(calc.onGameMessage("@mes_hl_pur@You feel charged with magic power.</col>", 5)
-			.startsWith("CHARGE up: cast on tick 5 (from the message)"));
-		assertTrue(calc.onGameMessage("@mes_hl_pur@Your magical charge fades away.</col>", 600)
-			.startsWith("CHARGE down: faded on tick 600"));
+		assertTrue(calc.onGameMessage("@mes_hl_pur@You feel charged with magic power.</col>", 5));
+		assertEquals(705, calc.charge.endTick());
+		assertTrue(calc.onGameMessage("@mes_hl_pur@Your magical charge fades away.</col>", 600));
+		assertFalse(calc.charge.isUp());
 		// Nothing else matches.
-		assertNull(calc.onGameMessage("@mes_hl_pur@You feel a little strange.</col>", 601));
+		assertFalse(calc.onGameMessage("@mes_hl_pur@You feel a little strange.</col>", 601));
 	}
 
 	/** T-139: a cast the message already took isn't taken again by the fallback. */
@@ -305,7 +296,7 @@ public class MagicBonusesTest
 	public void theMessageTakesTheCastFirst()
 	{
 		markUp(ItemID.PURGING_STAFF);
-		assertNull(calc.markFromCast(100, 101, true, 70, ""));
+		assertFalse(calc.markFromCast(100, 101, true));
 		assertTrue(calc.hasMarkOfDarkness());
 	}
 
@@ -317,13 +308,12 @@ public class MagicBonusesTest
 	public void theStaffOnTheCastTickGivesTheFive()
 	{
 		wield(ItemID.PURGING_STAFF);
-		assertNull(calc.markFromCasts(84, 70, "CAST not an attack on 84: Resurrect Superior thrall or Mark of Darkness"
+		assertFalse(calc.markFromCasts(84, 70, "CAST not an attack on 84: Resurrect Superior thrall or Mark of Darkness"
 			+ " (+70 Magic)", false));
 		wield(ItemID.EMBERLIGHT);
-		final String line = calc.markFromCasts(85, 0, null, false);
-		assertNotNull(line);
-		assertTrue(line, line.contains("purging staff on the cast's tick, x5"));
-		assertTrue(line, line.contains("lasts 1485 ticks, to tick 1569"));
+		assertTrue(calc.markFromCasts(85, 0, null, false));
+		// Cast on 84 with the staff's x5: 1485 ticks.
+		assertEquals(1569, calc.mark.endTick());
 		assertFalse(calc.wearsPurgingStaff());
 	}
 
@@ -334,9 +324,8 @@ public class MagicBonusesTest
 		wield(ItemID.EMBERLIGHT);
 		calc.markFromCasts(84, 70, null, false);
 		wield(ItemID.PURGING_STAFF);
-		final String line = calc.markFromCasts(85, 0, null, false);
-		assertTrue(line, line.contains("no purging staff on the cast's tick"));
-		assertTrue(line, line.contains("lasts 297 ticks"));
+		assertTrue(calc.markFromCasts(85, 0, null, false));
+		assertEquals(84 + 297, calc.mark.endTick());
 	}
 
 	/**
@@ -348,15 +337,13 @@ public class MagicBonusesTest
 	{
 		wield(ItemID.PURGING_STAFF);
 		calc.markFromCasts(734, 70, null, false);
-		assertNotNull(calc.markFromCasts(735, 178, "CAST not an attack on 735: Resurrect Greater thrall and Death Charge"
+		assertTrue(calc.markFromCasts(735, 178, "CAST not an attack on 735: Resurrect Greater thrall and Death Charge"
 			+ " (+178 Magic)", true));
-		assertNull(calc.markFromCasts(1799, 158, null, true));
+		assertFalse(calc.markFromCasts(1799, 158, null, true));
 		wield(ItemID.EMBERLIGHT);
-		final String line = calc.markFromCasts(1800, 90, "CAST not an attack on 1800: Death Charge (+90 Magic)", false);
-		assertNotNull(line);
-		assertTrue(line, line.startsWith("MARK refreshed: cast on tick 1799"));
-		assertTrue(line, line.contains("from a +158 drop on tick 1799, Resurrect Greater thrall + the Mark"));
-		assertTrue(line, line.endsWith("to tick 3284"));
+		assertTrue(calc.markFromCasts(1800, 90, "CAST not an attack on 1800: Death Charge (+90 Magic)", false));
+		// Refreshed from the cast on 1799, with the staff's x5.
+		assertEquals(1799 + 1485, calc.mark.endTick());
 	}
 
 	/** T-139: a lone 70 with a thrall spawning on its tick is a superior thrall, not the Mark. */
@@ -365,11 +352,11 @@ public class MagicBonusesTest
 	{
 		wield(ItemID.PURGING_STAFF);
 		calc.markFromCasts(500, 70, null, true);
-		assertNull(calc.markFromCasts(501, 0, null, false));
+		assertFalse(calc.markFromCasts(501, 0, null, false));
 		assertFalse(calc.hasMarkOfDarkness());
 		// A thrall spawning a tick late, with no thrall cast of its own on that tick: still the superior thrall's.
 		calc.markFromCasts(600, 70, null, false);
-		assertNull(calc.markFromCasts(601, 0, null, true));
+		assertFalse(calc.markFromCasts(601, 0, null, true));
 		assertFalse(calc.hasMarkOfDarkness());
 	}
 
@@ -444,22 +431,19 @@ public class MagicBonusesTest
 	public void theMarkFromItsMessages()
 	{
 		assertFalse(calc.hasMarkOfDarkness());
-		assertTrue(calc.describeBuffs(),
-			calc.describeBuffs().startsWith("mark of darkness down (assumed down: not seen since the plugin started)"));
 		wield(ItemID.PURGING_STAFF);
-		assertEquals("MARK up: cast on tick 100 (purging staff, x5, base Magic 99; from the message), lasts 1485 ticks, to tick 1585",
-			calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100));
+		assertTrue(calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100));
 		assertTrue(calc.hasMarkOfDarkness());
+		assertEquals(1585, calc.mark.endTick());
 		// A recast before it ends refreshes it (allowed since 14 May 2025).
 		wield(ItemID.KODAI_WAND);
-		assertEquals("MARK refreshed: cast on tick 400 (no purging staff, base Magic 99; from the message), lasts 297 ticks, to tick 697",
-			calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 400));
-		assertEquals("MARK ending: warning on tick 690, ends tick 700 (estimated 697)",
-			calc.onGameMessage("Your Mark of Darkness is about to run out.", 690));
-		assertEquals("MARK down: faded on tick 700 (expected 700)",
-			calc.onGameMessage("Your Mark of Darkness has faded away.", 700));
+		assertTrue(calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 400));
+		assertEquals(697, calc.mark.endTick());
+		assertTrue(calc.onGameMessage("Your Mark of Darkness is about to run out.", 690));
+		assertEquals(700, calc.mark.endTick());
+		assertTrue(calc.onGameMessage("Your Mark of Darkness has faded away.", 700));
 		assertFalse(calc.hasMarkOfDarkness());
-		assertNull(calc.onGameMessage("You feel a little strange.", 701));
+		assertFalse(calc.onGameMessage("You feel a little strange.", 701));
 	}
 
 	/** A fade the client never showed: taken as expired a few ticks after its expected end. */
@@ -468,24 +452,20 @@ public class MagicBonusesTest
 	{
 		wield(ItemID.KODAI_WAND);
 		calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100);
-		assertTrue(calc.tickBuffs(397 + TimedBuff.GRACE_TICKS).isEmpty());
+		assertFalse(calc.tickBuffs(397 + TimedBuff.GRACE_TICKS));
 		assertTrue(calc.hasMarkOfDarkness());
-		final List<String> lines = calc.tickBuffs(398 + TimedBuff.GRACE_TICKS);
-		assertEquals(1, lines.size());
-		assertTrue(lines.get(0), lines.get(0).startsWith("MARK down: no fade message"));
+		assertTrue(calc.tickBuffs(398 + TimedBuff.GRACE_TICKS));
 		assertFalse(calc.hasMarkOfDarkness());
 	}
 
-	/** After a login, a hop or a restart it is assumed down, and says so. */
+	/** After a login, a hop or a restart it is assumed down. */
 	@Test
 	public void aLoginForgetsTheMark()
 	{
 		wield(ItemID.KODAI_WAND);
 		calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100);
-		final List<String> lines = calc.resetBuffs("logged out");
-		assertEquals("[MARK down: assumed down: logged out]", lines.toString());
-		assertTrue(calc.describeBuffs(), calc.describeBuffs().startsWith("mark of darkness down (assumed down: logged out)"));
-		assertTrue(calc.resetBuffs("hopped").isEmpty());
+		calc.resetBuffs();
+		assertFalse(calc.hasMarkOfDarkness());
 	}
 
 	// ---- the bonuses that were missing ------------------------------------------------------------------------------
@@ -498,8 +478,8 @@ public class MagicBonusesTest
 		final MagicDamage down = spellOf(20);
 		calc.fillMagic(down, sara, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.SARADOMIN_STRIKE, false);
 		assertEquals(20, down.maxHit());
-		assertEquals("CHARGE up: cast on tick 5 (from the message), lasts 700 ticks, to tick 705",
-			calc.onGameMessage("You feel charged with magic power.", 5));
+		assertTrue(calc.onGameMessage("You feel charged with magic power.", 5));
+		assertEquals(705, calc.charge.endTick());
 		final MagicDamage up = spellOf(20);
 		calc.fillMagic(up, sara, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.SARADOMIN_STRIKE, false);
 		assertEquals(30, up.maxHit());
@@ -509,8 +489,8 @@ public class MagicBonusesTest
 		assertTrue(GearBonusCalc.chargeCapeFits(Spell.CLAWS_OF_GUTHIX, ItemID.MA2_GUTHIX_CAPE));
 		assertTrue(GearBonusCalc.chargeCapeFits(Spell.FLAMES_OF_ZAMORAK, ItemID.SKILLCAPE_MAX_ZAMORAK));
 		assertFalse(GearBonusCalc.chargeCapeFits(Spell.FIRE_SURGE, ItemID.ZAMORAK_CAPE));
-		assertEquals("CHARGE down: faded on tick 705 (expected 705)",
-			calc.onGameMessage("Your magical charge fades away.", 705));
+		assertTrue(calc.onGameMessage("Your magical charge fades away.", 705));
+		assertFalse(calc.charge.isUp());
 	}
 
 	/** Chaos gauntlets: +3 on bolt spells, before magic damage (wiki); nothing on a blast. */
@@ -615,8 +595,7 @@ public class MagicBonusesTest
 		final MagicDamage burnt = spellOf(24);
 		calc.fillMagic(burnt, tome, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE, false);
 		assertFalse(burnt.tenthMinimum);
-		assertTrue(calc.onGameMessage("Your tome currently holds 800 charges from searing pages.", 1)
-			.startsWith("TOME pages: searing"));
+		assertTrue(calc.onGameMessage("Your tome currently holds 800 charges from searing pages.", 1));
 		final MagicDamage searing = spellOf(24);
 		calc.fillMagic(searing, tome, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE, false);
 		assertTrue(searing.tenthMinimum);

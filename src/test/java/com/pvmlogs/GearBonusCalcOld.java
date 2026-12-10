@@ -88,8 +88,8 @@ class GearBonusCalcOld
 	private final Client client;
 	// Mark of Darkness and Charge, from their chat messages and their durations. No varbit carries either: the ones
 	// named for them only say whether the buff bar shows them (T-026).
-	private final TimedBuff mark = new TimedBuff("MARK");
-	private final TimedBuff charge = new TimedBuff("CHARGE");
+	private final TimedBuffOld mark = new TimedBuffOld("MARK");
+	private final TimedBuffOld charge = new TimedBuffOld("CHARGE");
 	// Whether the tome of fire holds searing pages, from its Check message; null until one is seen.
 	private Boolean tomeSearing;
 
