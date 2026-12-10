@@ -46,7 +46,7 @@ public class WoundRefitTest
 		final BossRules.Boss boss = RULES.forNpc(LEVI);
 		assertNotNull(boss);
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onPlayerSpell(INDEX, "The Leviathan", boss.damageModifiers, "SHADOW_RUSH", 100);
+		tracker.onPlayerSpell(INDEX, boss.damageModifiers, "SHADOW_RUSH", 100);
 		final List<BossRules.ModifierRule> mods = tracker.applying(INDEX, boss.damageModifiers, LEVI, style, 105, true,
 			(id, range) -> false);
 		assertEquals(1, mods.size());

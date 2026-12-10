@@ -99,14 +99,14 @@ public class WardensTest
 		final BossRules.DamageModifierRules rules = rulesFor(NpcID.TOA_WARDEN_TUMEKEN_PHASE3);
 		assertTrue(ModifierTracker.opensOnHitpoints(rules));
 		// 'Damaged' before: no version named.
-		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 1000, 2080, 33700);
-		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 127, 2080, 33779);
+		tracker.onHitpoints(INDEX, rules, 1000, 2080, 33700);
+		tracker.onHitpoints(INDEX, rules, 127, 2080, 33779);
 		assertNull(ModifierTracker.version(applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, "RANGED", tracker, 33780)));
 		// The heal to 495 of 2080 ([33783]): enraged, and it stays.
-		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 495, 2080, 33783);
+		tracker.onHitpoints(INDEX, rules, 495, 2080, 33783);
 		assertEquals("Enraged", ModifierTracker.version(applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, "RANGED", tracker,
 			33790)));
-		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 11, 2080, 33880);
+		tracker.onHitpoints(INDEX, rules, 11, 2080, 33880);
 		assertEquals("Enraged", ModifierTracker.version(applying(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, "RANGED", tracker,
 			33881)));
 	}
@@ -116,7 +116,7 @@ public class WardensTest
 	{
 		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = rulesFor(NpcID.TOA_WARDEN_ELIDINIS_PHASE3);
-		tracker.onHitpoints(INDEX, "The Wardens, phase 3", rules, 104, 2080, 100);
+		tracker.onHitpoints(INDEX, rules, 104, 2080, 100);
 		assertEquals("Enraged", ModifierTracker.version(applying(NpcID.TOA_WARDEN_ELIDINIS_PHASE3, "MELEE", tracker,
 			101)));
 		// A boss without such a state reads nothing.

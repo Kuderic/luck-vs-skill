@@ -246,5 +246,7 @@
    [2, "Pound", "CRUSH", "AGGRESSIVE"],
    [3, "Block", "STAB", "DEFENSIVE"]
   ]
- }
+ },
+ "byWeaponNameAbout": "T-256: when the combat tab's heading can't be used, a ranged weapon's category by a word in its name, the first that matches.",
+ "byWeaponName": [["THROWN", ["blowpipe", "dart", "knife", "thrownaxe", "chinchompa", "toktz-xil-ul"]], ["CROSSBOW", ["crossbow", "c'bow"]], ["BOW", ["bow", "seercull"]]]
 }

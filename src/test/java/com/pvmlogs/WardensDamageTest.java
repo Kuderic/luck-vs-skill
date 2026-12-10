@@ -131,22 +131,22 @@ public class WardensDamageTest
 		final ModifierTracker tracker = new ModifierTracker();
 		final BossRules.DamageModifierRules rules = RULES.forNpc(P3_WARDEN).damageModifiers;
 		final String name = "The Wardens, phase 3";
-		tracker.onNpcId(42537, name, rules, P3_WARDEN, 7617);
-		tracker.onHitpoints(42537, name, rules, 3935, 4010, 7618);
+		tracker.onNpcId(42537, rules, P3_WARDEN, 7617);
+		tracker.onHitpoints(42537, rules, 3935, 4010, 7618);
 		// Away and back, four times, her hitpoints never at 5% nor healed: no "enraged on".
 		int t = 7708;
 		for (int i = 0; i < 4; i++)
 		{
-			tracker.onNpcId(42537, name, rules, P3_AWAY, t);
-			tracker.onNpcId(42537, name, rules, P3_WARDEN, t + 17);
+			tracker.onNpcId(42537, rules, P3_AWAY, t);
+			tracker.onNpcId(42537, rules, P3_WARDEN, t + 17);
 			t += 70;
 		}
 		assertFalse(tracker.isOpen(42537, "enraged", t));
 		// The heal at [8001] opens it, and from then a return logs it on.
-		tracker.onHitpoints(42537, name, rules, 205, 4010, 8000);
-		tracker.onHitpoints(42537, name, rules, 984, 4010, 8001);
+		tracker.onHitpoints(42537, rules, 205, 4010, 8000);
+		tracker.onHitpoints(42537, rules, 984, 4010, 8001);
 		assertTrue(tracker.isOpen(42537, "enraged", 8002));
-		tracker.onNpcId(42537, name, rules, P3_AWAY, 8050);
-		tracker.onNpcId(42537, name, rules, P3_WARDEN, 8067);
+		tracker.onNpcId(42537, rules, P3_AWAY, 8050);
+		tracker.onNpcId(42537, rules, P3_WARDEN, 8067);
 	}
 }

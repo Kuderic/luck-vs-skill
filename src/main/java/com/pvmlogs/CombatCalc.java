@@ -1,16 +1,18 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.pvmlogs.BossRules.ModifierRule;
 import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 import javax.inject.Inject;
@@ -18,12 +20,11 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.coords.WorldArea;
 import net.runelite.api.NPCComposition;
+import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.Skill;
-import net.runelite.api.widgets.Widget;
+import net.runelite.api.coords.WorldArea;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -31,6 +32,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.ItemEquipmentStats;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
@@ -654,10 +656,10 @@ class CombatCalc
 	 * wound, its specials and the pathfinder. Empty for any other target, and for
 	 * a target other than the fight's own.
 	 */
-	private List<BossRules.ModifierRule> bossModifiers(int npcId)
+	private List<ModifierRule> bossModifiers(int npcId)
 	{
 		NPC npc = moddedTarget(npcId);
-		List<BossRules.ModifierRule> mods = npc == null ? Collections.emptyList()
+		List<ModifierRule> mods = npc == null ? Collections.emptyList()
 			: modifiers.forAttack(npc, weaponStyle(), landsInTicks(npc));
 		if (mods.isEmpty())
 		{
@@ -665,7 +667,7 @@ class CombatCalc
 		}
 		// The conditions on the player's own attack (T-098: the araxytes' guaranteed max hit).
 		final WeaponCategory category = weaponCategory();
-		List<BossRules.ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
+		List<ModifierRule> applied = ModifierTracker.forPlayer(mods, weaponItemId(),
 			category == null ? null : category.name(), attackStyle().getAttackType().name(), highestAccuracy());
 		return withPoise(applied, npcId);
 	}
@@ -685,7 +687,7 @@ class CombatCalc
 	 * T-152: the Wardens' P2 poise worked out for this attack ({@link ModifierTracker#withPoise}): its share from the
 	 * ordinary attack's rolls, as the DPS calc takes the max attack roll and the defence roll, raid level in.
 	 */
-	private List<BossRules.ModifierRule> withPoise(List<BossRules.ModifierRule> mods, int npcId)
+	private List<ModifierRule> withPoise(List<ModifierRule> mods, int npcId)
 	{
 		if (poiseRolling || !ModifierTracker.hasPoise(mods))
 		{
@@ -709,7 +711,7 @@ class CombatCalc
 	}
 
 	/** T-152: the boss's modifiers that apply to a special too (the Wardens' P2 and core); empty for most. */
-	private List<BossRules.ModifierRule> specialModifiers(int npcId)
+	private List<ModifierRule> specialModifiers(int npcId)
 	{
 		return ModifierTracker.forSpecials(bossModifiers(npcId));
 	}
@@ -764,7 +766,7 @@ class CombatCalc
 		boolean magic = type == AttackType.MAGIC;
 		double gear = gearBonus(npcId).getAccuracy();
 		// A boss's modifiers on the defence roll (T-087: the Maggot King's punish, 85% off it for a crush).
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		final List<ModifierRule> mods = bossModifiers(npcId);
 		int level = type.isMelee() ? (int) Math.floor(boostedLevel(Skill.ATTACK) * meleeAccuracyPrayer())
 			: magic ? (int) Math.floor(boostedLevel(Skill.MAGIC) * magicAccuracyPrayer())
 			: (int) Math.floor(boostedLevel(Skill.RANGED) * rangedAccuracyPrayer());
@@ -797,7 +799,7 @@ class CombatCalc
 	 */
 	private MonsterStats attackStats(int npcId)
 	{
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		List<ModifierRule> mods = bossModifiers(npcId);
 		String version = ModifierTracker.version(mods);
 		MonsterStats stats = version == null ? null : monsters.get(npcId, version);
 		if (stats == null)
@@ -1070,29 +1072,12 @@ class CombatCalc
 	static int pickaxeLevelRequirement(String weaponName)
 	{
 		String name = weaponName == null ? "" : weaponName.toLowerCase(Locale.ROOT);
-		if (name.contains("bronze") || name.contains("iron"))
+		for (JsonElement e : GameData.array("gear-sets.json", "pickaxeLevels"))
 		{
-			return 1;
-		}
-		if (name.contains("steel"))
-		{
-			return 6;
-		}
-		if (name.contains("black"))
-		{
-			return 11;
-		}
-		if (name.contains("mithril"))
-		{
-			return 21;
-		}
-		if (name.contains("adamant"))
-		{
-			return 31;
-		}
-		if (name.contains("rune") || name.contains("gilded"))
-		{
-			return 41;
+			if (name.contains(e.getAsJsonArray().get(0).getAsString()))
+			{
+				return e.getAsJsonArray().get(1).getAsInt();
+			}
 		}
 		return 61;
 	}
@@ -1154,7 +1139,7 @@ class CombatCalc
 		double accuracy = hitChance(npcId);
 		boolean push = pushesZero(npcId);
 		// A boss's damage modifiers (T-057) walk every roll of every hitsplat, so the game's rounding is kept per hit.
-		final List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		final List<ModifierRule> mods = bossModifiers(npcId);
 		if (!mods.isEmpty())
 		{
 			int first = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
@@ -1934,24 +1919,11 @@ class CombatCalc
 			return named;
 		}
 
-		String weaponName = weaponName();
-		if (weaponName != null)
+		WeaponCategory byName = WeaponCategory.byWeaponName(weaponName());
+		if (byName != null)
 		{
-			String lower = weaponName.toLowerCase(Locale.ROOT);
-			if (lower.contains("blowpipe") || lower.contains("dart") || lower.contains("knife") || lower.contains("thrownaxe") || lower.contains("chinchompa") || lower.contains("toktz-xil-ul"))
-			{
-				return WeaponCategory.THROWN;
-			}
-			if (lower.contains("crossbow") || lower.contains("c'bow"))
-			{
-				return WeaponCategory.CROSSBOW;
-			}
-			if (lower.contains("bow") || lower.contains("seercull"))
-			{
-				return WeaponCategory.BOW;
-			}
+			return byName;
 		}
-
 		return stale ? null
 			: WeaponCategory.forVarbit(client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY));
 	}
@@ -2256,15 +2228,13 @@ class CombatCalc
 	// The dart in the blowpipe, as last seen (T-015): from its Check message or darts used on it, remembered per account by
 	// the plugin. Dragon until seen, as the old setting's default was.
 	private BlowpipeDart loadedDart = BlowpipeDart.DRAGON;
-	private String loadedDartSource = "assumed, not seen yet";
 
-	/** The dart the player was seen loading or checking, and how it was seen. */
+	/** The dart the player was seen loading or checking ({@code source}, how it was seen, is master's log line's). */
 	void setBlowpipeDart(BlowpipeDart dart, String source)
 	{
 		if (dart != null)
 		{
 			loadedDart = dart;
-			loadedDartSource = source;
 		}
 	}
 
@@ -2467,10 +2437,7 @@ class CombatCalc
 	}
 
 	// A charged quiver, a blessed (infinite) one, and the max cape, each with its trouver version (gameval names).
-	private static final Set<Integer> SUNFIRE_CAPES = new HashSet<>(java.util.Arrays.asList(
-		ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER,
-		ItemID.DIZANAS_QUIVER_INFINITE, ItemID.DIZANAS_QUIVER_INFINITE_TROUVER,
-		ItemID.SKILLCAPE_MAX_DIZANAS, ItemID.SKILLCAPE_MAX_DIZANAS_TROUVER));
+	private static final Set<Integer> SUNFIRE_CAPES = GameData.idSet("gear-sets.json", "sunfireCapes");
 
 	private ItemEquipmentStats weaponStats()
 	{
@@ -2632,7 +2599,7 @@ class CombatCalc
 	private int[] splatMaxima(int npcId)
 	{
 		int cap = damageCap(npcId);
-		List<BossRules.ModifierRule> mods = bossModifiers(npcId);
+		List<ModifierRule> mods = bossModifiers(npcId);
 		int[] maxima = shapeMaxima(ordinaryShape(), (int) (unmitigatedMaxHit(npcId) * mitigation(npcId)),
 			hitsPerAttack(npcId));
 		int shift = flatArmourShift(npcId);
@@ -2664,28 +2631,6 @@ class CombatCalc
 			largest = Math.max(largest, max);
 		}
 		return largest;
-	}
-
-	/**
-	 * The max of the hit after this one in a scythe swing: half, rounded down.
-	 * Wiki: base 47 gives 47-23-11, base 48 gives 48-24-12.
-	 */
-	private String scytheBreakdown(int npcId)
-	{
-		int hits = hitsPerAttack(npcId);
-		if (hits < 2)
-		{
-			return "";
-		}
-		StringBuilder parts = new StringBuilder(" (");
-		int cap = damageCap(npcId);
-		int max = (int) (unmitigatedMaxHit(npcId) * mitigation(npcId));
-		for (int hit = 0; hit < hits; hit++)
-		{
-			parts.append(hit == 0 ? "" : "+").append(Math.min(cap, max));
-			max = nextScytheMax(max);
-		}
-		return parts.append(')').toString();
 	}
 
 	static int nextScytheMax(int max)
@@ -3186,7 +3131,7 @@ class CombatCalc
 		// else is.
 		final int max = (int) (unmitigatedSpecialAttackMaxHit(npcId) * mitigation(npcId));
 		// T-152: a modifier that applies to specials (the Wardens' core, x5) changes each hitsplat's max.
-		final List<BossRules.ModifierRule> mods = specialModifiers(npcId);
+		final List<ModifierRule> mods = specialModifiers(npcId);
 		SpecialAttack spec = specialAttack();
 		// T-203: Hammer Blow's 5 and the target's flat armour on each hitsplat.
 		final int shift = spec == null ? 0 : specialFlatArmourShift(npcId, spec);
@@ -3329,7 +3274,7 @@ class CombatCalc
 		final boolean push = pushesZero(npcId) && !spec.cascadingAccuracy();
 		// T-203: the target's flat armour on each landed hitsplat; none for the Voidwaker's, a magic hit.
 		final int shift = specialFlatArmourShift(npcId, spec);
-		List<BossRules.ModifierRule> specMods = specialModifiers(npcId);
+		List<ModifierRule> specMods = specialModifiers(npcId);
 		if (!specMods.isEmpty() && !spec.hasFixedDamage())
 		{
 			int[] maxima = spec.hitMaxima((int) (specBase(npcId, spec) * mitigation(npcId)));
@@ -4040,7 +3985,7 @@ class CombatCalc
 			m.weaknessPercent = elementalWeakness(npcId);
 			// What the formula does not place itself: the dragon hunter wand, the revenant sceptres, leafy targets.
 			m.others = gearBonus(npcId).getDamage();
-			memo.put("magic why", gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask));
+			gearBonuses.fillMagic(m, gear(), monsters.get(npcId), npcId, spell, onTask);
 			return m;
 		});
 	}
@@ -4094,174 +4039,6 @@ class CombatCalc
 		return 0;
 	}
 
-	/**
-	 * A short summary of how the loadout was resolved, for ::loadout. Written
-	 * for a player pasting it into a bug report, so it says which weapon and
-	 * target were read and what came out.
-	 */
-	List<String> describeLoadout(int npcId)
-	{
-		List<String> lines = new ArrayList<>();
-		AttackStyle style = attackStyle();
-		WeaponCategory category = weaponCategory();
-
-		lines.add(String.format("%s - %s, %s %s, %d tick",
-			weaponName() == null ? "Unarmed" : weaponName(),
-			category == null ? "unknown category" : category.getGameName(),
-			style.getAttackType(), style.getCombatStyle(), attackSpeedTicks()));
-
-		Spell spell = activeSpell();
-		if (spell != null)
-		{
-			lines.add("Casting " + spell.getDisplayName());
-		}
-
-		MonsterStats npc = monsters.get(npcId);
-		// The id is printed either way. When there are no stats for it, the id is the only thing that identifies what the
-		// player was actually looking at.
-		lines.add(npc == null
-			? String.format("Target: npc %d, no stats for it", npcId)
-			: String.format("Target: %s (npc %d), defence %d (base %d), magic %d, toa raid level %d",
-				npc.getName(), npcId, defenceLevel(npc), npc.getDefenceLevel(), npc.getMagicLevel(),
-				// The level actually applied, not the raw varbit, which is not cleared on leaving the Tombs.
-				gearBonuses.tombsRaidLevel()));
-		// Which version of the monster data the target is, why, and any warning against it: the line that would have named
-		// Vardorvis's 0 defence and his Awakened 1400 hitpoints as the cause in the first log.
-		if (npcId >= 0)
-		{
-			lines.add(monsters.describe(npcId));
-		}
-
-		double accuracy = hitChance(npcId);
-		lines.add(accuracy < 0
-			? String.format("Max hit %d, no accuracy without target stats", maxHit(npcId))
-			: String.format("Max hit %d%s, accuracy %.1f%% (lands %.1f%%), avg hit %.2f (as scored: capped at the hp left), "
-				+ "dps %.2f (the gear's rate: not capped at the hp left)",
-				maxHit(npcId), scytheBreakdown(npcId), accuracy * 100,
-				landChance(npcId) * 100, averageHit(npcId), expectedDps(npcId)));
-
-		// Where a melee or ranged max hit came from - the counterpart of the magic breakdown below. Without it a wrong max
-		// hit is one number with nothing behind it, and for a blowpipe the strength bonus carries the dart last seen rather
-		// than anything worn, which is the first thing to check when the figure looks too high or too low.
-		if (style.getAttackType() != AttackType.MAGIC)
-		{
-			boolean melee = style.getAttackType().isMelee();
-			ItemEquipmentStats dart = blowpipeDart();
-			lines.add(String.format("%s: str bonus %+d%s, level %d, attack bonus %+d",
-				melee ? "Melee" : "Ranged",
-				equipmentBonus(melee),
-				dart == null ? "" : String.format(" (dart %s %+d, %s)",
-					loadedDart, dart.getRstr(), loadedDartSource),
-				boostedLevel(melee ? Skill.STRENGTH : Skill.RANGED),
-				attackBonus(style.getAttackType())));
-
-			// Per slot, because a total that looks wrong says nothing about WHICH item is wrong. Only the slots that actually
-			// contribute are listed, so this is short in practice.
-			final StringBuilder perSlot = new StringBuilder();
-			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
-			{
-				int id = gear().id(slot);
-				ItemEquipmentStats e = equipmentStats(id);
-				if (e == null)
-				{
-					continue;
-				}
-				int str = melee ? e.getStr() : e.getRstr();
-				if (str != 0)
-				{
-					perSlot.append(perSlot.length() == 0 ? "" : ", ")
-						.append(slot).append(' ').append(itemName.apply(id))
-						.append(' ').append(String.format("%+d", str));
-				}
-			}
-			lines.add("  str from: " + (perSlot.length() == 0 ? "nothing worn" : perSlot));
-		}
-
-		// Where a magic max hit came from. Every part is a separate rule, and a wrong figure is otherwise one number with
-		// nothing behind it.
-		if (style.getAttackType() == AttackType.MAGIC)
-		{
-			Loadout gear = gear();
-			double worn = 0;
-			for (EquipmentInventorySlot slot : EquipmentInventorySlot.values())
-			{
-				ItemEquipmentStats e = equipmentStats(gear.id(slot));
-				if (e != null)
-				{
-					worn += e.getMdmg();
-				}
-			}
-			Spell cast = activeSpell();
-			boolean own = usingWeaponsOwnAttack();
-			lines.add(String.format("Magic dmg: worn %.1f%%, ancient %.1f%%, prayer %.1f%%, shadow x%d (%s)",
-				worn, gearBonuses.virtusAncientDamagePercent(gear, cast), magicDamagePrayerPercent(),
-				own ? gearBonuses.shadowMultiplier(gear) : 1,
-				own ? "own attack" : "cast, passive does not apply"));
-			GearBonus bonus = gearBonus(npcId);
-			MagicDamage magic = magicModel(npcId);
-			@SuppressWarnings("unchecked")
-			final List<String> applied = (List<String>) memo.get("magic why");
-			lines.add(String.format("Gear multipliers: accuracy x%.3f, other damage x%.3f; magic bonuses: %s",
-				bonus.getAccuracy(), bonus.getDamage(),
-				applied == null || applied.isEmpty() ? "none" : String.join("; ", applied)));
-			lines.add("Magic max hit: " + magic.describe());
-			// Named even when it is nought, so "this target has none" reads differently from "the spell is the wrong element for
-			// it".
-			final MonsterStats weak = monsters.get(npcId);
-			lines.add(String.format("Elemental weakness: target %s, this spell gets %d%% (+%d max)",
-				weak == null || weak.getWeaknessElement() == null ? "none"
-					: weak.getWeaknessElement() + " " + weak.getWeaknessSeverity() + "%",
-				elementalWeakness(npcId), elementalWeaknessBonus(npcId)));
-		}
-
-		// Which prayers are actually up, by name. "prayed 0/n" with augury held all fight turned out to be Mystic Lore really
-		// being on, and the figures named the prayer only to someone who knew the table.
-		final StringBuilder up = new StringBuilder();
-		for (Prayer prayer : Prayer.values())
-		{
-			if (prayerActive(prayer))
-			{
-				up.append(up.length() == 0 ? "" : ", ").append(prayer);
-			}
-		}
-		lines.add("Prayers up: " + (up.length() == 0 ? "none" : up.toString()));
-
-		int spec = specialAttackMaxHit(npcId);
-		if (spec > 0)
-		{
-			lines.add("Spec max hit " + spec);
-		}
-
-		// Kept for bug reports: these raw values are what expose a misread. Every raid varbit that might say "I am in a
-		// raid", so the ones that clear on leaving can be told from the ones that do not - ToA's raid level and ToB's
-		// progress both persist.
-		lines.add(String.format("(raid: cox indungeon %d, cox timer %d, tob progress %d,"
-				+ " tob wave %d/%d, tob party %d, toa level %d, toa partystatus %d)",
-			client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON),
-			client.getVarbitValue(VarbitID.RAIDS_TIMER),
-			client.getVarbitValue(VarbitID.TOB_PROGRESS),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_WAVEPROGRESS_VAL),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_WAVEPROGRESS_MAX),
-			client.getVarbitValue(VarbitID.TOB_CLIENT_PARTYSTATUS),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS)));
-		// Two more that may separate a lobby from a running raid, and may explain why the level will not refresh without a
-		// relog.
-		lines.add(String.format("(toa path %d, toa level frozen %d)",
-			client.getVarbitValue(VarbitID.TOA_CLIENT_CURRENT_PATH),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL_STOP_AUTO_UPDATING)));
-		lines.add(String.format("(instanced %b, toa raid level varbit %d, stale unless instanced)",
-			client.isInInstancedRegion(),
-			client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL)));
-		lines.add(String.format("(category varbit %d, com mode %d, cox tier %d, cox timer %d, salts %d)",
-			client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY),
-			client.getVarpValue(VarPlayerID.COM_MODE),
-			client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIER),
-			client.getVarbitValue(VarbitID.RAIDS_OVERLOAD_TIMER),
-			client.getVarbitValue(VarbitID.STATRENEWAL_POTION_TIMER)));
-		return lines;
-	}
-
 	/** The equipped weapon's name, or null when unarmed. */
 	private String computeWeaponName()
 	{
@@ -4311,30 +4088,6 @@ class CombatCalc
 		slayerKey = null;
 	}
 
-	/**
-	 * What the plugin worked out about the player's setup instead of asking
-	 * (T-015), as one line for the saved log's header: whether this npc is on task,
-	 * the blowpipe dart and the buffs.
-	 */
-	String describeWorkedOut(int npcId)
-	{
-		StringBuilder line = new StringBuilder("SETUP worked out:");
-		line.append(" on task ").append(slayerVerdict(npcId));
-		line.append("; blowpipe dart ").append(loadedDart).append(" (").append(loadedDartSource).append(')');
-		line.append("; ").append(gearBonuses.describeBuffs());
-		return line.toString();
-	}
-
-	// T-221: the prayers each style's two halves are read from (meleeAccuracyPrayer and meleePrayer, and so on), for the
-	// log. Both halves of one tick come from the same reads, so a line names what the figures used.
-	private static final Prayer[] MELEE_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_DECIMATE, Prayer.RP_ANCIENT_STRENGTH,
-		Prayer.RP_TRINITAS, Prayer.ZEAL, Prayer.PIETY, Prayer.CHIVALRY, Prayer.INCREDIBLE_REFLEXES, Prayer.IMPROVED_REFLEXES,
-		Prayer.CLARITY_OF_THOUGHT, Prayer.ULTIMATE_STRENGTH, Prayer.SUPERHUMAN_STRENGTH, Prayer.BURST_OF_STRENGTH};
-	private static final Prayer[] RANGED_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_ANNIHILATE, Prayer.RP_ANCIENT_SIGHT,
-		Prayer.RP_TRINITAS, Prayer.RIGOUR, Prayer.DEADEYE, Prayer.EAGLE_EYE, Prayer.HAWK_EYE, Prayer.SHARP_EYE};
-	private static final Prayer[] MAGIC_OFFENSIVE = {Prayer.RP_INTENSIFY, Prayer.RP_VAPORISE, Prayer.RP_ANCIENT_WILL,
-		Prayer.RP_TRINITAS, Prayer.AUGURY, Prayer.MYSTIC_VIGOUR, Prayer.MYSTIC_MIGHT, Prayer.MYSTIC_LORE, Prayer.MYSTIC_WILL};
-
 	/** T-221: the style the figures are worked out for, {@code stab/aggressive (Lunge)}. */
 	String styleLabel()
 	{
@@ -4349,11 +4102,12 @@ class CombatCalc
 	String offensivePrayerLabel()
 	{
 		AttackType type = attackStyle().getAttackType();
-		Prayer[] read = type == AttackType.MAGIC ? MAGIC_OFFENSIVE
-			: type == AttackType.RANGED ? RANGED_OFFENSIVE : MELEE_OFFENSIVE;
 		StringBuilder up = new StringBuilder();
-		for (Prayer p : read)
+		// T-221: the prayers each style's two halves are read from, as data/active-prayers.json lists them.
+		for (JsonElement e : GameData.array("active-prayers.json", type == AttackType.MAGIC ? "magicOffensive"
+			: type == AttackType.RANGED ? "rangedOffensive" : "meleeOffensive"))
 		{
+			Prayer p = Prayer.valueOf(e.getAsString());
 			if (prayerActive(p))
 			{
 				up.append(up.length() == 0 ? "" : " + ").append(prayerName(p));

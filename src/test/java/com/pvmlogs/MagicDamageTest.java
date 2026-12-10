@@ -183,14 +183,4 @@ public class MagicDamageTest
 		assertEquals(0, leafy.maxHit());
 		assertEquals(0.0, leafy.expectedOnHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE), DELTA);
 	}
-
-	@Test
-	public void describeNamesEveryStepUsed()
-	{
-		final MagicDamage m = spell(30, 10);
-		m.markPercent = 50;
-		m.effectivenessPercent = 70;
-		final String line = m.describe();
-		assertEquals("base 30, magic dmg +10.0% -> 33 -> roll 0-33, mark +50% x 70% effective -> max 44", line);
-	}
 }

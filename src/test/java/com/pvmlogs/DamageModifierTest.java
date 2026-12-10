@@ -144,7 +144,7 @@ public class DamageModifierTest
 	public void theStunCapsFromTheFront()
 	{
 		assertTrue(mods(LEVI, "RANGED", 100, false, NOWHERE).isEmpty());
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(LEVI), "SHADOW_RUSH", 100);
+		tracker.onPlayerSpell(INDEX, rules(LEVI), "SHADOW_RUSH", 100);
 		assertEquals(Collections.singletonList("stunned, from the front"), names(LEVI, "RANGED", 100, false, NOWHERE));
 		assertEquals(Collections.singletonList("stunned, from the front"), names(LEVI, "RANGED", 114, false, NOWHERE));
 		// The edges: thrown inside, landing after it, is not capped; landing at the first tick is.
@@ -154,7 +154,7 @@ public class DamageModifierTest
 		assertEquals(10, ModifierTracker.max(front, 44));
 		// Not every spell stuns.
 		tracker.clear();
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(LEVI), "ICE_BARRAGE", 100);
+		tracker.onPlayerSpell(INDEX, rules(LEVI), "ICE_BARRAGE", 100);
 		assertTrue(names(LEVI, "RANGED", 105, false, NOWHERE).isEmpty());
 	}
 
@@ -162,7 +162,7 @@ public class DamageModifierTest
 	@Test
 	public void theWound()
 	{
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(LEVI), "SHADOW_BARRAGE", 100);
+		tracker.onPlayerSpell(INDEX, rules(LEVI), "SHADOW_BARRAGE", 100);
 		final List<BossRules.ModifierRule> ranged = mods(LEVI, "RANGED", 105, true, NOWHERE);
 		assertEquals(Collections.singletonList("into the wound"), names(LEVI, "RANGED", 105, true, NOWHERE));
 		assertEquals(1.0, ModifierTracker.accuracy(ranged, 0.66), 1e-12);
@@ -174,7 +174,7 @@ public class DamageModifierTest
 		assertEquals(0.5, ModifierTracker.accuracy(magic, 0.5), 1e-12);
 		assertEquals(88, ModifierTracker.max(magic, 44));
 		// A hit into the wound breaks the stun.
-		tracker.onModifiersLanded(INDEX, "The Leviathan", rules(LEVI), Arrays.asList("into the wound"), 106);
+		tracker.onModifiersLanded(INDEX, rules(LEVI), Arrays.asList("into the wound"), 106);
 		assertTrue(names(LEVI, "RANGED", 107, true, NOWHERE).isEmpty());
 	}
 
@@ -182,18 +182,18 @@ public class DamageModifierTest
 	@Test
 	public void theSpecialTakesAThird()
 	{
-		tracker.onBossAnim(INDEX, "The Leviathan", rules(LEVI), 10285, 200);
+		tracker.onBossAnim(INDEX, rules(LEVI), 10285, 200);
 		final List<BossRules.ModifierRule> special = mods(LEVI, "RANGED", 201, false, NOWHERE);
 		assertEquals(Collections.singletonList("special"), names(LEVI, "RANGED", 201, false, NOWHERE));
 		assertEquals(29, ModifierTracker.max(special, 44));
 		// A volley animation in its first ticks does not end it; its end animation does.
-		tracker.onBossAnim(INDEX, "The Leviathan", rules(LEVI), 10278, 201);
+		tracker.onBossAnim(INDEX, rules(LEVI), 10278, 201);
 		assertFalse(names(LEVI, "RANGED", 202, false, NOWHERE).isEmpty());
-		tracker.onBossAnim(INDEX, "The Leviathan", rules(LEVI), 10287, 240);
+		tracker.onBossAnim(INDEX, rules(LEVI), 10287, 240);
 		assertTrue(names(LEVI, "RANGED", 240, false, NOWHERE).isEmpty());
 		assertFalse(names(LEVI, "RANGED", 239, false, NOWHERE).isEmpty());
 		// The smoke blast, with no end seen: it runs out at its longest.
-		tracker.onBossAnim(INDEX, "The Leviathan", rules(LEVI), 10288, 300);
+		tracker.onBossAnim(INDEX, rules(LEVI), 10288, 300);
 		assertFalse(names(LEVI, "RANGED", 359, false, NOWHERE).isEmpty());
 		assertTrue(names(LEVI, "RANGED", 360, false, NOWHERE).isEmpty());
 		tracker.tick(360);
@@ -248,7 +248,7 @@ public class DamageModifierTest
 		final List<BossRules.ModifierRule> walking = mods(5889, "MELEE", 0, false, NOWHERE);
 		check(walking, new int[]{39}, 0.66);
 		check(walking, new int[]{30, 15}, 0.5);
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(LEVI), "SHADOW_RUSH", 0);
+		tracker.onPlayerSpell(INDEX, rules(LEVI), "SHADOW_RUSH", 0);
 		check(mods(LEVI, "RANGED", 1, true, NOWHERE), new int[]{44}, 1.0);
 		check(mods(LEVI, "RANGED", 1, false, NOWHERE), new int[]{44}, 0.66);
 		// Halving each hit is not halving the mean: 0..39 averages 19.5, but each halved and rounded down averages 9.5.

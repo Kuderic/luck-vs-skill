@@ -113,7 +113,7 @@ public class YamaFollowUpsTest
 		assertNotNull(yama.damageModifiers);
 		final ModifierTracker tracker = new ModifierTracker();
 		// Kill 1's first: 12147 on [7672], Eric's first throw at the Judge on 7689.
-		tracker.onBossAnim(60992, "Yama", yama.damageModifiers, 12147, 7672);
+		tracker.onBossAnim(60992, yama.damageModifiers, 12147, 7672);
 		assertTrue(tracker.isOpen(60992, "phase change", 7689));
 		assertFalse(tracker.isOpen(60992, "phase change", 7690));
 		// No damage modifier rides on it.

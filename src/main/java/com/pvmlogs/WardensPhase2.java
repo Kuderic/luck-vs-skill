@@ -38,6 +38,12 @@ final class WardensPhase2
 		CORE
 	}
 
+	// T-256: raid-scaling.json's wardensPhase2.
+	private static final java.util.Set<Integer> POISE = GameData.idSet(GameData.array(
+		GameData.object(GameData.file("raid-scaling.json"), "wardensPhase2"), "POISE"));
+	private static final java.util.Set<Integer> CORE = GameData.idSet(GameData.array(
+		GameData.object(GameData.file("raid-scaling.json"), "wardensPhase2"), "CORE"));
+
 	/**
 	 * The part an npc's figures go to: the warden with her core in is the poise; the core itself, and the warden while
 	 * it's out (whom the attacks on the core are scored against), the core. Null for anything else, the passed-on included,
@@ -45,21 +51,7 @@ final class WardensPhase2
 	 */
 	static Kind kindOf(int npcId)
 	{
-		switch (npcId)
-		{
-			case NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE:
-			case NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE:
-			case NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE:
-			case NpcID.TOA_WARDEN_TUMEKEN_PHASE2_RANGE:
-				return Kind.POISE;
-			case NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED:
-			case NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED:
-			case NpcID.TOA_WARDEN_ELIDINIS_CORE:
-			case NpcID.TOA_WARDEN_TUMEKEN_CORE:
-				return Kind.CORE;
-			default:
-				return null;
-		}
+		return POISE.contains(npcId) ? Kind.POISE : CORE.contains(npcId) ? Kind.CORE : null;
 	}
 
 	/** Whether an npc is the core itself (the one the player hits, named "Core" once its tags are stripped). */

@@ -87,5 +87,7 @@
   {"id": 11762, "name": "TOA_WARDEN_TUMEKEN_PHASE3"},
   {"id": 11763, "name": "TOA_WARDEN_ELIDINIS_PHASE3_CHARGING"},
   {"id": 11764, "name": "TOA_WARDEN_TUMEKEN_PHASE3_CHARGING"}
- ]
+ ],
+ "wardensPhase2About": "T-256: WardensPhase2's kinds of npc: the wardens' phase-2 forms whose hits are poise, and the exposed forms and cores whose hits are the core's.",
+ "wardensPhase2": {"POISE": [{"id": 11753, "name": "TOA_WARDEN_ELIDINIS_PHASE2_MAGE"}, {"id": 11754, "name": "TOA_WARDEN_ELIDINIS_PHASE2_RANGE"}, {"id": 11756, "name": "TOA_WARDEN_TUMEKEN_PHASE2_MAGE"}, {"id": 11757, "name": "TOA_WARDEN_TUMEKEN_PHASE2_RANGE"}], "CORE": [{"id": 11755, "name": "TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED"}, {"id": 11758, "name": "TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED"}, {"id": 11771, "name": "TOA_WARDEN_ELIDINIS_CORE"}, {"id": 11770, "name": "TOA_WARDEN_TUMEKEN_CORE"}]}
 }

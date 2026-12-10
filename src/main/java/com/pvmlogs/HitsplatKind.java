@@ -1,6 +1,9 @@
 package com.pvmlogs;
 
-import net.runelite.api.HitsplatID;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Where a hitsplat on an NPC came from, as far as its type can say.
@@ -16,7 +19,7 @@ import net.runelite.api.HitsplatID;
  * player's; in a group it may be anyone's, so it is reported as damage over time
  * on the target and never folded into the player's weapon damage or hits.
  *
- * <p>Which types exist is RuneLite's {@link HitsplatID} (API 1.13.4). What the
+ * <p>Which types exist is RuneLite's {@code net.runelite.api.HitsplatID} (API 1.13.4). What the
  * non-damage ones mean is the wiki's Hitsplat page: disease drains stats but never
  * hitpoints, prayer drain is Phantom Muspah's prayer shield, sanity is the
  * Whisperer's, poise is the wardens' phase two. None of those touch the target's
@@ -104,26 +107,8 @@ enum HitsplatKind
 		{
 			return NO_HEALTH_EFFECT;
 		}
-		switch (type)
-		{
-			case HitsplatID.BURN:
-			case HitsplatID.POISON:
-			case HitsplatID.VENOM:
-			case HitsplatID.BLEED:
-				return DAMAGE_OVER_TIME;
-			case HitsplatID.HEAL:
-				return HEAL;
-			case HitsplatID.DISEASE:
-			case HitsplatID.DISEASE_BLOCKED:
-			case HitsplatID.CYAN_UP:
-			case HitsplatID.CYAN_DOWN:
-			case HitsplatID.PRAYER_DRAIN:
-			case HitsplatID.SANITY_DRAIN:
-			case HitsplatID.SANITY_RESTORE:
-				return NO_HEALTH_EFFECT;
-			default:
-				return others ? OTHER_PLAYER : UNCLASSIFIED;
-		}
+		String kind = field(type, "onNpc");
+		return kind != null ? valueOf(kind) : others ? OTHER_PLAYER : UNCLASSIFIED;
 	}
 
 	/**
@@ -134,61 +119,15 @@ enum HitsplatKind
 	 */
 	static HitsplatKind onPlayer(int type)
 	{
-		switch (type)
-		{
-			case HitsplatID.BLOCK_ME:
-			case HitsplatID.BLOCK_OTHER:
-			case HitsplatID.DAMAGE_ME:
-			case HitsplatID.DAMAGE_OTHER:
-			case HitsplatID.DAMAGE_MAX_ME:
-				return HIT_TAKEN;
-			case HitsplatID.POISON:
-			case HitsplatID.VENOM:
-			case HitsplatID.BURN:
-			case HitsplatID.BLEED:
-				return DAMAGE_OVER_TIME;
-			case HitsplatID.HEAL:
-				return HEAL;
-			case HitsplatID.CORRUPTION:
-			case HitsplatID.DISEASE:
-			case HitsplatID.DISEASE_BLOCKED:
-			case HitsplatID.CYAN_UP:
-			case HitsplatID.CYAN_DOWN:
-			case HitsplatID.PRAYER_DRAIN:
-			case HitsplatID.SANITY_DRAIN:
-			case HitsplatID.SANITY_RESTORE:
-			case HitsplatID.DOOM:
-				return NO_HEALTH_EFFECT;
-			default:
-				return notHitpoints(type) ? NO_HEALTH_EFFECT : UNCLASSIFIED;
-		}
+		String kind = field(type, "onPlayer");
+		return kind != null ? valueOf(kind) : notHitpoints(type) ? NO_HEALTH_EFFECT : UNCLASSIFIED;
 	}
 
 
 	/** Shield, armour, charge, uncharge and poise, in every variant: see the class notes. */
 	static boolean notHitpoints(int type)
 	{
-		switch (type)
-		{
-			case HitsplatID.DAMAGE_ME_CYAN:
-			case HitsplatID.DAMAGE_OTHER_CYAN:
-			case HitsplatID.DAMAGE_MAX_ME_CYAN:
-			case HitsplatID.DAMAGE_ME_ORANGE:
-			case HitsplatID.DAMAGE_OTHER_ORANGE:
-			case HitsplatID.DAMAGE_MAX_ME_ORANGE:
-			case HitsplatID.DAMAGE_ME_YELLOW:
-			case HitsplatID.DAMAGE_OTHER_YELLOW:
-			case HitsplatID.DAMAGE_MAX_ME_YELLOW:
-			case HitsplatID.DAMAGE_ME_WHITE:
-			case HitsplatID.DAMAGE_OTHER_WHITE:
-			case HitsplatID.DAMAGE_MAX_ME_WHITE:
-			case HitsplatID.DAMAGE_ME_POISE:
-			case HitsplatID.DAMAGE_OTHER_POISE:
-			case HitsplatID.DAMAGE_MAX_ME_POISE:
-				return true;
-			default:
-				return false;
-		}
+		return field(type, "notHitpoints") != null;
 	}
 
 	/** Whether a splat of this kind takes the target's hitpoints down. */
@@ -200,73 +139,24 @@ enum HitsplatKind
 	/** A short name for a hitsplat type, for the log and the breakdown. Unknown types read as their number. */
 	static String typeName(int type)
 	{
-		switch (type)
+		String text = field(type, "text");
+		return text != null ? text : "type " + type;
+	}
+
+	// T-256: each hitsplat type's row of data/hitsplats.json, by id.
+	private static final Map<Integer, JsonObject> TYPES = new HashMap<>();
+
+	static
+	{
+		for (JsonElement e : GameData.array("hitsplats.json", "types"))
 		{
-			case HitsplatID.BLOCK_ME:
-				return "zero";
-			case HitsplatID.BLOCK_OTHER:
-				return "others' zero";
-			case HitsplatID.DAMAGE_ME:
-				return "damage";
-			case HitsplatID.DAMAGE_OTHER:
-				return "others' damage";
-			case HitsplatID.DAMAGE_MAX_ME:
-				return "max hit";
-			case HitsplatID.CORRUPTION:
-				return "corruption";
-			case HitsplatID.DOOM:
-				return "doom";
-			case HitsplatID.BURN:
-				return "burn";
-			case HitsplatID.POISON:
-				return "poison";
-			case HitsplatID.VENOM:
-				return "venom";
-			case HitsplatID.BLEED:
-				return "bleed";
-			case HitsplatID.DISEASE:
-				return "disease";
-			case HitsplatID.HEAL:
-				return "heal";
-			case HitsplatID.DISEASE_BLOCKED:
-				return "disease blocked";
-			case HitsplatID.CYAN_UP:
-				return "alt charge";
-			case HitsplatID.CYAN_DOWN:
-				return "alt uncharge";
-			case HitsplatID.PRAYER_DRAIN:
-				return "prayer drain";
-			case HitsplatID.SANITY_DRAIN:
-				return "sanity drain";
-			case HitsplatID.SANITY_RESTORE:
-				return "sanity restore";
-			case HitsplatID.DAMAGE_OTHER_POISE:
-				return "others' poise";
-			case HitsplatID.DAMAGE_ME_CYAN:
-			case HitsplatID.DAMAGE_MAX_ME_CYAN:
-				return "shield";
-			case HitsplatID.DAMAGE_OTHER_CYAN:
-				return "others' shield";
-			case HitsplatID.DAMAGE_ME_ORANGE:
-			case HitsplatID.DAMAGE_MAX_ME_ORANGE:
-				return "armour";
-			case HitsplatID.DAMAGE_OTHER_ORANGE:
-				return "others' armour";
-			case HitsplatID.DAMAGE_ME_YELLOW:
-			case HitsplatID.DAMAGE_MAX_ME_YELLOW:
-				return "charge";
-			case HitsplatID.DAMAGE_OTHER_YELLOW:
-				return "others' charge";
-			case HitsplatID.DAMAGE_ME_WHITE:
-			case HitsplatID.DAMAGE_MAX_ME_WHITE:
-				return "uncharge";
-			case HitsplatID.DAMAGE_OTHER_WHITE:
-				return "others' uncharge";
-			case HitsplatID.DAMAGE_ME_POISE:
-			case HitsplatID.DAMAGE_MAX_ME_POISE:
-				return "poise";
-			default:
-				return "type " + type;
+			TYPES.put(e.getAsJsonObject().get("id").getAsInt(), e.getAsJsonObject());
 		}
+	}
+
+	private static String field(int type, String key)
+	{
+		JsonObject row = TYPES.get(type);
+		return row == null ? null : GameData.str(row, key);
 	}
 }

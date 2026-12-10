@@ -169,7 +169,7 @@ public class MaggotKingKillTest
 		// The slam starts on 1429; the axe's punish is thrown on 1431 and its splat lands, and books it, on 1432.
 		final BossRules.DamageModifierRules rules = RULES.forNpc(KING).damageModifiers;
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onBossAnim(KING_INDEX, "Maggot King", rules, AnimationID.MAGGOT_KING_MELEEATTACK, 1429);
+		tracker.onBossAnim(KING_INDEX, rules, AnimationID.MAGGOT_KING_MELEEATTACK, 1429);
 		final ModifierTracker.InsideCheck nowhere = (id, range) -> false;
 		// The row refreshExpected writes on the throw's tick: a blow going out then lands in the punish window.
 		final List<BossRules.ModifierRule> atThrow = tracker.applying(KING_INDEX, rules, KING, "MELEE", 1431, 1432, false,

@@ -1,5 +1,9 @@
 package com.pvmlogs;
 
+import com.pvmlogs.BossRules.Boss;
+import com.pvmlogs.BossRules.DamageModifierRules;
+import com.pvmlogs.BossRules.ModifierRule;
+import com.pvmlogs.BossRules.StateRule;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -60,10 +64,10 @@ class DamageModifiers
 		return false;
 	}
 
-	private BossRules.Boss bossFor(int npcId)
+	private Boss bossFor(int npcId)
 	{
 		BossRules rules = monsters.rules();
-		BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		Boss boss = rules == null ? null : rules.forNpc(npcId);
 		return boss == null || boss.damageModifiers == null ? null : boss;
 	}
 
@@ -86,7 +90,7 @@ class DamageModifiers
 	/** T-226: whether one of this boss's states opens on a hit of the player's over the max one hitsplat could deal. */
 	boolean opensOnHitOverMax(NPC npc)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		return boss != null && ModifierTracker.opensOnHitOverMax(boss.damageModifiers);
 	}
 
@@ -96,27 +100,27 @@ class DamageModifiers
 	 */
 	void onHitOverMax(NPC npc, int hit, int max)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null || max <= 0 || hit <= max)
 		{
 			return;
 		}
 		int now = client.getTickCount();
-		tracker.onHitOverMax(npc.getIndex(), boss.name, boss.damageModifiers, hit, max, now);
-		spread(npc, boss, now, "opened on npc " + npc.getId());
+		tracker.onHitOverMax(npc.getIndex(), boss.damageModifiers, now);
+		spread(npc, boss, now);
 	}
 
 	/**
-	 * T-226: the boss's {@link BossRules.StateRule#wholeBoss} states as they now stand on {@code from}, carried to its
+	 * T-226: the boss's {@link StateRule#wholeBoss} states as they now stand on {@code from}, carried to its
 	 * other npcs in the scene: opened where open, closed where closed.
 	 */
-	private void spread(NPC from, BossRules.Boss boss, int tick, String signal)
+	private void spread(NPC from, Boss boss, int tick)
 	{
 		if (boss.damageModifiers == null || boss.damageModifiers.states == null || client.getTopLevelWorldView() == null)
 		{
 			return;
 		}
-		for (BossRules.StateRule s : boss.damageModifiers.states)
+		for (StateRule s : boss.damageModifiers.states)
 		{
 			if (s == null || !s.wholeBoss)
 			{
@@ -131,11 +135,11 @@ class DamageModifiers
 				}
 				if (open)
 				{
-					tracker.openWith(other.getIndex(), boss.name, boss.damageModifiers, s, tick, signal);
+					tracker.openWith(other.getIndex(), boss.damageModifiers, s, tick);
 				}
 				else
 				{
-					tracker.closeWith(other.getIndex(), s, tick, signal);
+					tracker.closeWith(other.getIndex(), s, tick);
 				}
 			}
 		}
@@ -150,10 +154,10 @@ class DamageModifiers
 	/** The boss started an animation. */
 	void onNpcAnimation(NPC npc)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && npc.getAnimation() >= 0)
 		{
-			tracker.onBossAnim(npc.getIndex(), boss.name, boss.damageModifiers, npc.getAnimation(),
+			tracker.onBossAnim(npc.getIndex(), boss.damageModifiers, npc.getAnimation(),
 				client.getTickCount());
 		}
 	}
@@ -161,25 +165,25 @@ class DamageModifiers
 	/** The boss changed form (the Sire stepping out). */
 	void onNpcChanged(NPC npc)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
-			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
+			tracker.onNpcId(npc.getIndex(), boss.damageModifiers, npc.getId(), client.getTickCount());
 			// T-226: the Hueycoatl's braziers go out with her defeat, for the body too.
 			if (endsWholeBoss(boss, npc.getId()))
 			{
-				spread(npc, boss, client.getTickCount(), "npc " + npc.getId());
+				spread(npc, boss, client.getTickCount());
 			}
 		}
 	}
 
-	private static boolean endsWholeBoss(BossRules.Boss boss, int npcId)
+	private static boolean endsWholeBoss(Boss boss, int npcId)
 	{
 		if (boss.damageModifiers == null || boss.damageModifiers.states == null)
 		{
 			return false;
 		}
-		for (BossRules.StateRule s : boss.damageModifiers.states)
+		for (StateRule s : boss.damageModifiers.states)
 		{
 			if (s != null && s.wholeBoss && s.endOnNpcId != null)
 			{
@@ -198,10 +202,10 @@ class DamageModifiers
 	/** The player cast this spell at the npc, landing on {@code landTick}. */
 	void onPlayerCast(NPC npc, Spell spell, int landTick)
 	{
-		BossRules.Boss boss = npc == null || spell == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null || spell == null ? null : bossFor(npc.getId());
 		if (boss != null)
 		{
-			tracker.onPlayerSpell(npc.getIndex(), boss.name, boss.damageModifiers, spell.name(), landTick);
+			tracker.onPlayerSpell(npc.getIndex(), boss.damageModifiers, spell.name(), landTick);
 		}
 	}
 
@@ -212,21 +216,21 @@ class DamageModifiers
 	 */
 	void onMyHitsplat(NPC npc)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return;
 		}
 		int now = client.getTickCount();
 		noteForm(npc, boss);
-		List<BossRules.ModifierRule> landed = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
+		List<ModifierRule> landed = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			null, now, behind(npc), this::inside);
 		List<String> names = new java.util.ArrayList<>(landed.size());
-		for (BossRules.ModifierRule m : landed)
+		for (ModifierRule m : landed)
 		{
 			names.add(m.name);
 		}
-		tracker.onModifiersLanded(npc.getIndex(), boss.name, boss.damageModifiers, names, now);
+		tracker.onModifiersLanded(npc.getIndex(), boss.damageModifiers, names, now);
 	}
 
 	/** The window of the boss's state open or set to open now, as {start, end}; null for none (T-074). */
@@ -238,10 +242,10 @@ class DamageModifiers
 	/** A damage-over-time splat of this kind landed on the npc (T-087: the Maggot King's burn stacks). */
 	void onBossDot(NPC npc, String kind, int amount)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss != null && boss.damageModifiers.stacks != null)
 		{
-			tracker.onBossDot(npc.getIndex(), boss.name, boss.damageModifiers, kind, amount, client.getTickCount());
+			tracker.onBossDot(npc.getIndex(), boss.damageModifiers, kind, amount, client.getTickCount());
 		}
 	}
 
@@ -253,13 +257,13 @@ class DamageModifiers
 	 */
 	int magicDefenceChange(NPC npc, CombatCalc.Style style, int delayTicks)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return 0;
 		}
 		int change = 0;
-		for (BossRules.ModifierRule m : forAttack(npc, style, delayTicks))
+		for (ModifierRule m : forAttack(npc, style, delayTicks))
 		{
 			if (m.stacks != null && m.magicDefencePerStack != null)
 			{
@@ -278,7 +282,7 @@ class DamageModifiers
 	{
 		tracker.tick(client.getTickCount());
 		noteHitpoints(target);
-		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss != null)
 		{
 			noteForm(target, boss);
@@ -287,16 +291,16 @@ class DamageModifiers
 	}
 
 	/**
-	 * T-226: a {@link BossRules.StateRule#wholeBoss} state open on another of the boss's npcs in the scene, opened on the
+	 * T-226: a {@link StateRule#wholeBoss} state open on another of the boss's npcs in the scene, opened on the
 	 * target too: one that came into view after it opened (a body segment).
 	 */
-	private void inherit(NPC target, BossRules.Boss boss, int tick)
+	private void inherit(NPC target, Boss boss, int tick)
 	{
 		if (boss.damageModifiers == null || boss.damageModifiers.states == null || client.getTopLevelWorldView() == null)
 		{
 			return;
 		}
-		for (BossRules.StateRule s : boss.damageModifiers.states)
+		for (StateRule s : boss.damageModifiers.states)
 		{
 			if (s == null || !s.wholeBoss || tracker.openOn(target.getIndex(), s.name, tick))
 			{
@@ -307,8 +311,7 @@ class DamageModifiers
 				if (other != null && other != target && bossFor(other.getId()) == boss
 					&& tracker.openOn(other.getIndex(), s.name, tick))
 				{
-					tracker.openWith(target.getIndex(), boss.name, boss.damageModifiers, s, tick,
-						"open on npc " + other.getId());
+					tracker.openWith(target.getIndex(), boss.damageModifiers, s, tick);
 					break;
 				}
 			}
@@ -320,11 +323,11 @@ class DamageModifiers
 	 * event, but the form a fight starts in doesn't (the Hydra is 8615 before the player's first attack), so it's read
 	 * whenever the boss's modifiers are, and once a tick for the fight's target. Unchanged, it does nothing.
 	 */
-	private void noteForm(NPC npc, BossRules.Boss boss)
+	private void noteForm(NPC npc, Boss boss)
 	{
 		if (ModifierTracker.opensOnNpcId(boss.damageModifiers))
 		{
-			tracker.onNpcId(npc.getIndex(), boss.name, boss.damageModifiers, npc.getId(), client.getTickCount());
+			tracker.onNpcId(npc.getIndex(), boss.damageModifiers, npc.getId(), client.getTickCount());
 		}
 	}
 
@@ -340,14 +343,14 @@ class DamageModifiers
 	/** T-222: the same, with the chat type it came as ({@code SPAM}, {@code GAMEMESSAGE}); T-244: no longer read. */
 	void onGameMessage(NPC target, String message, String type)
 	{
-		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss == null || message == null)
 		{
 			return;
 		}
 		if (ModifierTracker.listensForMessages(boss.damageModifiers))
 		{
-			tracker.onGameMessage(target.getIndex(), boss.name, boss.damageModifiers, message, client.getTickCount());
+			tracker.onGameMessage(target.getIndex(), boss.damageModifiers, message, client.getTickCount());
 		}
 	}
 
@@ -357,12 +360,12 @@ class DamageModifiers
 	 */
 	void onOverheadText(NPC npc, String text)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null || text == null || !ModifierTracker.listensForOverheadText(boss.damageModifiers))
 		{
 			return;
 		}
-		tracker.onOverheadText(npc.getIndex(), boss.name, boss.damageModifiers, text, client.getTickCount());
+		tracker.onOverheadText(npc.getIndex(), boss.damageModifiers, text, client.getTickCount());
 	}
 
 	/** T-215: the stats warnings raised on {@code npcIndex} (a state's end missed), for the fight's record at its end. */
@@ -374,13 +377,13 @@ class DamageModifiers
 	/** T-211: one of the player's hits on {@code npcIndex} landed over the max expected for it (a MAX EXCEEDED line). */
 	void onMaxExceeded(int npcIndex, int hit, int max)
 	{
-		tracker.onMaxExceeded(npcIndex, hit, max, client.getTickCount());
+		tracker.onMaxExceeded(npcIndex, client.getTickCount());
 	}
 
 	// T-152: the fight's target, where its state opens on its hitpoints.
 	private void noteHitpoints(NPC target)
 	{
-		BossRules.Boss boss = target == null ? null : bossFor(target.getId());
+		Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss == null || !ModifierTracker.opensOnHitpoints(boss.damageModifiers))
 		{
 			return;
@@ -388,7 +391,7 @@ class DamageModifiers
 		int[] hp = hitpoints.apply(target.getIndex());
 		if (hp != null)
 		{
-			tracker.onHitpoints(target.getIndex(), boss.name, boss.damageModifiers, hp[0], hp[1], client.getTickCount());
+			tracker.onHitpoints(target.getIndex(), boss.damageModifiers, hp[0], hp[1], client.getTickCount());
 		}
 	}
 
@@ -412,9 +415,9 @@ class DamageModifiers
 	 * The modifiers an attack going out now at this npc lands with, by style,
 	 * landing {@code delayTicks} from now. Empty for a boss without any.
 	 */
-	List<BossRules.ModifierRule> forAttack(NPC npc, CombatCalc.Style style, int delayTicks)
+	List<ModifierRule> forAttack(NPC npc, CombatCalc.Style style, int delayTicks)
 	{
-		BossRules.Boss boss = npc == null ? null : bossFor(npc.getId());
+		Boss boss = npc == null ? null : bossFor(npc.getId());
 		if (boss == null)
 		{
 			return Collections.emptyList();
@@ -426,7 +429,7 @@ class DamageModifiers
 		final Boolean inMelee = engaged == null ? null : live ? engaged.player || engaged.others > 0 : engaged.any();
 		ModifierTracker.Situation situation = hasSituationRule(boss.damageModifiers) ? situation(npc, style)
 			: ModifierTracker.Situation.UNKNOWN;
-		List<BossRules.ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
+		List<ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			style == null ? null : style.name(), client.getTickCount(), client.getTickCount() + Math.max(0, delayTicks),
 			behind(npc), this::inside, inMelee, situation);
 		if (distance != NO_DISTANCE)
@@ -451,13 +454,13 @@ class DamageModifiers
 			: ModifierTracker.magicDefenceFlat(forAttack(npc, style, delayTicks));
 	}
 
-	private static boolean hasSituationRule(BossRules.DamageModifierRules rules)
+	private static boolean hasSituationRule(DamageModifierRules rules)
 	{
 		if (rules == null || rules.modifiers == null)
 		{
 			return false;
 		}
-		for (BossRules.ModifierRule m : rules.modifiers)
+		for (ModifierRule m : rules.modifiers)
 		{
 			if (m.hpAtMost != null || m.hpAbove != null || m.tankMagic != null)
 			{
@@ -529,10 +532,10 @@ class DamageModifiers
 		final String npcName;
 		final int distance;
 		final CombatCalc.Style style;
-		final List<BossRules.ModifierRule> mods;
+		final List<ModifierRule> mods;
 		final Engaged engaged;
 
-		MeleeSeen(int npcIndex, String npcName, int distance, CombatCalc.Style style, List<BossRules.ModifierRule> mods,
+		MeleeSeen(int npcIndex, String npcName, int distance, CombatCalc.Style style, List<ModifierRule> mods,
 			Engaged engaged)
 		{
 			this.npcIndex = npcIndex;
@@ -647,13 +650,13 @@ class DamageModifiers
 		return (x != beforeX || y != beforeY) && gap < beforeGap;
 	}
 
-	private static boolean hasMeleeRule(BossRules.DamageModifierRules rules)
+	private static boolean hasMeleeRule(DamageModifierRules rules)
 	{
 		if (rules == null || rules.modifiers == null)
 		{
 			return false;
 		}
-		for (BossRules.ModifierRule m : rules.modifiers)
+		for (ModifierRule m : rules.modifiers)
 		{
 			if (m.outOfMelee != null)
 			{

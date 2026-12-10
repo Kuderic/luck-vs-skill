@@ -140,7 +140,7 @@ public class AraxyteMaxHitTest
 		// forPlayer drops only what names a condition: Araxxor's enrage names none.
 		final BossRules.DamageModifierRules rulesOfHim = rules.forNpc(NpcID.ARAXXOR).damageModifiers;
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onBossAnim(1, "Araxxor", rulesOfHim, 11488, 10);
+		tracker.onBossAnim(1, rulesOfHim, 11488, 10);
 		final List<BossRules.ModifierRule> mods = tracker.applying(1, rulesOfHim, NpcID.ARAXXOR, "MELEE", 11, 12, false,
 			(id, range) -> false);
 		assertEquals(1, mods.size());

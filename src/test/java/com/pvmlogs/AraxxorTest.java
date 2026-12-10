@@ -211,7 +211,7 @@ public class AraxxorTest
 		final ModifierTracker tracker = new ModifierTracker();
 		assertTrue(applying(tracker, 8029, 8030).isEmpty());
 		// NPC_ARAXXOR_01_ENRAGE_TRANSITION_01, at [8030] of the second attempt.
-		tracker.onBossAnim(INDEX, NAME, modifiers(), 11488, 8030);
+		tracker.onBossAnim(INDEX, modifiers(), 11488, 8030);
 		assertEquals(1, applying(tracker, 8030, 8031).size());
 		assertEquals("enraged", applying(tracker, 8030, 8031).get(0).name);
 		// Still on long after: it lasts the rest of the fight.
@@ -220,9 +220,9 @@ public class AraxxorTest
 		assertTrue(ModifierTracker.shownLive(applying(tracker, 8030, 8031)).isEmpty());
 		// His ordinary melee doesn't open it, and the enraged cleave does when the transition was missed.
 		final ModifierTracker missed = new ModifierTracker();
-		missed.onBossAnim(INDEX, NAME, modifiers(), 11480, 7626);
+		missed.onBossAnim(INDEX, modifiers(), 11480, 7626);
 		assertTrue(applying(missed, 7627, 7628).isEmpty());
-		missed.onBossAnim(INDEX, NAME, modifiers(), 11487, 7649);
+		missed.onBossAnim(INDEX, modifiers(), 11487, 7649);
 		assertEquals(1, applying(missed, 7650, 7651).size());
 	}
 
@@ -230,7 +230,7 @@ public class AraxxorTest
 	public void theEnragedLevelsAreThePhasesTsOnes()
 	{
 		final ModifierTracker tracker = new ModifierTracker();
-		tracker.onBossAnim(INDEX, NAME, modifiers(), 11488, 100);
+		tracker.onBossAnim(INDEX, modifiers(), 11488, 100);
 		final int[] levels = ModifierTracker.levels(applying(tracker, 100, 101));
 		assertEquals(35, levels[0]);
 		assertEquals(28, levels[1]);

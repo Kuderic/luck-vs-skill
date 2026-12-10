@@ -189,5 +189,33 @@
     {"id": 33200, "name": "BR_BONE_CLAWS"}
    ]
   }
- ]
+ ],
+ "sunfireCapes": [
+  {"id": 28951, "name": "DIZANAS_QUIVER_CHARGED"},
+  {"id": 28953, "name": "DIZANAS_QUIVER_CHARGED_TROUVER"},
+  {"id": 28955, "name": "DIZANAS_QUIVER_INFINITE"},
+  {"id": 28957, "name": "DIZANAS_QUIVER_INFINITE_TROUVER"},
+  {"id": 28902, "name": "SKILLCAPE_MAX_DIZANAS"},
+  {"id": 28906, "name": "SKILLCAPE_MAX_DIZANAS_TROUVER"}
+ ],
+ "quiverCapes": [
+  {"id": 28947, "name": "DIZANAS_QUIVER_UNCHARGED"},
+  {"id": 28949, "name": "DIZANAS_QUIVER_UNCHARGED_TROUVER"},
+  {"id": 28951, "name": "DIZANAS_QUIVER_CHARGED"},
+  {"id": 28953, "name": "DIZANAS_QUIVER_CHARGED_TROUVER"},
+  {"id": 28955, "name": "DIZANAS_QUIVER_INFINITE"},
+  {"id": 28957, "name": "DIZANAS_QUIVER_INFINITE_TROUVER"},
+  {"id": 28902, "name": "SKILLCAPE_MAX_DIZANAS"},
+  {"id": 28906, "name": "SKILLCAPE_MAX_DIZANAS_TROUVER"}
+ ],
+ "runePouchSlots": [
+  {"type": {"id": 29, "name": "RUNE_POUCH_TYPE_1"}, "quantity": {"id": 1624, "name": "RUNE_POUCH_QUANTITY_1"}},
+  {"type": {"id": 1622, "name": "RUNE_POUCH_TYPE_2"}, "quantity": {"id": 1625, "name": "RUNE_POUCH_QUANTITY_2"}},
+  {"type": {"id": 1623, "name": "RUNE_POUCH_TYPE_3"}, "quantity": {"id": 1626, "name": "RUNE_POUCH_QUANTITY_3"}},
+  {"type": {"id": 14285, "name": "RUNE_POUCH_TYPE_4"}, "quantity": {"id": 14286, "name": "RUNE_POUCH_QUANTITY_4"}},
+  {"type": {"id": 15373, "name": "RUNE_POUCH_TYPE_5"}, "quantity": {"id": 15375, "name": "RUNE_POUCH_QUANTITY_5"}},
+  {"type": {"id": 15374, "name": "RUNE_POUCH_TYPE_6"}, "quantity": {"id": 15376, "name": "RUNE_POUCH_QUANTITY_6"}}
+ ],
+ "pickaxeAbout": "T-256: CombatCalc's pickaxe level requirement by a word in the pickaxe's name, the first that matches; 61 (dragon and up) when none does.",
+ "pickaxeLevels": [["bronze", 1], ["iron", 1], ["steel", 6], ["black", 11], ["mithril", 21], ["adamant", 31], ["rune", 41], ["gilded", 41]]
 }

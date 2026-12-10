@@ -87,7 +87,7 @@ public class LeviathanStunFollowupsTest
 		// The cast on 597: booked, and the stun resets the attack delay, so the weapon is due on 598.
 		final int due = 597 + PvmPerformancePlugin.bookedSpeed(true, false, 5, 5);
 		assertEquals(598, due);
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 601);
+		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 601);
 		// The free shot's projectile set off on 600, with the last attack seen on 597: taken as mine now, refused before.
 		assertFalse(PvmPerformancePlugin.tooSoonToBeMine(600, 597,
 			PvmPerformancePlugin.speedSinceLastAttack(597, 597, 4)));
@@ -109,7 +109,7 @@ public class LeviathanStunFollowupsTest
 		assertEquals(28, ModifierTracker.damage(mods(608, 610, true, NOWHERE), 0, 44, true));
 		assertEquals(1.0, ModifierTracker.accuracy(mods(608, 610, true, NOWHERE), 0.74), 1e-12);
 		// Its own splat closes the stun on 610, before the booking that tick: read then, the shot has no window at all.
-		tracker.onModifiersLanded(INDEX, "The Leviathan", rules(), atThrow, 610);
+		tracker.onModifiersLanded(INDEX, rules(), atThrow, 610);
 		assertTrue(names(610, 612, true, NOWHERE).isEmpty());
 		// So a projectile is scored from its throw's tick, where that tick has figures.
 		assertEquals(608, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, true, 608, 610));
@@ -122,7 +122,7 @@ public class LeviathanStunFollowupsTest
 	@Test
 	public void aStunThatRunsOut()
 	{
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 601);
+		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 601);
 		// Thrown inside it, landing inside: capped. Landing after it: not.
 		assertEquals(10, ModifierTracker.max(mods(612, 615, false, NOWHERE), 44));
 		assertTrue(names(614, 617, false, NOWHERE).isEmpty());
@@ -134,7 +134,7 @@ public class LeviathanStunFollowupsTest
 	public void theEnrageEndsTheStun()
 	{
 		// Cast on 732, before the enrage: the stun is set to start on 738.
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 738);
+		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 738);
 		// The pathfinder appears with the enrage on 737: the stun never starts.
 		pathfinderUp[0] = true;
 		tracker.tick(737);
@@ -149,14 +149,14 @@ public class LeviathanStunFollowupsTest
 		// Nothing more is logged for it, not even when it would have run out.
 		tracker.tick(753);
 		// A cast while the pathfinder is up opens nothing.
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 790);
+		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 790);
 		assertTrue(names(791, 793, false, NOWHERE).isEmpty());
 	}
 
 	@Test
 	public void aStunUnderWayEndsWhenThePathfinderAppears()
 	{
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules(), Spell.SHADOW_RUSH.name(), 700);
+		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 700);
 		assertEquals(10, ModifierTracker.max(mods(702, 705, false, NOWHERE), 44));
 		pathfinderUp[0] = true;
 		tracker.tick(706);

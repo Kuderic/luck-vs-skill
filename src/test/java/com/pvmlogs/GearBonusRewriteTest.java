@@ -22,6 +22,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
@@ -149,8 +150,9 @@ public class GearBonusRewriteTest
 			{
 				final String message = MESSAGES[random.nextInt(MESSAGES.length)];
 				final int tick = n * 10;
-				assertEquals(at, old.onGameMessage(message, tick), now.onGameMessage(message, tick));
-				assertEquals(at, old.tickBuffs(tick + 1), now.tickBuffs(tick + 1));
+				// T-256: the new code says whether a buff changed where the old said how, in a log line.
+				assertEquals(at, old.onGameMessage(message, tick) != null, now.onGameMessage(message, tick));
+				assertEquals(at, !old.tickBuffs(tick + 1).isEmpty(), now.tickBuffs(tick + 1));
 			}
 			final Set<String> attributes = new HashSet<>();
 			for (String a : ATTRIBUTES)
@@ -176,8 +178,8 @@ public class GearBonusRewriteTest
 
 			final MagicDamage ma = new MagicDamage();
 			final MagicDamage mb = new MagicDamage();
-			assertEquals(at, old.fillMagic(ma, gear, npc, npcId, spell, onTask),
-				now.fillMagic(mb, gear, npc, npcId, spell, onTask));
+			old.fillMagic(ma, gear, npc, npcId, spell, onTask);
+			now.fillMagic(mb, gear, npc, npcId, spell, onTask);
 			for (Field f : MagicDamage.class.getDeclaredFields())
 			{
 				if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()))
@@ -191,7 +193,12 @@ public class GearBonusRewriteTest
 			assertEquals(at, old.carriesSunfireRunes(), now.carriesSunfireRunes());
 			assertEquals(at, old.wearsPurgingStaff(), now.wearsPurgingStaff());
 			assertEquals(at, old.tombsRaidLevel(), now.tombsRaidLevel());
-			assertEquals(at, old.describeBuffs(), now.describeBuffs());
+			// T-256: each buff's state and end, which the old code gave only in its SETUP text.
+			final String[] buffs = old.describeBuffs().split("; charge ");
+			assertEquals(at, buffs[0].startsWith("mark of darkness UP"), now.mark.isUp());
+			assertEquals(at, buffs[1].startsWith("UP"), now.charge.isUp());
+			assertTrue(at, !now.mark.isUp() || buffs[0].endsWith("ends tick " + now.mark.endTick() + ")"));
+			assertTrue(at, !now.charge.isUp() || buffs[1].endsWith("ends tick " + now.charge.endTick() + ")"));
 			assertEquals(at, GearBonusCalcOld.voidTier(style.getAttackType(), gear),
 				GearBonusCalc.voidTier(style.getAttackType(), gear));
 			assertEquals(at, Arrays.toString(GearBonusCalcOld.golembane(style.getAttackType(), npc,

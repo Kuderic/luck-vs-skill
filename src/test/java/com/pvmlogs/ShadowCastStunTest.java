@@ -162,7 +162,7 @@ public class ShadowCastStunTest
 		// Cast on 465 from five tiles: it lands on the hit delay, which is when the stun starts.
 		final int lands = 465 + PvmPerformancePlugin.magicHitDelay(5);
 		assertEquals(469, lands);
-		tracker.onPlayerSpell(INDEX, "The Leviathan", rules, Spell.SHADOW_RUSH.name(), lands);
+		tracker.onPlayerSpell(INDEX, rules, Spell.SHADOW_RUSH.name(), lands);
 		final ModifierTracker.InsideCheck nowhere = (id, range) -> false;
 		assertTrue(tracker.applying(INDEX, rules, LEVI, "RANGED", lands - 1, true, nowhere).isEmpty());
 		// A bow shot into the wound landing within the 15 ticks: it cannot miss and hits at least 0.65 of a 44 max.
