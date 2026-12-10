@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import java.util.*;
 import lombok.Getter;
 
 /**
@@ -46,7 +47,7 @@ class Fight
 	private int dotDamage;
 	// T-062: dotDamage by kind (HitsplatKind.typeName: burn, poison, venom, bleed). Null until there is any, which is
 	// what a fight saved before T-062 reads as: its total then shows as one DoT line (DotKinds).
-	private java.util.Map<String, Integer> dotDamageByKind;
+	private Map<String, Integer> dotDamageByKind;
 	// What the target healed while it was being fought, from its heal splats.
 	private int healed;
 	// Other players' hits on the target, which take its health down and are nobody's business here beyond that.
@@ -55,7 +56,7 @@ class Fight
 	// cleave), and the same by the roomDamage rule that named each splat (RoomDamage.ruleFor), "other" for none. Takes
 	// its health down like others' damage and isn't the player's; not another player's either, so the solo tests stay solo.
 	private int roomDamage;
-	private java.util.Map<String, Integer> roomDamageBySource;
+	private Map<String, Integer> roomDamageBySource;
 	// T-132: the player was in a RuneLite party at some tick of this fight, so the side panel's label reads "party"
 	// rather than "solo" or "group". Being in a party isn't fighting together. False on a fight saved before.
 	private boolean inParty;
@@ -214,10 +215,10 @@ class Fight
 	}
 
 	/** dotDamage by kind (T-062); empty on a fight saved before T-062. */
-	java.util.Map<String, Integer> getDotDamageByKind()
+	Map<String, Integer> getDotDamageByKind()
 	{
-		return dotDamageByKind == null ? java.util.Collections.emptyMap()
-			: java.util.Collections.unmodifiableMap(dotDamageByKind);
+		return dotDamageByKind == null ? Collections.emptyMap()
+			: Collections.unmodifiableMap(dotDamageByKind);
 	}
 
 	/** A heal splat on the target. */
@@ -255,7 +256,7 @@ class Fight
 		roomDamage += d;
 		if (roomDamageBySource == null)
 		{
-			roomDamageBySource = new java.util.LinkedHashMap<>();
+			roomDamageBySource = new LinkedHashMap<>();
 		}
 		roomDamageBySource.merge(source == null ? RoomDamage.OTHER : source, d, Integer::sum);
 	}

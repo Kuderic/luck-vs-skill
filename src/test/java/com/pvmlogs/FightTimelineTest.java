@@ -103,13 +103,6 @@ public class FightTimelineTest
 		assertEquals(FightTimeline.EATING, line.stateAt(4));
 		assertEquals(FightTimeline.LOST, line.stateAt(5));
 		assertEquals(FightTimeline.SPECIAL, line.stateAt(6));
-		// The cumulative series end on the totals.
-		final float[] damage = line.cumulativeDamage(0);
-		final float[] expected = line.cumulativeExpected(0);
-		final float[] variance = line.cumulativeVariance(0);
-		assertEquals(fight.getDamageDealt(), damage[damage.length - 1], 1e-3);
-		assertEquals(fight.getSumExpectedAverageHit(), expected[expected.length - 1], 1e-3);
-		assertEquals(fight.getSumExpectedDamageVariance(), variance[variance.length - 1], 1e-3);
 		// Copies from an index: what the panel sends a tick at a time.
 		assertEquals(3, line.states(5).length);
 	}
@@ -200,15 +193,8 @@ public class FightTimelineTest
 		assertEquals(FightTimeline.ATTACK, view.states[0]);
 		assertEquals(FightTimeline.UNSCORED, view.states[2]);
 		assertEquals(FightTimeline.UNSCORED, view.states[3]);
-		// The Sire's figures only, held after his last tick.
-		assertEquals(20, view.damage[3], 1e-6);
-		assertEquals(15, view.expected[3], 1e-6);
-		assertEquals(200, view.variance[3], 1e-6);
+		// The Sire's attacks only.
 		assertEquals(1, view.attacks.size());
-
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		assertEquals(4, FightTimeline.raid(raid, store).states.length);
 		assertSame(FightTimeline.View.EMPTY, FightTimeline.room(null, store));
 	}
 

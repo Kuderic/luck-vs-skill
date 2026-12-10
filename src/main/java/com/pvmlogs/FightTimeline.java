@@ -1,13 +1,6 @@
 package com.pvmlogs;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.IntSupplier;
 
 /**
@@ -114,9 +107,6 @@ final class FightTimeline
 	private final List<Attack> attacks = new ArrayList<>();
 	// Per tick from startTick: the state, and the weapon damage, expected and variance up to and including it.
 	private byte[] states = new byte[64];
-	private float[] damage = new float[64];
-	private float[] expected = new float[64];
-	private float[] variance = new float[64];
 	private int length;
 	// Running totals, exact (the arrays are floats).
 	private int totalDamage;
@@ -132,7 +122,7 @@ final class FightTimeline
 	private int pendingAmount;
 	private boolean pendingLanded;
 	private boolean pending;
-	private final Map<Integer, int[]> waiting = new java.util.HashMap<>();
+	private final Map<Integer, int[]> waiting = new HashMap<>();
 
 	FightTimeline(IntSupplier clock)
 	{
@@ -193,11 +183,10 @@ final class FightTimeline
 			}
 		}
 		totalExpected += mean;
-		add(EXPECTED, tick, mean);
+		touch(tick);
 		if (damageVariance >= 0)
 		{
 			totalVariance += damageVariance;
-			add(VARIANCE, tick, damageVariance);
 		}
 	}
 
@@ -217,7 +206,7 @@ final class FightTimeline
 		pendingAmount = amount;
 		pendingLanded = landed;
 		totalDamage += amount;
-		add(DAMAGE, clock.getAsInt(), amount);
+		touch(clock.getAsInt());
 	}
 
 	/** {@link Fight#recordTickLost}, when it counts. */
@@ -304,7 +293,7 @@ final class FightTimeline
 		{
 			return;
 		}
-		for (java.util.Iterator<Map.Entry<Integer, int[]>> it = waiting.entrySet().iterator(); it.hasNext(); )
+		for (Iterator<Map.Entry<Integer, int[]>> it = waiting.entrySet().iterator(); it.hasNext(); )
 		{
 			final Map.Entry<Integer, int[]> e = it.next();
 			if (e.getKey() == Integer.MIN_VALUE || e.getKey() >= tick)
@@ -443,10 +432,10 @@ final class FightTimeline
 	 * so damage the Damage card can only show as "Not matched to an attack" says
 	 * where it came from.
 	 */
-	java.util.List<int[]> unmatched()
+	List<int[]> unmatched()
 	{
-		final java.util.List<int[]> out = new ArrayList<>();
-		for (Map.Entry<Integer, int[]> e : new java.util.TreeMap<>(waiting).entrySet())
+		final List<int[]> out = new ArrayList<>();
+		for (Map.Entry<Integer, int[]> e : new TreeMap<>(waiting).entrySet())
 		{
 			if (e.getValue()[0] != 0)
 			{
@@ -482,7 +471,7 @@ final class FightTimeline
 		return tick - startTick;
 	}
 
-	// Grows the arrays to hold this tick, carrying the cumulative values forward.
+	// Grows the states to hold this tick.
 	private void reach(int i)
 	{
 		if (i < length)
@@ -491,20 +480,7 @@ final class FightTimeline
 		}
 		if (i >= states.length)
 		{
-			final int size = Math.max(states.length * 2, i + 1);
-			states = Arrays.copyOf(states, size);
-			damage = Arrays.copyOf(damage, size);
-			expected = Arrays.copyOf(expected, size);
-			variance = Arrays.copyOf(variance, size);
-		}
-		final float d = length == 0 ? 0 : damage[length - 1];
-		final float e = length == 0 ? 0 : expected[length - 1];
-		final float v = length == 0 ? 0 : variance[length - 1];
-		for (int k = length; k <= i; k++)
-		{
-			damage[k] = d;
-			expected[k] = e;
-			variance[k] = v;
+			states = Arrays.copyOf(states, Math.max(states.length * 2, i + 1));
 		}
 		length = i + 1;
 	}
@@ -520,21 +496,11 @@ final class FightTimeline
 		states[i] = state;
 	}
 
-	private static final int DAMAGE = 0;
-	private static final int EXPECTED = 1;
-	private static final int VARIANCE = 2;
-
-	// Adds to a cumulative series from this tick on: nearly always the last tick, so one entry. The series is picked after
-	// reach(), which may have replaced the arrays.
-	private void add(int which, int tick, double amount)
+	// T-256: damage or an expectation on this tick makes it one of the fight's (the per-tick sums it once added to fed the
+	// charts, which this edition doesn't draw).
+	private void touch(int tick)
 	{
-		final int i = Math.max(0, index(tick));
-		reach(i);
-		final float[] series = which == DAMAGE ? damage : which == EXPECTED ? expected : variance;
-		for (int k = i; k < length; k++)
-		{
-			series[k] += (float) amount;
-		}
+		reach(Math.max(0, index(tick)));
 	}
 
 	// ---- Read ----
@@ -559,21 +525,6 @@ final class FightTimeline
 	byte[] states(int from)
 	{
 		return Arrays.copyOfRange(states, Math.min(from, length), length);
-	}
-
-	float[] cumulativeDamage(int from)
-	{
-		return Arrays.copyOfRange(damage, Math.min(from, length), length);
-	}
-
-	float[] cumulativeExpected(int from)
-	{
-		return Arrays.copyOfRange(expected, Math.min(from, length), length);
-	}
-
-	float[] cumulativeVariance(int from)
-	{
-		return Arrays.copyOfRange(variance, Math.min(from, length), length);
 	}
 
 	List<Attack> attacks()
@@ -615,7 +566,7 @@ final class FightTimeline
 	/** Roughly what this holds, for the store's cap: the arrays at their size, and the attacks. */
 	long approximateBytes()
 	{
-		return 64 + (long) states.length * (1 + 3 * 4) + (long) attacks.size() * 96;
+		return 64 + states.length + (long) attacks.size() * 96;
 	}
 
 	// ---- Views over several fights ----
@@ -630,23 +581,16 @@ final class FightTimeline
 	{
 		final int startTick;
 		final byte[] states;
-		final float[] damage;
-		final float[] expected;
-		final float[] variance;
 		final List<Attack> attacks;
 
-		View(int startTick, byte[] states, float[] damage, float[] expected, float[] variance, List<Attack> attacks)
+		View(int startTick, byte[] states, List<Attack> attacks)
 		{
 			this.startTick = startTick;
 			this.states = states;
-			this.damage = damage;
-			this.expected = expected;
-			this.variance = variance;
 			this.attacks = attacks;
 		}
 
-		static final View EMPTY = new View(0, new byte[0], new float[0], new float[0], new float[0],
-			Collections.emptyList());
+		static final View EMPTY = new View(0, new byte[0], Collections.emptyList());
 	}
 
 	/** The fights' timelines on one axis, from the first tick any of them recorded to the last. */
@@ -674,9 +618,6 @@ final class FightTimeline
 		}
 		final int size = end - start + 1;
 		final byte[] states = new byte[size];
-		final float[] damage = new float[size];
-		final float[] expected = new float[size];
-		final float[] variance = new float[size];
 		final List<Attack> attacks = new ArrayList<>();
 		for (int f = 0; f < lines.size(); f++)
 		{
@@ -694,42 +635,22 @@ final class FightTimeline
 				continue;
 			}
 			attacks.addAll(line.attacks);
-			for (int i = 0; i < size - offset; i++)
+			for (int i = 0; i < line.length; i++)
 			{
-				// A fight's cumulative series holds its last value after it ends.
-				final int k = Math.min(i, line.length - 1);
-				damage[offset + i] += line.damage[k];
-				expected[offset + i] += line.expected[k];
-				variance[offset + i] += line.variance[k];
-				if (i < line.length && line.states[i] != NONE)
+				if (line.states[i] != NONE)
 				{
 					states[offset + i] = line.states[i];
 				}
 			}
 		}
 		attacks.sort((a, b) -> Integer.compare(a.tick, b.tick));
-		return new View(start, states, damage, expected, variance, attacks);
+		return new View(start, states, attacks);
 	}
 
 	/** A room's view over its fights. */
 	static View room(Encounter room, Store store)
 	{
 		return room == null ? View.EMPTY : view(room.getFights(), store);
-	}
-
-	/** A raid's view: its rooms' fights, on one axis in the order they happened. */
-	static View raid(Raid raid, Store store)
-	{
-		if (raid == null)
-		{
-			return View.EMPTY;
-		}
-		final List<Fight> fights = new ArrayList<>();
-		for (Encounter room : raid.getEncounters())
-		{
-			fights.addAll(room.getFights());
-		}
-		return view(fights, store);
 	}
 
 	// ---- The store ----

@@ -134,11 +134,6 @@ public class FightTimelineReplayTest
 			}
 			assertEquals(what + " attributed", fight.getDamageDealt(), attributed + line.unattributedDamage());
 			assertEquals(what + " attacks", fight.getAttacksMade(), line.attacks().size());
-			if (line.length() > 0)
-			{
-				final float[] damage = line.cumulativeDamage(0);
-				assertEquals(what + " cumulative", fight.getDamageDealt(), damage[damage.length - 1], 0.5);
-			}
 			// Every tick the fight counted has its state, one each.
 			int counted = 0;
 			for (int i = 0; i < line.length(); i++)
