@@ -100,7 +100,8 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
 Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Nothing about the boss's attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.
 
 ## Known limits
-- **Thralls, recoil, vengeance and cannons:** their damage counts as yours.
+- **Thralls:** a thrall's damage counts as yours, with its expected damage added (about right solo; a little high when a party member's thrall is out too).
+- **Recoil, vengeance and cannons:** their damage counts as yours.
 - **Drained Defence:**
   - specials by players outside your party aren't seen;
   - a party member's specials are seen only when their client sends them: RuneLite's Special Attack Counter or Better Party Defence must be on for them;
@@ -117,6 +118,8 @@ Only your own output and your party members' own output: your damage, DPS, luck 
   - burn from burning claws in *expected* damage;
   - the Theatre of Blood hasn't been checked; shields and poise there (Verzik's first phase) may count as damage.
 - **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements).
+
+Found something wrong, or want something added? [Open an issue](https://github.com/Kuderic/luck-vs-skill/issues/new/choose): the bug form says how to attach a debug log.
 
 ## Where it came from
 Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker), and builds on his combat model. It fixed the build against current RuneLite, and its full version counts thrall hits apart from your own ([Arodab's issue #1](https://github.com/Arodab/pvm-performance-tracker/issues/1)).
@@ -148,7 +151,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
    .\gradlew.bat run
    ```
 4. **Log in:** in the client's sidebar, open the Jagex account panel → **Add Jagex Account** → sign in → pick your character → **Play Now**. If an old `.runelite\credentials.properties` exists, delete it first.
-5. **Capture a debug log:** turn on **Debug logging** in the plugin's settings, and everything from then on goes to a file. Or press **Save log** under the side panel's Tools (shown before the first kill), or **Save debug log** on a boss-data warning, for the last few thousand lines.
+5. **Capture a debug log:** turn on **Debug logging** in the plugin's settings, and everything from then on goes to a file. Or press **Save log** under the side panel's Tools, or **Save debug log** on a boss-data warning, for the last few thousand lines.
 6. **Find the files** in `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`: `pvm-debug-recent-*.log` (the button) and `pvm-debug-*.log` (the setting).
 
 **Party echo (testing the party meter alone):** set `LUCKVSSKILL_PARTY_ECHO=true` before `run` (PowerShell: `$env:LUCKVSSKILL_PARTY_ECHO="true"`) to see your own figures back as "You (echo)". Off by default, since in a real party it shows your damage twice.
@@ -191,4 +194,4 @@ These are in the full version, and may come back in a later update:
 - **Skill grading:** how close you came to a perfect fight, graded against your own kills.
 - **The in-fight overlay:** damage against expected, luck and the breakdown over the game while you fight.
 - **CSV export** of your fights.
-- **Thrall and other damage kept apart from yours:** your XP drops show which splats were yours, so a thrall's, recoil's and vengeance's hits stay out of your damage and luck.
+- **Thrall and other damage kept apart from yours:** your XP drops show which splats were yours, so a thrall's, recoil's and vengeance's splats themselves stay out of your damage and luck.

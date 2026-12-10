@@ -50,7 +50,7 @@ Since T-060 the plugin is its own Plugin Hub entry. Once released, users' settin
 - `src/main/java/com/pvmlogs/`: one package. Most logic is in two ~3k-line files:
   - `PvmPerformancePlugin`: event handlers, fight lifecycle, CSV, history;
   - `CombatCalc`: the expected-damage engine.
-- Thrall attribution: `ThrallTracker`, `Thralls`, `XpLedger`, `XpDecoder`. Monster stats: `MonsterStatsProvider`, from the DPS calc's `monsters.json`.
+- Thrall attribution: `ThrallTracker`, `Thralls`, `XpLedger`, `XpDecoder`. Not on `slim`: `ThrallTracker` is gone there, `Thralls` only gives a thrall's expected damage and keeps it from being taken for an add (T-255, T-258), and `XpLedger`/`XpDecoder` only help book attacks. Monster stats: `MonsterStatsProvider`, from the DPS calc's `monsters.json`.
 - `src/test/java/com/pvmlogs/`: JUnit 4. `PvmPerformancePluginTest` is the dev-client launcher (`main`), not a test.
 - `scripts/dps-calc-watch/`: the weekly DPS-calc watcher (`.github/workflows/dps-calc-watch.yml`).
 - Code style: tabs, RuneLite's brace style. Match the code around you.
