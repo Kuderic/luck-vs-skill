@@ -87,8 +87,8 @@ final class SidePanelTargetExamples
 				}
 				for (int k = 0; k < st.lostAfter; k++)
 				{
-					clock[0] = t++;
-					f.recordTickLost(false);
+					t++;
+					SidePanelTimelineExamples.idle(f, clock);
 				}
 			}
 			f.end(true, SidePanelExamples.at(14, 0) + t * 600L);

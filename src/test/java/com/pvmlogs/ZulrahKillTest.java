@@ -97,7 +97,7 @@ public class ZulrahKillTest
 				zulrah.recordDamageDealt(hit, 0L, hit > 0);
 				dealt += hit;
 			}
-			zulrah.recordTickLost(false);
+			zulrah.recordTickSpent();
 		}
 		// The shot at the snakeling on [5153]: a tick of time in Zulrah's fight, no attempt, no damage.
 		final int attemptsBefore = zulrah.getAttempts();

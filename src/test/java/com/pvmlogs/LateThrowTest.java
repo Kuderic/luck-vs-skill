@@ -25,7 +25,7 @@ public class LateThrowTest
 		// The crossbow thrown on 1579 and 1586, drawn from 1579: its own tick, 4 of cooldown, then 1584 and 1585.
 		final byte a = FightTimeline.ATTACK;
 		final byte c = FightTimeline.COOLDOWN;
-		final byte l = FightTimeline.LOST;
+		final byte l = FightTimeline.NONE;
 		final byte[] before = {a, c, c, c, c, c, c, a, c, c, c, c};
 		final byte[] after = {a, c, c, c, c, l, l, a, c, c, c, c};
 		// Before, the first throw held 7 ticks, its speed and the 2 late ones: its rate read 5/7 of the gear's.

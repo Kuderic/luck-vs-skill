@@ -13,8 +13,7 @@ import java.util.function.IntSupplier;
  * counts, so they cannot drift from the fight's totals: Σ damage is
  * {@code getDamageDealt()}, Σ expected {@code getSumExpectedAverageHit()} (each
  * attack as made), Σ variance
- * {@code getSumExpectedDamageVariance()}, the lost and eating ticks
- * {@code getTicksLost()} and {@code getTicksLostEating()}. The plugin adds what
+ * {@code getSumExpectedDamageVariance()}. The plugin adds what
  * Fight doesn't know: what each attack was (its name, weapon, spell, style,
  * whether it was the special), which attack a splat belongs to (its
  * {@link AttackSplats} burst) and which attack a held expectation was for.
@@ -27,20 +26,14 @@ final class FightTimeline
 {
 	/** A tick the fight did not count: before its first attack, between phases, or after it. */
 	static final byte NONE = 0;
-	/** On cooldown: spent waiting for the weapon. */
+	/** A tick of the fight with no attack booked (T-239: on cooldown or idle, not told apart). */
 	static final byte COOLDOWN = 1;
 	/** An attack was booked. */
 	static final byte ATTACK = 2;
 	/** A special was booked. */
 	static final byte SPECIAL = 3;
-	/** Off cooldown with no attack. */
-	static final byte LOST = 4;
-	/** Off cooldown with no attack, inside the delay an eat added. */
-	static final byte EATING = 5;
 	/** A tick on an unscored fight, in a room's view. */
 	static final byte UNSCORED = 6;
-	/** An idle tick a boss's mechanic excused (T-074), drawn in its own neutral colour by the side panel (T-081). */
-	static final byte MECHANIC = 7;
 
 	enum Style
 	{
@@ -112,9 +105,6 @@ final class FightTimeline
 	private int totalDamage;
 	private double totalExpected;
 	private double totalVariance;
-	private int lostTicks;
-	private int eatingTicks;
-	private int mechanicTicks;
 	// The expectation the plugin said the next one is for; spent by it.
 	private Attack expectFor;
 	// The splat Fight just counted, until the plugin says whose it is (attributeSplat); handed to the latest attack if the
@@ -134,11 +124,6 @@ final class FightTimeline
 
 	/** {@link Fight#recordAttackMade}: an attack booked now. */
 	void attackMade()
-	{
-		attackMadeTimed();
-	}
-
-	private void attackMadeTimed()
 	{
 		final Attack attack = new Attack(clock.getAsInt());
 		attacks.add(attack);
@@ -166,12 +151,6 @@ final class FightTimeline
 				attack.landedChance = Math.max(0, attack.landedChance) + landedChance;
 			}
 		}
-		expectedTimed(mean, damageVariance);
-	}
-
-	private void expectedTimed(double mean, double damageVariance)
-	{
-		final Attack attack = expectFor != null ? expectFor : latest();
 		expectFor = null;
 		final int tick = clock.getAsInt();
 		if (attack != null)
@@ -196,11 +175,6 @@ final class FightTimeline
 	 */
 	void damage(int amount, boolean landed)
 	{
-		damageTimed(amount, landed);
-	}
-
-	private void damageTimed(int amount, boolean landed)
-	{
 		flushPending();
 		pending = true;
 		pendingAmount = amount;
@@ -209,32 +183,8 @@ final class FightTimeline
 		touch(clock.getAsInt());
 	}
 
-	/** {@link Fight#recordTickLost}, when it counts. */
-	void tickLost(boolean eating)
-	{
-		tickLostTimed(eating);
-	}
-
-	private void tickLostTimed(boolean eating)
-	{
-		setState(clock.getAsInt(), eating ? EATING : LOST);
-		if (eating)
-		{
-			eatingTicks++;
-		}
-		else
-		{
-			lostTicks++;
-		}
-	}
-
 	/** {@link Fight#recordTickSpent}, when it counts. */
 	void tickSpent()
-	{
-		tickSpentTimed();
-	}
-
-	private void tickSpentTimed()
 	{
 		setState(clock.getAsInt(), COOLDOWN);
 	}
@@ -249,11 +199,6 @@ final class FightTimeline
 
 	/** As above, with the weapon's attack speed as thrown (T-110). */
 	void describeLatest(String key, int itemId, Spell spell, Style style, int thrownTick, int speed)
-	{
-		describeLatestTimed(key, itemId, spell, style, thrownTick, speed);
-	}
-
-	private void describeLatestTimed(String key, int itemId, Spell spell, Style style, int thrownTick, int speed)
 	{
 		final Attack attack = latest();
 		if (attack == null)
@@ -335,11 +280,6 @@ final class FightTimeline
 	 */
 	void markLatestSpecial(String weapon)
 	{
-		markLatestSpecialTimed(weapon);
-	}
-
-	private void markLatestSpecialTimed(String weapon)
-	{
 		final Attack attack = latest();
 		if (attack != null)
 		{
@@ -355,11 +295,6 @@ final class FightTimeline
 	/** The next expectation recorded is this attack's: a held sample resolving after other attacks went out. */
 	void expectNextFor(Attack attack)
 	{
-		expectNextForTimed(attack);
-	}
-
-	private void expectNextForTimed(Attack attack)
-	{
 		expectFor = attack;
 	}
 
@@ -369,11 +304,6 @@ final class FightTimeline
 	 * One not booked yet gets it when it is ({@link #describeLatest}).
 	 */
 	void attributeSplat(int thrownTick)
-	{
-		attributeSplatTimed(thrownTick);
-	}
-
-	private void attributeSplatTimed(int thrownTick)
 	{
 		if (!pending)
 		{
@@ -545,22 +475,6 @@ final class FightTimeline
 	double totalVariance()
 	{
 		return totalVariance;
-	}
-
-	int lostTicks()
-	{
-		return lostTicks + eatingTicks;
-	}
-
-	/** The idle ticks a boss's mechanic excused (T-074), as {@link Fight#getTicksMechanics()}. */
-	int mechanicTicks()
-	{
-		return mechanicTicks;
-	}
-
-	int eatingTicks()
-	{
-		return eatingTicks;
 	}
 
 	/** Roughly what this holds, for the store's cap: the arrays at their size, and the attacks. */

@@ -574,16 +574,14 @@ public class PvmPerformancePlugin extends Plugin
 		final int bookedTick;
 		final AttackSplats ordinary;
 		final AttackSplats special;
-		final String weapon;
 
-		PendingHit(int lands, int thrownTick, int bookedTick, AttackSplats ordinary, AttackSplats special, String weapon)
+		PendingHit(int lands, int thrownTick, int bookedTick, AttackSplats ordinary, AttackSplats special)
 		{
 			this.lands = lands;
 			this.thrownTick = thrownTick;
 			this.bookedTick = bookedTick;
 			this.ordinary = ordinary;
 			this.special = special;
-			this.weapon = weapon;
 		}
 	}
 
@@ -1384,14 +1382,14 @@ public class PvmPerformancePlugin extends Plugin
 		if (flight != null)
 		{
 			bursts.put(index, new AttackSplats.Burst(flight.thrownTick, tick, flight.ordinary, flight.special,
-				AttackSplats.specialNear(recentSpecDrops, flight.thrownTick), flight.weapon, flight.bookedTick));
+				AttackSplats.specialNear(recentSpecDrops, flight.thrownTick), flight.bookedTick));
 			return;
 		}
 		if (bookedThrownTick != NEVER)
 		{
 			final PendingHit blow = attackThrownOn(bookedThrownTick, tick, npc.getId(), bookedThrownTick);
 			bursts.put(index, new AttackSplats.Burst(bookedThrownTick, tick, blow.ordinary, blow.special,
-				AttackSplats.specialNear(recentSpecDrops, bookedThrownTick), blow.weapon));
+				AttackSplats.specialNear(recentSpecDrops, bookedThrownTick)));
 			return;
 		}
 		final AttackSplats.Burst burst = bursts.get(index);
@@ -1413,7 +1411,7 @@ public class PvmPerformancePlugin extends Plugin
 	 * recordAttackObserved takes it, so the weapon held at the end of the tick
 	 * before the throw; that tick's, and the weapon held now, are asked as well,
 	 * and the larger count kept, so a switch never costs an attack its own
-	 * splats. The weapon named is the one with the most.
+	 * splats.
 	 */
 	private PendingHit attackThrownOn(int thrownTick, int lands, int npcId, int bookedTick)
 	{
@@ -1433,21 +1431,12 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		AttackSplats ordinary = null;
 		AttackSplats special = null;
-		int named = held.get(0);
-		int namedCount = 0;
 		for (int weapon : held)
 		{
-			final AttackSplats o = combatCalc.splatsPerAttack(npcId, false, weapon);
-			final AttackSplats s = combatCalc.splatsPerAttack(npcId, true, weapon);
-			ordinary = AttackSplats.atLeast(ordinary, o);
-			special = AttackSplats.atLeast(special, s);
-			if (Math.max(o.count, s.count) > namedCount)
-			{
-				named = weapon;
-				namedCount = Math.max(o.count, s.count);
-			}
+			ordinary = AttackSplats.atLeast(ordinary, combatCalc.splatsPerAttack(npcId, false, weapon));
+			special = AttackSplats.atLeast(special, combatCalc.splatsPerAttack(npcId, true, weapon));
 		}
-		return new PendingHit(lands, thrownTick, bookedTick, ordinary, special, combatCalc.itemLabel(named));
+		return new PendingHit(lands, thrownTick, bookedTick, ordinary, special);
 	}
 
 	// The energy can be read after the attack's first splat, so an attack counted as ordinary may turn out a special.
@@ -4706,8 +4695,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		// The room's exemption, not this fight's: a room of one-attack fights would otherwise never get past it. See
-		// Fight.recordTickLost.
+		// The room's exemption, not this fight's: a room of one-attack fights would otherwise never get past it.
 		final boolean roomEngaged = currentEncounter != null && !currentEncounter.isEnded()
 			&& currentEncounter.isEngaged();
 		// Every tick from the first attack is the fight's time (T-239: on cooldown or idle, no longer told apart).
@@ -6459,7 +6447,7 @@ public class PvmPerformancePlugin extends Plugin
 				+ "ticksLost=%d combatTicks=%d expDamage=%.1f",
 			current.getTargetName(), current.getTargetId(), reason, current.getAttempts(), current.getAttacksMade(),
 			current.getDamageDealt(), 0, 0, current.getHits(),
-			current.getTicksLost(), current.getCombatTicks(), current.getSumExpectedAverageHit());
+			0, current.getCombatTicks(), current.getSumExpectedAverageHit());
 		debug.log("%s", luckLine(current));
 		// T-209: how many of the party were at it: counts only, never a name (logs end up in fixtures).
 		if (partyService != null && partyService.isInParty() && currentEncounter != null)

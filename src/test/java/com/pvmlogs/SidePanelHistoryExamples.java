@@ -51,7 +51,7 @@ final class SidePanelHistoryExamples
 		}
 		for (int i = 0; i < lost; i++)
 		{
-			f.recordTickLost(false);
+			f.recordTickSpent();
 		}
 		for (int i = attacks + lost; i < ticks; i++)
 		{
