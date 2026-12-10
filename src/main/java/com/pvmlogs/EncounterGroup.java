@@ -2,11 +2,7 @@ package com.pvmlogs;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 // Which NPCs are worth reading together.
 final class EncounterGroup

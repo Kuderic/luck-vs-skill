@@ -1,10 +1,6 @@
 package com.pvmlogs;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * T-163, part 2: an add of the open boss fight's boss that no list knows. With

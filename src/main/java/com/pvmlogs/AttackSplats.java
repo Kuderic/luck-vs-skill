@@ -1,6 +1,6 @@
 package com.pvmlogs;
 
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -82,11 +82,11 @@ final class AttackSplats
 	static final class Delayed
 	{
 		// Per npc index: {due tick, amount, thrown tick} for each delayed splat still to come.
-		private final java.util.Map<Integer, java.util.List<int[]>> due = new java.util.HashMap<>();
+		private final Map<Integer, List<int[]>> due = new HashMap<>();
 
 		void expect(int npcIndex, int dueTick, int amount, int thrownTick)
 		{
-			due.computeIfAbsent(npcIndex, k -> new java.util.ArrayList<>()).add(new int[]{dueTick, amount, thrownTick});
+			due.computeIfAbsent(npcIndex, k -> new ArrayList<>()).add(new int[]{dueTick, amount, thrownTick});
 		}
 
 		/**
@@ -96,12 +96,12 @@ final class AttackSplats
 		 */
 		int claim(int npcIndex, int tick, int amount)
 		{
-			final java.util.List<int[]> pending = due.get(npcIndex);
+			final List<int[]> pending = due.get(npcIndex);
 			if (pending == null || amount <= 0)
 			{
 				return Integer.MIN_VALUE;
 			}
-			for (java.util.Iterator<int[]> it = pending.iterator(); it.hasNext(); )
+			for (Iterator<int[]> it = pending.iterator(); it.hasNext(); )
 			{
 				final int[] d = it.next();
 				if (amount == d[1] && Math.abs(tick - d[0]) <= DELAYED_WINDOW_TICKS)
@@ -117,13 +117,13 @@ final class AttackSplats
 		void prune(int tick)
 		{
 			due.values().forEach(list -> list.removeIf(d -> tick - d[0] > DELAYED_WINDOW_TICKS));
-			due.values().removeIf(java.util.List::isEmpty);
+			due.values().removeIf(List::isEmpty);
 		}
 
 		int size()
 		{
 			int n = 0;
-			for (java.util.List<int[]> list : due.values())
+			for (List<int[]> list : due.values())
 			{
 				n += list.size();
 			}

@@ -3,59 +3,16 @@ package com.pvmlogs;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Actor;
-import net.runelite.api.ChatMessageType;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Hitsplat;
-import net.runelite.api.MenuAction;
-import net.runelite.api.NPC;
-import net.runelite.api.NPCComposition;
-import net.runelite.api.Player;
-import net.runelite.api.Skill;
-import net.runelite.api.Projectile;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.events.ActorDeath;
-import net.runelite.api.events.AnimationChanged;
-import net.runelite.api.events.ChatMessage;
-import net.runelite.api.events.GameStateChanged;
-import net.runelite.api.events.GameTick;
-import net.runelite.api.events.GameObjectSpawned;
-import net.runelite.api.events.FakeXpDrop;
-import net.runelite.api.events.GraphicChanged;
-import net.runelite.api.events.HitsplatApplied;
-import net.runelite.api.events.StatChanged;
-import net.runelite.api.events.ItemContainerChanged;
-import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.events.NpcDespawned;
-import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.events.NpcLootReceived;
-import net.runelite.client.events.PartyChanged;
-import net.runelite.client.party.PartyMember;
-import net.runelite.client.party.PartyService;
-import net.runelite.client.party.WSClient;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.events.*;
+import net.runelite.client.events.*;
+import net.runelite.client.party.*;
 import net.runelite.client.party.events.UserPart;
-import net.runelite.api.events.NpcChanged;
-import net.runelite.api.events.NpcSpawned;
-import net.runelite.api.events.OverheadTextChanged;
-import net.runelite.api.events.ProjectileMoved;
-import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
@@ -76,9 +33,7 @@ import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.util.Filepath;
-import net.runelite.client.util.ImageUtil;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 
 @Slf4j
 @PluginDescriptor(
@@ -132,6 +87,8 @@ public class PvmPerformancePlugin extends Plugin
 	// How many ticks after an attack goes out it is booked. Measured, not reasoned about: with a flick on the attack tick
 	// the mark lands two ticks below the booking tick for a projectile and one for a melee blow.
 	static final int MELEE_BOOKING_LAG = 1;
+	// T-256: no tick, the value every "none yet" in here carries.
+	private static final int NEVER = Integer.MIN_VALUE;
 	private static final int PROJECTILE_BOOKING_LAG = 2;
 	// None at all for a cast with no projectile, which is booked from the caster's animation and so is seen on the tick it
 	// goes out.
@@ -151,7 +108,7 @@ public class PvmPerformancePlugin extends Plugin
 	private static final String DATA = "animations.json";
 	static final Set<Integer> ANCIENT_CAST_ANIMATIONS = GameData.idSet(DATA, "ancientCastAnimations");
 	// The click the MANUAL CAST trace last described, so one click is traced once however many animations follow it.
-	private int manualCastTraced = Integer.MIN_VALUE;
+	private int manualCastTraced = NEVER;
 	// Casts with no projectile, waiting to be told whether they landed. Usually none or one; two only while a long-range
 	// cast is still in the air as the next goes out. A single slot let the new cast overwrite the old one's verdict, and
 	// at range the two coincide exactly.
@@ -244,7 +201,7 @@ public class PvmPerformancePlugin extends Plugin
 	// The version and defence the expected figures were last logged at, so a boss whose defence moves with its hitpoints
 	// (Vardorvis) logs a line as it moves rather than once per target.
 	private String debuggedExpectedVersion;
-	private int debuggedExpectedDefence = Integer.MIN_VALUE;
+	private int debuggedExpectedDefence = NEVER;
 
 	private PvmPerformancePanel panel;
 	private NavigationButton navButton;
@@ -286,7 +243,7 @@ public class PvmPerformancePlugin extends Plugin
 	private int expectedForNpcId = -1;
 	// The target the debug log last described. Kept so the expected figures are written once per target rather than once
 	// per tick, since they hold still through a fight.
-	private int debuggedExpectedId = Integer.MIN_VALUE;
+	private int debuggedExpectedId = NEVER;
 	// The NPC last clicked on, and when. A click is unambiguously mine and always precedes the attack it orders, which the
 	// interaction is not on the opening attack of a fight.
 	private int clickedNpcIndex = -1;
@@ -298,10 +255,10 @@ public class PvmPerformancePlugin extends Plugin
 	// Ticks left before the weapon can attack again; 0 means ready. Counted from the tick the last attack went out, not
 	// the tick it was booked: from the booking it measures the gap between bookings, which is a tick longer whenever the
 	// style changes from melee to a projectile one.
-	private int attackDueTick = Integer.MIN_VALUE;
+	private int attackDueTick = NEVER;
 	// T-137: the tick the attack booked last was thrown on. An attack paid on a later tick is a new one, whatever the due
 	// tick says (unseenShotThrown).
-	private int lastBookedThrowTick = Integer.MIN_VALUE;
+	private int lastBookedThrowTick = NEVER;
 	// Whether the last attack was proven by a projectile, and so booked two ticks after it went out rather than one. A
 	// switch can leave one weapon's attack in flight while another is in hand.
 	private boolean lastAttackFromProjectile;
@@ -310,26 +267,26 @@ public class PvmPerformancePlugin extends Plugin
 	// attack puts damage on several and only the target's own counts towards what the target has left.
 	private final Map<Integer, Integer> damageByIndex = new HashMap<>();
 	// The tick one of my hitsplats last landed on, whichever npc took it. Two in a tick are one attack.
-	private int lastMineHitsplatTick = Integer.MIN_VALUE;
+	private int lastMineHitsplatTick = NEVER;
 	// The tick my last attack of any style went out on. Apart from attackDueTick, which is only set once booked: this has
 	// to be right immediately, being what says the weapon is busy.
-	private int lastAttackSeenTick = Integer.MIN_VALUE;
+	private int lastAttackSeenTick = NEVER;
 	// The last tick a melee weapon was in hand. A swap is not wielded until the tick after it, so a blow thrown before the
 	// swap lands while the client is already showing the new weapon.
-	private int lastMeleeTick = Integer.MIN_VALUE;
+	private int lastMeleeTick = NEVER;
 	// How far behind the attack the observation that proved it was.
 	private int attackObservedLag = MELEE_BOOKING_LAG;
 	// T-136: the attack observed is a splash booked from its XP: nothing will land, so its expectation is booked at once.
 	private boolean attackObservedSplash;
 	// The last tick a cast was booked from its animation, so the hitsplat does not book the same cast a second time.
-	private int lastCastBookedTick = Integer.MIN_VALUE;
+	private int lastCastBookedTick = NEVER;
 	// Expected figures for attacks that have gone out but not yet landed.
 	private final List<PendingSample> pendingSamples = new ArrayList<>();
 	// Hits above the max their attack was expected to have (T-056).
 	private MaxHitCheck maxHits = new MaxHitCheck();
 	// The tick a projectile was last taken as mine, so at most one is taken per tick. A player cannot throw two attacks in
 	// one.
-	private int acceptedProjectileTick = Integer.MIN_VALUE;
+	private int acceptedProjectileTick = NEVER;
 	// What getAnimation returns when nothing is playing.
 	private static final int IDLE_ANIMATION = -1;
 	/** How long after a swap a landing blow may still be the melee weapon's. */
@@ -347,8 +304,8 @@ public class PvmPerformancePlugin extends Plugin
 	// worn items changed on since, which the client already shows but the attack was not thrown with (Integer.MIN_VALUE
 	// for none); and the tick whose figures it was scored with because of that switch (Integer.MIN_VALUE for none).
 	private int attackThrownTick = -1;
-	private int attackSwitchTick = Integer.MIN_VALUE;
-	private int attackFiguresTick = Integer.MIN_VALUE;
+	private int attackSwitchTick = NEVER;
+	private int attackFiguresTick = NEVER;
 	// T-066: the attack being observed was proven by its cast animation (a cast, never a melee blow); and it is a boss
 	// mechanic cast that deals nothing (the Leviathan's stun), scored at nothing expected.
 	private boolean attackObservedFromCast;
@@ -357,16 +314,16 @@ public class PvmPerformancePlugin extends Plugin
 	// observed on, which lets the weapon's next shot go out the tick after; and the attack is a projectile that dropped a
 	// spell click that never cast, so it went out at the weapon's speed, not the spell's.
 	private boolean attackResetsDelay;
-	private int delayResetTick = Integer.MIN_VALUE;
+	private int delayResetTick = NEVER;
 	// T-136: the last tick an XP drop proved an attack, so the ticks before its booking arrives aren't counted lost.
-	private int xpThrowTick = Integer.MIN_VALUE;
+	private int xpThrowTick = NEVER;
 	// T-213: the npc that throw was at (its index), so a fight opened on it this tick knows it is under way.
 	private int xpThrowNpcIndex = -1;
 	// T-121: the Royal Titans' elementals the player's splats killed, by the tick each went down, and their indices so each
 	// counts once. Each brings the next attack a tick sooner (wiki, Royal Titans/Strategies: "For each elemental killed, the
 	// player receives a 1-tick reduction to their attack delay"): at [7239] of the 10:30 log a Fire Wave killed three ice
 	// elementals and the Twinflame staff cast again at [7242], 3 ticks into its 6.
-	private final java.util.TreeMap<Integer, Integer> elementalKills = new java.util.TreeMap<>();
+	private final TreeMap<Integer, Integer> elementalKills = new TreeMap<>();
 	private final Set<Integer> elementalsDown = new HashSet<>();
 	private boolean attackDroppedCast;
 	// T-140: the attack being booked was proven by its drop (UNSEEN SHOT): scored from that tick's row, as a projectile is.
@@ -376,19 +333,19 @@ public class PvmPerformancePlugin extends Plugin
 	// fought boss's last animation, for the BOSS ANIM line.
 	private boolean attackIsPunish;
 	private final ArrayDeque<Integer> punishAnimTicks = new ArrayDeque<>();
-	private int lastBossAnim = Integer.MIN_VALUE;
+	private int lastBossAnim = NEVER;
 	// T-219: the tick each animation of the fought boss last started, for a room-damage rule that follows one (the P3
 	// Warden's skull mechanic, the tick after 9680). Cleared at a fight's start.
 	private final Map<Integer, Integer> bossAnimTicks = new HashMap<>();
 	// T-177: the core's damage passed on to a Warden on this tick (its total and the fight), and the tick of the player's
 	// last splat on the core: a passed-on with no core splat beside it is a core hit the client never showed.
-	private int passedOnTick = Integer.MIN_VALUE;
+	private int passedOnTick = NEVER;
 	private int passedOnAmount;
 	private Fight passedOnFight;
-	private int coreSplatTick = Integer.MIN_VALUE;
+	private int coreSplatTick = NEVER;
 	// The last tick a melee blow at an add of the open boss was booked from its splat (T-086), so its next splat is not
 	// another.
-	private int lastAddBlowTick = Integer.MIN_VALUE;
+	private int lastAddBlowTick = NEVER;
 	// T-163: the open boss fight's adds no list knows - the spawns seen while it is open, and the player's last attack on
 	// the boss, which a provisional add is released after.
 	private final UnlistedAdds unlistedAdds = new UnlistedAdds();
@@ -400,17 +357,17 @@ public class PvmPerformancePlugin extends Plugin
 	private boolean heldCountParked;
 	// T-174: the tick the game's kill message came for the open fight's boss, and the npc it was on: a boss leaving view on
 	// that tick, or the next, has died.
-	private int killMessageTick = Integer.MIN_VALUE;
+	private int killMessageTick = NEVER;
 	private int killMessageIndex = -1;
 	// T-164: whether the player stood in an instance on the last tick: what a hold left on a loading screen was in.
 	private boolean instancedLastTick;
 	/** T-164: the "raid" a count held outside a raid is parked under ({@link TargetHealth#park}). */
-	static final int HELD_OUTSIDE_RAID = Integer.MIN_VALUE;
+	static final int HELD_OUTSIDE_RAID = NEVER;
 	// T-100: the player's own death, from either signal, once a life.
 	private final PlayerDeath playerDeath = new PlayerDeath();
 	// T-100: died in a raid, where the room goes on: the player's ticks count as nothing until they attack again.
 	private boolean deadInRaid;
-	private int lastLoadingTick = Integer.MIN_VALUE;
+	private int lastLoadingTick = NEVER;
 	private boolean barCheckOnReturn;
 	private long returnLastSeenMillis;
 	// T-092: whether the last attack seen was thrown with a weapon or spell that hits more than one target, so another
@@ -480,12 +437,12 @@ public class PvmPerformancePlugin extends Plugin
 	// T-137: every fall not yet spent by a booking, oldest first. One tick held only the latest: the Eye of Ayak's Soul
 	// Rend lands five ticks after its throw, so a second Soul Rend fired before the first was booked took its place, and
 	// the first was scored as an ordinary attack (Eric's 14:02 Yama log, the throw on [7608]).
-	private final java.util.Deque<Integer> unspentSpecDrops = new java.util.ArrayDeque<>();
+	private final java.util.Deque<Integer> unspentSpecDrops = new ArrayDeque<>();
 	// T-185: the weapon in hand as each of those falls came, by its tick: the special's own, whatever was held before a
 	// switch on its tick.
 	private final Map<Integer, Integer> specWeaponByDrop = new HashMap<>();
 	// T-145: the tick the energy last fell with a special's weapon held: a throw, whether or not it pays experience.
-	private int specThrowTick = Integer.MIN_VALUE;
+	private int specThrowTick = NEVER;
 	// T-213: the npc the special was aimed at (its index), or -1.
 	private int specThrowNpcIndex = -1;
 	// T-145: a special whose miss pays nothing and shows nothing (the Eye of Ayak's Soul Rend), watched until the tick
@@ -524,7 +481,7 @@ public class PvmPerformancePlugin extends Plugin
 	private final Map<Integer, AttackSplats.Burst> bursts = new HashMap<>();
 	// The ticks the special energy fell on lately. Unlike unspentSpecDrops, never spent by a booking: how many splats an attack
 	// puts down turns on whether it was a special, and its last splats are judged after the booking has spent that.
-	private final java.util.Deque<Integer> recentSpecDrops = new java.util.ArrayDeque<>();
+	private final java.util.Deque<Integer> recentSpecDrops = new ArrayDeque<>();
 	private static final int SPEC_DROPS_KEPT = 8;
 	// The weapon held at the end of each recent tick, so an attack's splats are counted for the weapon that threw it: a
 	// special is thrown with the claws, which are usually swapped out again before their splats land.
@@ -536,7 +493,7 @@ public class PvmPerformancePlugin extends Plugin
 	// cast is booked ticks later, by which time the style can read the next weapon's.
 	private final Map<Integer, Spell> spellByTick = new HashMap<>();
 	// The recent ticks the worn items changed on, oldest first.
-	private final java.util.ArrayDeque<Integer> gearChangeTicks = new java.util.ArrayDeque<>();
+	private final ArrayDeque<Integer> gearChangeTicks = new ArrayDeque<>();
 
 	// The attack speed in force on each recent tick, so the wait after an attack is the throwing weapon's and not that of
 	// whatever replaced it.
@@ -568,7 +525,7 @@ public class PvmPerformancePlugin extends Plugin
 	private final PartySeen partySeen = new PartySeen();
 	private Encounter partyRoom;
 	private boolean partyRoomEndSent;
-	private int partyLastSent = Integer.MIN_VALUE;
+	private int partyLastSent = NEVER;
 	private boolean partyEcho;
 	private volatile boolean partyEchoSeen;
 	private int partySent;
@@ -647,7 +604,7 @@ public class PvmPerformancePlugin extends Plugin
 		maxHits.setOnExceeded(damageModifiers::onMaxExceeded);
 		timelines.setClock(client::getTickCount);
 		// T-135: a boss's hitpoints for its modifiers (Yama's phase 3 from a third), as counted here.
-		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, client.getTickCount()), health.maxHp(index)});
+		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, tick()), health.maxHp(index)});
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
 		overlayManager.add(loadoutOverlay);
 
@@ -717,7 +674,7 @@ public class PvmPerformancePlugin extends Plugin
 		// back lower than it was.
 		unspentSpecDrops.clear();
 		specWeaponByDrop.clear();
-		specThrowTick = Integer.MIN_VALUE;
+		specThrowTick = NEVER;
 		specThrowNpcIndex = -1;
 		pendingSpecial = null;
 		specEnergy = -1;
@@ -738,7 +695,7 @@ public class PvmPerformancePlugin extends Plugin
 		health.clear();
 		xpLedger.clear();
 		targetIds.clear();
-		java.util.Arrays.fill(lastSkillXp, 0);
+		Arrays.fill(lastSkillXp, 0);
 		nightmareBoss = null;
 		targetNpc = null;
 		debug.stop();
@@ -814,31 +771,31 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			// The tick the attack this splat finishes was thrown on, from the experience it paid: asked before the splat spends
 			// it. What books a shot whose projectile was never taken as mine (T-021).
-			final int paidOnTick = xpLedger.attackTickFor(hitsplat.getAmount(), client.getTickCount());
+			final int paidOnTick = xpLedger.attackTickFor(hitsplat.getAmount(), tick());
 			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
 			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
-			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), client.getTickCount());
+			final boolean paidByShot = xpLedger.paidAsShot(hitsplat.getAmount(), tick());
 			// T-255: nothing tells a thrall's splat from the player's now (isMine() passes both). One small enough to be a
 			// thrall's while one is out teaches the ledger nothing; the core's passed-on damage was paid by the core's splat.
 			final boolean thrallSized = hitsplat.getAmount() <= THRALL_MAX_HIT
 				&& client.getVarbitValue(VarbitID.ARCEUUS_RESURRECTION_ACTIVE) == 1;
 			if (!passedOn)
 			{
-				xpLedger.spend(hitsplat.getAmount(), client.getTickCount(), !thrallSized, npc.getId());
+				xpLedger.spend(hitsplat.getAmount(), tick(), !thrallSized, npc.getId());
 			}
 			// T-226: a hitsplat of an ordinary attack over the most one could deal opens a state with no signal of its own (the
 			// Hueycoatl's braziers, +30%).
-			if (!passedOn && damageModifiers.opensOnHitOverMax(npc) && ordinarySplatNow(client.getTickCount()))
+			if (!passedOn && damageModifiers.opensOnHitOverMax(npc) && ordinarySplatNow(tick()))
 			{
-				damageModifiers.onHitOverMax(npc, hitsplat.getAmount(), recentSplatMax(npc.getId(), client.getTickCount()));
+				damageModifiers.onHitOverMax(npc, hitsplat.getAmount(), recentSplatMax(npc.getId(), tick()));
 			}
 			final int previousMineTick = lastMineHitsplatTick;
-			lastMineHitsplatTick = client.getTickCount();
+			lastMineHitsplatTick = tick();
 			// T-154: a fight this splat opens reads the overhead bar at the tick's end, not before the splat is counted.
 			openingSplatIndex = npc.getIndex();
-			if (current == null || current.isEnded() || current.getTargetIndex() != npc.getIndex())
+			if (!inFight() || current.getTargetIndex() != npc.getIndex())
 			{
-				if (!playerDeath.opensFights(client.getTickCount()))
+				if (!playerDeath.opensFights(tick()))
 				{
 					return;
 				}
@@ -854,9 +811,9 @@ public class PvmPerformancePlugin extends Plugin
 					// Maggot King larva that had landed). Booked as an attack at the add: a tick in the boss's fight, with the
 					// weapon on cooldown after it.
 					if ((flew == null || flew.isEmpty()) && combatCalc.isMeleeEquipped()
-						&& !withinTicks(client.getTickCount(), lastAddBlowTick, 1))
+						&& !withinTicks(tick(), lastAddBlowTick, 1))
 					{
-						lastAddBlowTick = client.getTickCount();
+						lastAddBlowTick = tick();
 						recordAttackObserved(false, npc);
 					}
 					return;
@@ -871,9 +828,9 @@ public class PvmPerformancePlugin extends Plugin
 				{
 					final List<PendingHit> flew = pendingMineHits.remove(npc.getIndex());
 					if ((flew == null || flew.isEmpty()) && combatCalc.isMeleeEquipped()
-						&& !withinTicks(client.getTickCount(), lastAddBlowTick, 1))
+						&& !withinTicks(tick(), lastAddBlowTick, 1))
 					{
-						lastAddBlowTick = client.getTickCount();
+						lastAddBlowTick = tick();
 						recordAttackObserved(false, npc);
 					}
 					noteWeakAdd(npc, false);
@@ -897,7 +854,7 @@ public class PvmPerformancePlugin extends Plugin
 			if (barCheckOnReturn && npc.getIndex() == current.getTargetIndex())
 			{
 				barCheckOnReturn = false;
-				final int left = health.remaining(npc.getIndex(), client.getTickCount());
+				final int left = health.remaining(npc.getIndex(), tick());
 				final boolean fresh = BossAway.freshOnReturn(npc.getHealthRatio(), npc.getHealthScale(), left,
 					current.getMaxHp());
 				if (fresh)
@@ -912,7 +869,7 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			// Hitsplats arriving together are one attack: a claw special lands four across two ticks, a dark bow two on one.
 			// Grouped by adjacency, and nothing swings faster than two ticks, so no two real attacks merge.
-			final int tick = client.getTickCount();
+			final int tick = tick();
 			final Integer seen = lastHitsplatTick.put(npc.getIndex(), tick);
 			final AttackSplats.Burst open = bursts.get(npc.getIndex());
 			// Or a single-hit melee weapon's second splat at a boss whose slam is punished (T-086): the punish and the weapon's
@@ -948,7 +905,7 @@ public class PvmPerformancePlugin extends Plugin
 			// What it had just before this splat (T-103), for the attack landing now: its own damage is counted further down.
 			// T-146: its overhead bar as the splat lands. T-154: read at the tick's end, once every splat of this tick is
 			// counted: the bar already shows them all as the first arrives.
-			overheadBarDue(npc, "as a splat of mine landed");
+			overheadBarDue(npc);
 			noteCapBeforeLanding(npc.getIndex());
 			resolvePendingSample(npc.getIndex());
 			// A cast waiting on an answer has it the moment one of my hitsplats DEALS DAMAGE to the NPC it was aimed at; nothing
@@ -990,7 +947,7 @@ public class PvmPerformancePlugin extends Plugin
 			}
 			if (!passedOn)
 			{
-				maxHits.splat(npc.getIndex(), client.getTickCount(), hitsplat.getAmount());
+				maxHits.splat(npc.getIndex(), tick(), hitsplat.getAmount());
 			}
 			// Melee, plus a projectile-less cast the animation route did not recognise; everything else is booked from its
 			// projectile. That route sees misses and this one cannot, so it books first and this is only here so an unknown cast
@@ -998,37 +955,37 @@ public class PvmPerformancePlugin extends Plugin
 			// so is exactly as late as the spell was slow.
 			final int castLag = magicHitDelay(castDistance(npc));
 			final boolean unbookedCast = combatCalc.castLandsWithoutProjectile()
-				&& !withinTicks(client.getTickCount(), lastCastBookedTick, castLag);
+				&& !withinTicks(tick(), lastCastBookedTick, castLag);
 			// Melee as it was when the blow was THROWN, not as the client shows it now. A swap is not wielded until the tick
 			// after it, so swinging and then switching to a blowpipe left the melee hitsplat arriving while a ranged weapon was
 			// on screen - the attack was never booked and its damage counted against no expectation. Only non-projectile
 			// hitsplats reach here, so widening this cannot claim a ranged attack.
 			final boolean meleeRecently = combatCalc.isMeleeEquipped()
-				|| withinTicks(client.getTickCount(), lastMeleeTick, MELEE_SWAP_GRACE_TICKS);
+				|| withinTicks(tick(), lastMeleeTick, MELEE_SWAP_GRACE_TICKS);
 			// A ranged or magic splat that arrived as no projectile of mine: one whose projectile was not taken as mine, which
 			// target switching causes (T-021: the Abyssal Sire's respiratory systems on 78, 82 and 100, each paid for by a
 			// Ranged drop four ticks before). Booked from the drop's tick when the experience paid for it.
-			final int shot = arrivedFromFlight ? Integer.MIN_VALUE : unseenShotThrown(npc.getIndex(), tick, paidOnTick);
+			final int shot = arrivedFromFlight ? NEVER : unseenShotThrown(npc.getIndex(), tick, paidOnTick);
 			// Paid for by Ranged or Magic, it was a shot or a cast whatever is in hand now (T-136: a Purging staff cast at the
 			// Judge of Yama, landing with the Emberlight back in hand, was booked as a melee blow two ticks after its throw).
-			final boolean paidAsShot = shot != Integer.MIN_VALUE && paidByShot;
+			final boolean paidAsShot = shot != NEVER && paidByShot;
 			final boolean melee = (meleeRecently || unbookedCast) && !paidAsShot;
-			final int unseenShot = melee ? Integer.MIN_VALUE : shot;
+			final int unseenShot = melee ? NEVER : shot;
 			// A melee blow seen after switching off the melee weapon is still a melee blow, a tick old (T-065); only a cast the
 			// animation route missed is as late as its spell.
-			final int bookingLag = unseenShot != Integer.MIN_VALUE ? tick - unseenShot
+			final int bookingLag = unseenShot != NEVER ? tick - unseenShot
 				: combatCalc.isMeleeEquipped() || !unbookedCast ? MELEE_BOOKING_LAG : castLag;
 			// T-255: a thrall-sized splat that would book a blow thrown while the weapon was still on cooldown is no blow: the
 			// thrall's (T-003). Its damage counts; it books nothing. Not where a slam is punished (T-086): that blow doesn't
 			// wait for the cooldown.
-			final boolean booked = !arrivedFromFlight && (melee || unseenShot != Integer.MIN_VALUE)
+			final boolean booked = !arrivedFromFlight && (melee || unseenShot != NEVER)
 				&& !(melee && thrallSized && punishRuleFor(npc.getId()) == null
 				&& thrownInCooldown(tick - bookingLag, attackDueTick, lastAttackFromProjectile))
 				&& burstBooked.add(npc.getIndex());
 			if (booked)
 			{
 				recordAttackObserved(false, npc, bookingLag, melee);
-				if (unseenShot != Integer.MIN_VALUE)
+				if (unseenShot != NEVER)
 				{
 					// It went out on the drop's tick, which is what says the weapon was busy from then and which loadout threw it.
 					lastAttackSeenTick = unseenShot;
@@ -1048,7 +1005,7 @@ public class PvmPerformancePlugin extends Plugin
 				health.damage(npc.getIndex(), npc.getId(), hitsplat.getAmount(), tick);
 				noteElementalKill(npc, tick);
 			}
-			countSplat(npc, tick, hitsplat.getAmount(), booked ? tick - bookingLag : Integer.MIN_VALUE, flight);
+			countSplat(npc, tick, booked ? tick - bookingLag : NEVER, flight);
 			attributeForTimeline(current, npc.getIndex());
 		}
 		else if (actor instanceof NPC && !hitsplat.isMine())
@@ -1090,7 +1047,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean thrownInCooldown(int thrownTick, int attackDueTick, boolean lastFromProjectile)
 	{
-		return attackDueTick != Integer.MIN_VALUE && thrownTick < attackDueTick - (lastFromProjectile ? 1 : 0);
+		return attackDueTick != NEVER && thrownTick < attackDueTick - (lastFromProjectile ? 1 : 0);
 	}
 
 	/** T-153: whether a landed attack counts as one in its fight: not in an unscored one, where none was expected. */
@@ -1162,7 +1119,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void notePassedOn(int amount)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (passedOnTick != tick)
 		{
 			settleUnseenCoreHit(true);
@@ -1181,14 +1138,14 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void settleUnseenCoreHit(boolean now)
 	{
-		if (passedOnTick == Integer.MIN_VALUE)
+		if (passedOnTick == NEVER)
 		{
 			return;
 		}
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (coreSplatTick == passedOnTick)
 		{
-			passedOnTick = Integer.MIN_VALUE;
+			passedOnTick = NEVER;
 			return;
 		}
 		if (!now && tick <= passedOnTick)
@@ -1197,7 +1154,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		final int core = unseenCoreHit(passedOnAmount);
 		final Fight fight = passedOnFight;
-		passedOnTick = Integer.MIN_VALUE;
+		passedOnTick = NEVER;
 		if (fight == null || fight.isEnded() || core <= 0)
 		{
 			return;
@@ -1215,7 +1172,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-153: a splat of {@link #notAnAttack}: counted on the target, in no one's damage, and opening no fight. */
 	private void onSplatNoAttackMade(NPC npc, Hitsplat hitsplat)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final int amount = hitsplat.getAmount();
 		health.damage(npc.getIndex(), npc.getId(), amount, tick);
 		damageByIndex.merge(npc.getIndex(), Math.max(0, amount), Integer::sum);
@@ -1228,7 +1185,7 @@ public class PvmPerformancePlugin extends Plugin
 	private void onSplatOnMe(Hitsplat hitsplat, long now)
 	{
 		final HitsplatKind kind = HitsplatKind.onPlayer(hitsplat.getHitsplatType());
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			return;
 		}
@@ -1270,7 +1227,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int index = npc.getIndex();
 		final int amount = hitsplat.getAmount();
 		final int type = hitsplat.getHitsplatType();
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		// T-106: another's splat with no other player there is the room's (Araxxor's Ruptura explosions, his own cleave).
 		final int others = hitsplat.isOthers() ? otherPlayersNear() : 0;
 		final int leftBefore = health.remaining(index, tick);
@@ -1328,7 +1285,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private Fight bookedFightFor(NPC npc)
 	{
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			return null;
 		}
@@ -1421,7 +1378,7 @@ public class PvmPerformancePlugin extends Plugin
 	 *                         or {@code Integer.MIN_VALUE} if it booked none
 	 * @param flight           the projectile attack this splat arrived as, or null
 	 */
-	private void countSplat(NPC npc, int tick, int amount, int bookedThrownTick, PendingHit flight)
+	private void countSplat(NPC npc, int tick, int bookedThrownTick, PendingHit flight)
 	{
 		final int index = npc.getIndex();
 		if (flight != null)
@@ -1430,7 +1387,7 @@ public class PvmPerformancePlugin extends Plugin
 				AttackSplats.specialNear(recentSpecDrops, flight.thrownTick), flight.weapon, flight.bookedTick));
 			return;
 		}
-		if (bookedThrownTick != Integer.MIN_VALUE)
+		if (bookedThrownTick != NEVER)
 		{
 			final PendingHit blow = attackThrownOn(bookedThrownTick, tick, npc.getId(), bookedThrownTick);
 			bursts.put(index, new AttackSplats.Burst(bookedThrownTick, tick, blow.ordinary, blow.special,
@@ -1502,10 +1459,21 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
+	private int tick()
+	{
+		return client.getTickCount();
+	}
+
+	/** Whether a fight is open: one started and not ended. */
+	private boolean inFight()
+	{
+		return current != null && !current.isEnded();
+	}
+
 	/** Closes the tick's experience into an award. Run first in the tick. */
 	private void trackXp()
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		delayedSplats.prune(tick);
 		final boolean[] cannotReport = new boolean[XpLedger.SKILLS.length];
 		for (int i = 0; i < cannotReport.length; i++)
@@ -1514,8 +1482,8 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// The fight's target, or what the player is aimed at: a melee blow pays its drop the tick before its splat opens
 		// the fight, and read against no target its bonus would be missing.
-		int targetId = current != null && !current.isEnded() ? targetLiveId : -1;
-		int targetIndex = current != null && !current.isEnded() ? current.getTargetIndex() : -1;
+		int targetId = inFight() ? targetLiveId : -1;
+		int targetIndex = inFight() ? current.getTargetIndex() : -1;
 		final Player me = client.getLocalPlayer();
 		// Or rather what the player is aimed at, when that is an npc (T-086, T-092): the drop is on the attack's tick, so it
 		// pays at the bonus of the npc that attack was on. A shot at a Maggot King larva read at the King's x2.45 was
@@ -1536,7 +1504,7 @@ public class PvmPerformancePlugin extends Plugin
 			// T-136: the drop is on the attack's tick, so it proves a throw before its booking arrives.
 			xpThrowTick = tick;
 			xpThrowNpcIndex = targetIndex;
-			noteThrowKnown(tick, targetIndex, "XP");
+			noteThrowKnown(tick, targetIndex);
 			bookSplash(award, tick);
 		}
 		xpLedger.expire(tick);
@@ -1582,8 +1550,8 @@ public class PvmPerformancePlugin extends Plugin
 		if (clicked != null)
 		{
 			clickedNpcIndex = clicked.getIndex();
-			clickedNpcTick = client.getTickCount();
-			engagedNpcs.put(clicked.getIndex(), client.getTickCount());
+			clickedNpcTick = tick();
+			engagedNpcs.put(clicked.getIndex(), tick());
 		}
 		if (event.getMenuAction() != MenuAction.WIDGET_TARGET_ON_NPC || !client.isWidgetSelected())
 		{
@@ -1618,7 +1586,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		if (countedProjectiles.put(projectileKey(projectile, (NPC) target), client.getTickCount()) != null)
+		if (countedProjectiles.put(projectileKey(projectile, (NPC) target), tick()) != null)
 		{
 			return; // this projectile was already counted on an earlier frame
 		}
@@ -1638,7 +1606,7 @@ public class PvmPerformancePlugin extends Plugin
 		if (!isProjectileMine(projectile, me, target))
 		{
 			// T-145: what flew as a special went out, for the next log to name Soul Rend's projectile, if it has one.
-			if (specThrowTick != Integer.MIN_VALUE && client.getTickCount() - specThrowTick <= 1)
+			if (specThrowTick != NEVER && tick() - specThrowTick <= 1)
 			{
 				final Actor from = projectile.getSourceActor();
 			}
@@ -1648,11 +1616,11 @@ public class PvmPerformancePlugin extends Plugin
 		// is everything this sets up - the figures the attack is scored against and the pending hit that says where its
 		// hitsplat came from - which a neighbour's projectile could overwrite. First one wins: there is nothing to choose
 		// between them, and taking the first at least keeps the figures and the hit consistent with each other.
-		if (acceptedProjectileTick == client.getTickCount())
+		if (acceptedProjectileTick == tick())
 		{
 			return;
 		}
-		acceptedProjectileTick = client.getTickCount();
+		acceptedProjectileTick = tick();
 
 		final NPC npc = (NPC) target;
 		if (EncounterGroup.isIgnored(npc.getId()))
@@ -1662,7 +1630,7 @@ public class PvmPerformancePlugin extends Plugin
 		final long now = System.currentTimeMillis();
 		// A shot at one of the boss's adds swatted in passing leaves the boss's fight open (T-084: Zulrah's snakelings).
 		if (!swattedAddOfOpenBoss(npc, now, false)
-			&& (current == null || current.isEnded() || current.getTargetIndex() != npc.getIndex()))
+			&& (!inFight() || current.getTargetIndex() != npc.getIndex()))
 		{
 			if (!isFightable(npc))
 			{
@@ -1681,8 +1649,8 @@ public class PvmPerformancePlugin extends Plugin
 		noteBossAttacked(npc);
 		final int lands = landingTick(projectile);
 		pendingMineHits.computeIfAbsent(npc.getIndex(), k -> new ArrayList<>())
-			.add(attackThrownOn(startTick(projectile), lands, npc.getId(), projectileBookedTick(client.getTickCount())));
-		noteThrowKnown(startTick(projectile), npc.getIndex(), "projectile");
+			.add(attackThrownOn(startTick(projectile), lands, npc.getId(), projectileBookedTick(tick())));
+		noteThrowKnown(startTick(projectile), npc.getIndex());
 		noteDartInFlight(projectile.getId(), startTick(projectile));
 		// A projectile is never a spell that has none (T-066): a shadow spell clicked at a boss it stuns and still in hand
 		// is not what this is, whatever the cast animation did. The bow's next shot was scored as the Shadow Rush before it.
@@ -1726,7 +1694,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean tooSoonToBeMine(int firedTick, int lastAttackTick, int fastestSpeed)
 	{
-		return lastAttackTick != Integer.MIN_VALUE && firedTick < lastAttackTick + fastestSpeed;
+		return lastAttackTick != NEVER && firedTick < lastAttackTick + fastestSpeed;
 	}
 
 	/**
@@ -1798,9 +1766,9 @@ public class PvmPerformancePlugin extends Plugin
 		// because getInteracting lapses between a cast leaving and its projectile appearing. The check above does the work.
 		final NPC aimedAt = (NPC) target;
 		final boolean engaged = (clickedNpcIndex == aimedAt.getIndex()
-				&& client.getTickCount() - clickedNpcTick <= CLICK_ATTRIBUTION_TICKS)
+				&& tick() - clickedNpcTick <= CLICK_ATTRIBUTION_TICKS)
 			|| me.getInteracting() == target
-			|| (current != null && !current.isEnded()
+			|| (inFight()
 				&& current.getTargetIndex() == aimedAt.getIndex())
 			|| engagedLately(aimedAt.getIndex());
 		return engaged;
@@ -1810,7 +1778,7 @@ public class PvmPerformancePlugin extends Plugin
 	private boolean engagedLately(int npcIndex)
 	{
 		final Integer last = engagedNpcs.get(npcIndex);
-		return last != null && client.getTickCount() - last <= CLICK_ATTRIBUTION_TICKS;
+		return last != null && tick() - last <= CLICK_ATTRIBUTION_TICKS;
 	}
 
 	// What the player is interacting with this tick, kept for the click window: see engagedNpcs.
@@ -1820,11 +1788,11 @@ public class PvmPerformancePlugin extends Plugin
 		final Actor target = me == null ? null : me.getInteracting();
 		if (target instanceof NPC)
 		{
-			engagedNpcs.put(((NPC) target).getIndex(), client.getTickCount());
+			engagedNpcs.put(((NPC) target).getIndex(), tick());
 		}
-		if (client.getTickCount() % 5 == 0)
+		if (tick() % 5 == 0)
 		{
-			engagedNpcs.values().removeIf(t -> client.getTickCount() - t > CLICK_ATTRIBUTION_TICKS);
+			engagedNpcs.values().removeIf(t -> tick() - t > CLICK_ATTRIBUTION_TICKS);
 		}
 	}
 
@@ -1834,7 +1802,7 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		final int ticksAgo = Math.max(0,
 			(client.getGameCycle() - projectile.getStartCycle()) / CYCLES_PER_TICK);
-		final LocalPoint then = recentTiles.get(client.getTickCount() - ticksAgo);
+		final LocalPoint then = recentTiles.get(tick() - ticksAgo);
 		final LocalPoint here = me.getLocalLocation();
 		if (then != null
 			&& Math.abs(projectile.getX1() - then.getX()) <= TILE_SLACK * LOCAL_TILE_SIZE
@@ -1969,9 +1937,9 @@ public class PvmPerformancePlugin extends Plugin
 		// The player's hitpoints reaching 0 is one of the two death signals (T-100); back above 0 is the respawn. Only once
 		// the stats are loaded: a first reading at login is not a death.
 		if (client.getGameState() == GameState.LOGGED_IN && client.getRealSkillLevel(Skill.HITPOINTS) > 0
-			&& playerDeath.hitpoints(event.getBoostedLevel(), client.getTickCount()))
+			&& playerDeath.hitpoints(event.getBoostedLevel(), tick()))
 		{
-			playerDied("hitpoints 0");
+			playerDied();
 		}
 		// Only a rise in experience counts: this event also fires for a level change, and hitpoints has one every time the
 		// player regenerates or eats.
@@ -1998,8 +1966,8 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void noteDamageDealt()
 	{
-		damageDealtTicks.add(client.getTickCount());
-		damageDealtTicks.removeIf(t -> client.getTickCount() - t > PRAYER_HISTORY_TICKS);
+		damageDealtTicks.add(tick());
+		damageDealtTicks.removeIf(t -> tick() - t > PRAYER_HISTORY_TICKS);
 	}
 
 	@Subscribe
@@ -2013,7 +1981,7 @@ public class PvmPerformancePlugin extends Plugin
 		// A splash produces no hitsplat, so this is what sees a missed cast - but only the fast route: it needs the spotanim
 		// id to be right and the splash to land on the NPC the fight is open on, neither of which holds for an area spell.
 		// resolveCasts answers the same question without either.
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			return;
 		}
@@ -2067,12 +2035,12 @@ public class PvmPerformancePlugin extends Plugin
 		while (waiting.hasNext())
 		{
 			final PendingCast cast = waiting.next();
-			if (client.getTickCount() < cast.resolveTick)
+			if (tick() < cast.resolveTick)
 			{
 				continue;
 			}
 			waiting.remove();
-			if (cast.connected || current == null || current.isEnded())
+			if (cast.connected || !inFight())
 			{
 				continue;
 			}
@@ -2104,27 +2072,27 @@ public class PvmPerformancePlugin extends Plugin
 		// was judged against the whip switched to by then. Cheap: the search is held until the weapon, style, target or
 		// carried items change.
 		// The id the shown fight's target wears now, not the one the fight opened on: a boss's phases are different stats.
-		final int shownId = shown == null ? -1 : targetIdOn(shown, client.getTickCount());
+		final int shownId = shown == null ? -1 : targetIdOn(shown, tick());
 		// A sample whose attack should long since have landed is dropped, so a resolve that never comes cannot wait for the
 		// next fight's hitsplat.
-		pendingSamples.removeIf(sample -> client.getTickCount() - sample.tick > PENDING_SAMPLE_TICKS);
+		pendingSamples.removeIf(sample -> tick() - sample.tick > PENDING_SAMPLE_TICKS);
 		// The speed of the weapon that will throw an attack on this tick. Asked at the booking it answers for whatever is
 		// held by then, and worse: the combat tab lags a swap by a tick, so rapid would be read off the old style and applied
 		// to the new weapon's speed.
-		speedByTick.put(client.getTickCount(), combatCalc.attackSpeedTicks());
-		weaponByTick.put(client.getTickCount(), combatCalc.equippedWeaponId());
-		meleeByTick.put(client.getTickCount(), combatCalc.isMeleeEquipped());
-		spellByTick.put(client.getTickCount(), combatCalc.timelineSpell());
+		speedByTick.put(tick(), combatCalc.attackSpeedTicks());
+		weaponByTick.put(tick(), combatCalc.equippedWeaponId());
+		meleeByTick.put(tick(), combatCalc.isMeleeEquipped());
+		spellByTick.put(tick(), combatCalc.timelineSpell());
 		if (combatCalc.isMeleeEquipped())
 		{
-			lastMeleeTick = client.getTickCount();
+			lastMeleeTick = tick();
 		}
-		if (client.getTickCount() % 5 == 0)
+		if (tick() % 5 == 0)
 		{
-			speedByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
-			weaponByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
-			meleeByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
-			spellByTick.keySet().removeIf(t -> client.getTickCount() - t > SWITCH_HISTORY_TICKS);
+			speedByTick.keySet().removeIf(t -> tick() - t > SWITCH_HISTORY_TICKS);
+			weaponByTick.keySet().removeIf(t -> tick() - t > SWITCH_HISTORY_TICKS);
+			meleeByTick.keySet().removeIf(t -> tick() - t > SWITCH_HISTORY_TICKS);
+			spellByTick.keySet().removeIf(t -> tick() - t > SWITCH_HISTORY_TICKS);
 		}
 		if (shown != null)
 		{
@@ -2157,11 +2125,11 @@ public class PvmPerformancePlugin extends Plugin
 			row[EXP_VARIANCE] = expectedVariance;
 			row[EXP_SPEC_VARIANCE] = expectedSpecVariance;
 			row[EXP_CAP] = rowCap(capLeft(shown.getTargetIndex()), combatCalc.figuresCap(shownId));
-			expectedByTick.put(client.getTickCount(), row);
-			rowIndexByTick.put(client.getTickCount(), shown.getTargetIndex());
+			expectedByTick.put(tick(), row);
+			rowIndexByTick.put(tick(), shown.getTargetIndex());
 			if (targetNpc != null && targetNpc.getId() == shownId && damageModifiers.opensOnHitOverMax(targetNpc))
 			{
-				splatMaxByTick.put(client.getTickCount(), new int[]{shownId, combatCalc.largestHitsplatMax(shownId)});
+				splatMaxByTick.put(tick(), new int[]{shownId, combatCalc.largestHitsplatMax(shownId)});
 			}
 			// T-087: the row above scores the attack going out now with every modifier it lands with. What is shown live
 			// leaves out the ones the player must not be told about - the Maggot King's slam and punish - so the overlay and the side
@@ -2190,18 +2158,18 @@ public class PvmPerformancePlugin extends Plugin
 					combatCalc.setLiveFigures(false);
 				}
 			}
-			expectedByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
-			rowIndexByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
-			modifiersByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
-			splatMaxByTick.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
+			expectedByTick.keySet().removeIf(t -> tick() - t > RECENT_TILES);
+			rowIndexByTick.keySet().removeIf(t -> tick() - t > RECENT_TILES);
+			modifiersByTick.keySet().removeIf(t -> tick() - t > RECENT_TILES);
+			splatMaxByTick.keySet().removeIf(t -> tick() - t > RECENT_TILES);
 			// Once per target, and again whenever the version in use changes or the defence has moved (Vardorvis's follows his
 			// hitpoints), so a log shows the figures the attacks were judged by as they changed. Not gated on the debug
 			// setting: the panel's saved window keeps every line whether or not the file is being written.
 			final MonsterStatsProvider.MonsterStats judgedBy = monsterStats.get(expectedForNpcId);
 			final String version = judgedBy == null ? null : judgedBy.getVersion();
-			final int defence = judgedBy == null ? Integer.MIN_VALUE : judgedBy.getDefenceLevel();
+			final int defence = judgedBy == null ? NEVER : judgedBy.getDefenceLevel();
 			if (expectedForNpcId != debuggedExpectedId
-				|| !java.util.Objects.equals(version, debuggedExpectedVersion)
+				|| !Objects.equals(version, debuggedExpectedVersion)
 				|| Math.abs(defence - debuggedExpectedDefence) >= EXPECTED_LOG_DEFENCE_STEP)
 			{
 				debuggedExpectedId = expectedForNpcId;
@@ -2218,8 +2186,8 @@ public class PvmPerformancePlugin extends Plugin
 						+ "%.2f%s%s%s",
 					shown.getTargetName(), expectedForNpcId,
 					judgedBy == null ? "" : String.format(", '%s' def %d, %d hp left (%s)", version, defence,
-						health.remaining(shown.getTargetIndex(), client.getTickCount()),
-						health.source(shown.getTargetIndex(), client.getTickCount())),
+						health.remaining(shown.getTargetIndex(), tick()),
+						health.source(shown.getTargetIndex(), tick())),
 					combatCalc.styleLabel(), combatCalc.offensivePrayerLabel(),
 					CombatCalc.maxHitLabel(expectedOwnMaxHit, expectedProcs), expectedAccuracy, expectedAverageHit,
 					expectedDps, combatCalc.targetEffectsNote(expectedForNpcId), expectedAccuracy < 0 ? "  <- NO MONSTER STATS FOR THIS ID" : "",
@@ -2246,7 +2214,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-073: with no monster, as above, for the DPS overlay gone idle. Once a tick, and only then.
 		if (shown != null && config.overlayAlwaysDps()
-			&& LoadoutOverlay.idle(client.getTickCount(), lastAttackSeenTick, config.overlayDpsIdleSeconds()))
+			&& LoadoutOverlay.idle(tick(), lastAttackSeenTick, config.overlayDpsIdleSeconds()))
 		{
 			idleMaxHit = combatCalc.maxHit(-1);
 			idleSpecMaxHit = combatCalc.specialAttackMaxHit(-1);
@@ -2301,7 +2269,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void bookSplash(XpLedger.Award award, int tick)
 	{
-		if (!award.splash() || current == null || current.isEnded() || withinTicks(tick, lastCastBookedTick, 1))
+		if (!award.splash() || !inFight() || withinTicks(tick, lastCastBookedTick, 1))
 		{
 			return;
 		}
@@ -2337,7 +2305,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-160: it drains nothing, whatever lands on its tick; and what does land is logged once its window is over.
 		drain.onSplashedSpecial(p.npc.getIndex(), p.tick);
-		if (current == null || current.isEnded() || current.getTargetIndex() != p.npc.getIndex())
+		if (!inFight() || current.getTargetIndex() != p.npc.getIndex())
 		{
 			return;
 		}
@@ -2352,7 +2320,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-145: whether a special thrown on {@code throwTick} has paid no experience since: none on its tick or after. */
 	static boolean splashedSpecial(int throwTick, int lastXpTick)
 	{
-		return lastXpTick == Integer.MIN_VALUE || lastXpTick < throwTick;
+		return lastXpTick == NEVER || lastXpTick < throwTick;
 	}
 
 	/**
@@ -2370,9 +2338,9 @@ public class PvmPerformancePlugin extends Plugin
 	 * T-213: the open fight's first throw at {@code npcIndex} is known on {@code tick}, before its booking: the fight is
 	 * under way, and the panel and overlay show it live, not as "no attacks yet". A throw at another npc changes nothing.
 	 */
-	private void noteThrowKnown(int tick, int npcIndex, String by)
+	private void noteThrowKnown(int tick, int npcIndex)
 	{
-		if (current == null || current.isEnded() || npcIndex < 0 || current.getTargetIndex() != npcIndex
+		if (!inFight() || npcIndex < 0 || current.getTargetIndex() != npcIndex
 			|| current.isThrowKnown())
 		{
 			return;
@@ -2395,7 +2363,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean specialWentOutFor(int attackOriginTick, int specFiredTick)
 	{
-		if (specFiredTick == Integer.MIN_VALUE || attackOriginTick < specFiredTick)
+		if (specFiredTick == NEVER || attackOriginTick < specFiredTick)
 		{
 			return false;
 		}
@@ -2431,7 +2399,7 @@ public class PvmPerformancePlugin extends Plugin
 				return drop;
 			}
 		}
-		return Integer.MIN_VALUE;
+		return NEVER;
 	}
 
 	/** T-137: the speed Scatter ashes leaves the Purging staff at after killing a demon (OSRS Wiki, Purging staff). */
@@ -2471,7 +2439,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int targetId = targetIdOn(fight, attackThrownTick);
 		// Where the worn items changed since the throw, the figures from before the switch, which recordAttackObserved found
 		// (T-065); otherwise the tick the attack left on, as before.
-		final boolean beforeSwitch = attackFiguresTick != Integer.MIN_VALUE;
+		final boolean beforeSwitch = attackFiguresTick != NEVER;
 		final int figuresTick = scoringTick();
 		if (attackIsMechanic)
 		{
@@ -2589,7 +2557,7 @@ public class PvmPerformancePlugin extends Plugin
 		// because the energy varp can arrive after that tick's onGameTick has already run, so whether the attack was a
 		// special is only reliably known by the time it is booked.
 		final int specDrop = unspentSpecialFor(unspentSpecDrops, attackOriginTick, attackTick);
-		final boolean special = specDrop != Integer.MIN_VALUE && specAverageHit >= 0;
+		final boolean special = specDrop != NEVER && specAverageHit >= 0;
 		double expectedChances =
 			combatCalc.attackLandChance(accuracy, targetId);
 		// T-185: the special's weapon: the one in hand as its energy fell. The tick before a switch is the ordinary row's
@@ -2639,7 +2607,7 @@ public class PvmPerformancePlugin extends Plugin
 		final boolean checkable = !special && combatCalc.maxIsOneSplat();
 		if (attackObservedLag == MELEE_BOOKING_LAG || attackObservedSplash)
 		{
-			maxHits.scored(fight.getTargetIndex(), client.getTickCount(), maxHit, checkable);
+			maxHits.scored(fight.getTargetIndex(), tick(), maxHit, checkable);
 			// Already landed: capped at what was left just before its splat (T-103), a thrall's in the tick between included.
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
@@ -2649,7 +2617,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			final FightTimeline line = timelines.of(fight);
 			final PendingSample pending = new PendingSample(fight,
-				fight.getTargetIndex(), client.getTickCount(), maxHit, expectedChances, averageHit, variance,
+				fight.getTargetIndex(), tick(), maxHit, expectedChances, averageHit, variance,
 				line == null ? null : line.latest(), checkable, capThen);
 			pending.scoredNpcId = targetId;
 			pending.shown = shown;
@@ -2711,7 +2679,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void recordAimedRow(Fight shown)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		aimedByTick.keySet().removeIf(t -> tick - t > RECENT_TILES);
 		final Player me = client.getLocalPlayer();
 		final Actor at = me == null ? null : me.getInteracting();
@@ -2772,7 +2740,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private int capLeft(int npcIndex)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (npcIndex < 0)
 		{
 			return -1;
@@ -2797,7 +2765,7 @@ public class PvmPerformancePlugin extends Plugin
 		final BossRules.PhaseCaps caps = npc == null ? null
 			: CombatCalc.phaseCaps(monsterStats == null ? null : monsterStats.rules(), npc.getId());
 		if (caps == null || caps.invulnerableWhileNpcs == null
-			|| !BossRules.PhaseCaps.onThreshold(health.capRemaining(npcIndex, client.getTickCount()), fightHitpoints(npc),
+			|| !BossRules.PhaseCaps.onThreshold(health.capRemaining(npcIndex, tick()), fightHitpoints(npc),
 			caps.percents))
 		{
 			return false;
@@ -2848,7 +2816,7 @@ public class PvmPerformancePlugin extends Plugin
 	 * than that, the rest was taken unseen: teammates' damage from before the fight opened (a Scavenger beast at 1 of
 	 * 30 in Eric's raid of 2026-11-01 13:02, [5570]-[5574], judged against 30 and its killing 1 uncapped).
 	 */
-	private void seeOverheadBar(NPC npc, int extra, String when)
+	private void seeOverheadBar(NPC npc, int extra)
 	{
 		if (npc == null)
 		{
@@ -2860,15 +2828,14 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		health.boundByRatio(npc.getIndex(), npc.getId(), ratio, scale, extra, tick);
 	}
 
 	// T-154: the npc whose splat of mine opened a fight this tick, and the overhead bar read due at the tick's end.
 	private int openingSplatIndex = -1;
 	private int overheadDueIndex = -1;
-	private int overheadDueTick = Integer.MIN_VALUE;
-	private String overheadDueWhen;
+	private int overheadDueTick = NEVER;
 
 	/**
 	 * T-154: the fight's target's overhead bar, to be read at this tick's end ({@link #readOverheadBarIfDue}). The game
@@ -2877,14 +2844,13 @@ public class PvmPerformancePlugin extends Plugin
 	 * bar of 108/120 (the boss bar 919, the count 944), and then counted as well. Every later Araxxor kill reconciled over
 	 * his full hitpoints by exactly that. By the tick's end every splat of the tick is counted.
 	 */
-	private void overheadBarDue(NPC npc, String when)
+	private void overheadBarDue(NPC npc)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (overheadDueIndex != npc.getIndex() || tick - overheadDueTick > 1)
 		{
 			overheadDueIndex = npc.getIndex();
 			overheadDueTick = tick;
-			overheadDueWhen = when;
 		}
 	}
 
@@ -2898,15 +2864,14 @@ public class PvmPerformancePlugin extends Plugin
 	private void readOverheadBarIfDue()
 	{
 		final int index = overheadDueIndex;
-		final String when = overheadDueWhen;
 		overheadDueIndex = -1;
 		// The tick it was due, or the one after should that tick's end have come before its splats.
-		if (index < 0 || client.getTickCount() - overheadDueTick > 1 || current == null || current.isEnded()
+		if (index < 0 || tick() - overheadDueTick > 1 || !inFight()
 			|| current.getTargetIndex() != index || targetNpc == null || targetNpc.getIndex() != index)
 		{
 			return;
 		}
-		seeOverheadBar(targetNpc, 0, when + ", read at the tick's end");
+		seeOverheadBar(targetNpc, 0);
 	}
 
 	// T-161: the gap the last HP ABOVE COUNT line gave, so the next is written only when it changes.
@@ -2923,13 +2888,13 @@ public class PvmPerformancePlugin extends Plugin
 	private void regenerateTarget()
 	{
 		final NPC npc = targetNpc;
-		if (current == null || current.isEnded() || away != null || npc == null || npc.getIndex() != current.getTargetIndex()
+		if (!inFight() || away != null || npc == null || npc.getIndex() != current.getTargetIndex()
 			|| npc.isDead())
 		{
 			return;
 		}
 		final int index = npc.getIndex();
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (raidType == null)
 		{
 			health.regenerate(index, tick);
@@ -2972,7 +2937,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** Notes what this npc had just before the first of my splats on it this tick (T-103). */
 	private void noteCapBeforeLanding(int npcIndex)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final int[] seen = capBeforeLanding.get(npcIndex);
 		if (seen == null || seen[0] != tick)
 		{
@@ -2994,7 +2959,7 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		final int[] seen = capBeforeLanding.get(npcIndex);
 		// T-153: a count run out on a target whose full hitpoints are known still says no attack deals more than them.
-		final int capNow = landingCap(seen != null && seen[0] == client.getTickCount() ? seen[1] : capLeft(npcIndex),
+		final int capNow = landingCap(seen != null && seen[0] == tick() ? seen[1] : capLeft(npcIndex),
 			health.trustedMaxHp(npcIndex));
 		final double[] recapped = LandingCap.recap(maxHit, chances, mean, variance, capThen, capNow);
 		if (recapped == null)
@@ -3065,8 +3030,8 @@ public class PvmPerformancePlugin extends Plugin
 	private void resolvePendingSample(int npcIndex)
 	{
 		// T-177: the form the npc wears as the splat lands, for an attack on the Wardens' core booked as it closed.
-		final int liveId = current != null && !current.isEnded() && current.getTargetIndex() == npcIndex
-			? targetIdOn(current, client.getTickCount()) : -1;
+		final int liveId = inFight() && current.getTargetIndex() == npcIndex
+			? targetIdOn(current, tick()) : -1;
 		for (int i = 0; i < pendingSamples.size(); i++)
 		{
 			final PendingSample sample = pendingSamples.get(i);
@@ -3087,7 +3052,7 @@ public class PvmPerformancePlugin extends Plugin
 				i--;
 				continue;
 			}
-			maxHits.scored(sample.npcIndex, client.getTickCount(), sample.maxHit, sample.checkable);
+			maxHits.scored(sample.npcIndex, tick(), sample.maxHit, sample.checkable);
 			// Capped at what was left as it landed, not as it was thrown (T-103).
 			final double[] at = cappedAtLanding(sample.maxHit, sample.accuracy, sample.averageHit, sample.variance,
 				sample.capThen, npcIndex);
@@ -3149,7 +3114,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			// Under the tick the attack is booked as thrown on, which the timeline knows it by (T-059): attackOriginTick is the
 			// tick its splat landed on for a melee blow, so the 25 waited under a tick no attack had.
-			delayedSplats.expect(fight.getTargetIndex(), client.getTickCount() + delay, AttackSplats.BLOOD_SACRIFICE_DAMAGE,
+			delayedSplats.expect(fight.getTargetIndex(), tick() + delay, AttackSplats.BLOOD_SACRIFICE_DAMAGE,
 				attackTick);
 		}
 	}
@@ -3163,18 +3128,18 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean onDelayedSpecialSplat(NPC npc, int amount, long now)
 	{
-		final int thrownTick = delayedSplats.claim(npc.getIndex(), client.getTickCount(), amount);
-		if (thrownTick == Integer.MIN_VALUE)
+		final int thrownTick = delayedSplats.claim(npc.getIndex(), tick(), amount);
+		if (thrownTick == NEVER)
 		{
 			return false;
 		}
-		if (current == null || current.isEnded() || current.getTargetIndex() != npc.getIndex())
+		if (!inFight() || current.getTargetIndex() != npc.getIndex())
 		{
 			return false;
 		}
 		current.recordDamageDealt(amount, now, false);
 		damageByIndex.merge(npc.getIndex(), amount, Integer::sum);
-		health.damage(npc.getIndex(), npc.getId(), amount, client.getTickCount());
+		health.damage(npc.getIndex(), npc.getId(), amount, tick());
 		final FightTimeline line = timelines.of(current);
 		if (line != null)
 		{
@@ -3216,7 +3181,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		final AttackSplats.Burst burst = bursts.get(npcIndex);
-		line.attributeSplat(burst == null ? Integer.MIN_VALUE : burst.bookedTick());
+		line.attributeSplat(burst == null ? NEVER : burst.bookedTick());
 	}
 
 	/**
@@ -3234,14 +3199,14 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		final NPC npc = event.getNpc();
 		// The held fight's target back in view on its own index (T-088): a burrow over.
-		if (away != null && current != null && !current.isEnded() && npc.getIndex() == away.npcIndex
+		if (away != null && inFight() && npc.getIndex() == away.npcIndex
 			&& away.isBack(npc.getId(), npc.getIndex(), client.getWorld(), false))
 		{
 			resumeFight(npc);
 		}
 		if (Thralls.isThrall(npc.getId()))
 		{
-			lastThrallSpawnTick = client.getTickCount();
+			lastThrallSpawnTick = tick();
 		}
 		final OlmPhase phase = OlmPhase.forNpc(npc.getId());
 		if (phase != null)
@@ -3251,13 +3216,13 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-163: what spawns during a boss's fight, and how near the boss, for an add no list knows. Kept only while one is
 		// open; judged only if the player attacks it.
-		if (!Thralls.isThrall(npc.getId()) && current != null && !current.isEnded()
+		if (!Thralls.isThrall(npc.getId()) && inFight()
 			&& npc.getIndex() != current.getTargetIndex() && bossFightOpen())
 		{
 			final WorldArea boss = targetNpc.getWorldArea();
 			final WorldArea area = npc.getWorldArea();
 			final int distance = boss == null || area == null ? -1 : boss.distanceTo(area);
-			unlistedAdds.spawned(npc.getIndex(), client.getTickCount(), distance == Integer.MAX_VALUE ? -1 : distance);
+			unlistedAdds.spawned(npc.getIndex(), tick(), distance == Integer.MAX_VALUE ? -1 : distance);
 		}
 	}
 
@@ -3279,7 +3244,7 @@ public class PvmPerformancePlugin extends Plugin
 		drain.onNpcChanged(npc);
 		// And may be one a damage modifier keys on (T-057: the Sire walking).
 		damageModifiers.onNpcChanged(npc);
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			closeRoomOnFall(npc);
 			return;
@@ -3289,7 +3254,7 @@ public class PvmPerformancePlugin extends Plugin
 			targetLiveId = npc.getId();
 			// A boss that heals a phase back starts its count again the moment it changes (T-020), not at the next tick's
 			// bar reading, which an attack landing this tick would be judged before.
-			health.noteId(npc.getIndex(), npc.getId(), client.getTickCount());
+			health.noteId(npc.getIndex(), npc.getId(), tick());
 			// Anything of mine still in the air was nulled by the change, and a cast waiting on damage that will never arrive is
 			// not a splash: left in place it resolves as one and arms the gauntlets against an enemy that never dodged anything.
 			// Only the pending cast is fooled - the experience is paid whether the damage lands or is nulled.
@@ -3353,7 +3318,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleAnimationChanged(AnimationChanged event)
 	{
-		if (event.getActor() instanceof NPC && current != null && !current.isEnded()
+		if (event.getActor() instanceof NPC && inFight()
 			&& ((NPC) event.getActor()).getIndex() == current.getTargetIndex())
 		{
 			noteBossAnimation((NPC) event.getActor());
@@ -3375,7 +3340,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		if (!combatCalc.castLandsWithoutProjectile()
-			|| client.getTickCount() < lastAttackSeenTick + combatCalc.attackSpeedTicks())
+			|| tick() < lastAttackSeenTick + combatCalc.attackSpeedTicks())
 		{
 			return;
 		}
@@ -3424,9 +3389,9 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		if (damageModifiers.hasModifiers(castAt))
 		{
-			damageModifiers.onPlayerCast(castAt, manual, client.getTickCount() + magicHitDelay(castDistance(castAt)));
+			damageModifiers.onPlayerCast(castAt, manual, tick() + magicHitDelay(castDistance(castAt)));
 		}
-		if (!booksFromAnimation(manual, stuns) || lastCastBookedTick == client.getTickCount())
+		if (!booksFromAnimation(manual, stuns) || lastCastBookedTick == tick())
 		{
 			// One with a projectile is booked from it, which spends the click.
 			return false;
@@ -3511,7 +3476,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static int speedSinceLastAttack(int delayResetTick, int lastAttackTick, int fastestSpeed)
 	{
-		return delayResetTick != Integer.MIN_VALUE && delayResetTick == lastAttackTick ? 1 : fastestSpeed;
+		return delayResetTick != NEVER && delayResetTick == lastAttackTick ? 1 : fastestSpeed;
 	}
 
 	/**
@@ -3535,7 +3500,7 @@ public class PvmPerformancePlugin extends Plugin
 	static int scoringTick(int beforeSwitchTick, boolean fromProjectile, boolean punish, boolean thrownHasFigures,
 		int thrownTick, int originTick)
 	{
-		if (beforeSwitchTick != Integer.MIN_VALUE)
+		if (beforeSwitchTick != NEVER)
 		{
 			return beforeSwitchTick;
 		}
@@ -3566,7 +3531,7 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean isMeleeBlow(boolean fromProjectile, boolean fromDrop, boolean fromCast, boolean mechanic, int thrownTick,
 		int originTick)
 	{
-		return !fromProjectile && !fromDrop && !fromCast && !mechanic && thrownTick != Integer.MIN_VALUE
+		return !fromProjectile && !fromDrop && !fromCast && !mechanic && thrownTick != NEVER
 			&& thrownTick < originTick;
 	}
 
@@ -3648,7 +3613,7 @@ public class PvmPerformancePlugin extends Plugin
 	private boolean bookCast(NPC target, boolean mechanic, boolean resetsDelay)
 	{
 		final long now = System.currentTimeMillis();
-		if (current == null || current.isEnded() || current.getTargetIndex() != target.getIndex())
+		if (!inFight() || current.getTargetIndex() != target.getIndex())
 		{
 			final CastAt at = castAt(isAttackable(target), isMonster(target),
 				() -> swattedAddOfOpenBoss(target, now, false), () -> swatOf(target));
@@ -3661,15 +3626,15 @@ public class PvmPerformancePlugin extends Plugin
 				startFight(target, now);
 			}
 		}
-		lastCastBookedTick = client.getTickCount();
+		lastCastBookedTick = tick();
 		if (!mechanic)
 		{
-			noteThrowKnown(client.getTickCount(), target.getIndex(), "cast");
+			noteThrowKnown(tick(), target.getIndex());
 		}
 		// Due when the damage would land: hitpoints xp arrives WITH THE DAMAGE, not at the cast. Judged on the cast tick,
 		// every cast read as a splash - the gauntlets armed on hits and expected damage counted at the cast.
 		final int distance = castDistance(target);
-		final int due = client.getTickCount() + magicHitDelay(distance);
+		final int due = tick() + magicHitDelay(distance);
 		if (!mechanic)
 		{
 			castsAwaiting.add(new PendingCast(target.getIndex(), due));
@@ -3678,7 +3643,7 @@ public class PvmPerformancePlugin extends Plugin
 		attackObservedFromCast = true;
 		attackIsMechanic = mechanic;
 		attackResetsDelay = resetsDelay;
-		delayResetTick = resetsDelay ? client.getTickCount() : Integer.MIN_VALUE;
+		delayResetTick = resetsDelay ? tick() : NEVER;
 		return true;
 	}
 
@@ -3722,7 +3687,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return (NPC) interacting;
 		}
-		return current != null && !current.isEnded() ? targetNpc : null;
+		return inFight() ? targetNpc : null;
 	}
 
 	/**
@@ -3735,7 +3700,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean withinTicks(int now, int since, int window)
 	{
-		return since != Integer.MIN_VALUE && (long) now - since <= window;
+		return since != NEVER && (long) now - since <= window;
 	}
 
 	/** The melee punish of this npc's boss (T-086: the Maggot King's slam), or null for none. */
@@ -3753,7 +3718,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void noteBossAnimation(NPC npc)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final int anim = npc.getAnimation();
 		lastBossAnim = anim;
 		bossAnimTicks.put(anim, tick);
@@ -3792,7 +3757,7 @@ public class PvmPerformancePlugin extends Plugin
 			sendToParty(PartyShare.build(LuckVsSkillUpdate.ROOM_END, partyRoom, roomAttacks(partyRoom), raidNumber(partyRoom)));
 		}
 		final Encounter room = currentEncounter;
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		if (room == null || room.isEnded() || !room.hasAttempts() || current == null
 			|| current.isEnded() || !PartyShare.due(tick, partyLastSent))
 		{
@@ -3947,9 +3912,9 @@ public class PvmPerformancePlugin extends Plugin
 	static final Set<Integer> HASTENS_ON_KILL = GameData.idSet(DATA, "hastensOnKill");
 
 	/** How many ticks sooner kills since {@code fromTick} bring the next attack (T-121): one each. */
-	static int hasteSince(java.util.NavigableMap<Integer, Integer> kills, int fromTick)
+	static int hasteSince(NavigableMap<Integer, Integer> kills, int fromTick)
 	{
-		if (fromTick == Integer.MIN_VALUE)
+		if (fromTick == NEVER)
 		{
 			return 0;
 		}
@@ -3976,7 +3941,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		elementalKills.merge(tick, 1, Integer::sum);
 		elementalKills.headMap(tick - 30).clear();
-		if (attackDueTick != Integer.MIN_VALUE)
+		if (attackDueTick != NEVER)
 		{
 			attackDueTick--;
 		}
@@ -4028,7 +3993,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** The fight's target despawned alive (T-088): its fight is held for it. */
 	private void leaveView(NPC npc)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final GameState state = client.getGameState();
 		away = new BossAway(npc.getId(), npc.getIndex(), current.getTargetName(), client.getWorld(), tick,
 			System.currentTimeMillis(), BossAway.playerLeft(state, lastLoadingTick, tick), lastBossAnim);
@@ -4046,13 +4011,13 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean canHold()
 	{
-		if (current == null || current.isEnded() || current.getAttempts() == 0)
+		if (!inFight() || current.getAttempts() == 0)
 		{
 			return false;
 		}
 		final int index = current.getTargetIndex();
 		final boolean targetDead = targetNpc != null && targetNpc.getIndex() == index && targetNpc.isDead();
-		final int left = health.remaining(index, client.getTickCount());
+		final int left = health.remaining(index, tick());
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
 			: current.getDamageDealt() > 0;
@@ -4132,7 +4097,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean swattedAddOfOpenBoss(NPC npc, long now, boolean collateral)
 	{
-		if (npc == null || current == null || current.isEnded() || current.getTargetIndex() == npc.getIndex())
+		if (npc == null || !inFight() || current.getTargetIndex() == npc.getIndex())
 		{
 			return false;
 		}
@@ -4155,7 +4120,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int addHp = isBoss ? -1 : fullHitpoints(npc.getId());
 		final int bossHp = current.getMaxHp();
 		final UnlistedAdds.Spawn spawn = unlistedAdds.spawnOf(npc.getIndex());
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final UnlistedAdds.Verdict verdict = UnlistedAdds.judge(true, isBoss, name, current.getTargetName(), addHp, bossHp,
 			spawn, tick, unlistedAdds.bossAttackTick());
 		if (verdict == UnlistedAdds.Verdict.ADD)
@@ -4179,7 +4144,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean bossFightOpen()
 	{
-		return current != null && !current.isEnded() && raidType == null && away == null
+		return inFight() && raidType == null && away == null
 			&& targetNpc != null && targetNpc.getIndex() == current.getTargetIndex() && !targetNpc.isDead()
 			&& !isMonster(current.getTargetName(), current.getTargetId(), false,
 				monsterStats == null ? null : monsterStats.rules());
@@ -4255,7 +4220,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-180: a boss's fight open, its target not this npc: a boss's encounter (its own parts and adds), or a boss alone. */
 	private boolean bossFightForAdds(NPC npc)
 	{
-		if (current == null || current.isEnded() || away != null
+		if (!inFight() || away != null
 			|| current.getTargetIndex() == npc.getIndex())
 		{
 			return false;
@@ -4290,9 +4255,9 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-163: the player's own attack on the open fight's target, what a provisional add's release counts from. */
 	private void noteBossAttacked(NPC npc)
 	{
-		if (npc != null && current != null && !current.isEnded() && current.getTargetIndex() == npc.getIndex())
+		if (npc != null && inFight() && current.getTargetIndex() == npc.getIndex())
 		{
-			unlistedAdds.bossAttacked(client.getTickCount());
+			unlistedAdds.bossAttacked(tick());
 		}
 	}
 
@@ -4343,10 +4308,10 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void closeRoomOnDeath(NPC npc, boolean fell, long now)
 	{
-		closeRoomOnDeath(npc.getId(), npc.getIndex(), npc.getName(), fell, now);
+		closeRoomOnDeath(npc.getId(), npc.getIndex(), fell, now);
 	}
 
-	private void closeRoomOnDeath(int npcId, int npcIndex, String name, boolean fell, long now)
+	private void closeRoomOnDeath(int npcId, int npcIndex, boolean fell, long now)
 	{
 		if (currentEncounter != null && currentEncounter.closesOnDeathOf(npcId, npcIndex, fell))
 		{
@@ -4360,7 +4325,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean killedByMessage(int messageTick, int messageIndex, int npcIndex, int tick)
 	{
-		return messageIndex == npcIndex && messageTick != Integer.MIN_VALUE && tick - messageTick >= 0
+		return messageIndex == npcIndex && messageTick != NEVER && tick - messageTick >= 0
 			&& tick - messageTick <= 1;
 	}
 
@@ -4395,9 +4360,9 @@ public class PvmPerformancePlugin extends Plugin
 	public void onActorDeath(ActorDeath event)
 	{
 		if (event.getActor() != null && event.getActor() == client.getLocalPlayer()
-			&& playerDeath.died(client.getTickCount()))
+			&& playerDeath.died(tick()))
 		{
-			playerDied("ActorDeath");
+			playerDied();
 		}
 	}
 
@@ -4409,11 +4374,11 @@ public class PvmPerformancePlugin extends Plugin
 	 * the death is marked, and the player's ticks count as nothing until they
 	 * attack again (a guess: no raid log yet).
 	 */
-	private void playerDied(String signal)
+	private void playerDied()
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final long now = System.currentTimeMillis();
-		final boolean targetDead = current != null && !current.isEnded() && targetNpc != null && targetNpc.isDead()
+		final boolean targetDead = inFight() && targetNpc != null && targetNpc.isDead()
 			&& targetNpc.getIndex() == current.getTargetIndex();
 		final PlayerDeath.Outcome outcome = PlayerDeath.outcome(raidType != null, currentEncounter, targetDead);
 		if (outcome == PlayerDeath.Outcome.KILL_STANDS)
@@ -4435,7 +4400,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		final Encounter room = currentEncounter;
-		if (current != null && !current.isEnded())
+		if (inFight())
 		{
 			finalizeFight(false, now, "the player died");
 		}
@@ -4452,14 +4417,14 @@ public class PvmPerformancePlugin extends Plugin
 	 * not join it to the next attempt under the same name. A killed room or an
 	 * empty one ends as before.
 	 */
-	private void endRoomLeft(Encounter room, long now, String why)
+	private void endRoomLeft(Encounter room, long now)
 	{
 		if (room != null && !room.isEnded() && room.hasAttempts() && !room.isKilled())
 		{
 			room.closeWithoutKill(now, "left");
 			return;
 		}
-		endRoom(room, now, why);
+		endRoom(room, now);
 	}
 
 	@Subscribe
@@ -4473,12 +4438,12 @@ public class PvmPerformancePlugin extends Plugin
 		final NPC npc = event.getNpc();
 		// T-174: gone on the tick of its kill message, or the next, is dead, whatever its dead flag says.
 		final boolean byMessage = !npc.isDead()
-			&& killedByMessage(killMessageTick, killMessageIndex, npc.getIndex(), client.getTickCount());
+			&& killedByMessage(killMessageTick, killMessageIndex, npc.getIndex(), tick());
 		// Before the fight on it is closed: whether it was the player's target, for the slayer table's check (T-090).
 		if (npc.isDead())
 		{
 			combatCalc.onNpcDiedForSlayer(npc, current != null && current.getTargetIndex() == npc.getIndex(),
-				client.getTickCount());
+				tick());
 		}
 		closeOnDespawn(npc, byMessage);
 		deadSince.remove(npc.getIndex());
@@ -4508,7 +4473,7 @@ public class PvmPerformancePlugin extends Plugin
 		// What it had left goes too - the server can hand its index to the next spawn. The fight's own target is kept until
 		// the fight is closed below, which reconciles against it. A dead one's damage as well: a respawn on the index
 		// would otherwise start at what the last one had left.
-		if (current == null || current.isEnded() || current.getTargetIndex() != npc.getIndex())
+		if (!inFight() || current.getTargetIndex() != npc.getIndex())
 		{
 			// T-175: a boss's form leaving alive in a raid (Akkha, teleporting away while his shadow is fought) comes back to
 			// the count it left with.
@@ -4526,7 +4491,7 @@ public class PvmPerformancePlugin extends Plugin
 				damageByIndex.remove(npc.getIndex());
 			}
 		}
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			return;
 		}
@@ -4535,7 +4500,7 @@ public class PvmPerformancePlugin extends Plugin
 		// despawned at [7717] not flagged dead: held as gone alive (T-088), its eleven ticks went uncounted and Yama's fight
 		// waited for a target switch.
 		final boolean dead = diedOnDespawn(npc.isDead() || killedByMessage, current.getTargetIndex() == npc.getIndex()
-			? health.remaining(npc.getIndex(), client.getTickCount()) : -1);
+			? health.remaining(npc.getIndex(), tick()) : -1);
 		if (current.getTargetIndex() == npc.getIndex() && !dead && away != null && away.npcIndex == npc.getIndex())
 		{
 			return;
@@ -4570,22 +4535,22 @@ public class PvmPerformancePlugin extends Plugin
 	// Advances the attack cooldown by a tick and books the tick as an attack, as wasted, or as still on cooldown.
 	private void trackAttackCooldown()
 	{
-		final boolean attacked = attackObservedTick == client.getTickCount();
+		final boolean attacked = attackObservedTick == tick();
 		attackObservedTick = -1;
 		// A held fight whose target never came back ends as left, at the tick it was last seen (T-088).
-		if (away != null && current != null && !current.isEnded() && away.timedOut(client.getTickCount(),
+		if (away != null && inFight() && away.timedOut(tick(),
 			System.currentTimeMillis()))
 		{
 			finalizeFight(false, away.millis, String.format("its target %s since tick %d, %d ticks: left",
 				away.cause == BossAway.Cause.OUT_OF_VIEW ? "out of view" : "held (" + away.describe() + ")", away.tick,
-				client.getTickCount() - away.tick));
+				tick() - away.tick));
 			away = null;
 		}
 
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
-			attackDueTick = Integer.MIN_VALUE;
-			lastBookedThrowTick = Integer.MIN_VALUE;
+			attackDueTick = NEVER;
+			lastBookedThrowTick = NEVER;
 			lastAttackFromProjectile = false;
 			return;
 		}
@@ -4606,7 +4571,7 @@ public class PvmPerformancePlugin extends Plugin
 			// The tick the attack went out on, which is the lag of whatever proved it and not a fixed offset. The prayer is read
 			// back from there, never live: read live it counts one switched on after the swing. The potion is taken as it stood
 			// when the attack went out, since drinking after it cannot have boosted it.
-			final int attackTick = client.getTickCount() - attackObservedLag;
+			final int attackTick = tick() - attackObservedLag;
 			// And the fight it was thrown IN, which is not always the one open now. A booking arrives a tick or two after the
 			// attack, and a kill in between opens the next fight first - so the last swings of one kill were being counted
 			// against the next, which began life reading two attacks and two switches before a blow had been struck.
@@ -4668,7 +4633,7 @@ public class PvmPerformancePlugin extends Plugin
 			final int targetId = targetIdOn(attacker, attackTick);
 			// T-137: whether a special threw it, asked before the scoring below spends its energy fall.
 			final int thrownDrop = unspentSpecialFor(unspentSpecDrops, attackOriginTick, attackTick);
-			final SpecialAttack thrownSpecial = thrownDrop == Integer.MIN_VALUE ? null
+			final SpecialAttack thrownSpecial = thrownDrop == NEVER ? null
 				: SpecialAttack.forItem(specialWeapon(specWeaponByDrop, thrownDrop,
 				weaponByTick.getOrDefault(heldTick(attackSwitchTick, attackTick), combatCalc.equippedWeaponId())));
 			// Whether this attack dealt damage, read from the tick it went out, which is where the gauntlets are armed or spent:
@@ -4695,7 +4660,7 @@ public class PvmPerformancePlugin extends Plugin
 			// the attack went out on and with the speed in force then - this is the booking tick, which trails the attack, so
 			// reading the speed here reads it off whatever is held now.
 			final Integer threwAt = speedByTick.get(heldTick(attackSwitchTick, attackTick));
-			final int speed = speedAfter(bookedSpeed(attackResetsDelay, attackDroppedCast && attackSwitchTick == Integer.MIN_VALUE,
+			final int speed = speedAfter(bookedSpeed(attackResetsDelay, attackDroppedCast && attackSwitchTick == NEVER,
 				threwAt, combatCalc.attackSpeedTicks()), thrownSpecial, attackResetsDelay);
 			final boolean punished = punishedAttack();
 			attackDueTick = dueAfter(punished, attackDueTick, attackTick, speed);
@@ -4712,7 +4677,7 @@ public class PvmPerformancePlugin extends Plugin
 			// Void Flare (a demon in the monster data) as it landed on 8245, and the next cast went out on 8245.
 			final MonsterStatsProvider.MonsterStats targetStats = monsterStats == null ? null : monsterStats.get(targetId);
 			if (!punished && scatterAshesKill(thrownSpecial, targetStats != null && targetStats.hasAttribute("demon"),
-				health.remaining(attacker.getTargetIndex(), client.getTickCount())))
+				health.remaining(attacker.getTargetIndex(), tick())))
 			{
 				attackDueTick = Math.min(attackDueTick, attackTick + SCATTER_ASHES_KILL_SPEED);
 			}
@@ -4765,7 +4730,7 @@ public class PvmPerformancePlugin extends Plugin
 		final BlowpipeDart dart = BlowpipeDart.fromUseTarget(Text.removeTags(event.getMenuTarget()));
 		if (dart != null)
 		{
-			rememberDart(dart, "darts used on the blowpipe, tick " + client.getTickCount());
+			rememberDart(dart, "darts used on the blowpipe, tick " + tick());
 		}
 	}
 
@@ -4782,7 +4747,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		rememberDart(dart, "blowpipe checked, tick " + client.getTickCount());
+		rememberDart(dart, "blowpipe checked, tick " + tick());
 	}
 
 	// T-150: a blowpipe shot of mine flies as its dart's projectile (gameval SpotanimID), so the dart is known from every
@@ -4795,7 +4760,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		rememberDart(dart, "seen in flight, tick " + client.getTickCount());
+		rememberDart(dart, "seen in flight, tick " + tick());
 	}
 
 	/** T-150: the Toxic blowpipe or the Blazing blowpipe, the two that shoot darts. */
@@ -4859,16 +4824,16 @@ public class PvmPerformancePlugin extends Plugin
 		attackObservedLag = bookingLag;
 		// Recorded here rather than at the booking, which is a tick or two later: this is what says a weapon is on cooldown,
 		// and it has to be true from the moment the attack goes out.
-		lastAttackSeenTick = client.getTickCount();
-		attackObservedTick = client.getTickCount();
+		lastAttackSeenTick = tick();
+		attackObservedTick = tick();
 		attackObservedFromProjectile = fromProjectile;
 		attackObservedFromCast = false;
 		attackObservedSplash = false;
 		attackIsMechanic = false;
 		attackResetsDelay = false;
-		delayResetTick = Integer.MIN_VALUE;
+		delayResetTick = NEVER;
 		attackDroppedCast = false;
-		attackOriginTick = client.getTickCount();
+		attackOriginTick = tick();
 		attackObservedNpcId = npcId;
 		attackObservedMaxHit = combatCalc.maxHit(npcId);
 		attackObservedAccuracy = combatCalc.hitChance(npcId);
@@ -4887,17 +4852,17 @@ public class PvmPerformancePlugin extends Plugin
 		// weapon: magic to ranged and staff to staff are the same case. Judged against the tick the attack was THROWN on
 		// (T-065): a projectile is seen two ticks after its throw, so a switch on the throw's tick was missed, and a bow of
 		// faerdhinen shot fired just before swapping to a blowpipe was scored as the blowpipe.
-		attackThrownTick = client.getTickCount() - bookingLag;
+		attackThrownTick = tick() - bookingLag;
 		// T-140: a melee blow carries a switch made on its own tick: in Eric's logs, 7 of 48 blows whose worn items changed on
 		// their throw's tick hit over the loadout from before it, each within the one after ([734] of the 19:06 log: a 56
 		// against the Tormented bracelet's 51, within the Barrows gloves' 56; the Judge's 54s with the Emberlight against the
 		// staff's 36). Shots and casts keep T-065's rule.
-		attackSwitchTick = switchSinceThrow(switchSearchFrom(attackThrownTick, meleeBlow), client.getTickCount(),
+		attackSwitchTick = switchSinceThrow(switchSearchFrom(attackThrownTick, meleeBlow), tick(),
 			gearChangeTicks);
 		// T-170: unless what was held before the switch couldn't have thrown it: a shot after switching back from the
 		// Soulflame horn, whose special only enticed, was scored as the horn's (Eric's duo Tombs of 2026-11-04, [72672] and
 		// [74124]: a 33 against the horn's max 21, the bow's XP on its throw).
-		if (attackSwitchTick != Integer.MIN_VALUE)
+		if (attackSwitchTick != NEVER)
 		{
 			final int before = heldTick(attackSwitchTick, attackThrownTick);
 			// The horn is a melee weapon whatever the combat tab has caught up with (a 5-tick crush, OSRS Wiki).
@@ -4905,7 +4870,7 @@ public class PvmPerformancePlugin extends Plugin
 				: settledMelee(before);
 			if (!couldHaveThrown(fromProjectile, meleeBlow, heldMelee))
 			{
-				attackSwitchTick = Integer.MIN_VALUE;
+				attackSwitchTick = NEVER;
 			}
 		}
 		// T-229: unless the throw's Magic carries a spell's base and the weapon held before the switch had no spell in hand
@@ -4913,13 +4878,13 @@ public class PvmPerformancePlugin extends Plugin
 		// on the tick of a switch from the Eye of Ayak was scored as the Eye's (max 32 for a 49), and one from the Soulflame
 		// horn as the horn's (max 16 for a 25): Eric's log of 2026-12-01, [74988] and [71620], each paying 43-44 Magic
 		// over its damage's share, the spell's base.
-		if (attackSwitchTick != Integer.MIN_VALUE)
+		if (attackSwitchTick != NEVER)
 		{
 			final int before = heldTick(attackSwitchTick, attackThrownTick);
 			final double base = xpLedger.spellBaseOn(attackThrownTick);
 			if (spellCastAfterSwitch(base, spellByTick.containsKey(before), spellByTick.get(before)))
 			{
-				attackSwitchTick = Integer.MIN_VALUE;
+				attackSwitchTick = NEVER;
 			}
 		}
 		// What it was thrown with decides whether another npc's splat in its window is its splash (T-092).
@@ -4940,7 +4905,7 @@ public class PvmPerformancePlugin extends Plugin
 				final double[] row = rowFor(expectedByTick.get(tick), aimedByTick.get(tick), thrownAtId, npc.getIndex());
 				return row != null && (int) row[EXP_NPC_ID] == thrownAtId && row[EXP_ACCURACY] >= 0;
 			}, SWITCH_LOOKBACK_TICKS);
-		if (attackFiguresTick != Integer.MIN_VALUE)
+		if (attackFiguresTick != NEVER)
 		{
 			final double[] earlier = rowFor(expectedByTick.get(attackFiguresTick), aimedByTick.get(attackFiguresTick),
 				thrownAtId, npc.getIndex());
@@ -4983,7 +4948,7 @@ public class PvmPerformancePlugin extends Plugin
 				earliest = Math.min(earliest, t);
 			}
 		}
-		return earliest == Integer.MAX_VALUE ? Integer.MIN_VALUE : earliest;
+		return earliest == Integer.MAX_VALUE ? NEVER : earliest;
 	}
 
 	/**
@@ -5072,9 +5037,9 @@ public class PvmPerformancePlugin extends Plugin
 	static int figuresTickBeforeSwitch(int thrownTick, int switchTick, Iterable<Integer> changeTicks,
 		java.util.function.IntPredicate hasFigures, int lookback)
 	{
-		if (switchTick == Integer.MIN_VALUE)
+		if (switchTick == NEVER)
 		{
-			return Integer.MIN_VALUE;
+			return NEVER;
 		}
 		int floor = switchTick - lookback;
 		for (int t : changeTicks)
@@ -5091,7 +5056,7 @@ public class PvmPerformancePlugin extends Plugin
 				return t;
 			}
 		}
-		return Integer.MIN_VALUE;
+		return NEVER;
 	}
 
 	/**
@@ -5111,7 +5076,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	static int heldTick(int switchTick, int otherwise)
 	{
-		return switchTick == Integer.MIN_VALUE ? otherwise : switchTick - 1;
+		return switchTick == NEVER ? otherwise : switchTick - 1;
 	}
 
 	// Notices the intended prayer going up part-way through a tick, so a prayer switched on and attacked with on the same
@@ -5127,9 +5092,9 @@ public class PvmPerformancePlugin extends Plugin
 		if (event.getContainerId() == InventoryID.WORN)
 		{
 			combatCalc.invalidateGear();
-			if (gearChangeTicks.isEmpty() || gearChangeTicks.peekLast() != client.getTickCount())
+			if (gearChangeTicks.isEmpty() || gearChangeTicks.peekLast() != tick())
 			{
-				gearChangeTicks.addLast(client.getTickCount());
+				gearChangeTicks.addLast(tick());
 				while (gearChangeTicks.size() > GEAR_CHANGES_KEPT)
 				{
 					gearChangeTicks.removeFirst();
@@ -5150,7 +5115,7 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	// T-135: the last tick a thrall spawned, for the Mark of Darkness's fallback (GearBonusCalc.markFromCasts).
-	private int lastThrallSpawnTick = Integer.MIN_VALUE;
+	private int lastThrallSpawnTick = NEVER;
 
 	/** T-135: the Mark of Darkness from its cast, when no message said so (T-139: GearBonusCalc.markFromCasts). */
 	private void inferMark(int tick, String castNote, int castMagic)
@@ -5183,7 +5148,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			damageModifiers.onGameMessage(targetNpc, message, event.getType().name());
 		}
-		if (gearBonuses.onGameMessage(message, client.getTickCount()))
+		if (gearBonuses.onGameMessage(message, tick()))
 		{
 			combatCalc.invalidateGear();
 		}
@@ -5211,7 +5176,7 @@ public class PvmPerformancePlugin extends Plugin
 		// The slayer task's count: the game's check on the slayer table (T-090).
 		if (event.getVarpId() == VarPlayerID.SLAYER_COUNT)
 		{
-			combatCalc.onSlayerCountChanged(client.getTickCount());
+			combatCalc.onSlayerCountChanged(tick());
 		}
 	}
 
@@ -5258,7 +5223,7 @@ public class PvmPerformancePlugin extends Plugin
 		// A first reading cannot be compared against anything, and energy that went up is regeneration rather than a special.
 		if (specialFired(previous, energy))
 		{
-			final int specFiredTick = client.getTickCount();
+			final int specFiredTick = tick();
 			// T-170: the Soulflame horn's Entice is no attack: it enchants up to three other players' next melee attack (25%
 			// each, OSRS Wiki, Soulflame horn) and deals nothing. Its fall pairs with no attack, so the shot after the switch
 			// back isn't booked as a special.
@@ -5276,7 +5241,7 @@ public class PvmPerformancePlugin extends Plugin
 				final Player me = client.getLocalPlayer();
 				final Actor aimed = me == null ? null : me.getInteracting();
 				specThrowNpcIndex = aimed instanceof NPC ? ((NPC) aimed).getIndex() : -1;
-				noteThrowKnown(specFiredTick, specThrowNpcIndex, "special's energy");
+				noteThrowKnown(specFiredTick, specThrowNpcIndex);
 				if (thrown.missShowsNothing() && aimed instanceof NPC)
 				{
 					pendingSpecial = new PendingSpecial(specFiredTick, (NPC) aimed, thrown);
@@ -5302,10 +5267,10 @@ public class PvmPerformancePlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
-		handleGameTick(tick);
+		handleGameTick();
 	}
 
-	private void handleGameTick(GameTick tick)
+	private void handleGameTick()
 	{
 		// T-164: where the player stands, for a hold a loading screen or a death leaves on the next.
 		instancedLastTick = client.isInInstancedRegion();
@@ -5326,19 +5291,19 @@ public class PvmPerformancePlugin extends Plugin
 		// T-177: a core hit passed on to a Warden that the client never showed on the core.
 		settleUnseenCoreHit(false);
 		// The target seen dead by the tick's end, for a blow landing next tick (T-115).
-		noteDead(targetNpc, client.getTickCount());
-		combatCalc.onSlayerTick(client.getTickCount());
+		noteDead(targetNpc, tick());
+		combatCalc.onSlayerTick(tick());
 		// First: the tick's experience has all arrived by now, and none of the splats it pays for can have.
 		trackXp();
 		// T-145: a Soul Rend thrown last tick that has paid no experience by now splashed.
-		bookSplashedSpecial(client.getTickCount());
+		bookSplashedSpecial(tick());
 		// The specials due this tick land their drains before anything works out an expectation (T-049).
 		drain.onGameTick();
 		// Damage-modifier windows that ran out (T-057), and the target's hitpoints for a state that opens on them (T-152).
 		damageModifiers.onGameTick(targetNpc);
 		RaidScaling.setTombsRaidLevel(gearBonuses.tombsRaidLevel());
 		// A buff whose fade message never came is let go once its duration is well past (T-026).
-		if (gearBonuses.tickBuffs(client.getTickCount()))
+		if (gearBonuses.tickBuffs(tick()))
 		{
 			combatCalc.invalidateGear();
 		}
@@ -5346,9 +5311,9 @@ public class PvmPerformancePlugin extends Plugin
 		noteEngaged();
 		startFightOnTarget();
 		// After any fight this tick opened, before anything is judged against the target: what it wears now.
-		if (current != null && !current.isEnded())
+		if (inFight())
 		{
-			targetIds.record(client.getTickCount(), current.getTargetIndex(), targetLiveId);
+			targetIds.record(tick(), current.getTargetIndex(), targetLiveId);
 		}
 		// Both before the attack is booked. The expected figures must describe the loadout that threw it, and the cast
 		// verdict must be on screen the moment the miss is known - safe ahead of the booking because a cast is never judged
@@ -5360,9 +5325,9 @@ public class PvmPerformancePlugin extends Plugin
 		// For ranged attacks where the player is right next to the target, the hitsplat can arrive on the exact same tick the
 		// projectile sets off. If it did, the hitsplat's resolvePendingSample call fired empty because trackAttackCooldown
 		// hadn't created the sample yet. Resolving again here catches that sample.
-		for (java.util.Map.Entry<Integer, Integer> entry : lastHitsplatTick.entrySet())
+		for (Map.Entry<Integer, Integer> entry : lastHitsplatTick.entrySet())
 		{
-			if (entry.getValue() == client.getTickCount())
+			if (entry.getValue() == tick())
 			{
 				resolvePendingSample(entry.getKey());
 			}
@@ -5370,28 +5335,28 @@ public class PvmPerformancePlugin extends Plugin
 		// The tick's splats against the max each attack was expected to have (T-056). After the last place that scores an
 		// attack (T-135): settled earlier in the tick, a shot booked from its drop (UNSEEN SHOT) and resolved just above met
 		// a tick already cleared of its splats, so none of Eric's 33 casts over their max at Yama was flagged.
-		maxHits.endTick(client.getTickCount());
+		maxHits.endTick(tick());
 
 		final Player me = client.getLocalPlayer();
 		if (me != null && me.getLocalLocation() != null)
 		{
-			recentTiles.put(client.getTickCount(), me.getLocalLocation());
-			if (client.getTickCount() % 5 == 0)
+			recentTiles.put(tick(), me.getLocalLocation());
+			if (tick() % 5 == 0)
 			{
-				recentTiles.keySet().removeIf(t -> client.getTickCount() - t > RECENT_TILES);
+				recentTiles.keySet().removeIf(t -> tick() - t > RECENT_TILES);
 			}
 		}
 
 		// Drop projectiles that have landed so the set doesn't retain them.
-		countedProjectiles.values().removeIf(seen -> client.getTickCount() - seen > PROJECTILE_KEY_TICKS);
+		countedProjectiles.values().removeIf(seen -> tick() - seen > PROJECTILE_KEY_TICKS);
 		// Bursts are over long before this; the entries are dropped so the two collections cannot grow with every NPC ever
 		// hit.
-		lastHitsplatTick.values().removeIf(seen -> client.getTickCount() - seen > PROJECTILE_KEY_TICKS);
+		lastHitsplatTick.values().removeIf(seen -> tick() - seen > PROJECTILE_KEY_TICKS);
 		burstLanded.retainAll(lastHitsplatTick.keySet());
 		burstBooked.retainAll(lastHitsplatTick.keySet());
 		bursts.keySet().retainAll(lastHitsplatTick.keySet());
 
-		if (current != null && !current.isEnded())
+		if (inFight())
 		{
 			if (current.getAttempts() == 0)
 			{
@@ -5428,7 +5393,7 @@ public class PvmPerformancePlugin extends Plugin
 					}
 					else if (canHold() && (away == null || away.resumableAfterLeaving()))
 					{
-						final int lastTick = client.getTickCount() - (int) (idle / 600L);
+						final int lastTick = tick() - (int) (idle / 600L);
 						if (away == null)
 						{
 							away = new BossAway(heldId(), current.getTargetIndex(), current.getTargetName(), client.getWorld(),
@@ -5450,11 +5415,11 @@ public class PvmPerformancePlugin extends Plugin
 		}
 
 		// T-132: the fight was fought in a RuneLite party (the side panel's "party" label), kept with the kill.
-		if (current != null && !current.isEnded() && partyService != null && partyService.isInParty())
+		if (inFight() && partyService != null && partyService.isInParty())
 		{
 			current.markInParty();
 			// T-209: who of the party is at it, every 5 ticks (with the party update), never a tick.
-			if (client.getTickCount() % PartyShare.INTERVAL_TICKS == 0)
+			if (tick() % PartyShare.INTERVAL_TICKS == 0)
 			{
 				scanPartyInFight();
 			}
@@ -5492,7 +5457,7 @@ public class PvmPerformancePlugin extends Plugin
 		if (state == GameState.LOADING)
 		{
 			// A teleport loads the new area: what tells a trip away from a boss leaving view (T-088).
-			lastLoadingTick = client.getTickCount();
+			lastLoadingTick = tick();
 		}
 		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
 		{
@@ -5505,7 +5470,7 @@ public class PvmPerformancePlugin extends Plugin
 			if (keepHold)
 			{
 				final long last = current.getLastActivityMillis();
-				final int lastTick = client.getTickCount() - (int) Math.max(0, (System.currentTimeMillis() - last) / 600L);
+				final int lastTick = tick() - (int) Math.max(0, (System.currentTimeMillis() - last) / 600L);
 				away = away != null ? away.pausedFrom(lastTick, last, BossAway.Cause.LOGGED_OUT)
 					: new BossAway(heldId(), current.getTargetIndex(), current.getTargetName(), client.getWorld(), lastTick, last,
 						true, lastBossAnim, BossAway.Cause.LOGGED_OUT, false);
@@ -5513,7 +5478,7 @@ public class PvmPerformancePlugin extends Plugin
 					damageByIndex.getOrDefault(current.getTargetIndex(), 0));
 				heldCountParked = true;
 			}
-			else if (current != null && !current.isEnded())
+			else if (inFight())
 			{
 				// A held fight ends as left, at the tick its target was last seen (T-088): a hop is a different boss.
 				finalizeFight(false, away != null ? away.millis : current.getLastActivityMillis(), away != null
@@ -5532,7 +5497,7 @@ public class PvmPerformancePlugin extends Plugin
 			// A boss's room left without its kill carries a boundary, so History keeps it apart from the next attempt (T-100).
 			if (!keepHold)
 			{
-				endRoomLeft(currentEncounter, System.currentTimeMillis(), state == GameState.LOGIN_SCREEN ? "logged out" : "hopped");
+				endRoomLeft(currentEncounter, System.currentTimeMillis());
 			}
 			countedProjectiles.clear();
 			capBeforeLanding.clear();
@@ -5560,7 +5525,7 @@ public class PvmPerformancePlugin extends Plugin
 			if (state == GameState.LOGIN_SCREEN)
 			{
 				// Possibly another account next: its experience is not a gain on this one's.
-				java.util.Arrays.fill(lastSkillXp, 0);
+				Arrays.fill(lastSkillXp, 0);
 			}
 			nightmareBoss = null;
 			targetNpc = null;
@@ -5571,7 +5536,7 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		// A held fight (T-088): its target back, after a trip, under a new index, or another target, and it ends as left
 		// at the tick it was last seen.
-		if (away != null && current != null && !current.isEnded())
+		if (away != null && inFight())
 		{
 			if (away.isBack(npc.getId(), npc.getIndex(), client.getWorld(), onePerWorld(npc.getId())))
 			{
@@ -5579,7 +5544,7 @@ public class PvmPerformancePlugin extends Plugin
 				return;
 			}
 		}
-		if (current != null && !current.isEnded())
+		if (inFight())
 		{
 			final boolean sameRoom = switchesWithinRoom(current, npc.getId());
 			// A held fight ends at the tick its target was last seen (T-088), as left.
@@ -5606,30 +5571,30 @@ public class PvmPerformancePlugin extends Plugin
 		final int raidHp = RaidScaling.hitpoints(client, tableHp, npc.getId(), stats == null ? null : stats.getVersion());
 		// T-135: one that spawns damaged while the boss it serves is low (Yama's phase 3 flares at 71 of 140).
 		final int maxHp = spawnHp(npc, raidHp);
-		health.setTableMaxHp(npc.getIndex(), npc.getId(), maxHp, client.getTickCount(), raidHp != tableHp,
+		health.setTableMaxHp(npc.getIndex(), npc.getId(), maxHp, tick(), raidHp != tableHp,
 			RaidScaling.fullMayBeShort(client, npc.getId()));
 		// T-146: its overhead bar, where the game shows one: damage from before the fight opened. T-154: opened by a splat of
 		// the player's, at the tick's end, once it is counted: the bar shows it already, the count doesn't yet.
-		if (openedBySplat(openingSplatIndex, lastMineHitsplatTick, npc.getIndex(), client.getTickCount()))
+		if (openedBySplat(openingSplatIndex, lastMineHitsplatTick, npc.getIndex(), tick()))
 		{
-			overheadBarDue(npc, "as the fight opened");
+			overheadBarDue(npc);
 		}
 		else
 		{
-			seeOverheadBar(npc, 0, "as the fight opened");
+			seeOverheadBar(npc, 0);
 		}
 		// Tags stripped: some names carry colour markup and it was reaching the CSV verbatim, "<col=00ffff>Rubble</col>" and
 		// all.
 		punishAnimTicks.clear();
-		lastBossAnim = Integer.MIN_VALUE;
+		lastBossAnim = NEVER;
 		bossAnimTicks.clear();
 		current = new Fight(Text.removeTags(npc.getName()), npc.getId(), npc.getIndex(),
 			maxHp, now,
 			raidType, raidCounter);
-		current.noteStartTick(client.getTickCount());
-		killMessageTick = Integer.MIN_VALUE;
+		current.noteStartTick(tick());
+		killMessageTick = NEVER;
 		killMessageIndex = -1;
-		unlistedAdds.reset(client.getTickCount());
+		unlistedAdds.reset(tick());
 		hpAboveCountGap = 0;
 		timelines.attach(current);
 		// A boss the monster data cannot describe says so from the first tick, not only once the fight's numbers show it.
@@ -5650,13 +5615,13 @@ public class PvmPerformancePlugin extends Plugin
 			current.getGroupName(), current.encounterName(), raidType, client.getWorld());
 		// T-213: opened on a throw this tick's experience or energy already showed (a respawned boss, Eric's Hydra log of
 		// 2026-11-11): under way at once, not shown as "no attacks yet" while the throw flies.
-		if (xpThrowTick == client.getTickCount() && xpThrowNpcIndex == npc.getIndex())
+		if (xpThrowTick == tick() && xpThrowNpcIndex == npc.getIndex())
 		{
-			noteThrowKnown(xpThrowTick, npc.getIndex(), "XP");
+			noteThrowKnown(xpThrowTick, npc.getIndex());
 		}
-		else if (specThrowTick == client.getTickCount() && specThrowNpcIndex == npc.getIndex())
+		else if (specThrowTick == tick() && specThrowNpcIndex == npc.getIndex())
 		{
-			noteThrowKnown(specThrowTick, npc.getIndex(), "special's energy");
+			noteThrowKnown(specThrowTick, npc.getIndex());
 		}
 	}
 
@@ -5664,7 +5629,7 @@ public class PvmPerformancePlugin extends Plugin
 	// still in the air.
 	private void startFightOnTarget()
 	{
-		if (current != null && !current.isEnded())
+		if (inFight())
 		{
 			return;
 		}
@@ -5775,7 +5740,7 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** Ends the room open now. */
-	private void endRoom(Encounter room, long now, String why)
+	private void endRoom(Encounter room, long now)
 	{
 		if (room != null && !room.isEnded())
 		{
@@ -5837,14 +5802,14 @@ public class PvmPerformancePlugin extends Plugin
 		final List<PendingHit> due = pendingMineHits.get(npcIndex);
 		if (due != null && !due.isEmpty())
 		{
-			return Integer.MIN_VALUE;
+			return NEVER;
 		}
 		return shotThrownOn(tick, paidOnTick, attackDueTick, lastBookedThrowTick);
 	}
 
 	static int shotThrownOn(int tick, int paidOnTick, int attackDueTick)
 	{
-		return shotThrownOn(tick, paidOnTick, attackDueTick, Integer.MIN_VALUE);
+		return shotThrownOn(tick, paidOnTick, attackDueTick, NEVER);
 	}
 
 	/**
@@ -5855,18 +5820,18 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static int shotThrownOn(int tick, int paidOnTick, int attackDueTick, int lastBookedThrowTick)
 	{
-		if (paidOnTick == Integer.MIN_VALUE || paidOnTick >= tick)
+		if (paidOnTick == NEVER || paidOnTick >= tick)
 		{
-			return Integer.MIN_VALUE;
+			return NEVER;
 		}
-		if (lastBookedThrowTick != Integer.MIN_VALUE && paidOnTick > lastBookedThrowTick)
+		if (lastBookedThrowTick != NEVER && paidOnTick > lastBookedThrowTick)
 		{
 			return paidOnTick;
 		}
 		// A tick of slack: the due tick is the weapon's, and the drop can read a tick early against it.
-		if (attackDueTick != Integer.MIN_VALUE && paidOnTick < attackDueTick - 1)
+		if (attackDueTick != NEVER && paidOnTick < attackDueTick - 1)
 		{
-			return Integer.MIN_VALUE;
+			return NEVER;
 		}
 		return paidOnTick;
 	}
@@ -5919,7 +5884,7 @@ public class PvmPerformancePlugin extends Plugin
 			return false;
 		}
 		// Nothing opens while the player is dead (T-127): every way a fight opens asks here.
-		if (!playerDeath.opensFights(client.getTickCount()))
+		if (!playerDeath.opensFights(tick()))
 		{
 			return false;
 		}
@@ -5955,7 +5920,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private boolean isAoeCollateral(NPC npc, int previousMineHitsplatTick)
 	{
-		if (current == null || current.isEnded() || current.getTargetIndex() == npc.getIndex())
+		if (!inFight() || current.getTargetIndex() == npc.getIndex())
 		{
 			return false;
 		}
@@ -5967,14 +5932,14 @@ public class PvmPerformancePlugin extends Plugin
 		// attack's damage shared on its tick is one attack. Araxxor's Mirrorbacks "redirect 20% of the damage dealt to
 		// Araxxor towards themselves" (wiki, Mirrorback araxyte): Eric's axe dealt 41 to Araxxor and 10 to a Mirrorback on one
 		// tick ([7550] of his 17:11 log, 51 paid), and 44 and 10, 26 and 6, 5 and 1.
-		if (previousMineHitsplatTick == client.getTickCount())
+		if (previousMineHitsplatTick == tick())
 		{
 			return true;
 		}
 		// Or close behind an attack we booked - if what threw it hits several targets (T-092). With any other weapon a splat
 		// on another npc later on is an attack on it: Eric's axe on Araxxor between crossbow shots at an araxyte was read as
 		// the shot's splash, twice ([7530], [7538] of his 17:11 log).
-		return withinTicks(client.getTickCount(), lastAttackSeenTick, AOE_WINDOW_TICKS) && lastAttackSplashes;
+		return withinTicks(tick(), lastAttackSeenTick, AOE_WINDOW_TICKS) && lastAttackSplashes;
 	}
 
 	/**
@@ -6019,7 +5984,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void recordExtraTarget(NPC npc, int damage, long now)
 	{
-		final int tick = client.getTickCount();
+		final int tick = tick();
 		final boolean ownRoll = shareHasOwnRoll(withinTicks(tick, lastAttackSeenTick, AOE_WINDOW_TICKS) && lastAttackSplashes,
 			combatCalc.equippedWeaponId(), combatCalc.isMeleeEquipped() ? null : combatCalc.activeSpellName());
 		// A burst on one npc is one target, for the same reason it is one landed attack: a scythe lands three splats on the
@@ -6046,7 +6011,7 @@ public class PvmPerformancePlugin extends Plugin
 		if (line != null)
 		{
 			final AttackSplats.Burst beside = bursts.get(current.getTargetIndex());
-			line.attributeSplat(beside != null && beside.belongsOn(tick) ? beside.bookedTick() : Integer.MIN_VALUE);
+			line.attributeSplat(beside != null && beside.belongsOn(tick) ? beside.bookedTick() : NEVER);
 		}
 		if (newTarget)
 		{
@@ -6102,7 +6067,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			if (currentEncounter != null)
 			{
-				endRoom(currentEncounter, now, "a fight opened on " + fight.getTargetName());
+				endRoom(currentEncounter, now);
 				if (currentEncounter.hasAttempts())
 				{
 					lastFinishedEncounter = currentEncounter;
@@ -6147,7 +6112,7 @@ public class PvmPerformancePlugin extends Plugin
 		// A room does not span two raids, nor a raid and the world outside it.
 		if (currentEncounter != null)
 		{
-			endRoom(currentEncounter, now, "a raid began or ended");
+			endRoom(currentEncounter, now);
 			currentEncounter = null;
 		}
 		raidType = now_;
@@ -6201,7 +6166,7 @@ public class PvmPerformancePlugin extends Plugin
 	 * hitpoints. A gap means a splat went uncounted or was counted twice, or the
 	 * table is wrong - the cheapest check there is, and logged on every kill.
 	 */
-	private void closeTargetHealth(boolean died)
+	private void closeTargetHealth()
 	{
 		final int index = current.getTargetIndex();
 		final int full = health.maxHp(index);
@@ -6218,7 +6183,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		final String verdict = StatsCheck.accuracyVerdict(current);
 		current.addStatsWarning(verdict);
-		maxHits.endTick(client.getTickCount());
+		maxHits.endTick(tick());
 	}
 
 	/**
@@ -6272,7 +6237,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void readHealthBar()
 	{
-		if (current == null || current.isEnded())
+		if (!inFight())
 		{
 			return;
 		}
@@ -6289,7 +6254,7 @@ public class PvmPerformancePlugin extends Plugin
 		// change (T-020, the Abyssal Sire), and that has to happen before the next attack is judged against it.
 		if (target != null && target.getIndex() == index)
 		{
-			health.noteId(index, liveId, client.getTickCount());
+			health.noteId(index, liveId, tick());
 		}
 		final boolean named = !disabled && target != null && target.getIndex() == index
 			&& healthBarNames(barNpc, compositionId, liveId);
@@ -6305,13 +6270,13 @@ public class PvmPerformancePlugin extends Plugin
 			lastHealthBarReading = reading;
 		}
 		// T-177: the target left view this tick as an attack of mine landed on it: its splat never came, but the bar shows it.
-		if (!ours && !disabled && away != null && away.npcIndex == index && away.tick == client.getTickCount())
+		if (!ours && !disabled && away != null && away.npcIndex == index && away.tick == tick())
 		{
 			noteFallAsItLeft(index, barNpc, hp, base);
 		}
 		if (ours)
 		{
-			health.hud(index, liveId, hp, base, client.getTickCount(), raidType == null);
+			health.hud(index, liveId, hp, base, tick(), raidType == null);
 		}
 	}
 
@@ -6322,7 +6287,7 @@ public class PvmPerformancePlugin extends Plugin
 	private void noteFallAsItLeft(int index, int barNpc, int hp, int base)
 	{
 		final int fall = health.unseenFall(index, barNpc, hp, base);
-		fallAsItLeft = fall > 0 ? new int[]{client.getTickCount(), index, barNpc, fall, hp, base} : null;
+		fallAsItLeft = fall > 0 ? new int[]{tick(), index, barNpc, fall, hp, base} : null;
 	}
 
 	/**
@@ -6488,7 +6453,7 @@ public class PvmPerformancePlugin extends Plugin
 		away = null;
 		deadInRaid = false;
 		barCheckOnReturn = false;
-		unlistedAdds.reset(Integer.MIN_VALUE);
+		unlistedAdds.reset(NEVER);
 		recordShownStates(current);
 		debug.log("fight END %s (npc %d) %s: attempts=%d made=%d damage=%d thrallDamage=%d cannonDamage=%d hits=%d "
 				+ "ticksLost=%d combatTicks=%d expDamage=%.1f",
@@ -6507,7 +6472,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			ended.settle();
 		}
-		closeTargetHealth(died);
+		closeTargetHealth();
 		current.end(died, now);
 		if (!keepCounts)
 		{
@@ -6598,7 +6563,7 @@ public class PvmPerformancePlugin extends Plugin
 		// held as gone alive, its fight ran on 99 ticks to an idle close.
 		if (onto == current && !current.isEnded())
 		{
-			killMessageTick = client.getTickCount();
+			killMessageTick = tick();
 			killMessageIndex = current.getTargetIndex();
 			if (away != null && away.npcIndex == current.getTargetIndex())
 			{
@@ -6607,7 +6572,7 @@ public class PvmPerformancePlugin extends Plugin
 				final int id = away.npcId;
 				final long at = away.millis;
 				finalizeFight(true, at, "target died: its kill message came as it left view");
-				closeRoomOnDeath(id, index, onto.getTargetName(), false, at);
+				closeRoomOnDeath(id, index, false, at);
 			}
 		}
 	}
@@ -6695,13 +6660,13 @@ public class PvmPerformancePlugin extends Plugin
 	private int startTick(Projectile projectile)
 	{
 		final int cyclesAgo = Math.max(0, client.getGameCycle() - projectile.getStartCycle());
-		return client.getTickCount() - cyclesAgo / CYCLES_PER_TICK;
+		return tick() - cyclesAgo / CYCLES_PER_TICK;
 	}
 
 	private int landingTick(Projectile projectile)
 	{
 		final int cyclesOut = Math.max(0, projectile.getEndCycle() - client.getGameCycle());
-		return client.getTickCount() + cyclesOut / CYCLES_PER_TICK;
+		return tick() + cyclesOut / CYCLES_PER_TICK;
 	}
 
 	// Whether a hitsplat landing now is one of my attacks arriving from flight rather than a fresh melee blow. Matched on
@@ -6716,7 +6681,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return null;
 		}
-		final int now = client.getTickCount();
+		final int now = tick();
 		// Anything that should have landed and did not is dropped rather than left to be matched against something unrelated
 		// later.
 		due.removeIf(hit -> now - hit.lands > FLIGHT_SLACK_TICKS);

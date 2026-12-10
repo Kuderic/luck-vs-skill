@@ -1,9 +1,6 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import lombok.Getter;
 
 // One boss or room: the fights that belong together, kept as a list rather than as a second set of counters.
@@ -150,7 +147,7 @@ class Encounter
 	 * The room's boss parts that left alive on a trip (T-100, T-088), by npc
 	 * index, with their npc ids; a part that came back is taken off.
 	 */
-	private final java.util.Map<Integer, Integer> leftAlive = new java.util.HashMap<>();
+	private final Map<Integer, Integer> leftAlive = new HashMap<>();
 
 	/**
 	 * One of the room's parts left alive with the player (T-088's trip: a
@@ -326,7 +323,7 @@ class Encounter
 	 */
 	private boolean everyOneFoughtIsDead()
 	{
-		final java.util.Map<Integer, Fight> last = new java.util.HashMap<>();
+		final Map<Integer, Fight> last = new HashMap<>();
 		for (Fight fight : fights)
 		{
 			if (fight.isScored() && EncounterGroup.lootIsTheKill(fight.getTargetId()))
@@ -389,9 +386,9 @@ class Encounter
 	}
 
 	/** {@link #getDotDamage()} by kind (T-062); a kind-less part (old kills) is {@code DotKinds.remainder}. */
-	java.util.Map<String, Integer> getDotDamageByKind()
+	Map<String, Integer> getDotDamageByKind()
 	{
-		final java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+		final Map<String, Integer> total = new LinkedHashMap<>();
 		for (Fight fight : fights)
 		{
 			DotKinds.addAll(total, fight.getDotDamageByKind());

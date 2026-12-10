@@ -1,13 +1,7 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonArray;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import net.runelite.api.Skill;
 
 /**
@@ -249,8 +243,8 @@ class XpLedger
 			award = new Award(tick, targetId, g, multiplierFor(targetId, formulaMultiplier), calGain, calRate);
 			awards.addLast(award);
 		}
-		java.util.Arrays.fill(open, 0);
-		java.util.Arrays.fill(reported, false);
+		Arrays.fill(open, 0);
+		Arrays.fill(reported, false);
 		return award;
 	}
 
@@ -353,7 +347,7 @@ class XpLedger
 		final List<int[]> out = new ArrayList<>();
 		sum(magic, 0, new int[MOST_CASTS], 0, out);
 		// The fewest casts first (a stable sort keeps CAST_XP's order within each count), as names read the first.
-		out.sort(java.util.Comparator.comparingInt(c -> c.length));
+		out.sort(Comparator.comparingInt(c -> c.length));
 		return out;
 	}
 
@@ -361,7 +355,7 @@ class XpLedger
 	{
 		if (left == 0 && n > 0)
 		{
-			out.add(java.util.Arrays.copyOf(picked, n));
+			out.add(Arrays.copyOf(picked, n));
 			return;
 		}
 		if (n == MOST_CASTS || left <= 0)
@@ -733,8 +727,8 @@ class XpLedger
 	void clear()
 	{
 		awards.clear();
-		java.util.Arrays.fill(open, 0);
-		java.util.Arrays.fill(reported, false);
+		Arrays.fill(open, 0);
+		Arrays.fill(reported, false);
 	}
 
 	static int indexOf(Skill skill)

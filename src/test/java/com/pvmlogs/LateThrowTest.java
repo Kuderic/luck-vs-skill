@@ -44,8 +44,7 @@ public class LateThrowTest
 			k.mean = 10;
 			k.speed = SPEED;
 		}
-		return new FightTimeline.View(1579, states, new float[states.length], new float[states.length],
-			new float[states.length], attacks);
+		return new FightTimeline.View(1579, states, attacks);
 	}
 
 	@Test
