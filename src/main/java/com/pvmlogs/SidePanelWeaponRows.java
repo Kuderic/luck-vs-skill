@@ -21,12 +21,12 @@ final class SidePanelWeaponRows
 	/** How far behind the last tick an attack is taken as final: 60 s. */
 	static final int SETTLE_TICKS = 100;
 
-	private Object scope;
-	private int settledCount;
-	private Attack lastSettled;
-	private final Map<String, WeaponRow> settled = new LinkedHashMap<>();
+	Object scope;
+	int settledCount;
+	Attack lastSettled;
+	final Map<String, WeaponRow> settled = new LinkedHashMap<>();
 	/** Attacks added up on the last build, for tests: the tail, plus any newly settled. */
-	private int added;
+	int added;
 
 	/** The rows for {@code view} of the scope {@code scopeKey}: grouped by name shown, in the order first thrown. */
 	List<WeaponRow> rows(Object scopeKey, View view)
@@ -73,7 +73,7 @@ final class SidePanelWeaponRows
 		return added;
 	}
 
-	private void reset(Object scopeKey)
+	void reset(Object scopeKey)
 	{
 		scope = scopeKey;
 		settledCount = 0;
@@ -176,7 +176,7 @@ final class SidePanelWeaponRows
 	}
 
 	/** T-200: whether the attack's own tick is drawn as an attack or a special (not on an unscored tick). */
-	private static boolean scoredAttack(View view, Attack a)
+	static boolean scoredAttack(View view, Attack a)
 	{
 		int k = a.tick - view.startTick;
 		return k >= 0 && k < view.states.length && (view.states[k] == ATTACK
@@ -184,7 +184,7 @@ final class SidePanelWeaponRows
 	}
 
 	/** T-085's count: the ticks drawn as the attack, the special or cooldown from attack {@code i} to the next. */
-	private static int heldTicks(View view, int i)
+	static int heldTicks(View view, int i)
 	{
 		List<Attack> attacks = view.attacks;
 		int from = attacks.get(i).tick - view.startTick;
@@ -253,7 +253,7 @@ final class SidePanelWeaponRows
 		}
 	}
 
-	private static WeaponRow copy(WeaponRow r)
+	static WeaponRow copy(WeaponRow r)
 	{
 		WeaponRow c = new WeaponRow();
 		c.name = r.name;

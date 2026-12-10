@@ -13,7 +13,7 @@ import java.util.Map;
  */
 final class PartyShare
 {
-	private PartyShare()
+	PartyShare()
 	{
 	}
 
@@ -154,7 +154,7 @@ final class PartyShare
 		return out;
 	}
 
-	private static void add(Row row, FightTimeline.Attack a)
+	static void add(Row row, FightTimeline.Attack a)
 	{
 		row.a++;
 		if (a.damage > 0)

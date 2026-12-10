@@ -24,7 +24,7 @@ import net.runelite.client.plugins.specialcounter.SpecialWeapon;
  */
 final class SidePanelModel
 {
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH);
+	static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH);
 	static final String DOT = " · ";
 	static final String EMPTY_TEXT = w("emptyText");
 	static final String WARNING_BODY = w("warningBody");
@@ -39,7 +39,7 @@ final class SidePanelModel
 	/** T-199: the sign rule, said on the hovers of every signed time. */
 	static final String SIGN_RULE = w("signRule");
 
-	private SidePanelModel()
+	SidePanelModel()
 	{
 	}
 
@@ -162,7 +162,7 @@ final class SidePanelModel
 		in.addsOnly = parts == null ? null : part(parts[1], "adds");
 	}
 
-	private static void fillOther(Input in, List<Fight> fights)
+	static void fillOther(Input in, List<Fight> fights)
 	{
 		Map<String, Integer> dotByKind = new LinkedHashMap<>();
 		for (Fight f : fights)
@@ -206,7 +206,7 @@ final class SidePanelModel
 	}
 
 	/** One side of the switch: its scope, its other damage, and Damage's {@code on the boss}. */
-	private static Input part(Encounter fights, String who)
+	static Input part(Encounter fights, String who)
 	{
 		Input p = new Input();
 		p.kind = Kind.ROOM;
@@ -271,7 +271,7 @@ final class SidePanelModel
 	}
 
 	/** T-105: one side of the switch, its note on hover; a side with nothing scored says so. */
-	private static TargetView side(String label, Input p, boolean warning)
+	static TargetView side(String label, Input p, boolean warning)
 	{
 		String time = LedgerRows.clock(p.scope.combatTicks());
 		if (p.noneScored)
@@ -554,7 +554,7 @@ final class SidePanelModel
 	 * its damage against average rolls, {@code 2 specs (average 88)}; one that drains on landing (a warhammer) what landed
 	 * against its chance, {@code 1 spec (landed, chance 70%)} (T-112 item 6).
 	 */
-	private static Source weapon(WeaponRow w, double share, boolean warning)
+	static Source weapon(WeaponRow w, double share, boolean warning)
 	{
 		String count = w.attacks + (w.special ? (w.attacks == 1 ? " spec" : " specs") : (w.attacks == 1 ? " attack"
 			: " attacks"));

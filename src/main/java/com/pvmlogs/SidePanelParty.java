@@ -25,7 +25,7 @@ import java.util.Set;
  */
 final class SidePanelParty
 {
-	private SidePanelParty()
+	SidePanelParty()
 	{
 	}
 
@@ -376,7 +376,7 @@ final class SidePanelParty
 		return own <= 0 ? 0 : damage / Math.max(0.6, own);
 	}
 
-	private static PartyRow row(Member m, int top, int total, double seconds)
+	static PartyRow row(Member m, int top, int total, double seconds)
 	{
 		LuckVsSkillUpdate f = m.figures;
 		// T-134: all their damage: the weapon's and their thrall, recoil and damage over time.

@@ -26,17 +26,17 @@ final class LedgerRows
 	/** What a name cut to fit ends with: U+2026, which all three RuneScape fonts have (checked with Font.canDisplay). */
 	static final String CUT = "…";
 	/** An item's variant tag: a space and a bracketed word in lower case, like " (or)" or " (uncharged)". */
-	private static final Pattern VARIANT_TAG = Pattern.compile("\\s*\\([a-z][^()]*\\)");
+	static final Pattern VARIANT_TAG = Pattern.compile("\\s*\\([a-z][^()]*\\)");
 	/**
 	 * A name ending in a bracketed word, as kills saved before T-071 named a cast
 	 * ({@code weapon (Spell)}); group 1 is the bracket's text, a spell only if
 	 * {@link Spell} knows it.
 	 */
-	private static final Pattern SPELL = Pattern.compile(".+ \\(([^()]+)\\)");
+	static final Pattern SPELL = Pattern.compile(".+ \\(([^()]+)\\)");
 	/** Luck, or this kill against your average, that rounds to no seconds either way. */
 	static final String EVEN = "even";
 
-	private LedgerRows()
+	LedgerRows()
 	{
 	}
 
@@ -126,9 +126,9 @@ final class LedgerRows
 	}
 
 	/** A scope's figures as values, read when it's made: nothing in it changes as the fight goes on. */
-	private static final class Values implements Scope
+	static final class Values implements Scope
 	{
-		private final double[] v;
+		final double[] v;
 
 		Values(double... v)
 		{
@@ -376,7 +376,7 @@ final class LedgerRows
 		return hms((long) Math.floor(Math.max(0, seconds)));
 	}
 
-	private static String hms(long seconds)
+	static String hms(long seconds)
 	{
 		long h = seconds / 3600;
 		long m = seconds % 3600 / 60;

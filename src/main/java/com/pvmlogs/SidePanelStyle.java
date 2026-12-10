@@ -28,7 +28,7 @@ import net.runelite.client.ui.FontManager;
 final class SidePanelStyle
 {
 	/** T-253: the panel's longer words, from {@code words.properties}: the same text, read once. */
-	private static final Properties WORDS = new Properties();
+	static final Properties WORDS = new Properties();
 
 	static
 	{
@@ -44,7 +44,7 @@ final class SidePanelStyle
 	}
 
 	/** T-201: what the RuneScape fonts can't draw, and what's drawn instead, in pairs, in order. */
-	private static final String[] GLYPHS = w("glyphs").split("\\|", -1);
+	static final String[] GLYPHS = w("glyphs").split("\\|", -1);
 
 	/** A word from {@code words.properties}, its {@code %s} filled in. */
 	static String w(String key, Object... args)
@@ -53,7 +53,7 @@ final class SidePanelStyle
 		return args.length == 0 ? s : String.format(Locale.ENGLISH, s, args);
 	}
 
-	private SidePanelStyle()
+	SidePanelStyle()
 	{
 	}
 
@@ -225,7 +225,7 @@ final class SidePanelStyle
 			}
 		}
 
-		private void measure()
+		void measure()
 		{
 			Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 			if (fractional())
@@ -290,7 +290,7 @@ final class SidePanelStyle
 	}
 
 	/** Swing's thread writes it when a setting changes; painting reads it. */
-	private static volatile TextStyle text = new TextStyle(false, false, null, null);
+	static volatile TextStyle text = new TextStyle(false, false, null, null);
 
 	static TextStyle text()
 	{
@@ -324,7 +324,7 @@ final class SidePanelStyle
 		return families != null && Arrays.asList(families).contains(SMOOTH_FAMILY) ? SMOOTH_FAMILY : Font.SANS_SERIF;
 	}
 
-	private static String[] availableFamilies()
+	static String[] availableFamilies()
 	{
 		try
 		{
@@ -336,7 +336,7 @@ final class SidePanelStyle
 		}
 	}
 
-	private static Map<?, ?> desktopHints()
+	static Map<?, ?> desktopHints()
 	{
 		try
 		{
@@ -402,7 +402,7 @@ final class SidePanelStyle
 	}
 
 	/** Held apart so the derived clock font is made once. */
-	private static final class Fonts
+	static final class Fonts
 	{
 		// A whole multiple of the font's own size, so the pixel font stays crisp (spec section 1).
 		static final Font CLOCK = FontManager.getRunescapeBoldFont().deriveFont(32f);
@@ -472,12 +472,12 @@ final class SidePanelStyle
 		return lines == 0 ? null : out.append("</html>").toString();
 	}
 
-	private static String escape(String s)
+	static String escape(String s)
 	{
 		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
-	private static String unescape(String s)
+	static String unescape(String s)
 	{
 		return s.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
 	}

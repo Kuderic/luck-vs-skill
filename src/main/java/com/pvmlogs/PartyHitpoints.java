@@ -11,8 +11,8 @@ import net.runelite.client.party.PartyService;
 @Singleton
 class PartyHitpoints
 {
-	private final Client client;
-	private final PartyService partyService;
+	final Client client;
+	final PartyService partyService;
 
 	@Inject
 	PartyHitpoints(Client client, PartyService partyService)

@@ -48,19 +48,19 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 	static final String SAVE_TIP = w("saveTip");
 
-	private final Actions actions;
-	private final Folds folds;
-	private final SidePanelIcons icons;
-	private final SidePanelPartySection party;
+	final Actions actions;
+	final Folds folds;
+	final SidePanelIcons icons;
+	final SidePanelPartySection party;
 	/** T-099: Damage's switch, boss, adds or all, for the session. */
-	private static volatile int target = DEFAULT_TARGET;
-	private FightTab last;
-	private String shape;
-	private int builds;
-	private Head head;
-	private Rows rows;
-	private SidePanelFold damage;
-	private Switch targets;
+	static volatile int target = DEFAULT_TARGET;
+	FightTab last;
+	String shape;
+	int builds;
+	Head head;
+	Rows rows;
+	SidePanelFold damage;
+	Switch targets;
 
 	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons, SidePanelPartySection party)
 	{
@@ -109,7 +109,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	}
 
 	/** The folded Damage's line: its share bar, and the header's figure. */
-	private void summary(Sources d)
+	void summary(Sources d)
 	{
 		List<Source> shown = shares(d == null ? Collections.emptyList() : d.rows);
 		double[] f = new double[shown.size()];
@@ -152,7 +152,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return builds;
 	}
 
-	private void build(FightTab t)
+	void build(FightTab t)
 	{
 		builds++;
 		removeAll();
@@ -216,7 +216,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		revalidate();
 	}
 
-	private void banner(FightTab t)
+	void banner(FightTab t)
 	{
 		JPanel b = new JPanel(new SidePanelStack(5));
 		b.setBackground(WARNING_FILL);
@@ -229,7 +229,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		add(b);
 	}
 
-	private JButton button(String text, String tip)
+	JButton button(String text, String tip)
 	{
 		JButton b = new JButton(text);
 		b.setFont(Type.SMALL.font());
@@ -295,12 +295,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 		static final int ICON = 22;
 		static final int TILE_PAD = 5;
 		static final int TRACK_H = 6;
-		private static final Graphics2D MEASURE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		private final SidePanelIcons icons;
-		private FightTab tab;
-		private final Rectangle luckBox = new Rectangle();
-		private final Rectangle dpsBox = new Rectangle();
-		private final Rectangle clockBox = new Rectangle();
+		static final Graphics2D MEASURE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		final SidePanelIcons icons;
+		FightTab tab;
+		final Rectangle luckBox = new Rectangle();
+		final Rectangle dpsBox = new Rectangle();
+		final Rectangle clockBox = new Rectangle();
 		/** Where the luck marker was painted, for tests; -1 for none. */
 		int markerX = -1;
 
@@ -370,15 +370,15 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 
 		/** One routine lays the card out and paints it: run with no owner and an empty clip, it measures. */
-		private static final class Layout
+		static final class Layout
 		{
-			private final Graphics2D g;
-			private final FightTab t;
-			private final int w;
-			private final Head owner;
-			private final int left;
-			private final int right;
-			private int y;
+			final Graphics2D g;
+			final FightTab t;
+			final int w;
+			final Head owner;
+			final int left;
+			final int right;
+			int y;
 
 			Layout(Graphics2D g, FightTab t, int w, Head owner)
 			{
@@ -390,28 +390,28 @@ final class SidePanelFight extends JPanel implements Scrollable
 				right = w - PAD_X;
 			}
 
-			private int small()
+			int small()
 			{
 				return Type.SMALL.lineHeight();
 			}
 
-			private int title()
+			int title()
 			{
 				return Type.TITLE.lineHeight();
 			}
 
-			private int big()
+			int big()
 			{
 				return Type.CLOCK.lineHeight() - 4;
 			}
 
-			private int text(String s, Type type, Color c, int x, int top, int room)
+			int text(String s, Type type, Color c, int x, int top, int room)
 			{
 				return owner == null ? Math.min(room, width(MEASURE_C, type, s))
 					: SidePanelFold.text(g, s, type, c, x, top, room, false);
 			}
 
-			private int textRight(String s, Type type, Color c, int r, int top, int room)
+			int textRight(String s, Type type, Color c, int r, int top, int room)
 			{
 				int tw = Math.min(room, width(MEASURE_C, type, s));
 				text(s, type, c, r - tw, top, tw);
@@ -424,7 +424,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 
 			/** A raid's title, or a fight's before its first attack: icon, name and line on the left, the clock right. */
-			private int title(Header h)
+			int title(Header h)
 			{
 				int x = 0;
 				if (h.icon != NONE)
@@ -442,7 +442,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				return Math.max(title() + 4 + small(), big() + 2);
 			}
 
-			private int card(KillCard c)
+			int card(KillCard c)
 			{
 				if (owner != null)
 				{
@@ -496,7 +496,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			 * seconds on the right, the track under them with the kill marked; live its word and the marker where luck so
 			 * far sits.
 			 */
-			private void luck(KillCard c)
+			void luck(KillCard c)
 			{
 				int valueLine = big() + 4;
 				int h = 4 + small() + 2 + valueLine + 3 + TRACK_H + 4 + 5;
@@ -535,7 +535,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 
 			/** T-199: {@code DPS 5.9 · exp 5.3}, labels muted, numbers bright; always there, so the height holds. */
-			private void dps(KillCard c)
+			void dps(KillCard c)
 			{
 				y += 4;
 				int x = left + TILE_PAD;
@@ -552,7 +552,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 
 			/** The track in luck's three strengths (the bottom quarter dim, the middle half, the top bright), {@code at} marked. */
-			private void track(int x, int ty, int room, double at, Color marker)
+			void track(int x, int ty, int room, double at, Color marker)
 			{
 				if (owner == null || room <= 4)
 				{
@@ -572,7 +572,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				owner.markerX = mx;
 			}
 
-			private void box(Rectangle r, int x, int top, int bw, int bh)
+			void box(Rectangle r, int x, int top, int bw, int bh)
 			{
 				if (r != null)
 				{
@@ -580,7 +580,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				}
 			}
 
-			private String fitted(String text, List<String> shorter, int room)
+			String fitted(String text, List<String> shorter, int room)
 			{
 				for (String s : shorter)
 				{
@@ -609,7 +609,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	}
 
 	/** Measures text before a part is shown: the panel's fonts have fixed metrics. */
-	private static final JComponent MEASURE_C = new JComponent()
+	static final JComponent MEASURE_C = new JComponent()
 	{
 	};
 
@@ -625,12 +625,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 	{
 		static final int ICON_W = 36;
 		static final int ICON_H = 32;
-		private final SidePanelIcons icons;
-		private List<Source> list = Collections.emptyList();
-		private String empty;
-		private String healed;
-		private int hover = -1;
-		private final Map<Integer, BufferedImage> images = new HashMap<>();
+		final SidePanelIcons icons;
+		List<Source> list = Collections.emptyList();
+		String empty;
+		String healed;
+		int hover = -1;
+		final Map<Integer, BufferedImage> images = new HashMap<>();
 
 		Rows(SidePanelIcons icons)
 		{
@@ -709,13 +709,13 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		final List<String> subs = new ArrayList<>();
 
-		private static int small()
+		static int small()
 		{
 			return Type.SMALL.lineHeight();
 		}
 
 		/** The share bar's card: its padding, the bar and the names under it. */
-		private static int barHeight()
+		static int barHeight()
 		{
 			return 2 * CARD_PAD_V + 8 + 3 + small();
 		}
@@ -725,12 +725,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return 4 + Math.max(ICON_H, 4 + Type.BODY.lineHeight() + 3 + small());
 		}
 
-		private static int noteHeight()
+		static int noteHeight()
 		{
 			return 2 * CARD_PAD_V + small();
 		}
 
-		private int top(int i)
+		int top(int i)
 		{
 			return barHeight() + ROW_GAP + i * (rowHeight() + ROW_GAP);
 		}
@@ -821,13 +821,13 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 
 		/** The text's room in a row of width {@code w}, beside the right column's {@code rightW}. */
-		private static int room(int w, int rightW)
+		static int room(int w, int rightW)
 		{
 			return w - 2 - ICON_W - 6 - 6 - rightW - 6;
 		}
 
 		/** T-085: the weapon rows' one form: the first that fits every one of them. */
-		private int form(Graphics2D g, int w)
+		int form(Graphics2D g, int w)
 		{
 			FontMetrics fm = metrics(g, Type.SMALL.font());
 			for (int k = 0; k < 4; k++)
@@ -848,12 +848,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return 3;
 		}
 
-		private static String sub(Source s, int k)
+		static String sub(Source s, int k)
 		{
 			return k == 0 || s.subShort.isEmpty() ? s.sub : s.subShort.get(Math.min(k, s.subShort.size()) - 1);
 		}
 
-		private void row(Graphics2D g, Source s, int y, int w, boolean lit, int form)
+		void row(Graphics2D g, Source s, int y, int w, boolean lit, int form)
 		{
 			int h = rowHeight();
 			g.setColor(lit ? SELECTED : CARD);

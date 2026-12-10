@@ -42,7 +42,7 @@ class SidePanelFold extends JPanel
 
 	static final class MemoryFolds implements Folds
 	{
-		private final java.util.Set<String> folded = new java.util.HashSet<>();
+		final java.util.Set<String> folded = new java.util.HashSet<>();
 
 		@Override
 		public boolean isFolded(String id)
@@ -64,18 +64,18 @@ class SidePanelFold extends JPanel
 		}
 	}
 
-	private final String id;
-	private final String title;
-	private final Folds folds;
-	private final JComponent body;
-	private JComponent hintComponent;
-	private String hint = "";
-	private String tip;
-	private boolean hover;
+	final String id;
+	final String title;
+	final Folds folds;
+	final JComponent body;
+	JComponent hintComponent;
+	String hint = "";
+	String tip;
+	boolean hover;
 	/** Folded: the summary's words and its bar's shares and colours (null for none). */
-	private String summary = "";
-	private double[] shares;
-	private Color[] colours;
+	String summary = "";
+	double[] shares;
+	Color[] colours;
 
 	SidePanelFold(String id, String title, JComponent body, Folds folds)
 	{
@@ -201,31 +201,31 @@ class SidePanelFold extends JPanel
 			: FOLD_TIP));
 	}
 
-	private int stripHeight()
+	int stripHeight()
 	{
 		boolean withSummary = isFolded() && !summary.isEmpty();
 		return STRIP_TOP + line() + (!isFolded() ? 2 : withSummary ? 3 : 6);
 	}
 
 	/** The strip's line: the title's, or the switch's where it's taller (Larger text). */
-	private int line()
+	int line()
 	{
 		return Math.max(Type.TITLE.lineHeight(), hintComponent == null || !hintComponent.isVisible() ? 0
 			: hintComponent.getPreferredSize().height);
 	}
 
-	private int summaryHeight()
+	int summaryHeight()
 	{
 		return isFolded() && !summary.isEmpty() ? Type.SMALL.lineHeight() + (shares == null ? 0 : BAR_TOP
 			+ BAR + 4) + SUMMARY_PAD_BOTTOM : 0;
 	}
 
-	private boolean inHead(MouseEvent e)
+	boolean inHead(MouseEvent e)
 	{
 		return e.getY() < stripHeight() + summaryHeight();
 	}
 
-	private void setHover(boolean h)
+	void setHover(boolean h)
 	{
 		if (h != hover)
 		{
@@ -401,9 +401,9 @@ class SidePanelFold extends JPanel
 	/** Words in one colour and size, wrapped at spaces to the width: a note, a line, the empty state. */
 	static final class Words extends JComponent
 	{
-		private String text;
-		private Color colour;
-		private final Type type;
+		String text;
+		Color colour;
+		final Type type;
 
 		Words(String text, Color colour)
 		{
@@ -439,17 +439,17 @@ class SidePanelFold extends JPanel
 			setToolTipText(SidePanelStyle.tip(t));
 		}
 
-		private int widthNow()
+		int widthNow()
 		{
 			return getWidth() > 0 ? getWidth() : CONTENT_WIDTH - 2 * CARD_PAD_H;
 		}
 
-		private List<String> lines(int w)
+		List<String> lines(int w)
 		{
 			return lines(w, text);
 		}
 
-		private List<String> lines(int w, String t)
+		List<String> lines(int w, String t)
 		{
 			FontMetrics fm = metrics(this, type.font());
 			List<String> out = new java.util.ArrayList<>();
@@ -484,7 +484,7 @@ class SidePanelFold extends JPanel
 		}
 
 		/** Small text's lines stand 2 px apart. */
-		private int leading()
+		int leading()
 		{
 			return type == Type.SMALL ? 2 : 0;
 		}
@@ -512,12 +512,12 @@ class SidePanelFold extends JPanel
 	static class Switch extends JComponent
 	{
 		static final int PAD_X = 4;
-		private final String[] words;
-		private final String[] tips;
-		private int picked;
-		private int hover = -1;
+		final String[] words;
+		final String[] tips;
+		int picked;
+		int hover = -1;
 		/** A note after the choice's own tooltip (Damage's: the damage and time on that view); null for none. */
-		private String note;
+		String note;
 
 		Switch(String[] words, String[] tips, int picked, IntConsumer onPick)
 		{

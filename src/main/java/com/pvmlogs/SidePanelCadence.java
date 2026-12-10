@@ -24,13 +24,13 @@ final class SidePanelCadence
 	static final int HOLD_MAX_TICKS = 8;
 
 	/** The tick of the last build; very old before the first. */
-	private long builtAt = Long.MIN_VALUE / 2;
+	long builtAt = Long.MIN_VALUE / 2;
 	/** The counter when the last build was made: a booking since then is one the panel hasn't shown. */
-	private int bookingsAtBuild;
+	int bookingsAtBuild;
 	/** The counter as last read, the tick it last changed, and the gap between its last two changes (0: not known). */
-	private int seen;
-	private long bookedAt = Long.MIN_VALUE / 2;
-	private int rhythm;
+	int seen;
+	long bookedAt = Long.MIN_VALUE / 2;
+	int rhythm;
 
 	/**
 	 * Reads this tick's counter (every tick, built or not: one int) and says whether the tick builds, before its key is

@@ -14,7 +14,7 @@ import java.awt.LayoutManager;
  */
 final class SidePanelStack implements LayoutManager
 {
-	private final int gap;
+	final int gap;
 
 	SidePanelStack(int gap)
 	{

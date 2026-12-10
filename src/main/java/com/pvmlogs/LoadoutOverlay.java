@@ -53,13 +53,13 @@ class LoadoutOverlay extends OverlayPanel
 	/** The least gap a shortened name keeps before the figure beside it. */
 	static final int MIN_GAP = 6;
 
-	private final PvmPerformancePlugin plugin;
-	private final PvmPerformanceConfig config;
-	private final Client client;
+	final PvmPerformancePlugin plugin;
+	final PvmPerformanceConfig config;
+	final Client client;
 
 	// Built once a tick: the figures change only when the gear, the target or the levels do, which the plugin reads a
 	// tick at a time, and render runs 50+ times a second.
-	private final OncePerKey<Lines> lines = new OncePerKey<>();
+	final OncePerKey<Lines> lines = new OncePerKey<>();
 
 	@Inject
 	LoadoutOverlay(PvmPerformancePlugin plugin, PvmPerformanceConfig config, Client client)
@@ -76,7 +76,7 @@ class LoadoutOverlay extends OverlayPanel
 		return draw(graphics);
 	}
 
-	private Dimension draw(Graphics2D graphics)
+	Dimension draw(Graphics2D graphics)
 	{
 		if (!config.overlayShowLoadout())
 		{
@@ -299,10 +299,10 @@ class LoadoutOverlay extends OverlayPanel
 	 */
 	static final class OncePerKey<V>
 	{
-		private boolean held;
-		private Object key;
-		private V value;
-		private int builds;
+		boolean held;
+		Object key;
+		V value;
+		int builds;
 
 		V get(Object key, Supplier<V> build)
 		{
@@ -459,7 +459,7 @@ class LoadoutOverlay extends OverlayPanel
 		return false;
 	}
 
-	private static boolean containsSame(Encounter room, Fight fight)
+	static boolean containsSame(Encounter room, Fight fight)
 	{
 		for (Fight f : room.getFights())
 		{
@@ -484,7 +484,7 @@ class LoadoutOverlay extends OverlayPanel
 		/** T-073: a main row's figure, the interface font's regular weight. */
 		final Font value;
 
-		private FontRoles(Font body, Font emphasis, Font detail, Font value)
+		FontRoles(Font body, Font emphasis, Font detail, Font value)
 		{
 			this.body = body;
 			this.emphasis = emphasis;
@@ -718,7 +718,7 @@ class LoadoutOverlay extends OverlayPanel
 	 * need one are unknown, so it's the attack's name, max hit and the spec's max
 	 * alone. Nothing at all when none of the figures is known.
 	 */
-	private static List<Row> loadout(Loadout l)
+	static List<Row> loadout(Loadout l)
 	{
 		List<Row> rows = new ArrayList<>();
 		if (l.dps >= 0)
@@ -807,7 +807,7 @@ class LoadoutOverlay extends OverlayPanel
 			named ? total : null);
 	}
 
-	private static Row row(String left, String right, FontRole lf, FontRole rf, Colour lc, Colour rc)
+	static Row row(String left, String right, FontRole lf, FontRole rf, Colour lc, Colour rc)
 	{
 		return new Row(left, right, lf, rf, lc, rc);
 	}
@@ -816,12 +816,12 @@ class LoadoutOverlay extends OverlayPanel
 	 * A main row: bold label, regular value (T-073, Eric 2026-10-28; before it
 	 * both were bold). Its sub-rows stay in the detail font.
 	 */
-	private static Row main(String left, String right)
+	static Row main(String left, String right)
 	{
 		return row(left, right, FontRole.EMPHASIS, FontRole.VALUE, Colour.NEUTRAL, Colour.NEUTRAL);
 	}
 
-	private static Row detail(String left, String right, Colour rightColour)
+	static Row detail(String left, String right, Colour rightColour)
 	{
 		return row(left, right, FontRole.DETAIL, FontRole.DETAIL, Colour.NEUTRAL, rightColour);
 	}

@@ -25,9 +25,9 @@ final class BossColours
 	/** A boss with no themed colour: a soft parchment gold, apart from the warning's yellow. */
 	static final int ACCENT = 0xE6D6A8;
 
-	private static final Map<String, Integer> COLOURS = build();
+	static final Map<String, Integer> COLOURS = build();
 
-	private BossColours()
+	BossColours()
 	{
 	}
 
@@ -51,12 +51,12 @@ final class BossColours
 		return raid == null ? -1 : of(raid.getDisplayName());
 	}
 
-	private static String key(String name)
+	static String key(String name)
 	{
 		return name == null ? "" : name.toLowerCase(Locale.ROOT).replace("'", "").replace("’", "").trim();
 	}
 
-	private static Map<String, Integer> build()
+	static Map<String, Integer> build()
 	{
 		// T-236: the table is data/boss-colours.json.
 		Map<String, Integer> m = new HashMap<>();

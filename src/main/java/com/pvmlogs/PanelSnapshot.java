@@ -87,7 +87,7 @@ final class PanelSnapshot
 			this.clock = clock;
 		}
 
-		private PartyTab(String empty, List<PartyRow> listed)
+		PartyTab(String empty, List<PartyRow> listed)
 		{
 			this.sharing = false;
 			this.empty = empty;
@@ -185,7 +185,7 @@ final class PanelSnapshot
 			this(id, name, you, left, false, colour, fill, dmg, null, null, null, false);
 		}
 
-		private PartyRow(long id, String name, boolean you, boolean left, boolean others, Color colour, double fill,
+		PartyRow(long id, String name, boolean you, boolean left, boolean others, Color colour, double fill,
 			String[] dmg, String hint, List<String> hintShort, String tip, boolean listed)
 		{
 			this.id = id;
@@ -481,7 +481,7 @@ final class PanelSnapshot
 		}
 	}
 
-	private static <T> List<T> list(List<T> items)
+	static <T> List<T> list(List<T> items)
 	{
 		return items == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(items));
 	}

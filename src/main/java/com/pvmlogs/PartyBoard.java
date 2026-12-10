@@ -86,7 +86,7 @@ final class PartyBoard
 		}
 	}
 
-	private static final class Member
+	static final class Member
 	{
 		final long id;
 		String nameOverride;
@@ -105,8 +105,8 @@ final class PartyBoard
 		}
 	}
 
-	private final Map<Long, Member> members = new LinkedHashMap<>();
-	private long revision;
+	final Map<Long, Member> members = new LinkedHashMap<>();
+	long revision;
 
 	/**
 	 * An update from {@code memberId}. {@code nameOverride} names the loopback's
@@ -159,7 +159,7 @@ final class PartyBoard
 		revision++;
 	}
 
-	private static <V> void trim(LinkedHashMap<String, V> map)
+	static <V> void trim(LinkedHashMap<String, V> map)
 	{
 		for (Iterator<String> it = map.keySet().iterator(); map.size() > MAX_ROOMS && it.hasNext(); )
 		{

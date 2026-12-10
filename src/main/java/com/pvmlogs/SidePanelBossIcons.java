@@ -34,7 +34,7 @@ final class SidePanelBossIcons
 	/** The Fight tab header's icon box, px at 1×: beside the name and the line under it. */
 	static final int HEADER_BOX = 20;
 
-	private SidePanelBossIcons()
+	SidePanelBossIcons()
 	{
 	}
 
@@ -47,9 +47,9 @@ final class SidePanelBossIcons
 	 * Declared before the tables, which use it.
 	 */
 	static final HiscoreSkill FRACTURED_ARCHIVE = byName("THE_FRACTURED_ARCHIVE", "FRACTURED_ARCHIVE");
-	private static final Map<String, HiscoreSkill> HISCORES = hiscores();
+	static final Map<String, HiscoreSkill> HISCORES = hiscores();
 	/** The plugin's names that aren't the hiscores' own (T-054), by {@link #key}. */
-	private static final Map<String, HiscoreSkill> OTHER_NAMES = otherNames();
+	static final Map<String, HiscoreSkill> OTHER_NAMES = otherNames();
 
 	/**
 	 * The sprite for a boss or room name, or {@link #NONE}. {@code raid}: the
@@ -128,7 +128,7 @@ final class SidePanelBossIcons
 		return name.toLowerCase(Locale.ENGLISH).replace("'", "").replace("’", "").replace("`", "").trim();
 	}
 
-	private static Map<String, HiscoreSkill> hiscores()
+	static Map<String, HiscoreSkill> hiscores()
 	{
 		Map<String, HiscoreSkill> m = new HashMap<>();
 		for (HiscoreSkill s : HiscoreSkill.values())
@@ -141,7 +141,7 @@ final class SidePanelBossIcons
 		return Collections.unmodifiableMap(m);
 	}
 
-	private static Map<String, HiscoreSkill> otherNames()
+	static Map<String, HiscoreSkill> otherNames()
 	{
 		// T-236: the table is data/boss-icons.json.
 		Map<String, HiscoreSkill> m = new HashMap<>();
@@ -184,12 +184,12 @@ final class SidePanelBossIcons
 	// ---- loading, once ----
 
 	/** Where sprites come from: the panel's {@code SpriteManager}; none in tests and renders unless they give one. */
-	private static SidePanelIcons source = SidePanelIcons.NONE;
-	private static final Map<Integer, BufferedImage> loaded = new HashMap<>();
-	private static final Map<Integer, List<Runnable>> waiting = new HashMap<>();
+	static SidePanelIcons source = SidePanelIcons.NONE;
+	static final Map<Integer, BufferedImage> loaded = new HashMap<>();
+	static final Map<Integer, List<Runnable>> waiting = new HashMap<>();
 	/** Scaled copies, by sprite and device size. */
-	private static final Map<Long, BufferedImage> scaled = new HashMap<>();
-	private static int requests;
+	static final Map<Long, BufferedImage> scaled = new HashMap<>();
+	static int requests;
 
 	/** The panel's sprites (T-054). A new source starts a new cache. */
 	static void setSource(SidePanelIcons icons)
@@ -293,7 +293,7 @@ final class SidePanelBossIcons
 		return ow == w && oh == h ? argb(src) : area(src, ow, oh);
 	}
 
-	private static BufferedImage argb(BufferedImage src)
+	static BufferedImage argb(BufferedImage src)
 	{
 		BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = out.createGraphics();
@@ -303,7 +303,7 @@ final class SidePanelBossIcons
 	}
 
 	/** Each output pixel the average of the source area it covers, alpha-weighted so edges don't darken. */
-	private static BufferedImage area(BufferedImage src, int ow, int oh)
+	static BufferedImage area(BufferedImage src, int ow, int oh)
 	{
 		int w = src.getWidth();
 		int h = src.getHeight();

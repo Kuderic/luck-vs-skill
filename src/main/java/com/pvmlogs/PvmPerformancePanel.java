@@ -45,32 +45,32 @@ class PvmPerformancePanel extends PluginPanel
 	 */
 	static final int UPDATE_TICKS = 5;
 
-	private final PvmPerformancePlugin plugin;
-	private final PvmPerformanceConfig config;
-	private final ClientThread clientThread;
-	private final SidePanelFight fightTab;
+	final PvmPerformancePlugin plugin;
+	final PvmPerformanceConfig config;
+	final ClientThread clientThread;
+	final SidePanelFight fightTab;
 	/** T-176: the party, on the Fight tab. */
-	private final SidePanelPartySection partySection;
+	final SidePanelPartySection partySection;
 
 	// Swing's thread writes these, the client thread reads them.
-	private volatile boolean active;
-	private volatile boolean dirty = true;
+	volatile boolean active;
+	volatile boolean dirty = true;
 	/** The room/raid switch as the player left it; null until they touch it, so the overlay's setting decides. */
 
 	// Client thread only.
-	private List<Object> lastKey;
-	private List<Object> lastShape;
-	private long ticks;
+	List<Object> lastKey;
+	List<Object> lastShape;
+	long ticks;
 	/** T-223: when the panel builds in a fight: on the player's bookings, else every {@link #UPDATE_TICKS} ticks. */
-	private final SidePanelCadence cadence = new SidePanelCadence();
+	final SidePanelCadence cadence = new SidePanelCadence();
 	/** The Damage rows' sums, kept between snapshots so a long fight's build costs what a short one's does (T-046). */
-	private final SidePanelWeaponRows weaponRows = new SidePanelWeaponRows();
+	final SidePanelWeaponRows weaponRows = new SidePanelWeaponRows();
 	/** The boss rules, for version names ("Post-quest"); null in tests. */
-	private final MonsterStatsProvider monsterStats;
+	final MonsterStatsProvider monsterStats;
 
 	// Swing's thread only.
-	private PanelSnapshot shown;
-	private int restyles;
+	PanelSnapshot shown;
+	int restyles;
 
 	/**
 	 * T-199, T-205 (Eric: "Damage tab should be open by default", "open party by default when player is in a party"):
@@ -145,13 +145,13 @@ class PvmPerformancePanel extends PluginPanel
 		apply(new PanelSnapshot(SidePanelModel.fight(new SidePanelModel.Input())));
 	}
 
-	private static <T> T instance(PvmPerformancePlugin plugin, Class<T> type)
+	static <T> T instance(PvmPerformancePlugin plugin, Class<T> type)
 	{
 		return plugin == null || plugin.getInjector() == null ? null : plugin.getInjector().getInstance(type);
 	}
 
 	/** The next snapshot is built whatever the interval or its key says, as soon as the client thread can (T-046). */
-	private void requestUpdate()
+	void requestUpdate()
 	{
 		dirty = true;
 		if (clientThread != null && active)
@@ -265,7 +265,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
-	private List<Object> key(List<Object> shape, Fight fight, Encounter room, boolean pre)
+	List<Object> key(List<Object> shape, Fight fight, Encounter room, boolean pre)
 	{
 		List<Object> key = new ArrayList<>(shape);
 		key.add(fight == null ? null : plugin.getStatsWarning(fight));
@@ -294,7 +294,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The plugin's state as the model's input; client thread only. */
-	private SidePanelModel.Input read(Fight fight, Encounter room, Raid raid, boolean pre)
+	SidePanelModel.Input read(Fight fight, Encounter room, Raid raid, boolean pre)
 	{
 		SidePanelModel.Input in = new SidePanelModel.Input();
 		if (fight == null)
@@ -349,7 +349,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The scope's timeline view for the Damage rows and the card's last attacks (T-036). Client thread. */
-	private void charts(SidePanelModel.Input in, Object scope, FightTimeline.View view)
+	void charts(SidePanelModel.Input in, Object scope, FightTimeline.View view)
 	{
 		if (view.states.length == 0)
 		{
@@ -361,7 +361,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** RuneLite's item images and spell sprites, delivered on Swing's thread; none without a plugin. */
-	private static SidePanelIcons icons(PvmPerformancePlugin plugin)
+	static SidePanelIcons icons(PvmPerformancePlugin plugin)
 	{
 		ItemManager items = instance(plugin, ItemManager.class);
 		SpriteManager sprites = instance(plugin, SpriteManager.class);
@@ -388,7 +388,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The boss version's name for these fights at this full HP, from the boss rules; null where they don't say. */
-	private String version(List<Fight> fights, int maxHp)
+	String version(List<Fight> fights, int maxHp)
 	{
 		return monsterStats == null ? null : versionName(monsterStats.rules(), fights, maxHp);
 	}
@@ -396,13 +396,13 @@ class PvmPerformancePanel extends PluginPanel
 	// ---- T-125: the party (on the Fight tab since T-176) ----
 
 	/** Each member's colour, by the order they were first seen, kept while the board has anyone on it. Client thread. */
-	private final Map<Long, Integer> partySlots = new java.util.HashMap<>();
+	final Map<Long, Integer> partySlots = new java.util.HashMap<>();
 	/** The members seen on the scope on show, so one who leaves stays as a muted row. Client thread. */
-	private final Map<Long, Member> partySeen = new java.util.LinkedHashMap<>();
-	private Object partySeenScope;
+	final Map<Long, Member> partySeen = new java.util.LinkedHashMap<>();
+	Object partySeenScope;
 
 	/** T-209: the party members in any of these rooms' fights; null when none was fought in a party. */
-	private Set<Long> inFight(List<Encounter> rooms)
+	Set<Long> inFight(List<Encounter> rooms)
 	{
 		Set<Long> all = null;
 		for (Encounter r : rooms)
@@ -422,7 +422,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
 	 * Client thread.
 	 */
-	private SidePanelParty.Input readParty(Fight fight, Encounter room, boolean pre)
+	SidePanelParty.Input readParty(Fight fight, Encounter room, boolean pre)
 	{
 		SidePanelParty.Input in = new SidePanelParty.Input();
 		PartyService party = instance(plugin, PartyService.class);
@@ -527,15 +527,15 @@ class PvmPerformancePanel extends PluginPanel
 	 * T-167: the party's members as the last party key read them (the Fight tab's, each tick it shows), for its list of
 	 * members who haven't shared; null out of a party, or after a read that clashed. Client thread.
 	 */
-	private List<PartyMember> partyMembers;
+	List<PartyMember> partyMembers;
 	/** T-176: this tick's read of the members clashed with one coming or going: the party's block stays as it was. */
-	private boolean partyClashed;
+	boolean partyClashed;
 
 	/**
 	 * T-129: whether the player is in a party, which, and its members, as they stand; two reads of PartyService. T-167:
 	 * with each member's picture and name, so one arriving later rebuilds the tab, and the members kept for its list.
 	 */
-	private List<Object> partyState()
+	List<Object> partyState()
 	{
 		partyMembers = null;
 		partyClashed = false;
@@ -611,7 +611,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** T-130 review: PartyService's lookups walk the same list: null on a clash, and the next tick builds again. */
-	private PartyMember member(PartyService party, long id)
+	PartyMember member(PartyService party, long id)
 	{
 		try
 		{
@@ -632,7 +632,7 @@ class PvmPerformancePanel extends PluginPanel
 
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
-	private static Member member(PartyBoard.View v, String scope, long since)
+	static Member member(PartyBoard.View v, String scope, long since)
 	{
 		LuckVsSkillUpdate figures = v.updatedMillis < since ? null : v.live != null && scope.equals(v.live.r)
 			? v.live : v.lastRoom != null && scope.equals(v.lastRoom.r) ? v.lastRoom : null;
@@ -650,7 +650,7 @@ class PvmPerformancePanel extends PluginPanel
 		return !contains(room, fight) || LoadoutOverlay.isOver(fight, room);
 	}
 
-	private static boolean contains(Encounter room, Fight fight)
+	static boolean contains(Encounter room, Fight fight)
 	{
 		for (Fight f : room.getFights())
 		{
@@ -722,7 +722,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The buttons' actions, passed on to the plugin. */
-	private final class Actions implements SidePanelFight.Actions
+	final class Actions implements SidePanelFight.Actions
 	{
 		@Override
 		public void saveDebugLog()
@@ -735,9 +735,9 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** Folded sections, kept in the settings group under hidden keys (spec section 7). */
-	private static final class ConfigFolds implements Folds
+	static final class ConfigFolds implements Folds
 	{
-		private final ConfigManager configManager;
+		final ConfigManager configManager;
 
 		ConfigFolds(ConfigManager configManager)
 		{
