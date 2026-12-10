@@ -97,11 +97,9 @@ final class SidePanelModel
 		long endMillis;
 		/** T-020: the room has fights that aren't scored (the Sire's respiratory systems). */
 		boolean unscored;
-		/** The player's other damage on the scored fights: thrall, DoT by kind (T-063), recoil. */
-		int scoredThrall;
+		/** The player's other damage on the scored fights: DoT by kind (T-063). */
 		int scoredDot;
 		Map<String, Integer> scoredDotByKind = Collections.emptyMap();
-		int scoredReflect;
 		/** T-188: the game's kill count, 0 when unknown. */
 		int kc;
 		ZoneId zone = ZoneId.systemDefault();
@@ -286,10 +284,10 @@ final class SidePanelModel
 			+ p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 	}
 
-	/** The Damage card's whole: weapon damage and the other damage it lists (thrall, DoT, recoil), scored fights only. */
+	/** The Damage card's whole: weapon damage and the other damage it lists (DoT), scored fights only. */
 	static int whole(Numbers n, Input in)
 	{
-		return Math.max(0, n.damage) + in.scoredThrall + in.scoredDot + in.scoredReflect;
+		return Math.max(0, n.damage) + in.scoredDot;
 	}
 
 	// ---- T-188: the kill card ----
@@ -454,7 +452,7 @@ final class SidePanelModel
 
 	/**
 	 * T-134: the DPS line's parts, each over the same seconds: {@code 22.9 DPS over 2:05 of scored fighting:} then
-	 * {@code weapon 21.1, thrall 1.2, recoil/veng 0.3, venom 0.3.} Null without other damage.
+	 * {@code weapon 21.1, venom 0.3.} Null without other damage.
 	 */
 	static String dpsParts(Numbers n, Input in, double over)
 	{
@@ -464,19 +462,11 @@ final class SidePanelModel
 		}
 		final List<String> parts = new ArrayList<>();
 		parts.add("weapon " + oneDecimal(n.damage / over));
-		if (in.scoredThrall > 0)
-		{
-			parts.add("thrall " + oneDecimal(in.scoredThrall / over));
-		}
-		if (in.scoredReflect > 0)
-		{
-			parts.add("recoil/veng " + oneDecimal(in.scoredReflect / over));
-		}
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
 		{
 			parts.add(e.getKey() + " " + oneDecimal(e.getValue() / over));
 		}
-		final int named = in.scoredThrall + in.scoredReflect + in.scoredDot;
+		final int named = in.scoredDot;
 		if (n.other > named)
 		{
 			parts.add((named == 0 ? "thrall, recoil and DoT " : "other ") + oneDecimal((n.other - named) / over));
@@ -485,7 +475,7 @@ final class SidePanelModel
 			+ " of scored fighting:<br>" + String.join(", ", parts) + ".";
 	}
 
-	/** T-188: a source's short name on the share bar: {@code tentacle} for "Abyssal tentacle (or)", {@code thrall}. */
+	/** T-188: a source's short name on the share bar: {@code tentacle} for "Abyssal tentacle (or)". */
 	static String shortName(String name)
 	{
 		final String plain = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
@@ -496,7 +486,7 @@ final class SidePanelModel
 
 	/**
 	 * The Damage section (spec 3.1): a row per attack from {@link FightTimeline}'s attacks (T-036), weapons and spells,
-	 * specials apart, then thrall, cannon, each kind of damage over time (T-063) and recoil/vengeance. Shares are of all
+	 * specials apart, then each kind of damage over time (T-063). Shares are of all
 	 * of them, scored fights only, so they add to 100%. Weapon damage no attack holds gets a row of its own, so the rows
 	 * always add up to the scope's totals. T-199: the header against expected, {@code 952 · exp 803}.
 	 */
@@ -529,15 +519,17 @@ final class SidePanelModel
 					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1, null, null, null));
 			}
 		}
-		source(rows, "Thrall", in.scoredThrall, whole, THRALL, -1, SidePanelIcons.THRALL_SPRITE);
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
 		{
 			final String kind = e.getKey();
-			source(rows, DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
-				: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), e.getValue(), whole, SidePanelStyle.DOT, -1, -1);
+			final int damage = e.getValue();
+			if (damage > 0)
+			{
+				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
+					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
+					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1, null, null, null));
+			}
 		}
-		source(rows, "Recoil and vengeance", in.scoredReflect, whole, REFLECT, SidePanelIcons.RECOIL_ITEM,
-			-1);
 		if (rows.isEmpty())
 		{
 			return null;
@@ -665,37 +657,17 @@ final class SidePanelModel
 		return special ? towardWhite(base, 0.7) : base;
 	}
 
-	private static void source(List<Source> rows, String name, int damage, int whole, Color colour,
-		int itemId, int spriteId)
-	{
-		if (damage > 0)
-		{
-			rows.add(new Source(name, "no luck either way", null, number(damage), whole <= 0 ? 0
-				: (double) damage / whole, colour, itemId, spriteId, null, null, null));
-		}
-	}
-
-	/** {@code 80 thrall}, {@code 80 thrall, 8 burn}: the player's other damage on the scored fights, kind by kind. */
+	/** {@code 8 burn}: the player's other damage on the scored fights, kind by kind. */
 	static String otherDamage(Input in)
 	{
-		final List<String> parts = new ArrayList<>(3);
-		if (in.scoredThrall > 0)
+		if (in.scoredDot <= 0)
 		{
-			parts.add(number(in.scoredThrall) + " thrall");
+			return "";
 		}
-		if (in.scoredDot > 0)
-		{
-			// T-063: by the kind it was; "40 DoT" for several kinds or none.
-			final Map<String, Integer> lines = DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER);
-			final Map.Entry<String, Integer> only = lines.size() == 1 ? lines.entrySet().iterator().next() : null;
-			parts.add(only != null ? number(only.getValue()) + " " + only.getKey()
-				: number(in.scoredDot) + " " + DotKinds.REMAINDER);
-		}
-		if (in.scoredReflect > 0)
-		{
-			parts.add(number(in.scoredReflect) + " recoil");
-		}
-		return String.join(", ", parts);
+		// T-063: by the kind it was; "40 DoT" for several kinds or none.
+		final Map<String, Integer> lines = DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER);
+		final Map.Entry<String, Integer> only = lines.size() == 1 ? lines.entrySet().iterator().next() : null;
+		return only != null ? number(only.getValue()) + " " + only.getKey() : number(in.scoredDot) + " " + DotKinds.REMAINDER;
 	}
 
 	// ---- formats ----

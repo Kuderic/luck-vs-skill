@@ -82,11 +82,9 @@ final class SidePanelStyle
 	static final Color MELEE = new Color(0xE06C75);
 	static final Color RANGED = new Color(0x8BD45A);
 	static final Color MAGIC = new Color(0x6E9BFF);
-	static final Color THRALL = new Color(0xB48CFF);
 	static final Color DOT = new Color(0xE6A0D4);
-	static final Color REFLECT = new Color(0x9AA5B1);
-	/** T-188: luck's own colour on the kill card and in its words, always: the thrall's violet, apart from skill's. */
-	static final Color LUCK = THRALL;
+	/** T-188: luck's own colour on the kill card and in its words, always: violet, apart from skill's. */
+	static final Color LUCK = new Color(0xB48CFF);
 	/**
 	 * T-194 (Eric, 2026-11-09: "ok lets do your idea"): luck's violet in three strengths by roll, so a lucky or unlucky
 	 * roll shows at a glance in a column, never in skill's colours (gold and green are S and A, orange is ticks lost).

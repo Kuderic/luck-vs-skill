@@ -399,7 +399,7 @@ final class PanelSnapshot
 		final int itemId;
 		final int spriteId;
 		final String tooltip;
-		/** T-085: a weapon row's DPS and expected DPS, written; null for a row without (a special, the thrall). */
+		/** T-085: a weapon row's DPS and expected DPS, written; null for a row without (a special, damage over time). */
 		final String dps;
 		final String expectedDps;
 

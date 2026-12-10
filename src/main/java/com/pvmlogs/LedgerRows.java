@@ -88,16 +88,9 @@ final class LedgerRows
 
 		double expectedDamage();
 
-		int thrallDamage();
-
-		/** T-017 Part B: recoil and vengeance on the target, the player's own and luck-neutral like thrall and DoT. */
-		int reflectDamage();
-
 		/**
-		 * T-025: thrall, DoT and reflected damage on the scored fights only, luck's
-		 * other damage {@code O}: damage dealt and expected are scored-only, so a
-		 * thrall's or a burn's damage on an unscored add stays out too. The Summary's
-		 * rows keep the whole scope's ({@link #thrallDamage()} and the rest).
+		 * T-025: DoT on the scored fights only, luck's other damage {@code O}: damage dealt and expected are scored-only,
+		 * so a burn's damage on an unscored add stays out too.
 		 */
 		int scoredOtherDamage();
 
@@ -121,14 +114,14 @@ final class LedgerRows
 	static Scope frozen(Scope s)
 	{
 		return s == null || s instanceof Values ? s : new Values(s.combatTicks(), s.scoredCombatTicks(), s.damage(),
-			s.expectedDamage(), s.thrallDamage(), s.reflectDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(),
+			s.expectedDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(),
 			s.healed(), s.attacksMade());
 	}
 
 	static Scope of(Encounter r)
 	{
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
-			0, 0, r.getScoredDotDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
+			r.getScoredDotDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
 			r.getHealed(), r.getAttacksMade());
 	}
 
@@ -162,39 +155,29 @@ final class LedgerRows
 			return v[3];
 		}
 
-		public int thrallDamage()
+		public int scoredOtherDamage()
 		{
 			return (int) v[4];
 		}
 
-		public int reflectDamage()
-		{
-			return (int) v[5];
-		}
-
-		public int scoredOtherDamage()
-		{
-			return (int) v[6];
-		}
-
 		public double damageVariance()
 		{
-			return v[7];
+			return v[5];
 		}
 
 		public int dotDamage()
 		{
-			return (int) v[8];
+			return (int) v[6];
 		}
 
 		public int healed()
 		{
-			return (int) v[9];
+			return (int) v[7];
 		}
 
 		public int attacksMade()
 		{
-			return (int) v[10];
+			return (int) v[8];
 		}
 	}
 
@@ -217,13 +200,13 @@ final class LedgerRows
 		final int damage;
 		/** E: what the weapon's attacks were expected to deal. */
 		final double expected;
-		/** O: the player's other damage, thrall and DoT, treated as luck-neutral. */
+		/** O: the player's other damage, DoT, treated as luck-neutral. */
 		final int other;
 		/** T* - T: positive when the rolls saved time. */
 		final double luck;
 		/**
 		 * T-134 (Eric, 2026-10-31: "DPS should include thralls as part of your dps", and "All your damage"): the weapon's
-		 * damage and the player's other damage (thrall, recoil and vengeance, damage over time) over the scored clock.
+		 * damage and the player's other damage (damage over time) over the scored clock.
 		 */
 		final double dps;
 		/**
@@ -238,8 +221,8 @@ final class LedgerRows
 			scoredClock = Math.max(0, s.scoredCombatTicks()) * SECONDS_PER_TICK;
 			damage = s.damage();
 			expected = s.expectedDamage();
-			// Recoil and vengeance are the player's too and luck-neutral, like thrall and DoT (T-023); all three on the
-			// scored fights only, like the damage and expected damage (T-025).
+			// DoT is the player's too and luck-neutral (T-023), on the scored fights only, like the damage and expected
+			// damage (T-025). T-255: a thrall's, recoil's and vengeance's splats are in the damage now.
 			other = Math.max(0, s.scoredOtherDamage());
 
 			// Rates over the time the damage and expected damage come from: the scored fights. A room with unscored fights in

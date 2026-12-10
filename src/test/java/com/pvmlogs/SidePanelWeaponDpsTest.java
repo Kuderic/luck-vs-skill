@@ -17,7 +17,7 @@ import org.junit.Test;
 
 /**
  * T-085: each weapon or spell row on the Damage card shows its DPS, its damage over the time spent attacking with it,
- * beside its expected DPS; a tooltip has its details. Not for specials, thrall, damage over time or recoil, nor for a
+ * beside its expected DPS; a tooltip has its details. Not for specials or damage over time, nor for a
  * kill with no timeline.
  */
 public class SidePanelWeaponDpsTest
@@ -137,7 +137,7 @@ public class SidePanelWeaponDpsTest
 	}
 
 	@Test
-	public void specialsThrallDotAndRecoilHaveNone()
+	public void specialsAndDamageOverTimeHaveNone()
 	{
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(SidePanelExamples.sireWeapons());
 		final PanelSnapshot.Source spec = row(tab, "Emberlight", true);
@@ -145,11 +145,12 @@ public class SidePanelWeaponDpsTest
 		// T-112 item 6: Emberlight drains on landing, so it reads its landing.
 		assertEquals("2 specs (100% landed, chance 80%)", spec.sub);
 		assertTrue(spec.tooltip, spec.tooltip.contains("no DPS: a special is spent by energy, not time"));
-		// The 2:17 kill has a thrall row.
-		final PanelSnapshot.Source thrall = row(SidePanelModel.fight(SidePanelExamples.dead()), "Thrall", false);
-		assertNotNull(thrall);
-		assertNull(thrall.dps);
-		assertNull(thrall.tooltip);
+		// T-255: a burn row (the 2:17 kill's thrall row is gone with the XP check).
+		final PanelSnapshot.Source burn = row(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80)),
+			"Burn", false);
+		assertNotNull(burn);
+		assertNull(burn.dps);
+		assertNull(burn.tooltip);
 	}
 
 	@Test
@@ -210,15 +211,15 @@ public class SidePanelWeaponDpsTest
 		rows.dispatchEvent(new java.awt.event.MouseEvent(rows, java.awt.event.MouseEvent.MOUSE_EXITED, 0L, 0, 2, y, 0,
 			false));
 		assertEquals(-1, rows.hovered());
-		// The thrall's row has no details, so no hover.
+		// A burn's row has no details, so no hover.
 		final PvmPerformancePanel other = new PvmPerformancePanel(null, null, null, null);
-		other.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		final SidePanelFight.Rows withThrall = other.fightTab().rows();
+		other.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80))));
+		final SidePanelFight.Rows withBurn = other.fightTab().rows();
 		SidePanelProbe.draw(other.fightTab(), 1);
-		final int last = rowY(withThrall, withThrall.rows().size() - 1);
-		assertNull(withThrall.getToolTipText(move(withThrall, last)));
-		withThrall.dispatchEvent(move(withThrall, last));
-		assertEquals(-1, withThrall.hovered());
+		final int last = rowY(withBurn, withBurn.rows().size() - 1);
+		assertNull(withBurn.getToolTipText(move(withBurn, last)));
+		withBurn.dispatchEvent(move(withBurn, last));
+		assertEquals(-1, withBurn.hovered());
 	}
 
 	private static int rowY(SidePanelFight.Rows rows, int i)

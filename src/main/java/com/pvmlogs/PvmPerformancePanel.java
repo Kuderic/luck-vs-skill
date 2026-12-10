@@ -274,8 +274,8 @@ class PvmPerformancePanel extends PluginPanel
 			final Scope s = room == null ? null : of(room);
 			if (s != null)
 			{
-				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.thrallDamage(), s.dotDamage(),
-					s.reflectDamage(), s.attacksMade(), s.healed(),
+				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.dotDamage(),
+					s.attacksMade(), s.healed(),
 					room == null ? 0 : room.getFights().size()));
 			}
 		}

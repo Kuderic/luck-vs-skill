@@ -58,8 +58,8 @@ public class SidePanelKillCardTest
 		assertTrue(c.luckTip, c.luckTip.startsWith("Top 19%: of 100 fights with these attacks, 81 dealt less damage."));
 		assertTrue(c.luckTip, c.luckTip.contains("Your hits did 12% more damage than expected: 10 s faster."));
 		final PanelSnapshot.KillCard v = SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).card;
-		assertEquals("-14 s", v.luckTime);
-		assertTrue(v.luckTip, v.luckTip.contains("12% less damage than expected: 14 s slower."));
+		assertEquals("-16 s", v.luckTime);
+		assertTrue(v.luckTip, v.luckTip.contains("12% less damage than expected: 16 s slower."));
 		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
 		assertTrue(drawn.toString(), drawn.contains("+10 s"));
 		assertTrue(SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill())).toString(),
@@ -190,7 +190,7 @@ public class SidePanelKillCardTest
 		// Its share bar's names, largest first: the largest on the left, the rest on the right.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		final int left = drawn.indexOf("tentacle");
-		assertTrue(drawn.toString(), left >= 0 && "crossbow · thrall · warhammer".equals(drawn.get(left + 1)));
+		assertTrue(drawn.toString(), left >= 0 && "crossbow · warhammer".equals(drawn.get(left + 1)));
 		// T-199: each weapon row against expected again.
 		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
@@ -235,10 +235,9 @@ public class SidePanelKillCardTest
 			{
 				final SidePanelModel.Input next = SidePanelKillCardExamples.araxxorLive();
 				final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) next.scope;
-				// The clock, lost ticks and thrall move; the weapon damage stays the timeline's, so no row comes or goes.
+				// The clock and lost ticks move; the weapon damage stays the timeline's, so no row comes or goes.
 				s.combatTicks += k;
 				s.ticksLost += k / 4;
-				s.thrallDamage += k;
 				p.apply(new PanelSnapshot(SidePanelModel.fight(next)));
 			}
 		});

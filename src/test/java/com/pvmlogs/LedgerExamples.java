@@ -20,9 +20,7 @@ final class LedgerExamples
 		int scoredCombatTicks = -1;
 		int damage;
 		double expectedDamage;
-		int thrallDamage;
-		int reflectDamage;
-		/** T-025: negative means all the thrall, DoT and reflected damage was on scored fights. */
+		/** T-025: negative means all the DoT was on scored fights. */
 		int scoredOtherDamage = -1;
 		/** T-029: T-028's damage variance; negative means unknown, as for fights saved before T-028. */
 		double damageVariance = -1;
@@ -83,16 +81,6 @@ final class LedgerExamples
 			return expectedDamage;
 		}
 
-		public int thrallDamage()
-		{
-			return thrallDamage;
-		}
-
-		public int reflectDamage()
-		{
-			return reflectDamage;
-		}
-
 		public double damageVariance()
 		{
 			return damageVariance;
@@ -100,7 +88,7 @@ final class LedgerExamples
 
 		public int scoredOtherDamage()
 		{
-			return scoredOtherDamage < 0 ? thrallDamage + dotDamage + reflectDamage : scoredOtherDamage;
+			return scoredOtherDamage < 0 ? dotDamage : scoredOtherDamage;
 		}
 
 		public int dotDamage()
@@ -296,14 +284,13 @@ final class LedgerExamples
 		}
 	}
 
-	/** Eric's Vardorvis fight at 1:13 (screenshot 1): 370 dealt against 418, thrall 48, 10 ticks lost. */
+	/** Eric's Vardorvis fight at 1:13 (screenshot 1): 370 dealt against 418, 10 ticks lost (its thrall left out since T-255). */
 	static FakeScope midFight()
 	{
 		final FakeScope s = new FakeScope();
 		s.combatTicks = 122;
 		s.damage = 370;
 		s.expectedDamage = 418;
-		s.thrallDamage = 48;
 		s.ticksLost = 10;
 		s.ticksLostEating = 2;
 		s.damageTaken = 112;
@@ -316,14 +303,13 @@ final class LedgerExamples
 		return s.setup(0.98, 0.84, 1.344, 0);
 	}
 
-	/** Eric's kill (screenshot 2): 2:16.8, 688 against 778, thrall 80, healed 68, 32 ticks lost of which 7 eating. */
+	/** Eric's kill (screenshot 2): 2:16.8, 688 against 778, healed 68 (its thrall left out since T-255), 32 ticks lost of which 7 eating. */
 	static FakeScope kill()
 	{
 		final FakeScope s = new FakeScope();
 		s.combatTicks = 228;
 		s.damage = 688;
 		s.expectedDamage = 778;
-		s.thrallDamage = 80;
 		s.healed = 68;
 		s.ticksLost = 32;
 		s.ticksLostEating = 7;
@@ -364,7 +350,6 @@ final class LedgerExamples
 		s.combatTicks = 1267;
 		s.damage = 4120;
 		s.expectedDamage = 4201;
-		s.thrallDamage = 290;
 		s.dotDamage = 60;
 		s.dotDamageByKind.put("burn", 20);
 		s.dotDamageByKind.put("venom", 40);
@@ -386,7 +371,6 @@ final class LedgerExamples
 		s.combatTicks = 920;
 		s.damage = 8410;
 		s.expectedDamage = 8200;
-		s.thrallDamage = 410;
 		s.ticksLost = 92;
 		s.damageTaken = 980;
 		s.attacksMade = 230;
