@@ -271,6 +271,10 @@ public class PvmPerformancePlugin extends Plugin
 	// The tick my last attack of any style went out on. Apart from attackDueTick, which is only set once booked: this has
 	// to be right immediately, being what says the weapon is busy.
 	private int lastAttackSeenTick = NEVER;
+	// T-267: the DPS box's own target, and the tick it was hit: the monster last hit that opened no fight (T-239: fights
+	// are for bosses only). Only ever read by the box: no fight, no luck, no party row, no card in the panel.
+	private Fight boxTarget;
+	private int boxTick = NEVER;
 	// The last tick a melee weapon was in hand. A swap is not wielded until the tick after it, so a blow thrown before the
 	// swap lands while the client is already showing the new weapon.
 	private int lastMeleeTick = NEVER;
@@ -663,6 +667,7 @@ public class PvmPerformancePlugin extends Plugin
 		timelines.clear();
 		current = null;
 		lastFinished = null;
+		boxTick = NEVER;
 		countedProjectiles.clear();
 		recentTiles.clear();
 		expectedByTick.clear();
@@ -842,9 +847,12 @@ public class PvmPerformancePlugin extends Plugin
 					noteWeakAdd(npc, false);
 					return;
 				}
-				// T-239: fights are for bosses only.
+				// T-239: fights are for bosses only. T-267: the DPS box still takes it as its target, as a fight just ended
+				// (Eric, 2026-12-11: no "vs" line against an ordinary monster; after a boss, the boss's figures stayed up).
 				if (isMonster(npc))
 				{
+					boxTarget = boxOn(Text.removeTags(npc.getName()), npc.getId(), npc.getIndex(), now);
+					boxTick = tick();
 					return;
 				}
 				startFight(npc, now);
@@ -2093,7 +2101,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private void refreshExpected()
 	{
-		final Fight shown = getDisplayFight();
+		final Fight shown = boxFight();
 		specialAttack = combatCalc.specialAttack();
 		attackName = combatCalc.attackName();
 		// for the same reason the prayer is: booking happens a tick or two later, and a trident attack judged at its booking
@@ -2242,7 +2250,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// T-073: with no monster, as above, for the DPS overlay gone idle. Once a tick, and only then.
 		if (shown != null && config.overlayAlwaysDps()
-			&& LoadoutOverlay.idle(tick(), lastAttackSeenTick, config.overlayDpsIdleSeconds()))
+			&& LoadoutOverlay.idle(tick(), getLastAttackSeenTick(), config.overlayDpsIdleSeconds()))
 		{
 			idleMaxHit = combatCalc.maxHit(-1);
 			idleSpecMaxHit = combatCalc.specialAttackMaxHit(-1);
@@ -6780,6 +6788,37 @@ public class PvmPerformancePlugin extends Plugin
 		return current != null ? current : lastFinished;
 	}
 
+	/**
+	 * T-267: the fight the DPS box and the tick's figures are for: the monster last hit that opened no fight, while it is
+	 * the newest thing attacked; else {@link #getDisplayFight()}, as before.
+	 */
+	Fight boxFight()
+	{
+		return boxOnMonster(boxTick, lastAttackSeenTick, inFight() && away == null, config.overlayBossesOnly())
+			? boxTarget : getDisplayFight();
+	}
+
+	/**
+	 * T-267: a monster for the DPS box alone, as a fight that ended on the hit: named on the {@code vs} line in white
+	 * (no raid, no room), its figures worked out by its id, held as a finished fight is ("Keep last fight up").
+	 */
+	static Fight boxOn(String name, int npcId, int npcIndex, long now)
+	{
+		final Fight f = new Fight(name, npcId, npcIndex, -1, now, null, 0);
+		f.end(false, now);
+		return f;
+	}
+
+	/**
+	 * T-267: whether the box is on the monster hit on {@code hitTick}: hit since the last attack in a fight, with no
+	 * fight under way (one held gives way: T-088 and T-164 hold a boss gone from view, or left alone, for up to 1,000
+	 * ticks), and never with "Bosses only" on.
+	 */
+	static boolean boxOnMonster(int hitTick, int lastAttackTick, boolean fighting, boolean bossesOnly)
+	{
+		return hitTick > lastAttackTick && !fighting && !bossesOnly;
+	}
+
 	/** The room the overlay should display, or null if nothing has been fought. */
 	Encounter getDisplayEncounter()
 	{
@@ -6872,10 +6911,13 @@ public class PvmPerformancePlugin extends Plugin
 		return idleSpecMaxHit;
 	}
 
-	/** T-073: the tick the player's last attack went out on, or Integer.MIN_VALUE before any. */
+	/**
+	 * T-073: the tick the player's last attack went out on, or Integer.MIN_VALUE before any. T-267: the box's monster's
+	 * last hit while the box is on it, so it goes idle from that.
+	 */
 	int getLastAttackSeenTick()
 	{
-		return lastAttackSeenTick;
+		return boxFight() == boxTarget ? boxTick : lastAttackSeenTick;
 	}
 
 	/** Expected hit chance vs the shown target (0..1), or -1 if unavailable. */
