@@ -31,8 +31,8 @@ public class FreshInstallTest
 		// T-073: "Always show DPS overlay" off; it simplifies after 60 s without an attack.
 		d.put("overlayAlwaysDps", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		d.put("overlayDpsIdleSeconds", "60");
-		// Bosses only: on for new installs (Eric, 2026-10-27, T-040).
-		d.put("overlayBossesOnly", "true");
+		// Bosses only: off for new installs (T-266, Eric 2026-12-11; on since T-040).
+		d.put("overlayBossesOnly", "false");
 		d.put("overlayHoldSeconds", "60");
 		// Side panel: live on.
 		d.put("panelLive", "true");

@@ -93,8 +93,8 @@ public interface PvmPerformanceConfig extends Config
 		return 60;
 	}
 
-	// On for new installs (Eric, 2026-10-27, T-040). Everyone who has run the plugin already has false saved, as RuneLite
-	// writes the defaults on load, so they keep it.
+	// Off for new installs (T-266, Eric 2026-12-11: the DPS box against any monster is worth having; it was on since
+	// T-040). Nothing is released yet, so no one's saved choice changes.
 	@ConfigItem(
 		keyName = "overlayBossesOnly",
 		name = "Bosses only",
@@ -104,7 +104,7 @@ public interface PvmPerformanceConfig extends Config
 	)
 	default boolean overlayBossesOnly()
 	{
-		return true;
+		return false;
 	}
 
 	// The second job of the old "Fight timeout (ticks)" (T-040). Its first, ending a quiet fight, is the plugin's

@@ -156,8 +156,8 @@ public class SettingsLayoutTest
 		{
 		};
 		assertTrue(d.overlayShowLoadout());
-		// On for new installs (Eric, 2026-10-27).
-		assertTrue(d.overlayBossesOnly());
+		// Off for new installs (T-266, Eric 2026-12-11).
+		assertFalse(d.overlayBossesOnly());
 		assertEquals(60, d.overlayHoldSeconds());
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
