@@ -82,7 +82,8 @@ class LoadoutOverlay extends OverlayPanel
 		{
 			return null;
 		}
-		Fight fight = plugin.getDisplayFight();
+		// T-267: a monster that opens no fight (T-239) is the box's target all the same.
+		Fight fight = plugin.boxFight();
 		boolean always = config.overlayAlwaysDps();
 		if (!shows(fight, always, config, System.currentTimeMillis()))
 		{
