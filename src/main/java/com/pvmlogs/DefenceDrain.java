@@ -15,8 +15,10 @@ import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.coords.WorldArea;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.kit.KitType;
 import net.runelite.client.party.PartyMember;
 import net.runelite.client.party.PartyService;
 import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
@@ -178,6 +180,42 @@ class DefenceDrain
 		WorldPoint from = me.getWorldLocation();
 		WorldArea area = npc.getWorldArea();
 		return from == null || area == null ? 1 : area.distanceTo(from);
+	}
+
+	/**
+	 * T-264: the draining special another player's animation shows with that weapon in hand: RuneLite's gameval
+	 * {@code AnimationID} for the warhammer and the godsword, which {@code master} (T-147) saw in Eric's raids. The elder
+	 * maul's special has no animation named there, so it isn't seen.
+	 */
+	static SpecialWeapon seenSpecial(int weaponItemId, int animation)
+	{
+		SpecialWeapon weapon = BY_ITEM_ID.get(weaponItemId);
+		return weapon == SpecialWeapon.DRAGON_WARHAMMER && animation == AnimationID.DRAGON_WARHAMMER_SA_PLAYER
+			|| weapon == SpecialWeapon.BANDOS_GODSWORD && (animation == AnimationID.BGS_SPECIAL_PLAYER
+				|| animation == AnimationID.BGS_SPECIAL_ORNATE_PLAYER) ? weapon : null;
+	}
+
+	/**
+	 * T-264: another player's animation, aimed at the open fight's target (the plugin's AnimationChanged hook, never a
+	 * scan): a draining special by someone outside the RuneLite party, whose counter never reaches us. A party member's
+	 * comes through the counter, so it's skipped here and counted once.
+	 */
+	void onOtherPlayerAnimation(Player player, NPC target)
+	{
+		SpecialWeapon weapon = player.getPlayerComposition() == null ? null
+			: seenSpecial(player.getPlayerComposition().getEquipmentId(KitType.WEAPON), player.getAnimation());
+		if (weapon != null && (party == null || party.getMemberByDisplayName(player.getName()) == null))
+		{
+			int tick = client.getTickCount();
+			tracker.seenThrow(tick, weapon, target.getIndex(), target.getId(), target.getName(),
+				tick + weapon.getHitDelay(distance(player, target)), targetFor(target));
+		}
+	}
+
+	/** T-264: another player's splat on an npc ({@code isOthers()}): a candidate for a seen special due there now. */
+	void onOthersHitsplat(NPC npc, int amount)
+	{
+		tracker.othersSplat(npc.getIndex(), client.getTickCount(), amount);
 	}
 
 	/** T-160: one of those splats turned out to be the thrall's: no special of the player's landed with it. */

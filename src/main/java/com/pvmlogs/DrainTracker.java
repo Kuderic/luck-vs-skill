@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -103,10 +104,13 @@ final class DrainTracker
 		final boolean hpXpGiven;
 		/** T-160: booked as a splash (T-145: no experience since its throw), so it drains nothing whatever lands. */
 		boolean splashBooked;
+		/** T-264: thrown by a player outside the RuneLite party, decided by others' splats, not the player's. */
+		final boolean seen;
 
 		Throw(int thrownTick, SpecialWeapon weapon, int npcIndex, int npcId, String name, int dueTick,
-			DrainRule.Target target, boolean hpXpGiven)
+			DrainRule.Target target, boolean hpXpGiven, boolean seen)
 		{
+			this.seen = seen;
 			this.thrownTick = thrownTick;
 			this.weapon = weapon;
 			this.npcIndex = npcIndex;
@@ -151,7 +155,32 @@ final class DrainTracker
 			apply(ensure(npcIndex, npcId, name, target), weapon, dueTick, hpXpGiven ? 1 : 0, hpXpGiven);
 			return;
 		}
-		pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, hpXpGiven));
+		pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, hpXpGiven, false));
+	}
+
+	/**
+	 * T-264: a draining special by a player outside the RuneLite party, seen from their animation with the weapon in
+	 * hand, aimed at the npc; its splat is due {@code dueTick}, among others' splats ({@link #othersSplat}).
+	 */
+	void seenThrow(int thrownTick, SpecialWeapon weapon, int npcIndex, int npcId, String name, int dueTick,
+		DrainRule.Target target)
+	{
+		if (target != null && npcIndex >= 0)
+		{
+			pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, false, true));
+		}
+	}
+
+	/** T-264: another player's splat on an npc: a candidate for a seen special due there on this tick. */
+	void othersSplat(int npcIndex, int tick, int amount)
+	{
+		for (Throw t : pending)
+		{
+			if (t.seen && t.npcIndex == npcIndex && t.dueTick == tick)
+			{
+				t.splats.add(Math.max(0, amount));
+			}
+		}
 	}
 
 	/**
@@ -174,7 +203,7 @@ final class DrainTracker
 		for (int i = 0; i < pending.size(); i++)
 		{
 			Throw t = pending.get(i);
-			if (t.npcIndex == npcIndex && t.dueTick == tick)
+			if (!t.seen && t.npcIndex == npcIndex && t.dueTick == tick)
 			{
 				t.splats.add(Math.max(0, amount));
 			}
@@ -192,7 +221,7 @@ final class DrainTracker
 	{
 		for (Throw t : pending)
 		{
-			if (t.npcIndex == npcIndex && t.dueTick == tick)
+			if (!t.seen && t.npcIndex == npcIndex && t.dueTick == tick)
 			{
 				t.splats.remove(Integer.valueOf(Math.max(0, amount)));
 			}
@@ -208,7 +237,7 @@ final class DrainTracker
 		for (Throw t : pending)
 		{
 			// Within a tick: the energy can fall a tick before the attack (T-145).
-			if (t.npcIndex == npcIndex && Math.abs(t.thrownTick - thrownTick) <= 1)
+			if (!t.seen && t.npcIndex == npcIndex && Math.abs(t.thrownTick - thrownTick) <= 1)
 			{
 				t.splashBooked = true;
 			}
@@ -239,7 +268,10 @@ final class DrainTracker
 				apply(ensure(t.npcIndex, t.npcId, t.name, t.target), t.weapon, now, 0, false);
 				continue;
 			}
-			if (t.splats.isEmpty() || twoGlaives && t.splats.size() < 2)
+			// T-264: of several others' splats, which was a seen special's can't be told: only a warhammer's whose splats all
+			// hit or all missed is known (its drain is set by its landing alone; a godsword's by its damage).
+			if (t.splats.isEmpty() || twoGlaives && t.splats.size() < 2 || t.seen && t.splats.size() > 1
+				&& (t.weapon != SpecialWeapon.DRAGON_WARHAMMER || t.splats.contains(0) && Collections.max(t.splats) > 0))
 			{
 				// No matching splat: nothing is known of it, so it drains nothing.
 				ensure(t.npcIndex, t.npcId, t.name, t.target);

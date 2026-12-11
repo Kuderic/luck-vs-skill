@@ -7,4 +7,5 @@
 # T-249 part 1: slim's count 258,960 at e0a557c, rounded up to the next 1,000.
 # T-249 part 2: slim's count 231,287 at a423840, rounded up to the next 1,000.
 # T-259 (the 21:55 note): slim's count 206,066 at 0663470 (after T-258), rounded up to the next 1,000.
-207,000
+# T-264: raised by the Orchestrator for a raid partner's draining special (Eric, 2026-12-11), from 207,000.
+208,000
