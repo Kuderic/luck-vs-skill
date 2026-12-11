@@ -5,7 +5,7 @@ What Luck vs Skill gets wrong or doesn't cover, and what it was checked against.
 - **Thralls:** a thrall's damage counts as yours, with its expected damage added (about right solo; a little high when a party member's thrall is out too).
 - **Recoil, vengeance and cannons:** their damage counts as yours.
 - **Drained Defence:**
-  - specials by players outside your party aren't seen;
+  - a warhammer or Bandos godsword special by a player outside your RuneLite party is seen from their animation and their splat on the boss; other specials (the elder maul, the arclight and the rest) only from party members;
   - a party member's specials are seen only when their client sends them: RuneLite's Special Attack Counter or Better Party Defence must be on for them;
   - a draining special that misses isn't counted as bad luck: luck covers the damage dice only.
 - **Checked against real kills:** the expected-damage engine was checked against debug logs, each kill's damage reconciled with the boss's hitpoints, at these bosses:

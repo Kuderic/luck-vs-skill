@@ -1022,6 +1022,11 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		else if (actor instanceof NPC && !hitsplat.isMine())
 		{
+			if (hitsplat.isOthers())
+			{
+				// T-264: a candidate for a special seen thrown by a player outside the party.
+				drain.onOthersHitsplat((NPC) actor, hitsplat.getAmount());
+			}
 			onNotMineSplat((NPC) actor, hitsplat);
 		}
 		else if (actor != null && actor == client.getLocalPlayer())
@@ -3352,6 +3357,13 @@ public class PvmPerformancePlugin extends Plugin
 			damageModifiers.onNpcAnimation((NPC) event.getActor());
 		}
 		final Player me = client.getLocalPlayer();
+		// T-264: another player's special at the open fight's target: drains by players outside the RuneLite party.
+		if (event.getActor() instanceof Player && event.getActor() != me && inFight()
+			&& event.getActor().getInteracting() instanceof NPC
+			&& ((NPC) event.getActor().getInteracting()).getIndex() == current.getTargetIndex())
+		{
+			drain.onOtherPlayerAnimation((Player) event.getActor(), (NPC) event.getActor().getInteracting());
+		}
 		if (event.getActor() != me || me.getAnimation() == IDLE_ANIMATION)
 		{
 			return;

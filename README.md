@@ -39,7 +39,7 @@ Only bosses open a fight; the DPS overlay works against any monster. All setting
 ## Known limits
 - **Thralls:** a thrall's damage counts as yours, with its expected damage added (about right solo; a little high when a party member's thrall is out too).
 - **Recoil, vengeance and cannons:** their damage counts as yours.
-- **Drained Defence:** specials by players outside your RuneLite party aren't seen; a member's need their Special Attack Counter or Better Party Defence on.
+- **Drained Defence:** a warhammer or Bandos godsword special by a player outside your RuneLite party is seen; other specials (the elder maul, the arclight) only from party members, whose Special Attack Counter or Better Party Defence must be on.
 - **A draining special that misses** isn't counted as bad luck: luck covers the damage dice only.
 - **Tombs of Amascut:** the party size is read from the raid's party slots, which was checked on one duo raid.
 - **Checked bosses:** the engine was checked against real kills at about 20 bosses; the rest come from the Wiki and the DPS calculator.
