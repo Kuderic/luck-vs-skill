@@ -37,6 +37,35 @@ public class FightTimelineTest
 	}
 
 	@Test
+	public void damageBeforeTheFirstAttackGoesToIt()
+	{
+		// T-261: a thrall's 3 opens the fight, beside no attack of the player's (no burst, so no throw to key it to).
+		final Fight fight = fight("Yama", NpcIds.GOBLIN);
+		final FightTimeline line = store.of(fight);
+		now = 100;
+		fight.recordDamageDealt(3, 0L, false);
+		line.attributeSplat(Integer.MIN_VALUE);
+		assertEquals(3, line.unattributedDamage());
+		// The first attack booked holds it, with its own splat.
+		now = 103;
+		fight.recordDamageDealt(30, 0L, true);
+		line.attributeSplat(102);
+		attack(fight, line, 102, "Emberlight");
+		assertEquals(0, line.unattributedDamage());
+		assertTrue(line.unmatched().isEmpty());
+		assertEquals(33, line.latest().damage);
+		assertEquals(1, line.latest().hits);
+		assertEquals(33, fight.getDamageDealt());
+		// A fight that ends with no attack still reports it, as before.
+		final Fight none = fight("Void Flare", NpcIds.GOBLIN);
+		final FightTimeline alone = store.of(none);
+		none.recordDamageDealt(2, 0L, false);
+		alone.attributeSplat(Integer.MIN_VALUE);
+		alone.settle();
+		assertEquals(2, alone.unattributedDamage());
+	}
+
+	@Test
 	public void itsSumsAreTheFightsAndItsSplatsTheirAttacks()
 	{
 		final Fight fight = fight("Vardorvis", NpcIds.GOBLIN);
