@@ -128,6 +128,14 @@ final class FightTimeline
 		final Attack attack = new Attack(clock.getAsInt());
 		attacks.add(attack);
 		setState(attack.tick, ATTACK);
+		// T-261: damage that landed beside no attack before the fight had one (a thrall's splat that opened it, its 3
+		// left in the panel's "Not matched to an attack" row for the whole kill) is this first attack's to hold, as such a
+		// splat goes to the latest attack once there is one. Splats keyed to a throw of their own still wait for it (T-059).
+		final int[] none = waiting.remove(Integer.MIN_VALUE);
+		if (none != null)
+		{
+			credit(attack, none[0], none[1]);
+		}
 	}
 
 	/** {@link Fight#recordExpected}, when it counts: for the attack the plugin named, else the latest. */
