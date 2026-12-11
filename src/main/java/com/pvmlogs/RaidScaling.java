@@ -94,7 +94,7 @@ final class RaidScaling
 		final int toa = tombsRaidLevel(client);
 		if (toa > 0)
 		{
-			return tombsHitpoints(base, npcId, toa, tombsPathLevel(client, npcId), 1);
+			return tombsHitpoints(base, npcId, toa, tombsPathLevel(client, npcId), tombsPartySize(client));
 		}
 		if (base <= 0 || !scalesHitpoints(npcId))
 		{
@@ -127,9 +127,9 @@ final class RaidScaling
 		{
 			slots.append(slots.length() == 0 ? "" : ",").append(client.getVarbitValue(varbit));
 		}
-		return String.format("raid level %d, path level %s, party taken as 1 (party slots %s)%s", toa,
+		return String.format("raid level %d, path level %s, party %d (party slots %s)%s", toa,
 			TOMBS_PATH_SCALED.contains(npcId) ? String.valueOf(tombsPathLevel(client, npcId)) : "none",
-			slots, TOMBS_CORE_EJECTED.contains(npcId) ? ", from the core-ejected Warden's " + CORE_EJECTED_HP : "");
+			Math.max(1, tombsPartySize(client)), slots, TOMBS_CORE_EJECTED.contains(npcId) ? ", from the core-ejected Warden's " + CORE_EJECTED_HP : "");
 	}
 
 	/**
@@ -176,8 +176,8 @@ final class RaidScaling
 
 	/**
 	 * T-146: whether a raid monster's full hitpoints, counted from the table where the boss bar isn't read, may be short
-	 * of its real figure. T-153: in the Tombs, a monster that scales ({@link #tombsScales}), whose party isn't read:
-	 * the count runs from a solo figure. A share of its overhead bar is then a share of too little, and mustn't lower
+	 * of its real figure. T-153: in the Tombs, a monster that scales ({@link #tombsScales}), whose party is read from
+	 * slots only one duo raid has checked (T-262), so the count may run from too small a figure. A share of its overhead bar is then a share of too little, and mustn't lower
 	 * the count. A Tombs monster that doesn't scale has its table's exactly (Eric's eggs on 35, baboons on 20 to 40). In
 	 * the Chambers the figure can only be long (no combat level term), which makes the bar's bound looser, the safe side.
 	 */
@@ -203,9 +203,22 @@ final class RaidScaling
 	// until the monster data carries it (MonsterStatsProvider is T-152's); whether it is a 4 at every raid level, no log
 	// says.
 	static final int BABOON_THRALL_HP = 4;
-	// The Tombs' party slots (TOA_CLIENT_P0 to P7), logged beside RAID HP so a party's raid can say what they hold. Not
-	// read as the party's size: nothing has shown what they carry.
+	// The Tombs' party slots (TOA_CLIENT_P0 to P7), logged beside RAID HP. T-262: the party is those that aren't 0. Eric's
+	// duo raid of 2026-12-10 (raid level 350) read two non-zero and six zero all raid (27,27 then 20,12 and so on), and its
+	// bars fit a party of 2: Zebak 2990 and Akkha 2150, where a party of 1 gives 1570 and 1130. That a slot is 0 only for
+	// an empty seat, and not for a dead or absent player, is a guess; RAID HP keeps the slots so a log can say.
 	private static final int[] PARTY_SLOTS = GameData.ids(GameData.array(FILE, "tombsPartySlotVarbits"));
+
+	/** T-262: how many of the Tombs' party slots aren't 0; {@link #tombsHitpoints} takes 0 as 1. */
+	static int tombsPartySize(Client client)
+	{
+		int party = 0;
+		for (int varbit : PARTY_SLOTS)
+		{
+			party += client.getVarbitValue(varbit) != 0 ? 1 : 0;
+		}
+		return party;
+	}
 
 	/** T-153: whether a Tombs monster's hitpoints scale at all: the bosses, Akkha's shadows and Kephri's overlords. */
 	static boolean tombsScales(int npcId)
