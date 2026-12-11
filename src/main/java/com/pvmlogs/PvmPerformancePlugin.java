@@ -777,7 +777,10 @@ public class PvmPerformancePlugin extends Plugin
 			// waiting on nor spends it. Eric's log of 2026-12-09 20:46 ([472], build 64d6f7b): a Purging staff cast at a Void
 			// Flare, booked nowhere in the flare's fight (attempts=0, damage=73). A cast with no projectile is booked by
 			// its award alone, and a thrall's splat on Yama in the ticks between the drop and the landing took it.
-			final boolean thralls = thrallSized && !xpLedger.paidExactly(hitsplat.getAmount(), tick());
+			// T-263: never a 0. No XP tells a thrall's 0 from a miss of the player's, and called a thrall's (T-260) his melee
+			// misses opened no burst and went unbooked with a thrall out. A 0 is left to the cooldown rule below.
+			final boolean thralls = thralls(hitsplat.getAmount(), thrallSized,
+				xpLedger.paidExactly(hitsplat.getAmount(), tick()));
 			final int paidOnTick = thralls ? NEVER : xpLedger.attackTickFor(hitsplat.getAmount(), tick());
 			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
 			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
@@ -988,7 +991,9 @@ public class PvmPerformancePlugin extends Plugin
 			final boolean booked = !arrivedFromFlight && (melee || unseenShot != NEVER)
 				&& !(melee && thrallSized && punishRuleFor(npc.getId()) == null
 				&& thrownInCooldown(tick - bookingLag, attackDueTick, lastAttackFromProjectile))
-				&& burstBooked.add(npc.getIndex());
+				// T-263: nor does a thrall's splat with the weapon ready (the player dodging at Kephri, Eric's duo raid of
+				// 2026-12-10: 28 and 24 attacks booked where master booked 26 and 23).
+				&& !thralls && burstBooked.add(npc.getIndex());
 			if (booked)
 			{
 				recordAttackObserved(false, npc, bookingLag, melee);
@@ -1055,6 +1060,15 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean thrownInCooldown(int thrownTick, int attackDueTick, boolean lastFromProjectile)
 	{
 		return attackDueTick != NEVER && thrownTick < attackDueTick - (lastFromProjectile ? 1 : 0);
+	}
+
+	/**
+	 * T-258, T-263: whether a splat is taken for a thrall's: small enough to be one while one is out, more than 0, and
+	 * paid for by no XP award of the player's. It books no attack, lands none (T-260) and spends no award.
+	 */
+	static boolean thralls(int amount, boolean thrallSized, boolean paid)
+	{
+		return amount > 0 && thrallSized && !paid;
 	}
 
 	/**
