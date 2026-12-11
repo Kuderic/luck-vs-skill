@@ -10,7 +10,7 @@
 | Dev client | `./gradlew run` | `.\gradlew.bat run` |
 
 - Java 11 target; CI runs the tests on Temurin 11 on every push and PR (`.github/workflows/ci.yml`). Newer JDKs build it too.
-- The dev client needs a display and a Jagex login, so only Eric can run it. See README "Developing".
+- The dev client needs a display and a Jagex login, so only Eric can run it. See `docs/DEVELOPING.md`.
 - DPS-calc watcher: `python3 scripts/dps-calc-watch/test_watch.py`, and `python3 scripts/dps-calc-watch/watch.py --dry-run`.
 - Token count (needs `pip install tiktoken==0.14.0`): `python3 scripts/hub-token-count.py . --by-file`; its tests: `python3 scripts/test_token_count.py`.
 
