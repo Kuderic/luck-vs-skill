@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """T-250: the side-by-side check. Compares the slim edition's debug log with the full edition's from the same session.
 
-Run both editions in one dev client (`gradlew runOracle`, see the README's "Developing"), with Debug logging on in both,
+Run both editions in one dev client (`gradlew runOracle`, see `docs/DEVELOPING.md`), with Debug logging on in both,
 then give this script the two logs, slim's first:
 
     python3 scripts/oracle_compare.py <slim log or folder> <full log or folder> [--apart "Name,Name"]
