@@ -1280,9 +1280,6 @@ public class PvmPerformancePlugin extends Plugin
 			tick) : null;
 		final HitsplatKind kind = mechanic != null ? HitsplatKind.ROOM
 			: RoomDamage.kindOf(HitsplatKind.of(false, hitsplat.isOthers(), type), others);
-		// T-219: another player's core damage, passed on to the Warden five times over while her core is out: in others' at
-		// a fifth, the units the player's own core hits count in.
-		final boolean othersCore = kind == HitsplatKind.OTHER_PLAYER && coreDamagePassedOn(npc.getId(), amount);
 		switch (kind)
 		{
 			case DAMAGE_OVER_TIME:
@@ -1298,7 +1295,7 @@ public class PvmPerformancePlugin extends Plugin
 						damageByIndex.compute(index, (i, v) -> Math.max(0, (v == null ? 0 : v) - Math.max(0, amount)));
 				break;
 			case OTHER_PLAYER:
-				if (othersCore)
+				if (coreDamagePassedOn(npc.getId(), amount)) // T-219: in others' at a fifth, as the player's own core hits are
 				{
 					fight.recordOthersCore(amount);
 					break;
@@ -1310,6 +1307,10 @@ public class PvmPerformancePlugin extends Plugin
 				fight.recordRoomDamage(amount, mechanic != null ? mechanic.name : roomSourceName(npc, amount, leftBefore));
 				break;
 			default:
+				if (othersShield(kind, others))
+				{
+					fight.recordOthersDamage(amount);
+				}
 				break;
 		}
 		if (kind.damagesTarget())
@@ -1317,6 +1318,22 @@ public class PvmPerformancePlugin extends Plugin
 			health.damage(index, npc.getId(), amount, tick);
 			damageByIndex.merge(index, Math.max(0, amount), Integer::sum);
 		}
+	}
+
+	/**
+	 * T-268: whether a splat is another player's hit on something other than hitpoints: a shield, an armour, a charge
+	 * or a poise (the others' types marked {@code notHitpoints}: 19, 21, 23, 25 and 54). It is their damage, as the
+	 * player's own such hit is the player's, and it was dropped: Kephri's shield showed the partner's damage as almost
+	 * none (Eric's duo, 2026-12-10: 91 type-19 splats worth 1,055 in master's log, {@code others 0} in every shield
+	 * phase). With nobody there to have dealt it, or a type with no owner (11, "alt charge"), it stays out. It takes no
+	 * hitpoints, so the target's health is left alone ({@code damagesTarget()} is false for the kind).
+	 *
+	 * @param others the players in the scene besides the local player when the game shows the splat as another's
+	 *               ({@code Hitsplat.isOthers()}), else 0
+	 */
+	static boolean othersShield(HitsplatKind kind, int others)
+	{
+		return kind == HitsplatKind.NO_HEALTH_EFFECT && others > 0;
 	}
 
 	/**
