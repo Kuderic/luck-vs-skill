@@ -2043,6 +2043,11 @@ public class PvmPerformancePlugin extends Plugin
 				fight.recordUnclassifiedDamage(amount);
 				break;
 			default:
+				// T-268: their hit on a shield is their damage; it takes no hitpoints (damagesTarget(), below).
+				if (othersShield(kind, others))
+				{
+					fight.recordOthersDamage(amount, tick);
+				}
 				break;
 		}
 		if (kind.damagesTarget())
@@ -2076,6 +2081,23 @@ public class PvmPerformancePlugin extends Plugin
 			amount, HitsplatKind.typeName(type), type, hitsplat.isOthers() ? "others'" : "no owner",
 			fight.getTargetName(), npc.getId(), index, kind, health.remaining(index, tick),
 			health.source(index, tick), booked);
+	}
+
+	/**
+	 * T-268: whether a splat is another player's hit on something other than hitpoints: a shield, an armour, a charge
+	 * or a poise (the others' types marked {@code notHitpoints}: 19, 21, 23, 25 and 54). It is their damage, as the
+	 * player's own such hit is the player's, and it was dropped: Kephri's shield showed the partner's damage as almost
+	 * none (Eric's duo, 2026-12-10: 91 type-19 splats worth 1,055 in this edition's log, {@code others 0} in every
+	 * shield phase's RECONCILE). With nobody there to have dealt it, or a type with no owner (11, "alt charge"), it stays
+	 * out. It takes no hitpoints, so the target's health is left alone ({@code damagesTarget()} is false for the kind):
+	 * RECONCILE's {@code others} now holds it, and its count on the target doesn't.
+	 *
+	 * @param others the players in the scene besides the local player when the game shows the splat as another's
+	 *               ({@code Hitsplat.isOthers()}), else 0
+	 */
+	static boolean othersShield(HitsplatKind kind, int others)
+	{
+		return kind == HitsplatKind.NO_HEALTH_EFFECT && others > 0;
 	}
 
 	/**
