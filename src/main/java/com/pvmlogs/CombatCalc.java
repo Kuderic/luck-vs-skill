@@ -4036,6 +4036,12 @@ class CombatCalc
 		{
 			return Math.max(1, (8 * magic + 96) / 37);
 		}
+		// T-269: the Gauntlet's crystal and corrupted staves hit a fixed max by tier, whatever the Magic level: basic 23,
+		// attuned 31, perfected 39 (the OSRS Wiki DPS calculator, src/lib/PlayerVsNPCCalc.ts at 69eb3b4; facts only).
+		if (lower.startsWith("crystal staff (") || lower.startsWith("corrupted staff ("))
+		{
+			return lower.contains("basic") ? 23 : lower.contains("attuned") ? 31 : 39;
+		}
 		return 0;
 	}
 
