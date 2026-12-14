@@ -78,9 +78,9 @@ public class SidePanelWeaponDpsTest
 			k.mean = 10;
 		}
 		final FightTimeline.View view = new FightTimeline.View(100, states, attacks);
-		assertEquals(2, SidePanelWeaponRows.ticks(view, 0));
-		assertEquals(2, SidePanelWeaponRows.ticks(view, 1));
-		assertEquals(5, SidePanelWeaponRows.ticks(view, 2));
+		assertEquals(2, SidePanelWeaponRows.ticks(view, 0, SidePanelWeaponRows.lastLanded(view)));
+		assertEquals(2, SidePanelWeaponRows.ticks(view, 1, SidePanelWeaponRows.lastLanded(view)));
+		assertEquals(5, SidePanelWeaponRows.ticks(view, 2, SidePanelWeaponRows.lastLanded(view)));
 	}
 
 	@Test
