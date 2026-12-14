@@ -37,6 +37,8 @@ final class BossIconsOld
 		put(m, HiscoreSkill.THEATRE_OF_BLOOD, "The Maiden of Sugadinti", "Pestilent Bloat", "Sotetseg", "Xarpus",
 			"Verzik Vitur");
 		put(m, HiscoreSkill.TOMBS_OF_AMASCUT, "Akkha", "Ba-Ba", "Kephri", "Zebak", "Baboons", "Wardens",
+			// T-270: the Wardens' three rooms.
+			"Wardens: Obelisk", "Wardens: phase 2", "Wardens: phase 3",
 			"Obelisk (Tombs of Amascut)", "Tumeken's Warden", "Elidinis' Warden", "Akkha's Shadow");
 		return Collections.unmodifiableMap(m);
 	}
