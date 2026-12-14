@@ -6955,9 +6955,15 @@ public class PvmPerformancePlugin extends Plugin
 		return expectedSpecMaxHit;
 	}
 
+	/**
+	 * T-273: the DPS box's spec accuracy is one roll's chance (the dragon dagger's per stab, the claws' first roll), worked
+	 * back from the chance the special lands at least one hitsplat, 1 - (1 - p)^rolls, which scoring keeps. 100% stays
+	 * 100% where it can't miss, and the abyssal dagger's one shared roll is as it was.
+	 */
 	double getExpectedSpecAccuracy()
 	{
-		return expectedSpecAccuracy;
+		return specialAttack == null || specialAttack.sharedAccuracyRoll() ? expectedSpecAccuracy
+			: 1 - Math.pow(1 - expectedSpecAccuracy, 1.0 / specialAttack.hits());
 	}
 
 	/** T-159: the special's expected damage as the overlay shows it, not capped at the hp left (-1 where there's none). */
