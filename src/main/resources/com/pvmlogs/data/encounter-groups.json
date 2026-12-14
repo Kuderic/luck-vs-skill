@@ -291,29 +291,41 @@
    ]
   },
   {
-   "name": "Wardens",
-   "note": "Three phases across two wardens, their obelisks and cores. The four statues named for the path bosses are scenery, and nothing should rest on a name alone.",
+   "name": "Wardens: Obelisk",
+   "note": "T-270: the Wardens are three rooms, one after the other (Eric, 2026-12-13: obelisk, then phase 2, then phase 3). Phase 1: the Obelisk, which becomes its phase 2 form as it dies (11752, still the fight's target until the player turns to a Warden), and the two Wardens, which can't be attacked yet. The four statues named for the path bosses are scenery, and nothing should rest on a name alone.",
    "npcs": [
     {"id": 11751, "name": "TOA_WARDENS_P1_OBELISK_NPC"},
     {"id": 11752, "name": "TOA_WARDENS_P2_OBELISK_NPC"},
     {"id": 11748, "name": "TOA_WARDEN_ELIDINIS_PHASE1"},
     {"id": 11749, "name": "TOA_WARDEN_TUMEKEN_PHASE1"},
     {"id": 11746, "name": "TOA_WARDEN_ELIDINIS_PHASE1_INACTIVE"},
-    {"id": 11747, "name": "TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE"},
+    {"id": 11747, "name": "TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE"}
+   ]
+  },
+  {
+   "name": "Wardens: phase 2",
+   "note": "T-270: phase 2: both Wardens' forms and their cores (the core and its Warden one fight, T-153, T-219). With them the phase 3 inactive forms: the Warden not fought wears hers through phase 2 (Tumeken's 11760, master's logs of 2026-12-11 at [4458] and [61796]), and her despawn as the room loads into phase 3 is what ends the fight on the other as a kill ('another part of the same boss died').",
+   "npcs": [
     {"id": 11753, "name": "TOA_WARDEN_ELIDINIS_PHASE2_MAGE"},
     {"id": 11754, "name": "TOA_WARDEN_ELIDINIS_PHASE2_RANGE"},
     {"id": 11755, "name": "TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED"},
     {"id": 11756, "name": "TOA_WARDEN_TUMEKEN_PHASE2_MAGE"},
     {"id": 11757, "name": "TOA_WARDEN_TUMEKEN_PHASE2_RANGE"},
     {"id": 11758, "name": "TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED"},
-    {"id": 11761, "name": "TOA_WARDEN_ELIDINIS_PHASE3"},
-    {"id": 11762, "name": "TOA_WARDEN_TUMEKEN_PHASE3"},
-    {"id": 11759, "name": "TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE"},
-    {"id": 11760, "name": "TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE"},
-    {"id": 11763, "name": "TOA_WARDEN_ELIDINIS_PHASE3_CHARGING"},
-    {"id": 11764, "name": "TOA_WARDEN_TUMEKEN_PHASE3_CHARGING"},
     {"id": 11771, "name": "TOA_WARDEN_ELIDINIS_CORE"},
     {"id": 11770, "name": "TOA_WARDEN_TUMEKEN_CORE"},
+    {"id": 11759, "name": "TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE"},
+    {"id": 11760, "name": "TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE"}
+   ]
+  },
+  {
+   "name": "Wardens: phase 3",
+   "note": "T-270: phase 3: the Warden left, her charging form and the orbs (unscored adds), and the energy (ignored).",
+   "npcs": [
+    {"id": 11761, "name": "TOA_WARDEN_ELIDINIS_PHASE3"},
+    {"id": 11762, "name": "TOA_WARDEN_TUMEKEN_PHASE3"},
+    {"id": 11763, "name": "TOA_WARDEN_ELIDINIS_PHASE3_CHARGING"},
+    {"id": 11764, "name": "TOA_WARDEN_TUMEKEN_PHASE3_CHARGING"},
     {"id": 11769, "name": "TOA_WARDENS_ENERGY"},
     {"id": 11772, "name": "WARDENS_P3_ORB_BLUE"},
     {"id": 11773, "name": "WARDENS_P3_ORB_RED"}
@@ -1006,7 +1018,17 @@
    ]
   },
   {
-   "group": "Wardens",
+   "group": "Wardens: Obelisk",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Wardens: phase 2",
+   "kind": "ONE_BOSS",
+   "boss": "all"
+  },
+  {
+   "group": "Wardens: phase 3",
    "kind": "ONE_BOSS",
    "boss": "all"
   },
@@ -1222,7 +1244,7 @@
   "Zulrah",
   "Maggot King",
   "Ba-Ba",
-  "Wardens",
+  "Wardens: phase 3",
   "Venenatis",
   "Spindel",
   "Scorpia",

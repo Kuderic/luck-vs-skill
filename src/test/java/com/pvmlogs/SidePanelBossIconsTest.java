@@ -182,6 +182,10 @@ public class SidePanelBossIconsTest
 		m.put("Great Olm", HiscoreSkill.CHAMBERS_OF_XERIC);
 		m.put("Baboons", HiscoreSkill.TOMBS_OF_AMASCUT);
 		m.put("Wardens", HiscoreSkill.TOMBS_OF_AMASCUT);
+		// T-270: the Wardens' three rooms.
+		m.put("Wardens: Obelisk", HiscoreSkill.TOMBS_OF_AMASCUT);
+		m.put("Wardens: phase 2", HiscoreSkill.TOMBS_OF_AMASCUT);
+		m.put("Wardens: phase 3", HiscoreSkill.TOMBS_OF_AMASCUT);
 		m.put("Nylocas (melee)", HiscoreSkill.THEATRE_OF_BLOOD);
 		m.put("Nylocas (ranged)", HiscoreSkill.THEATRE_OF_BLOOD);
 		m.put("Nylocas (magic)", HiscoreSkill.THEATRE_OF_BLOOD);

@@ -26,7 +26,7 @@ final class EncounterGroupOld
 	private static final Set<String> ADDS_KEEP_BOSS_FIGHT = Collections.unmodifiableSet(new HashSet<>(
 		Arrays.asList("Zulrah", "Maggot King",
 			// T-153: Ba-Ba's boulders and the Wardens' phase three energy siphons, broken between her and their attacks.
-			"Ba-Ba", "Wardens",
+			"Ba-Ba", "Wardens: phase 3",
 			// T-163: the wilderness spiders' spiderlings, Scorpia's offspring, Scurrius's rats and Vorkath's zombified spawn.
 			"Venenatis", "Spindel", "Scorpia", "Scurrius", "Vorkath",
 			// T-227: Doom of Mokhaiotl's larvae and the volatile earth of her shockwave, broken between her attacks.
@@ -496,20 +496,25 @@ final class EncounterGroupOld
 			NpcID.TOB_XARPUS_STATIC_STORY, NpcID.TOB_XARPUS_FEEDING_STORY, NpcID.TOB_XARPUS_COMBAT_STORY,
 			NpcID.TOB_XARPUS_STATIC_HARD, NpcID.TOB_XARPUS_FEEDING_HARD, NpcID.TOB_XARPUS_COMBAT_HARD);
 
-		// Three phases across two wardens, their obelisks and cores. The four statues named for the path bosses are scenery,
-		// and nothing should rest on a name alone.
-		put(groups, "Wardens",
+		// T-270: the Wardens are three rooms, one after the other (Eric, 2026-12-13). Phase 1: the Obelisk (and its phase 2
+		// form, which it wears as it dies) and the two Wardens, which can't be attacked yet. The four statues named for the
+		// path bosses are scenery, and nothing should rest on a name alone.
+		put(groups, "Wardens: Obelisk",
 			NpcID.TOA_WARDENS_P1_OBELISK_NPC, NpcID.TOA_WARDENS_P2_OBELISK_NPC,
 			NpcID.TOA_WARDEN_ELIDINIS_PHASE1, NpcID.TOA_WARDEN_TUMEKEN_PHASE1,
-			NpcID.TOA_WARDEN_ELIDINIS_PHASE1_INACTIVE, NpcID.TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE,
+			NpcID.TOA_WARDEN_ELIDINIS_PHASE1_INACTIVE, NpcID.TOA_WARDEN_TUMEKEN_PHASE1_INACTIVE);
+		// Phase 2: both Wardens' forms and their cores, and the phase 3 inactive forms: the Warden not fought wears hers
+		// through phase 2, and her despawn as phase 3 loads ends the fight on the other (master's logs of 2026-12-11).
+		put(groups, "Wardens: phase 2",
 			NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE,
 			NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_MAGE,
 			NpcID.TOA_WARDEN_TUMEKEN_PHASE2_RANGE, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED,
+			NpcID.TOA_WARDEN_ELIDINIS_CORE, NpcID.TOA_WARDEN_TUMEKEN_CORE,
+			NpcID.TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE);
+		// Phase 3: the Warden left, her charging form, the energy and (T-153) the energy siphons (see UNSCORED).
+		put(groups, "Wardens: phase 3",
 			NpcID.TOA_WARDEN_ELIDINIS_PHASE3, NpcID.TOA_WARDEN_TUMEKEN_PHASE3,
-			NpcID.TOA_WARDEN_ELIDINIS_PHASE3_INACTIVE, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_INACTIVE,
-			NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_CHARGING,
-			NpcID.TOA_WARDEN_ELIDINIS_CORE, NpcID.TOA_WARDEN_TUMEKEN_CORE, NpcID.TOA_WARDENS_ENERGY,
-			// T-153: and phase three's energy siphons, also "Energy Siphon" in game (see UNSCORED).
+			NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING, NpcID.TOA_WARDEN_TUMEKEN_PHASE3_CHARGING, NpcID.TOA_WARDENS_ENERGY,
 			NpcID.WARDENS_P3_ORB_BLUE, NpcID.WARDENS_P3_ORB_RED);
 
 		// T-175: and her last form, in her coffin below a third of her hitpoints (11779, from [1756] of Eric's raid of
@@ -989,9 +994,10 @@ final class EncounterGroupOld
 			NpcID.TOA_KEPHRI_BOSS_ENRAGE);
 		separate(rules, "Baboons");
 		oneBoss(rules, "Ba-Ba", NpcID.TOA_BABA, NpcID.TOA_BABA_DIGGING, NpcID.TOA_BABA_COFFIN);
-		// The Wardens, as before: their obelisks, the wardens' forms and cores, one fight in phases. Unchanged for want of a
-		// log of them.
-		oneBossAll(rules, "Wardens");
+		// The Wardens, each phase one boss in its own room (T-270).
+		oneBossAll(rules, "Wardens: Obelisk");
+		oneBossAll(rules, "Wardens: phase 2");
+		oneBossAll(rules, "Wardens: phase 3");
 		// The Theatre.
 		separate(rules, "Nylocas (melee)");
 		separate(rules, "Nylocas (ranged)");
