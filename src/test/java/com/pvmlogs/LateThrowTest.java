@@ -28,8 +28,9 @@ public class LateThrowTest
 		final byte l = FightTimeline.NONE;
 		final byte[] before = {a, c, c, c, c, c, c, a, c, c, c, c};
 		final byte[] after = {a, c, c, c, c, l, l, a, c, c, c, c};
-		// Before, the first throw held 7 ticks, its speed and the 2 late ones: its rate read 5/7 of the gear's.
-		assertEquals(7, SidePanelWeaponRows.ticks(view(before), 0));
+		// Before, the first throw held 7 ticks, its speed and the 2 late ones: its rate read 5/7 of the gear's. T-272: even
+		// drawn as cooldown (slim draws idle so), a throw holds no more than its speed.
+		assertEquals(SPEED, SidePanelWeaponRows.ticks(view(before), 0));
 		// Now the late ticks are idle, nobody's: the throw holds its speed, and its rate is the per-attack one.
 		assertEquals(SPEED, SidePanelWeaponRows.ticks(view(after), 0));
 		assertEquals(SPEED, SidePanelWeaponRows.ticks(view(after), 1));

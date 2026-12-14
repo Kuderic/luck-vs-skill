@@ -110,9 +110,10 @@ final class SidePanelWeaponRows
 		}
 		int n = heldTicks(view, i);
 		Attack a = view.attacks.get(i);
-		if (i == view.attacks.size() - 1 && a.speed > 0 && scoredAttack(view, a))
+		// T-272: no more than its speed either: slim draws idle as cooldown (T-239), and idle isn't the weapon's.
+		if (a.speed > 0)
 		{
-			return Math.max(n, a.speed);
+			return i == view.attacks.size() - 1 && scoredAttack(view, a) ? a.speed : Math.min(n, a.speed);
 		}
 		return n;
 	}
@@ -145,7 +146,9 @@ final class SidePanelWeaponRows
 		int d = 0;
 		for (int i = Math.max(0, landed); i < view.attacks.size(); i++)
 		{
-			d += ticks(view, i, landed) - heldTicks(view, i);
+			// T-272: the card's clock keeps the idle ticks the rows cap away.
+			int h = heldTicks(view, i);
+			d += Math.max(ticks(view, i, landed), i > landed ? 0 : h) - h;
 		}
 		return d;
 	}

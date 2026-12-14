@@ -225,6 +225,32 @@ public class SidePanelRateTest
 		}
 	}
 
+	/**
+	 * T-272 (Eric, 2026-12-14: the bow of faerdhinen's row read exp 5.9 against the DPS box's 6.6 at Zebak): slim draws
+	 * idle ticks as cooldown (T-239), so a weapon's ticks are capped at its speed and idle isn't the weapon's. The card's
+	 * line, per second of the whole fight, keeps them.
+	 */
+	@Test
+	public void idleTicksBetweenAttacksArentTheWeapons()
+	{
+		final Sim s = new Sim();
+		// A 4-tick bow, 4 attacks, each followed by its 3 cooldown ticks and 4 idle ticks (all drawn as cooldown).
+		for (int k = 0; k < 32; k++)
+		{
+			s.tick(k % 8 == 0, "Bow of faerdhinen", 4, (int) EACH);
+		}
+		final SidePanelModel.Input in = s.input(true);
+		// Attacks × speed: 16, not the 32 drawn.
+		assertEquals(16, SidePanelWeaponRows.rows(in.view).get(0).ticks);
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+		// The gear's rate, 30 / 2.4 s, as the DPS box reads it.
+		final PanelSnapshot.Source row = t.damage.rows.get(0);
+		assertEquals("12.5 dps · exp 12.5", row.sub);
+		assertTrue(row.tooltip, row.tooltip.contains("over 0:09 attacking, 16 ticks"));
+		// The card's line: 120 over the whole 32 ticks, idle included.
+		assertEquals(120 / (32 * LedgerRows.SECONDS_PER_TICK), num(t.card.expDps), 0.05);
+	}
+
 	@Test
 	public void anAttackWithNoSpeedCountsAsBefore()
 	{
