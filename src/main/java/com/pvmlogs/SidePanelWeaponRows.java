@@ -89,13 +89,8 @@ final class SidePanelWeaponRows
 	 * Ticks are where each attack was booked, which trails the throw by its weapon's lag: switching between weapons of
 	 * different lags moves a tick between them.
 	 */
-	static int ticks(View view, int i)
-	{
-		return ticks(view, i, lastLanded(view));
-	}
-
 	/**
-	 * T-200 (Eric: "Exp dps in the side bar is too high on the first few hits of the fight"): {@link #ticks} with the
+	 * T-200 (Eric: "Exp dps in the side bar is too high on the first few hits of the fight"): {@link #ticks}'s count with the
 	 * index of the latest landed attack ({@link #lastLanded}). Every landed attack counts its whole cooldown: the latest,
 	 * with no attack after it, its speed ({@link FightTimeline.Attack#speed}) even while its cooldown runs or after the
 	 * kill cut it short. An attack after it, thrown but not landed yet, counts none until it lands, as its damage and
@@ -127,7 +122,7 @@ final class SidePanelWeaponRows
 		{
 			add(byKey, view.attacks.get(i), ticks(view, i, landed));
 		}
-		return new java.util.ArrayList<>(byKey.values());
+		return new ArrayList<>(byKey.values());
 	}
 
 	/**
@@ -137,11 +132,11 @@ final class SidePanelWeaponRows
 	 */
 	static int rateTicks(View view, boolean ended)
 	{
-		if (view == null || view.attacks.isEmpty())
+		if (view == null)
 		{
 			return 0;
 		}
-		// After the fight, nothing is still in flight.
+		// With no attack the loop adds nothing. After the fight, nothing is still in flight.
 		int landed = ended ? view.attacks.size() - 1 : lastLanded(view);
 		int d = 0;
 		for (int i = Math.max(0, landed); i < view.attacks.size(); i++)

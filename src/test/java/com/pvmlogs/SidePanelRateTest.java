@@ -165,10 +165,10 @@ public class SidePanelRateTest
 			s.tick(k % 3 == 0, "Blowpipe", 3, (int) EACH);
 		}
 		final FightTimeline.View view = s.input(false).view;
-		assertEquals(2, SidePanelWeaponRows.ticks(view, 0));
-		assertEquals(3, SidePanelWeaponRows.ticks(view, 1));
+		assertEquals(2, SidePanelWeaponRows.ticks(view, 0, SidePanelWeaponRows.lastLanded(view)));
+		assertEquals(3, SidePanelWeaponRows.ticks(view, 1, SidePanelWeaponRows.lastLanded(view)));
 		// The last blowpipe's whole cooldown, though only one of its ticks has passed... (thrown at 8, now 10: 3 ticks).
-		assertEquals(3, SidePanelWeaponRows.ticks(view, view.attacks.size() - 1));
+		assertEquals(3, SidePanelWeaponRows.ticks(view, view.attacks.size() - 1, SidePanelWeaponRows.lastLanded(view)));
 		// The card: 4 attacks over 2 + 3 · 3 = 11 ticks.
 		final PanelSnapshot.KillCard c = s.tab(false).card;
 		assertEquals(4 * EACH / (11 * LedgerRows.SECONDS_PER_TICK), num(c.expDps), 0.05);
@@ -183,7 +183,7 @@ public class SidePanelRateTest
 		s.tick(true, "Abyssal tentacle", 5, (int) EACH);
 		s.tick(false, "Abyssal tentacle", 5, 0);
 		final FightTimeline.View view = s.input(false).view;
-		assertEquals(5, SidePanelWeaponRows.ticks(view, 2));
+		assertEquals(5, SidePanelWeaponRows.ticks(view, 2, SidePanelWeaponRows.lastLanded(view)));
 		final List<SidePanelModel.WeaponRow> rows = SidePanelWeaponRows.rows(view);
 		assertEquals(15, rows.get(0).ticks);
 		final PanelSnapshot.Source row = s.tab(false).damage.rows.get(0);
@@ -258,6 +258,7 @@ public class SidePanelRateTest
 		s.tick(true, "Abyssal tentacle", 0, (int) EACH);
 		s.tick(false, "Abyssal tentacle", 0, 0);
 		assertEquals("25.0", s.tab(false).card.expDps);
-		assertTrue(SidePanelWeaponRows.ticks(s.input(false).view, 0) == 2);
+		final FightTimeline.View v = s.input(false).view;
+		assertTrue(SidePanelWeaponRows.ticks(v, 0, SidePanelWeaponRows.lastLanded(v)) == 2);
 	}
 }
