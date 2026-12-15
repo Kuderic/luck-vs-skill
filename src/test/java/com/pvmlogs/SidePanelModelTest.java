@@ -58,7 +58,7 @@ public class SidePanelModelTest
 		assertNotNull(t.warning);
 		assertEquals("unsure", t.card.luckWord.text);
 		assertNull(t.card.expDps);
-		assertEquals("370 yours", t.damage.hint.text);
+		assertEquals("370", t.damage.hint.text);
 	}
 
 	@Test

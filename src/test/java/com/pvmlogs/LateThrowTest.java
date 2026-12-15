@@ -52,19 +52,16 @@ public class LateThrowTest
 	public void theDpsLineSaysWhatItDividesBy()
 	{
 		final SidePanelModel.Input in = SidePanelExamples.dead();
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final String tip = SidePanelModel.fight(in).card.dpsTip;
-		assertTrue(tip, tip.contains("Per second of the whole fight, eating and idle included."));
-		// The expected rate while attacking: what the kill's expected comes to over the fight's seconds. T-248: the idle,
-		// eating and mechanic seconds it took out are gone with Skill (slim records none).
-		final double attacking = n.scoredClock + SidePanelWeaponRows.rateTicks(in.view, in.ended) * LedgerRows.SECONDS_PER_TICK;
-		assertTrue(attacking > 0);
-		assertTrue(tip, tip.contains("While attacking: exp " + LedgerRows.oneDecimal((n.expected + Math.max(0, n.other))
-			/ attacking) + ", the gear's rate (the infobox's)."));
+		// T-275: the card's line is the panel's one rate, per second of the whole kill; the gear's rate while attacking is
+		// the DPS overlay's (and each weapon row's hover), so the line's hover points there instead of repeating it.
+		final String line = "Kill DPS is per second of the whole kill, time not attacking included. The DPS overlay shows"
+			+ " the gear's rate while attacking.";
+		assertTrue(tip, tip.contains(line));
 		// Under the boss-data warning, expected is hidden: only what it divides by.
 		in.warning = "unsure";
 		final String hidden = SidePanelModel.fight(in).card.dpsTip;
-		assertTrue(hidden, hidden.contains("Per second of the whole fight, eating and idle included.<br>"));
-		assertFalse(hidden, hidden.contains("While attacking"));
+		assertTrue(hidden, hidden.contains(line + "<br>"));
+		assertFalse(hidden, hidden.contains("Exp "));
 	}
 }

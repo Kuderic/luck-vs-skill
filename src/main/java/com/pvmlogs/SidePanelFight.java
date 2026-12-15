@@ -534,12 +534,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 				y += h;
 			}
 
-			/** T-199: {@code DPS 5.9 · exp 5.3}, labels muted, numbers bright; always there, so the height holds. */
+			/** T-199, T-275: {@code Kill DPS 5.9 · exp 5.3}, labels muted, numbers bright; always there, so the height holds. */
 			void dps(KillCard c)
 			{
 				y += 4;
 				int x = left + TILE_PAD;
-				x += text("DPS ", Type.SMALL, SECONDARY, x, y, right - x);
+				x += text("Kill DPS ", Type.SMALL, SECONDARY, x, y, right - x);
 				x += text(c.dps == null ? LedgerRows.UNKNOWN : c.dps, Type.SMALL, VALUE, x, y,
 					right - x);
 				if (c.expDps != null)
@@ -794,11 +794,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			g.setColor(DIVIDER_ON_CARD);
 			g.fillRect(pad, barHeight() + ROW_GAP / 2, w - 2 * pad, 1);
-			int form = form(g, w);
 			subs.clear();
 			for (int i = 0; i < list.size(); i++)
 			{
-				row(g, list.get(i), top(i), w, i == hover, form);
+				row(g, list.get(i), top(i), w, i == hover);
 			}
 			int y = top(list.size());
 			for (String note : new String[]{empty, healed})
@@ -820,40 +819,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			g.dispose();
 		}
 
-		/** The text's room in a row of width {@code w}, beside the right column's {@code rightW}. */
-		static int room(int w, int rightW)
-		{
-			return w - 2 - ICON_W - 6 - 6 - rightW - 6;
-		}
-
-		/** T-085: the weapon rows' one form: the first that fits every one of them. */
-		int form(Graphics2D g, int w)
-		{
-			FontMetrics fm = metrics(g, Type.SMALL.font());
-			for (int k = 0; k < 4; k++)
-			{
-				boolean fits = true;
-				for (Source s : list)
-				{
-					if (s.dps != null && !s.subShort.isEmpty())
-					{
-						fits &= fm.stringWidth(sub(s, k)) <= room(w, fm.stringWidth(s.share));
-					}
-				}
-				if (fits)
-				{
-					return k;
-				}
-			}
-			return 3;
-		}
-
-		static String sub(Source s, int k)
-		{
-			return k == 0 || s.subShort.isEmpty() ? s.sub : s.subShort.get(Math.min(k, s.subShort.size()) - 1);
-		}
-
-		void row(Graphics2D g, Source s, int y, int w, boolean lit, int form)
+		void row(Graphics2D g, Source s, int y, int w, boolean lit)
 		{
 			int h = rowHeight();
 			g.setColor(lit ? SELECTED : CARD);
@@ -883,8 +849,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 			int sw = SidePanelFold.text(g, s.share, Type.SMALL, SECONDARY, r,
 				top + body + 3, w / 2, true);
 			FontMetrics fm = metrics(g, Type.SMALL.font());
-			String sub = s.dps != null ? sub(s, form) : s.sub;
-			for (int k = 0; s.dps == null && k < s.subShort.size() && fm.stringWidth(sub) > r - sw - 6 - x; k++)
+			String sub = s.sub;
+			for (int k = 0; k < s.subShort.size() && fm.stringWidth(sub) > r - sw - 6 - x; k++)
 			{
 				sub = s.subShort.get(k);
 			}

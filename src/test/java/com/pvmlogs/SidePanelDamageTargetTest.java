@@ -62,9 +62,9 @@ public class SidePanelDamageTargetTest
 	public void theDpsFollowsTheSwitch()
 	{
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
-		final double boss = Double.parseDouble(row(t.byTarget.get(BOSS), "Zaryte crossbow").dps);
-		final double adds = Double.parseDouble(row(t.byTarget.get(ADDS), "Zaryte crossbow").dps);
-		final double all = Double.parseDouble(row(t.byTarget.get(ALL), "Zaryte crossbow").dps);
+		final double boss = Double.parseDouble(SidePanelWeaponDpsTest.dps(row(t.byTarget.get(BOSS), "Zaryte crossbow"), 1));
+		final double adds = Double.parseDouble(SidePanelWeaponDpsTest.dps(row(t.byTarget.get(ADDS), "Zaryte crossbow"), 1));
+		final double all = Double.parseDouble(SidePanelWeaponDpsTest.dps(row(t.byTarget.get(ALL), "Zaryte crossbow"), 1));
 		// Max hits on the araxytes: their DPS is the crossbow's best, the boss's its real one, and All between.
 		assertTrue(adds + " > " + all, adds > all);
 		assertTrue(all + " > " + boss, all > boss);

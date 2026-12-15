@@ -406,8 +406,7 @@ final class SidePanelModel
 		c.dps = none ? null : oneDecimal((n.damage + n.other) / seconds);
 		c.expDps = none || warning || n.expected <= 0 ? null : oneDecimal((n.expected + n.other) / seconds);
 		c.dpsTip = tipLines(c.dps == null ? w("noDps") : null, none ? null : dpsParts(n, in, seconds), c.expDps == null
-			? null : w("expDps", c.expDps), c.dps == null ? null : w("perSecond") + (c.expDps == null ? ""
-			: w("whileAttacking", c.expDps)), warning ? w("unsureExpected") : null);
+			? null : w("expDps", c.expDps), c.dps == null ? null : w("perSecond"), warning ? w("unsureExpected") : null);
 		if (warning)
 		{
 			c.luckWord = Text.small("unsure", MUTED);
@@ -510,7 +509,7 @@ final class SidePanelModel
 				rows.add(new Source("Not matched to an attack", warning ? "weapon damage"
 					: "weapon damage (average " + number(Math.round(unmatchedExpected)) + ")", warning ? null
 					: Collections.singletonList("weapon damage"), number(unmatched), whole <= 0 ? 0
-					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1, null, null, null));
+					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1, null));
 			}
 			// T-258: expected with no damage is the thrall's (its splats are in the weapons' rows): no row, a word.
 			else if (card != null && unmatchedExpected >= 0.5)
@@ -526,15 +525,14 @@ final class SidePanelModel
 			{
 				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
 					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
-					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1, null, null, null));
+					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1, null));
 			}
 		}
 		if (rows.isEmpty())
 		{
 			return null;
 		}
-		String all = number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName
-			: " yours");
+		String all = number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName : "");
 		if (warning || n.expected <= 0)
 		{
 			return new Sources(Text.small(all, SECONDARY), rows, null);
@@ -548,10 +546,10 @@ final class SidePanelModel
 	}
 
 	/**
-	 * T-085, T-196: a weapon or spell row: its DPS over the time spent attacking with it ({@link SidePanelWeaponRows#ticks})
-	 * beside its expected DPS, {@code 10.8 dps · exp 9.3}. A special has none (spent by energy, not time): its count and
-	 * its damage against average rolls, {@code 2 specs (average 88)}; one that drains on landing (a warhammer) what landed
-	 * against its chance, {@code 1 spec (landed, chance 70%)} (T-112 item 6).
+	 * T-085, T-196, T-275: a weapon or spell row's totals, {@code exp 512 · 34 attacks}: the panel's one rate is the card's
+	 * (a rate needs a clock, a total doesn't); its DPS while attacking is on hover. A special: {@code 2 specs · exp 21};
+	 * one that drains on landing (a warhammer) what landed against its chance, {@code 1 spec (landed, chance 70%)} (T-112
+	 * item 6).
 	 */
 	static Source weapon(WeaponRow w, double share, boolean warning)
 	{
@@ -560,13 +558,9 @@ final class SidePanelModel
 		double seconds = w.ticks * SECONDS_PER_TICK;
 		String dps = !w.special && w.ticks > 0 ? oneDecimal(Math.max(0, w.damage) / seconds) : null;
 		String exp = dps != null && w.expectedKnown && !warning ? oneDecimal(w.expected / seconds) : null;
+		String total = "exp " + number(Math.round(w.expected));
 		List<String> forms;
-		if (dps != null)
-		{
-			forms = exp == null ? Collections.singletonList(dps + " dps") : Arrays.asList(dps + " dps" + DOT + "exp " + exp,
-				dps + " dps");
-		}
-		else if (w.special && DrainRule.drainsOnLanding(specialWeapon(w.itemId)))
+		if (w.special && DrainRule.drainsOnLanding(specialWeapon(w.itemId)))
 		{
 			String what = w.attacks == 1 ? (w.landed > 0 ? "landed" : "missed")
 				: Math.round(100.0 * w.landed / Math.max(1, w.attacks)) + "% landed";
@@ -577,13 +571,13 @@ final class SidePanelModel
 		}
 		else
 		{
-			String average = count + " (average " + number(Math.round(w.expected)) + ")";
-			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(average, average, count);
+			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(w.special ? count + DOT
+				+ total : total + DOT + count, count);
 		}
 		int sprite = SidePanelIcons.spellSprite(w.spell);
 		return new Source(w.name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
 			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, Math.round(100
-			* share) + "%", dps, exp, warning), dps, exp);
+			* share) + "%", dps, exp, warning));
 	}
 
 	/** T-112 item 6: RuneLite's special weapon with this item id, or null. */
@@ -637,8 +631,8 @@ final class SidePanelModel
 		s.append(" (").append(share).append(" of your damage)");
 		if (dps != null)
 		{
-			s.append("<br>").append(dps).append(" DPS").append(exp != null ? " (expected " + exp + ")" : "").append(" over ")
-				.append(duration(w.ticks * SECONDS_PER_TICK)).append(" attacking, ").append(w.ticks)
+			s.append("<br>").append(dps).append(" DPS while attacking").append(exp != null ? " (expected " + exp + ")" : "")
+				.append(", ").append(duration(w.ticks * SECONDS_PER_TICK)).append(", ").append(w.ticks)
 				.append(w.ticks == 1 ? " tick" : " ticks");
 		}
 		else if (w.special)

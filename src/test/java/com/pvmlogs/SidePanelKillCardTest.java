@@ -100,7 +100,7 @@ public class SidePanelKillCardTest
 		{
 			final List<String> drawn = SidePanelProbe.drawn(tab(in).head());
 			final int luck = drawn.indexOf("Luck");
-			final int dps = indexStarting(drawn, "DPS");
+			final int dps = indexStarting(drawn, "Kill DPS");
 			assertTrue(drawn.toString(), luck >= 0 && dps > luck);
 			assertFalse(drawn.toString(), drawn.contains("Skill"));
 			assertFalse(drawn.toString(), drawn.contains("Fix next"));
@@ -191,13 +191,13 @@ public class SidePanelKillCardTest
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		final int left = drawn.indexOf("tentacle");
 		assertTrue(drawn.toString(), left >= 0 && "crossbow · warhammer".equals(drawn.get(left + 1)));
-		// T-199: each weapon row against expected again.
-		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
+		// T-275: each weapon row's totals; its rate is on hover, the card's line the panel's one rate.
+		assertTrue(drawn.toString(), drawn.contains("exp 712 · 32 attacks"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
-		// A special's damage reads against its average (Vardorvis's claws).
+		// A special's damage reads against its expected (Vardorvis's claws).
 		final List<String> claws = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.vardorvisKill()));
 		assertFalse(claws.toString(), claws.toString().contains("expected"));
-		assertTrue(claws.toString(), claws.toString().contains("(average 88)"));
+		assertTrue(claws.toString(), claws.toString().contains("2 specs · exp 88"));
 	}
 
 	@Test
