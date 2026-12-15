@@ -26,7 +26,7 @@ public class SidePanelWeaponDpsTest
 	static String dps(PanelSnapshot.Source s, int group)
 	{
 		final java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-			"([0-9.,]+) DPS while attacking(?: \\(expected ([0-9.,]+)\\))?").matcher(s.tooltip == null ? "" : s.tooltip);
+			"While attacking: ([0-9.,]+) DPS(?: · expected ([0-9.,]+))?").matcher(s.tooltip == null ? "" : s.tooltip);
 		return m.find() ? m.group(group) : null;
 	}
 
@@ -34,7 +34,7 @@ public class SidePanelWeaponDpsTest
 	{
 		for (PanelSnapshot.Source s : tab.damage.rows)
 		{
-			if (s.name.equals(name) && (s.sub.contains("spec") == special))
+			if (s.name.equals(special ? name + SidePanelModel.SPEC : name))
 			{
 				return s;
 			}
@@ -152,7 +152,7 @@ public class SidePanelWeaponDpsTest
 		assertNull(dps(spec, 1));
 		// T-112 item 6: Emberlight drains on landing, so it reads its landing.
 		assertEquals("2 specs (100% landed, chance 80%)", spec.sub);
-		assertTrue(spec.tooltip, spec.tooltip.contains("no DPS: a special is spent by energy, not time"));
+		assertTrue(spec.tooltip, spec.tooltip.endsWith("<br>A special costs energy, not time, so it has no DPS."));
 		// T-255: a burn row (the 2:17 kill's thrall row is gone with the XP check).
 		final PanelSnapshot.Source burn = row(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80)),
 			"Burn", false);
@@ -196,13 +196,11 @@ public class SidePanelWeaponDpsTest
 	public void theTooltipHasTheDetails()
 	{
 		final String tip = row(SidePanelModel.fight(SidePanelExamples.sireWeapons()), "Emberlight", false).tooltip;
-		assertTrue(tip, tip.startsWith("<html><b>Emberlight</b>"));
+		// T-276: one idea a line, the same order on every row; plain text, so tip() leaves no tag showing.
 		// 30 attacks, 25 landed: the pattern has a miss in every 6; expected to land 82% of the time less the 0 rolls.
-		assertTrue(tip, tip.contains("30 attacks, 25 landed (83%, expected "));
-		assertTrue(tip, tip.contains("average hit 24.8"));
-		assertTrue(tip, tip.contains("biggest hit 40 of max 46"));
-		assertTrue(tip, tip.contains("damage 620, expected 546 (75% of your damage)"));
-		assertTrue(tip, tip.contains("8.6 DPS while attacking (expected 7.6), 1:12, 120 ticks"));
+		assertEquals("Emberlight<br>Damage 620 · expected 546 (75% of yours)<br>Hit 25 of 30 (83%) · expected 82%<br>"
+			+ "Average hit 24.8 · biggest 40 of max 46<br>While attacking: 8.6 DPS · expected 7.6 (1:12)", tip);
+		assertEquals("<html>" + tip + "</html>", SidePanelStyle.tip(tip));
 	}
 
 	@Test
@@ -287,7 +285,10 @@ public class SidePanelWeaponDpsTest
 			{
 				for (PanelSnapshot.Source r : rows.rows())
 				{
-					assertTrue(smooth + " " + scale + ": " + r.name + " => " + drawn, drawn.contains(r.name));
+					// T-276: a special's name is drawn as the weapon's and its "(spec)".
+					final boolean spec = r.name.endsWith(SidePanelModel.SPEC);
+					assertTrue(smooth + " " + scale + ": " + r.name + " => " + drawn, drawn.contains(spec ? r.name.substring(0,
+						r.name.length() - SidePanelModel.SPEC.length()) : r.name) && (!spec || drawn.contains(SidePanelModel.SPEC)));
 				}
 			}
 			return out;
@@ -323,13 +324,13 @@ public class SidePanelWeaponDpsTest
 		final SidePanelModel.Input in = withSpecial(SidePanelExamples.sireWeapons(), "Bandos godsword",
 			net.runelite.api.gameval.ItemID.BGS, 2, 2);
 		final PanelSnapshot.Source spec = row(SidePanelModel.fight(in), "Bandos godsword", true);
-		assertEquals("2 specs · exp 44", spec.sub);
+		assertEquals("exp 44 · 2 specs", spec.sub);
 		assertEquals(Arrays.asList("2 specs"), spec.subShort);
 		// One spec: the same row, its damage and expected as they were (so no unmatched row), as one special.
 		final SidePanelModel.Input one = withSpecial(SidePanelExamples.sireWeapons(), "Voidwaker", -1, 1, 1);
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(one);
 		final PanelSnapshot.Source v = row(tab, "Voidwaker", true);
-		assertEquals("1 spec · exp 44", v.sub);
+		assertEquals("exp 44 · 1 spec", v.sub);
 		fitsInEverySetting(one, tab, v);
 	}
 

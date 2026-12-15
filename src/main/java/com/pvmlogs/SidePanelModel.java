@@ -38,6 +38,8 @@ final class SidePanelModel
 	static final String PARTY = "party";
 	/** T-199: the sign rule, said on the hovers of every signed time. */
 	static final String SIGN_RULE = w("signRule");
+	/** T-276: a special's row name ends so. */
+	static final String SPEC = " (spec)";
 
 	SidePanelModel()
 	{
@@ -305,13 +307,6 @@ final class SidePanelModel
 			? LUCK_BRIGHT : LUCK;
 	}
 
-	/** T-194: the card's word for a roll's strength. */
-	static String strengthWord(double percentile)
-	{
-		return percentile < LOW_QUARTILE ? "unlucky" : percentile > HIGH_QUARTILE ? "lucky"
-			: "average";
-	}
-
 	/** T-201: the band explained once: {@code Top 19%: of 100 fights with these attacks, 81 dealt less damage.} */
 	static String luckSentence(double percentile)
 	{
@@ -421,10 +416,16 @@ final class SidePanelModel
 		}
 		if (live)
 		{
-			// T-198: luck so far, one word in its strength and the marker where it sits; its number comes at the end.
-			if (spread)
+			// T-198, T-276: luck so far as the finished card reads it, "top 5%", from the fifth attack (before it, one hit
+			// swings it by tens of points).
+			if (spread && in.scope.attacksMade() < 5)
 			{
-				c.luckWord = Text.title(strengthWord(n.percentile), luckInk(n.percentile));
+				c.luckWord = Text.small("", MUTED);
+				c.luckP = Double.NaN;
+			}
+			else if (spread)
+			{
+				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
 			}
 			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
 				+ w("luckRolls");
@@ -438,10 +439,8 @@ final class SidePanelModel
 		}
 		if (n.expected > 0 && !Double.isNaN(n.luck))
 		{
+			// T-276: the dealt-against-expected line above says it; four lines in all.
 			c.luckTime = luckTime(n.luck);
-			long pct = Math.round(100 * (n.damage / n.expected - 1));
-			tip.add((pct == 0 ? "Your hits did as much damage as expected: " : "Your hits did " + Math.abs(pct) + "% "
-				+ (pct > 0 ? "more" : "less") + " damage than expected: ") + fasterOrSlower(n.luck) + ".");
 			tip.add(SIGN_RULE);
 		}
 		tip.add("Luck, not skill.");
@@ -465,13 +464,16 @@ final class SidePanelModel
 		{
 			parts.add(e.getKey() + " " + oneDecimal(e.getValue() / over));
 		}
-		return oneDecimal((n.damage + n.other) / over) + " DPS over " + duration(over)
-			+ " of scored fighting:<br>" + String.join(", ", parts) + ".";
+		return oneDecimal((n.damage + n.other) / over) + " DPS: " + String.join(", ", parts) + ".";
 	}
 
 	/** T-188: a source's short name on the share bar: {@code tentacle} for "Abyssal tentacle (or)". */
 	static String shortName(String name)
 	{
+		if (name.endsWith(SPEC))
+		{
+			return "spec";
+		}
 		String plain = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
 		return plain.substring(plain.lastIndexOf(' ') + 1).toLowerCase(Locale.ROOT);
 	}
@@ -571,12 +573,13 @@ final class SidePanelModel
 		}
 		else
 		{
-			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(w.special ? count + DOT
-				+ total : total + DOT + count, count);
+			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(total + DOT + count, count);
 		}
 		int sprite = SidePanelIcons.spellSprite(w.spell);
-		return new Source(w.name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
-			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, Math.round(100
+		// T-276: a special's row says so, "Blazing blowpipe (spec)".
+		String name = w.special ? w.name + SPEC : w.name;
+		return new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
+			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, name, Math.round(100
 			* share) + "%", dps, exp, warning));
 	}
 
@@ -598,48 +601,20 @@ final class SidePanelModel
 	}
 
 	/**
-	 * T-085: a weapon row's details on hover: attacks and those that landed against their chance; the average and
-	 * biggest hit against the max; the damage and expected; the time spent attacking and the DPS. HTML.
+	 * T-085, T-276: a weapon row's details on hover, the same lines on every row, plain text (SidePanelStyle.tip escapes
+	 * any tag): the name; damage against expected and its share; hits against their chance; the average and biggest hit;
+	 * the rate while attacking, or a special's word that it has none.
 	 */
-	static String weaponTooltip(WeaponRow w, String share, String dps, String exp, boolean warning)
+	static String weaponTooltip(WeaponRow w, String name, String share, String dps, String exp, boolean warning)
 	{
-		StringBuilder s = new StringBuilder("<html><b>").append(w.name.replace("&", "&amp;").replace("<", "&lt;")
-			.replace(">", "&gt;")).append("</b><br>").append(w.attacks).append(w.special ? (w.attacks == 1 ? " special"
-			: " specials") : (w.attacks == 1 ? " attack" : " attacks")).append(", ").append(w.landed).append(" landed");
-		if (w.attacks > 0)
-		{
-			s.append(" (").append(Math.round(100.0 * w.landed / w.attacks)).append("%");
-			if (w.landedKnown > 0 && !warning)
-			{
-				s.append(", expected ").append(Math.round(100.0 * w.landedExpected / w.landedKnown)).append("%");
-			}
-			s.append(")");
-		}
-		if (w.landed > 0)
-		{
-			s.append("<br>average hit ").append(oneDecimal((double) Math.max(0, w.damage) / w.landed));
-		}
-		if (w.biggest > 0)
-		{
-			s.append("<br>biggest hit ").append(w.biggest).append(w.maxHit > 0 && !warning ? " of max " + w.maxHit : "");
-		}
-		s.append("<br>damage ").append(number(w.damage));
-		if (w.expectedKnown && !warning)
-		{
-			s.append(", expected ").append(number(Math.round(w.expected)));
-		}
-		s.append(" (").append(share).append(" of your damage)");
-		if (dps != null)
-		{
-			s.append("<br>").append(dps).append(" DPS while attacking").append(exp != null ? " (expected " + exp + ")" : "")
-				.append(", ").append(duration(w.ticks * SECONDS_PER_TICK)).append(", ").append(w.ticks)
-				.append(w.ticks == 1 ? " tick" : " ticks");
-		}
-		else if (w.special)
-		{
-			s.append(w("specialNoDps"));
-		}
-		return s.append("</html>").toString();
+		return name + "<br>Damage " + number(w.damage) + (w.expectedKnown && !warning ? DOT + "expected " + number(Math.round(
+			w.expected)) : "") + " (" + share + " of yours)<br>Hit " + w.landed + " of " + w.attacks + (w.attacks > 0 ? " ("
+			+ Math.round(100.0 * w.landed / w.attacks) + "%)" : "") + (w.landedKnown > 0 && !warning ? DOT + "expected "
+			+ Math.round(100.0 * w.landedExpected / w.landedKnown) + "%" : "") + (w.landed > 0 ? "<br>Average hit "
+			+ oneDecimal((double) Math.max(0, w.damage) / w.landed) + DOT + "biggest " + w.biggest + (w.maxHit > 0 && !warning
+			? " of max " + w.maxHit : "") : "") + (dps != null ? "<br>While attacking: " + dps + " DPS" + (exp != null ? DOT
+			+ "expected " + exp : "") + " (" + duration(w.ticks * SECONDS_PER_TICK) + ")" : w.special ? "<br>"
+			+ w("specialNoDps") : "");
 	}
 
 	/** A style's colour (spec section 2); a special's is its style's mixed 70% toward white. */

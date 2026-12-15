@@ -55,15 +55,67 @@ public class SidePanelKillCardTest
 		assertEquals("+10 s", c.luckTime);
 		// T-201: the band, explained once.
 		assertEquals(0.81, c.luckP, 0.005);
-		assertTrue(c.luckTip, c.luckTip.startsWith("Top 19%: of 100 fights with these attacks, 81 dealt less damage."));
-		assertTrue(c.luckTip, c.luckTip.contains("Your hits did 12% more damage than expected: 10 s faster."));
+		assertTrue(c.luckTip, c.luckTip.startsWith("Top 19%: 81 in 100 rolls of these attacks dealt less."));
+		// T-276: four lines at the tooltip's wrap: the band, the damage against expected and the time, the sign, the rule.
+		assertTrue(c.luckTip, c.luckTip.contains("Dealt 112% of expected, 10 s faster."));
+		assertEquals(4, SidePanelStyle.tip(c.luckTip).split("<br>").length);
 		final PanelSnapshot.KillCard v = SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).card;
 		assertEquals("-16 s", v.luckTime);
-		assertTrue(v.luckTip, v.luckTip.contains("12% less damage than expected: 16 s slower."));
+		assertTrue(v.luckTip, v.luckTip.contains("Dealt 88% of expected, 16 s slower."));
 		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
 		assertTrue(drawn.toString(), drawn.contains("+10 s"));
 		assertTrue(SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill())).toString(),
-			String.join("\n", SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill()))).contains("81 dealt less"));
+			String.join("\n", SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill()))).contains("81 in 100 rolls"));
+	}
+
+	/**
+	 * T-276 (Eric, 2026-12-15: "like top 5% or bottom 5%"): live, the card's luck reads as the finished card's for the same
+	 * roll, in the same ink, from the fifth attack; before it, "rolling" and no marker (one hit moves it by tens of points).
+	 */
+	@Test
+	public void liveLuckReadsAsTheFinishedCardFromTheFifthAttack()
+	{
+		// sd √5,000 ≈ 70.7 about 403.2 expected: 520 is the top 5%, 286 the bottom 5%.
+		final Object[][] rolls = {{520, "top 5%", SidePanelStyle.LUCK_BRIGHT}, {428, "average", SidePanelStyle.LUCK},
+			{286, "bottom 5%", SidePanelStyle.LUCK_DIM}};
+		for (Object[] r : rolls)
+		{
+			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
+			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
+			s.damage = (int) r[0];
+			s.attacksMade = 5;
+			final PanelSnapshot.KillCard c = SidePanelModel.fight(in).card;
+			assertEquals(r[1], c.luckWord.text);
+			assertEquals(r[2], c.luckWord.colour);
+			assertEquals(SidePanelModel.luckText(c.luckP), c.luckWord.text);
+			assertFalse(c.luckTip, c.luckTip.contains("comes when"));
+			s.attacksMade = 4;
+			final PanelSnapshot.KillCard early = SidePanelModel.fight(in).card;
+			assertEquals("", early.luckWord.text);
+			assertTrue(Double.isNaN(early.luckP));
+		}
+	}
+
+	/** T-276: every tooltip the panel builds is plain text before {@code tip}, so no tag shows as text on hover. */
+	@Test
+	public void noTooltipShowsATag()
+	{
+		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
+			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.vardorvisKill(), SidePanelExamples.sireWeapons(),
+			SidePanelExamples.burn(SidePanelExamples.dead(), 40)})
+		{
+			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+			final List<String> tips = new ArrayList<>(Arrays.asList(t.card.luckTip, t.card.dpsTip, t.damage.tooltip));
+			for (PanelSnapshot.Source r : t.damage.rows)
+			{
+				tips.add(r.tooltip);
+			}
+			for (String tip : tips)
+			{
+				final String shown = SidePanelStyle.tip(tip);
+				assertFalse(shown, shown != null && shown.contains("&lt;"));
+			}
+		}
 	}
 
 	@Test
@@ -190,14 +242,18 @@ public class SidePanelKillCardTest
 		// Its share bar's names, largest first: the largest on the left, the rest on the right.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		final int left = drawn.indexOf("tentacle");
-		assertTrue(drawn.toString(), left >= 0 && "crossbow · warhammer".equals(drawn.get(left + 1)));
+		// T-276: a special's part of the bar reads "spec", not the weapon's name a second time.
+		assertTrue(drawn.toString(), left >= 0 && "crossbow · spec".equals(drawn.get(left + 1)));
+		// Its row ends "(spec)", whole when the weapon's name gives way.
+		final int hammer = drawn.indexOf(" (spec)");
+		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon warham"));
 		// T-275: each weapon row's totals; its rate is on hover, the card's line the panel's one rate.
 		assertTrue(drawn.toString(), drawn.contains("exp 712 · 32 attacks"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
 		// A special's damage reads against its expected (Vardorvis's claws).
 		final List<String> claws = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.vardorvisKill()));
 		assertFalse(claws.toString(), claws.toString().contains("expected"));
-		assertTrue(claws.toString(), claws.toString().contains("2 specs · exp 88"));
+		assertTrue(claws.toString(), claws.toString().contains("exp 88 · 2 specs"));
 	}
 
 	@Test
