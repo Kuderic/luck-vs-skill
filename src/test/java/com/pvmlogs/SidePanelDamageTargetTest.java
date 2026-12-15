@@ -49,13 +49,13 @@ public class SidePanelDamageTargetTest
 		final PanelSnapshot.Source halberd = row(t.byTarget.get(BOSS), "Noxious halberd");
 		final PanelSnapshot.Source bossBow = row(t.byTarget.get(BOSS), "Zaryte crossbow");
 		// The crossbow's four bolts at Araxxor himself, none of the eight at the araxytes.
-		assertTrue(bossBow.tooltip, bossBow.tooltip.contains("<br>4 attacks"));
-		assertTrue(halberd.tooltip, halberd.tooltip.contains("<br>48 attacks"));
+		assertTrue(bossBow.tooltip, bossBow.tooltip.contains("<br>Hit 3 of 4 "));
+		assertTrue(halberd.tooltip, halberd.tooltip.contains(" of 48 ("));
 		final PanelSnapshot.Source addsBow = row(t.byTarget.get(ADDS), "Zaryte crossbow");
-		assertTrue(addsBow.tooltip, addsBow.tooltip.contains("<br>8 attacks"));
+		assertTrue(addsBow.tooltip, addsBow.tooltip.contains(" of 8 ("));
 		assertNull(find(t.byTarget.get(ADDS), "Noxious halberd"));
 		final PanelSnapshot.Source allBow = row(t.byTarget.get(ALL), "Zaryte crossbow");
-		assertTrue(allBow.tooltip, allBow.tooltip.contains("<br>12 attacks"));
+		assertTrue(allBow.tooltip, allBow.tooltip.contains(" of 12 ("));
 	}
 
 	@Test
@@ -111,7 +111,7 @@ public class SidePanelDamageTargetTest
 		assertNull(t.byTarget.get(ADDS).damage);
 		assertTrue(t.byTarget.get(ADDS).note, t.byTarget.get(ADDS).note.startsWith("0:03 on the adds, not scored."));
 		final PanelSnapshot.Source bow = row(t.byTarget.get(BOSS), "Twisted bow");
-		assertTrue(bow.tooltip, bow.tooltip.contains("<br>24 attacks"));
+		assertTrue(bow.tooltip, bow.tooltip.contains("<br>Hit 18 of 24 "));
 	}
 
 	@Test

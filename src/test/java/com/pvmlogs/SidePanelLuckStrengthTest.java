@@ -70,9 +70,7 @@ public class SidePanelLuckStrengthTest
 			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK_DIM, band.startsWith("bottom "));
 			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK_BRIGHT, band.startsWith("top "));
 			assertEquals(e[0] + " " + band, want == SidePanelStyle.LUCK, band.equals("average"));
-			// The live word agrees.
-			assertEquals(e[0] + " " + band, new String[]{"unlucky", "average", "lucky"}[(int) e[1]],
-				SidePanelModel.strengthWord(e[0]));
+			// T-276: the live card reads the band too, so there is no second word to disagree.
 		}
 		// N is never 0, and the edges read as the band says.
 		assertEquals("bottom 1%", SidePanelModel.luckText(0.001));
@@ -119,14 +117,14 @@ public class SidePanelLuckStrengthTest
 	public void theTooltipsWords()
 	{
 		// T-201: the band explained once, then the damage against average and the seconds.
-		assertEquals("Top 4%: of 100 fights with these attacks, 96 dealt less damage.<br>Dealt 112% of expected, 9 s"
-			+ " faster.", SidePanelModel.luckWords(0.96, 1120, 1000, 9));
-		assertEquals("Bottom 9%: of 100 fights with these attacks, 9 dealt less damage.<br>Dealt 88% of expected, 14 s"
-			+ " slower.", SidePanelModel.luckWords(0.09, 880, 1000, -14));
-		assertEquals("Average: of 100 fights with these attacks, 50 dealt less damage.<br>Dealt 101% of expected, 1 s"
-			+ " faster.", SidePanelModel.luckWords(0.5, 1010, 1000, 1));
+		// T-276: one line each at the tooltip's 56-character wrap.
+		assertEquals("Top 4%: 96 in 100 rolls of these attacks dealt less.<br>Dealt 112% of expected, 9 s faster.",
+			SidePanelModel.luckWords(0.96, 1120, 1000, 9));
+		assertEquals("Bottom 9%: 9 in 100 rolls of these attacks dealt less.<br>Dealt 88% of expected, 14 s slower.",
+			SidePanelModel.luckWords(0.09, 880, 1000, -14));
+		assertEquals("Average: 50 in 100 rolls of these attacks dealt less.<br>Dealt 101% of expected, 1 s faster.",
+			SidePanelModel.luckWords(0.5, 1010, 1000, 1));
 		// The top is 1%, not 0%; the parts not known are left out.
-		assertEquals("Top 1%: of 100 fights with these attacks, 99 dealt less damage.",
-			SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
+		assertEquals("Top 1%: 99 in 100 rolls of these attacks dealt less.", SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
 	}
 }

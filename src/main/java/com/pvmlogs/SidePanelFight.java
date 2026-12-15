@@ -845,7 +845,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 			int body = Type.BODY.lineHeight();
 			int dw = SidePanelFold.text(g, s.damage, Type.TITLE, VALUE, r, top, w / 2,
 				true);
-			SidePanelFold.text(g, s.name, Type.BODY, VALUE, x, top, r - dw - 6 - x, false);
+			// T-276: a special's "(spec)" stays whole; the weapon's name gives way.
+			String tail = s.name.endsWith(SPEC) ? SPEC : "";
+			int room = r - dw - 6 - x;
+			int tw = metrics(g, Type.BODY.font()).stringWidth(tail);
+			SidePanelFold.text(g, tail, Type.BODY, VALUE, x + SidePanelFold.text(g, s.name.substring(0, s.name.length()
+				- tail.length()), Type.BODY, VALUE, x, top, room - tw, false), top, tw, false);
 			int sw = SidePanelFold.text(g, s.share, Type.SMALL, SECONDARY, r,
 				top + body + 3, w / 2, true);
 			FontMetrics fm = metrics(g, Type.SMALL.font());
