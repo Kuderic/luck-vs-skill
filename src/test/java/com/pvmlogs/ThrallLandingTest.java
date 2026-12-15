@@ -52,8 +52,9 @@ public class ThrallLandingTest
 		final Fight before = fought(15, 0.70, 11, 9, false);
 		assertEquals(15, before.getAttempts());
 		assertEquals(20, before.getHits());
-		assertNotNull(StatsCheck.accuracyVerdict(before));
-		assertTrue(StatsCheck.zScore(20, before.getSumExpectedLanded(), before.getSumExpectedLandedVariance(), 15) > 5);
+		// T-274: more landed than attacks is a count gone wrong, not the boss's stats (it read z > 5 and warned). Judged
+		// as every attack landed, 0.7^15, 1 kill in 210, it is no warning: master's logs had two Yama kills like it.
+		assertNull(StatsCheck.accuracyVerdict(before));
 	}
 
 	@Test
