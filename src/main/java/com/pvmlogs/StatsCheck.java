@@ -20,24 +20,16 @@ final class StatsCheck
 {
 	/** Fewer attacks than this cannot tell a stats problem from a bad trip. */
 	static final int MIN_ATTACKS = 15;
-	/** Four standard deviations: about one fight in 15,000 by luck alone. */
-	static final double Z_LIMIT = 4.0;
+	/**
+	 * T-274: the chance of a count this far out, on the side seen, under which the stats are called wrong: 1 in 25,000,
+	 * near what four standard deviations of a normal count were meant to be (1 in 31,600), and loose enough to keep
+	 * the first Vardorvis trip's 22 of 28 at 0.977 (1 in 27,700) a warning. Judged by the exact binomial tail, not a z:
+	 * at high accuracy the count is skewed, and z = -4 came 1 kill in 2,000 (18 of 24 at 0.9375 is really 1 in 332).
+	 */
+	static final double TAIL_LIMIT = 4e-5;
 
 	private StatsCheck()
 	{
-	}
-
-	/** Standard deviations between landed and expected, or NaN when there is too little to judge. */
-	static double zScore(int landed, double sumExpected, double sumVariance, int attacks)
-	{
-		if (attacks < MIN_ATTACKS || sumVariance <= 0)
-		{
-			return Double.NaN;
-		}
-		// A floor on the variance: an expected accuracy of 99.9% on every attack makes it vanish, and the test would then
-		// fire on a single miss. One attack's worth of doubt keeps it honest.
-		final double variance = Math.max(sumVariance, 0.25);
-		return (landed - sumExpected) / Math.sqrt(variance);
 	}
 
 	/** The verdict on a fight so far: its hits against the landed count its attacks were expected to make. */
@@ -50,12 +42,28 @@ final class StatsCheck
 	/** A warning for a fight whose landed attacks are too far from expected to be luck, or null. */
 	static String accuracyVerdict(int landed, double sumExpected, double sumVariance, int attacks)
 	{
-		final double z = zScore(landed, sumExpected, sumVariance, attacks);
-		if (Double.isNaN(z) || Math.abs(z) < Z_LIMIT)
+		if (attacks < MIN_ATTACKS || sumVariance <= 0 || tail(Math.min(landed, attacks), sumExpected, attacks) >= TAIL_LIMIT)
 		{
 			return null;
 		}
-		return String.format("landed %d of %d attacks against %.1f expected (z = %.1f): this boss's stats look wrong, "
-			+ "so its expected damage and luck are not reliable", landed, attacks, sumExpected, z);
+		return String.format("landed %d of %d attacks against %.1f expected: this boss's stats look wrong, "
+			+ "so its expected damage and luck are not reliable", landed, attacks, sumExpected);
+	}
+
+	/**
+	 * T-274: the chance of landing {@code k} or fewer of {@code n} attacks (or {@code k} or more, above the {@code e}
+	 * expected), each at the fight's mean land chance. Mixed chances (a sure hit beside a 50% one) spread the real count
+	 * less than this, so the mean errs towards no warning. The chance is kept one attack's worth of doubt from certain, as
+	 * the old variance floor was, so one miss of a sure hit is luck; summed in logs, so a long fight's terms don't
+	 * underflow.
+	 */
+	static double tail(int k, double e, int n)
+	{
+		double p = Math.min(e / n, 1 - .25 / n), t = n * Math.log(1 - p), s = 0;
+		for (int i = 0; i <= n; t += Math.log((n - i) * p / (i + 1) / (1 - p)), i++)
+		{
+			s += (k < e ? i <= k : i >= k) ? Math.exp(t) : 0;
+		}
+		return s;
 	}
 }

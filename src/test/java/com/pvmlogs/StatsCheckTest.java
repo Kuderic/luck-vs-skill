@@ -30,9 +30,9 @@ public class StatsCheckTest
 	public void theVardorvisKillTrips()
 	{
 		final Fight f = fight(42, 26, 0.977, 40);
-		final double z = StatsCheck.zScore(f.getHits(), f.getSumExpectedLanded(), f.getSumExpectedLandedVariance(),
-			f.getExpectedTargetSamples());
-		assertTrue("z = " + z, z < -10);
+		// T-274: judged by the exact binomial tail (it was z < -10): far under one in a billion.
+		final double tail = StatsCheck.tail(f.getHits(), f.getSumExpectedLanded(), f.getExpectedTargetSamples());
+		assertTrue("tail " + tail, tail < 1e-9);
 		final String verdict = StatsCheck.accuracyVerdict(f);
 		assertNotNull(verdict);
 		assertTrue(verdict, verdict.contains("landed 26 of 42"));
@@ -60,8 +60,7 @@ public class StatsCheckTest
 	public void tooFewAttacksCannotTell()
 	{
 		final Fight f = fight(StatsCheck.MIN_ATTACKS - 1, 0, 0.99, 40);
-		assertTrue(Double.isNaN(StatsCheck.zScore(f.getHits(), f.getSumExpectedLanded(),
-			f.getSumExpectedLandedVariance(), f.getExpectedTargetSamples())));
+		// T-274: zScore is gone; too few attacks still give no verdict, whatever the count.
 		assertNull(StatsCheck.accuracyVerdict(f));
 	}
 
@@ -124,5 +123,90 @@ public class StatsCheckTest
 		}
 		// One in about 15,000 by luck alone; 3,000 fights should see none, and two would mean the test is miscalibrated.
 		assertTrue("tripped " + tripped, tripped <= 1);
+	}
+
+	/**
+	 * T-274: Eric's Crazy archaeologist kill of 2026-12-15, ending at [1166]: 18 of 24 landed against
+	 * 22.5 expected (master's STATS CHECK line, variance 1.37). Bad luck, 1 kill in about 332, not stats that are wrong.
+	 * The z of -3.84 sat just inside the old limit; the same kill seen as it went (live, on the panel) crossed it from
+	 * [1134] to [1156], 10 of 15 landed at worst. None of it warns now.
+	 */
+	@Test
+	public void erics18Of24IsLuck()
+	{
+		final double tail = StatsCheck.tail(18, 22.5, 24);
+		assertEquals(1 / 332.0, tail, 1 / 332.0 * 0.03);
+		assertNull(StatsCheck.accuracyVerdict(18, 22.5, 1.37, 24));
+		assertNull(StatsCheck.accuracyVerdict(fight(24, 18, 0.9375, 32)));
+		// The kill as it went, from its fifteenth attack (the old z crossed -4 on every one of these): attacks, landed.
+		final int[][] live = {{15, 10}, {16, 10}, {16, 11}, {17, 11}, {18, 11}, {18, 12}, {19, 12}, {19, 13}, {20, 13},
+			{20, 14}, {21, 14}, {21, 15}, {22, 15}, {22, 16}};
+		for (int[] at : live)
+		{
+			assertNull(at[1] + " of " + at[0], StatsCheck.accuracyVerdict(fight(at[0], at[1], 0.9375, 32)));
+		}
+	}
+
+	/** The kill before it, at [993]: 17 of 22 at 0.941. */
+	@Test
+	public void erics17Of22IsLuck()
+	{
+		assertNull(StatsCheck.accuracyVerdict(fight(22, 17, 0.941, 32)));
+	}
+
+	/** A boss really wrong still warns, either way. */
+	@Test
+	public void aWrongBossStillWarnsBothWays()
+	{
+		assertNotNull(StatsCheck.accuracyVerdict(fight(24, 5, 0.94, 32)));
+		assertNotNull(StatsCheck.accuracyVerdict(fight(24, 24, 0.30, 32)));
+	}
+
+	/** The tail against the exact binomial sum, both sides, short fights and long (a long one's terms would underflow). */
+	@Test
+	public void theTailIsTheBinomials()
+	{
+		assertEquals(lower(18, 24, 0.9375), StatsCheck.tail(18, 22.5, 24), 1e-12);
+		assertEquals(1 - lower(23, 24, 0.30), StatsCheck.tail(24, 7.2, 24), 1e-15);
+		assertEquals(lower(330, 400, 0.85), StatsCheck.tail(330, 340, 400), 1e-12);
+		assertEquals(1 - lower(359, 400, 0.85), StatsCheck.tail(360, 340, 400), 1e-12);
+		// 950 attacks at 98%: (2%)^950 is far below a double's least, and the sum still comes out.
+		assertEquals(lower(920, 950, 0.98), StatsCheck.tail(920, 931, 950), 1e-12);
+		assertTrue(StatsCheck.tail(920, 931, 950) > 0);
+	}
+
+	/** A sure hit missed once is luck (the old variance floor's rule); twice in 20 still isn't proof. */
+	@Test
+	public void aSureHitMissedOnceIsLuck()
+	{
+		assertNull(StatsCheck.accuracyVerdict(fight(20, 19, 1.0, 32)));
+		assertNull(StatsCheck.accuracyVerdict(fight(20, 18, 1.0, 32)));
+	}
+
+	/** The chance of {@code k} or fewer of {@code n} at {@code p}, summed in exact big numbers. */
+	private static double lower(int k, int n, double p)
+	{
+		java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+		final java.math.BigDecimal bp = new java.math.BigDecimal(p);
+		final java.math.BigDecimal bq = java.math.BigDecimal.ONE.subtract(bp);
+		java.math.BigInteger choose = java.math.BigInteger.ONE;
+		for (int i = 0; i <= k; i++)
+		{
+			sum = sum.add(new java.math.BigDecimal(choose).multiply(bp.pow(i)).multiply(bq.pow(n - i)));
+			choose = choose.multiply(java.math.BigInteger.valueOf(n - i)).divide(java.math.BigInteger.valueOf(i + 1));
+		}
+		return sum.doubleValue();
+	}
+
+	/**
+	 * More landed than attacks is a count gone wrong (master's logs of Yama: 20 of 19 at 14.6 expected, and 18 of 17),
+	 * not the boss's stats: it is judged as every attack landed. A boss far off still warns that way (53 of 41 at 27.7).
+	 */
+	@Test
+	public void moreLandedThanAttacksIsJudgedAsAllLanded()
+	{
+		assertNull(StatsCheck.accuracyVerdict(20, 14.6, 3.0, 19));
+		assertNull(StatsCheck.accuracyVerdict(18, 15.7, 1.9, 17));
+		assertNotNull(StatsCheck.accuracyVerdict(53, 27.7, 8.98, 41));
 	}
 }
