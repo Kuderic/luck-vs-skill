@@ -22,6 +22,14 @@ import org.junit.Test;
  */
 public class SidePanelWeaponDpsTest
 {
+	/** T-275: a row's DPS while attacking, from its hover (group 1) or the expected beside it (group 2); null for none. */
+	static String dps(PanelSnapshot.Source s, int group)
+	{
+		final java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+			"([0-9.,]+) DPS while attacking(?: \\(expected ([0-9.,]+)\\))?").matcher(s.tooltip == null ? "" : s.tooltip);
+		return m.find() ? m.group(group) : null;
+	}
+
 	private static PanelSnapshot.Source row(PanelSnapshot.FightTab tab, String name, boolean special)
 	{
 		for (PanelSnapshot.Source s : tab.damage.rows)
@@ -116,23 +124,24 @@ public class SidePanelWeaponDpsTest
 	// ---- the rows ----
 
 	@Test
-	public void eachWeaponRowShowsItsDpsAgainstExpected()
+	public void eachWeaponRowShowsItsTotalsAndItsRateOnHover()
 	{
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(SidePanelExamples.sireWeapons());
 		final PanelSnapshot.Source ember = row(tab, "Emberlight", false);
-		// 620 over 120 ticks (72 s): 8.6; expected 546 over the same: 7.6.
-		assertEquals("8.6", ember.dps);
-		assertEquals("7.6", ember.expectedDps);
-		// T-196/T-199's words: its damage a second against expected, then the rate alone where that doesn't fit.
-		assertEquals("8.6 dps · exp 7.6", ember.sub);
-		assertEquals(Arrays.asList("8.6 dps"), ember.subShort);
+		// T-275: the row shows totals (a rate needs a clock; the card's is the panel's one rate), the count where that
+		// doesn't fit.
+		assertEquals("exp 546 · 30 attacks", ember.sub);
+		assertEquals(Arrays.asList("30 attacks"), ember.subShort);
 		assertEquals("75%", ember.share);
+		// The hover keeps the rate: 620 over 120 ticks (72 s), 8.6; expected 546 over the same, 7.6.
+		assertEquals("8.6", dps(ember, 1));
+		assertEquals("7.6", dps(ember, 2));
 		final PanelSnapshot.Source bow = row(tab, "Scorching bow", false);
-		assertEquals("5.4", bow.dps);
-		assertEquals("5.6", bow.expectedDps);
+		assertEquals("5.4", dps(bow, 1));
+		assertEquals("5.6", dps(bow, 2));
 		final PanelSnapshot.FightTab lev = SidePanelModel.fight(SidePanelExamples.leviathanWeapons());
-		assertNotNull(row(lev, "Twisted bow", false).dps);
-		assertNotNull(row(lev, "Toxic blowpipe", false).dps);
+		assertNotNull(dps(row(lev, "Twisted bow", false), 1));
+		assertNotNull(dps(row(lev, "Toxic blowpipe", false), 1));
 	}
 
 	@Test
@@ -140,7 +149,7 @@ public class SidePanelWeaponDpsTest
 	{
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(SidePanelExamples.sireWeapons());
 		final PanelSnapshot.Source spec = row(tab, "Emberlight", true);
-		assertNull(spec.dps);
+		assertNull(dps(spec, 1));
 		// T-112 item 6: Emberlight drains on landing, so it reads its landing.
 		assertEquals("2 specs (100% landed, chance 80%)", spec.sub);
 		assertTrue(spec.tooltip, spec.tooltip.contains("no DPS: a special is spent by energy, not time"));
@@ -148,7 +157,7 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.Source burn = row(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80)),
 			"Burn", false);
 		assertNotNull(burn);
-		assertNull(burn.dps);
+		assertNull(dps(burn, 1));
 		assertNull(burn.tooltip);
 	}
 
@@ -158,9 +167,9 @@ public class SidePanelWeaponDpsTest
 		final SidePanelModel.Input in = SidePanelExamples.sireWeapons();
 		in.warning = "two versions share this HP";
 		final PanelSnapshot.Source ember = row(SidePanelModel.fight(in), "Emberlight", false);
-		assertEquals("8.6", ember.dps);
-		assertNull(ember.expectedDps);
-		assertEquals("8.6 dps", ember.sub);
+		assertEquals("8.6", dps(ember, 1));
+		assertNull(dps(ember, 2));
+		assertEquals("30 attacks", ember.sub);
 		assertTrue(ember.subShort.isEmpty());
 		assertFalse(ember.tooltip, ember.tooltip.contains("expected"));
 	}
@@ -178,7 +187,7 @@ public class SidePanelWeaponDpsTest
 		in.view = null;
 		final PanelSnapshot.Source s = SidePanelModel.fight(in).damage.rows.get(0);
 		assertEquals("Abyssal tentacle", s.name);
-		assertNull(s.dps);
+		assertNull(dps(s, 1));
 	}
 
 	// ---- the tooltip ----
@@ -193,7 +202,7 @@ public class SidePanelWeaponDpsTest
 		assertTrue(tip, tip.contains("average hit 24.8"));
 		assertTrue(tip, tip.contains("biggest hit 40 of max 46"));
 		assertTrue(tip, tip.contains("damage 620, expected 546 (75% of your damage)"));
-		assertTrue(tip, tip.contains("8.6 DPS (expected 7.6) over 1:12 attacking, 120 ticks"));
+		assertTrue(tip, tip.contains("8.6 DPS while attacking (expected 7.6), 1:12, 120 ticks"));
 	}
 
 	@Test
@@ -314,13 +323,13 @@ public class SidePanelWeaponDpsTest
 		final SidePanelModel.Input in = withSpecial(SidePanelExamples.sireWeapons(), "Bandos godsword",
 			net.runelite.api.gameval.ItemID.BGS, 2, 2);
 		final PanelSnapshot.Source spec = row(SidePanelModel.fight(in), "Bandos godsword", true);
-		assertEquals("2 specs (average 44)", spec.sub);
-		assertEquals(Arrays.asList("2 specs (average 44)", "2 specs"), spec.subShort);
+		assertEquals("2 specs · exp 44", spec.sub);
+		assertEquals(Arrays.asList("2 specs"), spec.subShort);
 		// One spec: the same row, its damage and expected as they were (so no unmatched row), as one special.
 		final SidePanelModel.Input one = withSpecial(SidePanelExamples.sireWeapons(), "Voidwaker", -1, 1, 1);
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(one);
 		final PanelSnapshot.Source v = row(tab, "Voidwaker", true);
-		assertEquals("1 spec (average 44)", v.sub);
+		assertEquals("1 spec · exp 44", v.sub);
 		fitsInEverySetting(one, tab, v);
 	}
 
@@ -428,44 +437,6 @@ public class SidePanelWeaponDpsTest
 		if (unmatched != null)
 		{
 			assertTrue(unmatched.sub, unmatched.sub.matches("weapon damage \\(average -?[0-9,]+\\)"));
-		}
-	}
-
-	@Test
-	public void theCardsWeaponRowsShareOneForm()
-	{
-		// Each card's weapon rows are drawn in one form, the longest that fits them all ("8.6 dps · exp 7.6", else
-		// "8.6 dps").
-		for (boolean smooth : new boolean[]{false, true})
-		{
-			for (double scale : new double[]{1, 2})
-			{
-				for (boolean larger : new boolean[]{false, true})
-				{
-					for (SidePanelModel.Input in : Arrays.asList(SidePanelExamples.sireWeapons(),
-						SidePanelExamples.leviathanWeapons()))
-					{
-						final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-						final List<String> shown = drawn(in, smooth, scale, larger);
-						int form = -1;
-						for (int i = 0; i < tab.damage.rows.size(); i++)
-						{
-							final PanelSnapshot.Source s = tab.damage.rows.get(i);
-							if (s.dps == null)
-							{
-								continue;
-							}
-							final List<String> forms = new ArrayList<>();
-							forms.add(s.sub);
-							forms.addAll(s.subShort);
-							final int f = forms.indexOf(shown.get(i));
-							assertTrue(shown.get(i), f >= 0);
-							assertTrue(smooth + " " + scale + " " + larger + ": " + shown, form < 0 || form == f);
-							form = f;
-						}
-					}
-				}
-			}
 		}
 	}
 

@@ -399,12 +399,9 @@ final class PanelSnapshot
 		final int itemId;
 		final int spriteId;
 		final String tooltip;
-		/** T-085: a weapon row's DPS and expected DPS, written; null for a row without (a special, damage over time). */
-		final String dps;
-		final String expectedDps;
 
 		Source(String name, String sub, List<String> subShort, String damage, double shareFraction, Color colour,
-			int itemId, int spriteId, String tooltip, String dps, String expectedDps)
+			int itemId, int spriteId, String tooltip)
 		{
 			this.name = name;
 			this.sub = sub;
@@ -416,8 +413,6 @@ final class PanelSnapshot
 			this.itemId = itemId;
 			this.spriteId = spriteId;
 			this.tooltip = tooltip;
-			this.dps = dps;
-			this.expectedDps = expectedDps;
 		}
 	}
 

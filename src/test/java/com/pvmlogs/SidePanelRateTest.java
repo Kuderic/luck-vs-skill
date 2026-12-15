@@ -187,7 +187,9 @@ public class SidePanelRateTest
 		final List<SidePanelModel.WeaponRow> rows = SidePanelWeaponRows.rows(view);
 		assertEquals(15, rows.get(0).ticks);
 		final PanelSnapshot.Source row = s.tab(false).damage.rows.get(0);
-		assertEquals("10.0 dps · exp 10.0", row.sub);
+		assertEquals("exp 90 · 3 attacks", row.sub);
+		assertEquals("10.0", SidePanelWeaponDpsTest.dps(row, 1));
+		assertEquals("10.0", SidePanelWeaponDpsTest.dps(row, 2));
 	}
 
 	@Test
@@ -200,7 +202,7 @@ public class SidePanelRateTest
 		s.tick(false, "Abyssal tentacle", 5, 0);
 		final PanelSnapshot.FightTab after = s.tab(true);
 		assertEquals("10.0", after.card.expDps);
-		assertEquals("10.0 dps · exp 10.0", after.damage.rows.get(0).sub);
+		assertEquals("10.0", SidePanelWeaponDpsTest.dps(after.damage.rows.get(0), 2));
 		// Numbers is unchanged: 90 over the 12 scored ticks.
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(s.input(true).scope);
 		assertEquals(90 / (12 * LedgerRows.SECONDS_PER_TICK), n.expectedDps, 1e-9);
@@ -245,8 +247,8 @@ public class SidePanelRateTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		// The gear's rate, 30 / 2.4 s, as the DPS box reads it.
 		final PanelSnapshot.Source row = t.damage.rows.get(0);
-		assertEquals("12.5 dps · exp 12.5", row.sub);
-		assertTrue(row.tooltip, row.tooltip.contains("over 0:09 attacking, 16 ticks"));
+		assertEquals("exp 120 · 4 attacks", row.sub);
+		assertTrue(row.tooltip, row.tooltip.contains("12.5 DPS while attacking (expected 12.5), 0:09, 16 ticks"));
 		// The card's line: 120 over the whole 32 ticks, idle included.
 		assertEquals(120 / (32 * LedgerRows.SECONDS_PER_TICK), num(t.card.expDps), 0.05);
 	}

@@ -219,7 +219,7 @@ public class SidePanelChartsTest
 		assertEquals(ItemID.ABYSSAL_TENTACLE, d.rows.get(0).itemId);
 		assertEquals(SidePanelStyle.MELEE, d.rows.get(0).colour);
 		assertEquals("Burning claws", d.rows.get(1).name);
-		assertEquals("2 specs (average 88)", d.rows.get(1).sub);
+		assertEquals("2 specs · exp 88", d.rows.get(1).sub);
 		// A special's colour: its style's, 70% toward white (#FFD6DA from melee's #E06C75, rounded).
 		assertEquals(SidePanelStyle.towardWhite(SidePanelStyle.MELEE, 0.7), d.rows.get(1).colour);
 		// 612 + 76 = 688: 89%, 11% (spec §10).
@@ -275,12 +275,12 @@ public class SidePanelChartsTest
 		// T-248: the rows ask once for each icon, a spell's sprite when its row comes.
 		final SidePanelFight.Rows rows = new SidePanelFight.Rows(icons);
 		final PanelSnapshot.Source tentacle = new PanelSnapshot.Source("Abyssal tentacle", "27 attacks", null, "330", 0.79,
-			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1, null, null, null);
+			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1, null);
 		rows.set(Arrays.asList(tentacle), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE), asked);
 		pending.get(0).accept(new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB));
 		rows.set(Arrays.asList(tentacle, new PanelSnapshot.Source("Ice Barrage", "3 casts", null, "48", 0.11,
-			SidePanelStyle.MAGIC, -1, SpriteID.SPELL_ICE_BARRAGE, null, null, null)), null, null);
+			SidePanelStyle.MAGIC, -1, SpriteID.SPELL_ICE_BARRAGE, null)), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE, -SpriteID.SPELL_ICE_BARRAGE), asked);
 	}
 

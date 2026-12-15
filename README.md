@@ -25,9 +25,9 @@ A box over the game with your weapon's **DPS**, **max hit** and **accuracy** aga
 In a RuneLite party, the side panel opens with a row for each member in the fight: **damage** (DPS while it runs), **expected** damage and **luck**. Click `dmg`, `exp` or `luck` to rank by it; ranking by expected takes the dice out. Members who don't run the plugin are listed too, with the damage nobody shared as **others**.
 
 ## Luck for every kill
-After each boss kill, a card shows the time, your **luck** (top N%, average or bottom N% of how the same attacks could have rolled, and the seconds that saved or cost), your DPS against expected, and the same for each weapon, spell and special. It updates as your hits land; every number explains itself in its tooltip.
+After each boss kill, a card shows the time, your **luck** (top N%, average or bottom N% of how the same attacks could have rolled, and the seconds that saved or cost), your **Kill DPS** against expected (per second of the whole kill), and each weapon's, spell's and special's damage against expected, with its DPS while attacking on hover. It updates as your hits land; every number explains itself in its tooltip.
 
-<img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, DPS 6.8 against 6.8 expected, and the damage by weapon" width="242">
+<img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, Kill DPS 6.8 against 6.8 expected, and the damage by weapon against expected" width="242">
 
 Only bosses open a fight; the DPS overlay works against any monster. All settings are listed in [docs/SETTINGS.md](docs/SETTINGS.md).
 
