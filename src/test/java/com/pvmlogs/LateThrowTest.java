@@ -53,10 +53,10 @@ public class LateThrowTest
 	{
 		final SidePanelModel.Input in = SidePanelExamples.dead();
 		final String tip = SidePanelModel.fight(in).card.dpsTip;
-		// T-275: the card's line is the panel's one rate, per second of the whole kill; the gear's rate while attacking is
-		// the DPS overlay's (and each weapon row's hover), so the line's hover points there instead of repeating it.
-		final String line = "Per second of the whole kill, idle time included; the DPS overlay shows the rate while"
-			+ " attacking.";
+		// T-275, T-277: the card's line is per second of the whole kill; the weapon rows' rates and the DPS overlay's are
+		// while attacking, and the line's hover says so.
+		final String line = "Per second of the whole kill, idle time included; the weapon rows and the DPS overlay are"
+			+ " while attacking.";
 		assertTrue(tip, tip.contains(line));
 		// Under the boss-data warning, expected is hidden: only what it divides by.
 		in.warning = "unsure";

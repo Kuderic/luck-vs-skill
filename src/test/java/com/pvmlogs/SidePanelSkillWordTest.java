@@ -201,8 +201,8 @@ public class SidePanelSkillWordTest
 		}
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelExamples.burn(SidePanelKillCardExamples.araxxorKill(), 51));
 		final PanelSnapshot.Source tentacle = t.damage.rows.get(0);
-		assertEquals("exp 712 · 32 attacks", tentacle.sub);
-		assertEquals(Arrays.asList("32 attacks"), tentacle.subShort);
+		assertEquals("10.8 dps · exp 9.3", tentacle.sub);
+		assertEquals(Arrays.asList("10.8 · exp 9.3", "10.8 dps"), tentacle.subShort);
 		assertEquals("10.8", SidePanelWeaponDpsTest.dps(tentacle, 1));
 		assertEquals("9.3", SidePanelWeaponDpsTest.dps(tentacle, 2));
 		assertEquals("901 · exp 804", t.damage.hint.text);

@@ -518,7 +518,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 					Text word = c.luckWord.text.isEmpty() ? Text.small("rolling",
 						SECONDARY) : c.luckWord;
 					text(word.text, word.type, word.colour, x, top + (valueLine - word.type.lineHeight()) / 2, room);
-					if (c.live && !Double.isNaN(c.luckP))
+					// T-277: live, the bar is always there; its marker from the fifth attack.
+					if (c.live)
 					{
 						track(x, trackY, room, c.luckP, luckInk(c.luckP));
 					}
@@ -566,6 +567,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 				g.fillRect(a, ty, b - a, TRACK_H);
 				g.setColor(LUCK_TRACK_BRIGHT);
 				g.fillRect(b, ty, x + room - b, TRACK_H);
+				if (Double.isNaN(at))
+				{
+					return;
+				}
 				int mx = x + (int) Math.round(Math.max(0, Math.min(1, at)) * (room - 2));
 				g.setColor(marker);
 				g.fillRect(mx, ty - 2, 2, TRACK_H + 4);
@@ -795,6 +800,17 @@ final class SidePanelFight extends JPanel implements Scrollable
 			g.setColor(DIVIDER_ON_CARD);
 			g.fillRect(pad, barHeight() + ROW_GAP / 2, w - 2 * pad, 1);
 			subs.clear();
+			// T-277: the rate rows' one form, the first that fits all of them (each form shorter than the last).
+			FontMetrics fm = metrics(g, Type.SMALL.font());
+			form = 0;
+			for (Source s : list)
+			{
+				while (s.rate && form < s.subShort.size() && fm.stringWidth(form == 0 ? s.sub : s.subShort.get(form - 1))
+					> w - ICON_W - 20 - fm.stringWidth(s.share))
+				{
+					form++;
+				}
+			}
 			for (int i = 0; i < list.size(); i++)
 			{
 				row(g, list.get(i), top(i), w, i == hover);
@@ -818,6 +834,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			g.dispose();
 		}
+
+		int form;
 
 		void row(Graphics2D g, Source s, int y, int w, boolean lit)
 		{
@@ -854,7 +872,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			int sw = SidePanelFold.text(g, s.share, Type.SMALL, SECONDARY, r,
 				top + body + 3, w / 2, true);
 			FontMetrics fm = metrics(g, Type.SMALL.font());
-			String sub = s.sub;
+			String sub = s.rate && form > 0 ? s.subShort.get(Math.min(form, s.subShort.size()) - 1) : s.sub;
 			for (int k = 0; k < s.subShort.size() && fm.stringWidth(sub) > r - sw - 6 - x; k++)
 			{
 				sub = s.subShort.get(k);

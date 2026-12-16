@@ -117,11 +117,11 @@ public class ThrowKnownTest
 		scan(tab, "tab", bad, new IdentityHashMap<>());
 		assertTrue(bad.toString(), bad.isEmpty());
 		// The live card's empty forms: the clock from the throw, damage 0, DPS 0.0 (as between a booking and its splat
-		// today), no exp, no Skill, luck "no data".
+		// today), no exp, no Skill, luck "calculating" (T-277: before the fifth attack).
 		assertEquals("0:01", tab.card.clock);
 		assertEquals("0.0", tab.card.dps);
 		assertEquals(null, tab.card.expDps);
-		assertEquals("no data", tab.card.luckWord.text);
+		assertEquals("calculating", tab.card.luckWord.text);
 	}
 
 	/** Every string the panel would show, walked from the snapshot: none NaN, none "null". */

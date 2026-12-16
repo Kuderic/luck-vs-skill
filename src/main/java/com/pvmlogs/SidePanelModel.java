@@ -416,11 +416,12 @@ final class SidePanelModel
 		}
 		if (live)
 		{
-			// T-198, T-276: luck so far as the finished card reads it, "top 5%", from the fifth attack (before it, one hit
-			// swings it by tens of points).
-			if (spread && in.scope.attacksMade() < 5)
+			// T-198, T-276, T-277: luck so far as the finished card reads it, "top 5%", from the fifth attack; before it
+			// (one hit swings it by tens of points) "calculating", the bar with no marker.
+			boolean soon = in.scope.attacksMade() < 5;
+			if (soon)
 			{
-				c.luckWord = Text.small("", MUTED);
+				c.luckWord = Text.small("calculating", MUTED);
 				c.luckP = Double.NaN;
 			}
 			else if (spread)
@@ -428,7 +429,7 @@ final class SidePanelModel
 				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
 			}
 			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
-				+ w("luckRolls");
+				+ w(soon ? "luckSoon" : "luckRolls");
 			return c;
 		}
 		List<String> tip = new ArrayList<>(4);
@@ -571,6 +572,12 @@ final class SidePanelModel
 				: Arrays.asList(count + " (" + what + ", chance " + chance + "%)", count + " (" + what + ", chance " + chance
 				+ "%)", what + " (chance " + chance + "%)", count + " (" + what + ")", count);
 		}
+		// T-277: a weapon's rate while attacking, the hover's; one form for every such row (Rows.form).
+		else if (dps != null)
+		{
+			forms = exp == null ? Collections.singletonList(dps + " dps") : Arrays.asList(dps + " dps" + DOT + "exp " + exp, dps
+				+ DOT + "exp " + exp, dps + " dps");
+		}
 		else
 		{
 			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(total + DOT + count, count);
@@ -578,9 +585,11 @@ final class SidePanelModel
 		int sprite = SidePanelIcons.spellSprite(w.spell);
 		// T-276: a special's row says so, "Blazing blowpipe (spec)".
 		String name = w.special ? w.name + SPEC : w.name;
-		return new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
+		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
 			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, name, Math.round(100
 			* share) + "%", dps, exp, warning));
+		s.rate = dps != null;
+		return s;
 	}
 
 	/** T-112 item 6: RuneLite's special weapon with this item id, or null. */

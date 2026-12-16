@@ -124,18 +124,23 @@ public class SidePanelWeaponDpsTest
 	// ---- the rows ----
 
 	@Test
-	public void eachWeaponRowShowsItsTotalsAndItsRateOnHover()
+	public void eachWeaponRowShowsItsRateWhileAttacking()
 	{
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(SidePanelExamples.sireWeapons());
 		final PanelSnapshot.Source ember = row(tab, "Emberlight", false);
-		// T-275: the row shows totals (a rate needs a clock; the card's is the panel's one rate), the count where that
-		// doesn't fit.
-		assertEquals("exp 546 · 30 attacks", ember.sub);
-		assertEquals(Arrays.asList("30 attacks"), ember.subShort);
+		// T-277 (Eric: "one of the best parts of my plugin was showing dps breakdown per weapon"): the row's rate while
+		// attacking, 620 over 120 ticks (72 s), against expected 546 over the same; shorter forms for a narrow row.
+		assertEquals("8.6 dps · exp 7.6", ember.sub);
+		assertEquals(Arrays.asList("8.6 · exp 7.6", "8.6 dps"), ember.subShort);
+		assertTrue(ember.rate);
 		assertEquals("75%", ember.share);
-		// The hover keeps the rate: 620 over 120 ticks (72 s), 8.6; expected 546 over the same, 7.6.
+		// The same figures as the hover's "While attacking" line.
 		assertEquals("8.6", dps(ember, 1));
 		assertEquals("7.6", dps(ember, 2));
+		// A special has no rate: its own words, as T-276 left them (this one drains on landing).
+		final PanelSnapshot.Source spec = row(tab, "Emberlight", true);
+		assertFalse(spec.rate);
+		assertFalse(spec.sub, spec.sub.contains("dps"));
 		final PanelSnapshot.Source bow = row(tab, "Scorching bow", false);
 		assertEquals("5.4", dps(bow, 1));
 		assertEquals("5.6", dps(bow, 2));
@@ -169,7 +174,7 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.Source ember = row(SidePanelModel.fight(in), "Emberlight", false);
 		assertEquals("8.6", dps(ember, 1));
 		assertNull(dps(ember, 2));
-		assertEquals("30 attacks", ember.sub);
+		assertEquals("8.6 dps", ember.sub);
 		assertTrue(ember.subShort.isEmpty());
 		assertFalse(ember.tooltip, ember.tooltip.contains("expected"));
 	}
@@ -438,6 +443,44 @@ public class SidePanelWeaponDpsTest
 		if (unmatched != null)
 		{
 			assertTrue(unmatched.sub, unmatched.sub.matches("weapon damage \\(average -?[0-9,]+\\)"));
+		}
+	}
+
+	@Test
+	public void theCardsWeaponRowsShareOneForm()
+	{
+		// T-277: each card's rate rows are drawn in one form, the longest that fits them all ("8.6 dps · exp 7.6", then
+		// "8.6 · exp 7.6", then "8.6 dps"), as before T-275.
+		for (boolean smooth : new boolean[]{false, true})
+		{
+			for (double scale : new double[]{1, 2})
+			{
+				for (boolean larger : new boolean[]{false, true})
+				{
+					for (SidePanelModel.Input in : Arrays.asList(SidePanelExamples.sireWeapons(),
+						SidePanelExamples.leviathanWeapons()))
+					{
+						final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
+						final List<String> shown = drawn(in, smooth, scale, larger);
+						int form = -1;
+						for (int i = 0; i < tab.damage.rows.size(); i++)
+						{
+							final PanelSnapshot.Source s = tab.damage.rows.get(i);
+							if (!s.rate || s.subShort.isEmpty())
+							{
+								continue;
+							}
+							final List<String> forms = new ArrayList<>();
+							forms.add(s.sub);
+							forms.addAll(s.subShort);
+							final int f = forms.indexOf(shown.get(i));
+							assertTrue(shown.get(i), f >= 0);
+							assertTrue(smooth + " " + scale + " " + larger + ": " + shown, form < 0 || form == f);
+							form = f;
+						}
+					}
+				}
+			}
 		}
 	}
 

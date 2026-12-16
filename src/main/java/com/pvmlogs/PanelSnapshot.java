@@ -399,6 +399,8 @@ final class PanelSnapshot
 		final int itemId;
 		final int spriteId;
 		final String tooltip;
+		/** T-277: the line is a weapon's rate, which every such row shows in one form. */
+		boolean rate;
 
 		Source(String name, String sub, List<String> subShort, String damage, double shareFraction, Color colour,
 			int itemId, int spriteId, String tooltip)

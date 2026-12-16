@@ -187,7 +187,7 @@ public class SidePanelRateTest
 		final List<SidePanelModel.WeaponRow> rows = SidePanelWeaponRows.rows(view);
 		assertEquals(15, rows.get(0).ticks);
 		final PanelSnapshot.Source row = s.tab(false).damage.rows.get(0);
-		assertEquals("exp 90 · 3 attacks", row.sub);
+		assertEquals("10.0 dps · exp 10.0", row.sub);
 		assertEquals("10.0", SidePanelWeaponDpsTest.dps(row, 1));
 		assertEquals("10.0", SidePanelWeaponDpsTest.dps(row, 2));
 	}
@@ -247,7 +247,7 @@ public class SidePanelRateTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		// The gear's rate, 30 / 2.4 s, as the DPS box reads it.
 		final PanelSnapshot.Source row = t.damage.rows.get(0);
-		assertEquals("exp 120 · 4 attacks", row.sub);
+		assertEquals("12.5 dps · exp 12.5", row.sub);
 		assertTrue(row.tooltip, row.tooltip.contains("While attacking: 12.5 DPS · expected 12.5 (0:09)"));
 		// The card's line: 120 over the whole 32 ticks, idle included.
 		assertEquals(120 / (32 * LedgerRows.SECONDS_PER_TICK), num(t.card.expDps), 0.05);
