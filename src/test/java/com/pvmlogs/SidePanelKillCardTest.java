@@ -70,7 +70,8 @@ public class SidePanelKillCardTest
 
 	/**
 	 * T-276 (Eric, 2026-12-15: "like top 5% or bottom 5%"): live, the card's luck reads as the finished card's for the same
-	 * roll, in the same ink, from the fifth attack; before it, "rolling" and no marker (one hit moves it by tens of points).
+	 * roll, in the same ink, from the fifth attack; before it, T-277's "calculating" and no marker (one hit moves it by
+	 * tens of points).
 	 */
 	@Test
 	public void liveLuckReadsAsTheFinishedCardFromTheFifthAttack()
@@ -91,8 +92,42 @@ public class SidePanelKillCardTest
 			assertFalse(c.luckTip, c.luckTip.contains("comes when"));
 			s.attacksMade = 4;
 			final PanelSnapshot.KillCard early = SidePanelModel.fight(in).card;
-			assertEquals("", early.luckWord.text);
+			assertEquals("calculating", early.luckWord.text);
+			assertEquals(SidePanelStyle.MUTED, early.luckWord.colour);
 			assertTrue(Double.isNaN(early.luckP));
+		}
+	}
+
+	/**
+	 * T-277 (Eric, 2026-12-15: "i DON'T LIKE how the luck bar is missing at the start and says rolling"): the live tile at
+	 * 0, 4 and 5 attacks: "calculating" with the bar and no marker, then the band and the marker; the tile keeps its
+	 * height, and the hover says why in one line.
+	 */
+	@Test
+	public void theLiveLuckTileKeepsItsBarAndSaysCalculating()
+	{
+		int height = -1;
+		for (int attacks : new int[]{0, 4, 5})
+		{
+			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
+			((LedgerExamples.FakeScope) in.scope).attacksMade = attacks;
+			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t), false, false).fightTab().head();
+			final java.awt.image.BufferedImage img = SidePanelProbe.draw(head, 1);
+			boolean bar = false;
+			for (int y = 0; y < img.getHeight() && !bar; y++)
+			{
+				for (int x = 0; x < img.getWidth() && !bar; x++)
+				{
+					bar = img.getRGB(x, y) == SidePanelStyle.LUCK_TRACK_NORMAL.getRGB();
+				}
+			}
+			assertTrue(attacks + ": the bar", bar);
+			assertEquals(attacks + ": the word", attacks < 5 ? "calculating" : "average", t.card.luckWord.text);
+			assertEquals(attacks + ": the marker", attacks < 5, head.markerX < 0);
+			assertEquals(attacks < 5, t.card.luckTip.endsWith("Luck shows from the fifth attack, once it settles."));
+			assertTrue(height < 0 || height == head.getPreferredSize().height);
+			height = head.getPreferredSize().height;
 		}
 	}
 
@@ -247,8 +282,8 @@ public class SidePanelKillCardTest
 		// Its row ends "(spec)", whole when the weapon's name gives way.
 		final int hammer = drawn.indexOf(" (spec)");
 		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon warham"));
-		// T-275: each weapon row's totals; its rate is on hover, the card's line the panel's one rate.
-		assertTrue(drawn.toString(), drawn.contains("exp 712 · 32 attacks"));
+		// T-277: each weapon row's rate while attacking against expected, as before T-275.
+		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
 		// A special's damage reads against its expected (Vardorvis's claws).
 		final List<String> claws = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.vardorvisKill()));

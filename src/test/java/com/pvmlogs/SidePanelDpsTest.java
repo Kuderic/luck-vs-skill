@@ -102,7 +102,7 @@ public class SidePanelDpsTest
 		final SidePanelModel.Input in = SidePanelExamples.dead();
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		assertEquals("5.0", card(t).dps);
-		assertFalse(card(t).dpsTip, card(t).dpsTip.contains("weapon "));
+		assertFalse(card(t).dpsTip, card(t).dpsTip.contains("weapon 5"));
 	}
 
 	// ---- Compared with expected: the same other damage on both sides ----
