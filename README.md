@@ -2,8 +2,6 @@
 
 An accurate DPS box and party DPS meter for bossing, with the luck of every kill. It works out what each attack should do from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and keeps up with the fight.
 
-<p><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="163"><br>The DPS overlay</p>
-
 ## What it shows
 - **The DPS overlay:** your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
 - **Party DPS:** in a RuneLite party, each member's damage, expected damage and luck. Rank by expected to see who did the most with the dice taken out. Members without the plugin are listed with an estimate.
@@ -11,10 +9,10 @@ An accurate DPS box and party DPS meter for bossing, with the luck of every kill
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/panel-party.png" alt="The side panel after a Tombs of Amascut room at Zebak, three in the RuneLite party each running the plugin: time 2:09, average luck, Kill DPS 22.9 against 21.8 expected, and the party meter with each member's damage, expected damage and luck" width="242"></td>
-<td width="50%"><img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, Kill DPS 6.8 against 6.8 expected, and the damage by weapon against expected" width="242"></td>
+<td valign="top"><img src="docs/images/recorded-party-live.png" alt="The side panel 44 seconds into a duo Yama fight: luck so far bottom 18%, Kill DPS 10.2 against 11.5 expected, the party meter with your row and your partner's estimate, and the damage by weapon" width="264"></td>
+<td valign="top"><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246"></td>
 </tr>
-<tr><td>A party where everyone runs the plugin (invented names)</td><td>Your kill card and weapons after a kill</td></tr>
+<tr><td valign="top">The side panel in a live duo fight<br>(the partner's name is covered)</td><td valign="top">The DPS overlay</td></tr>
 </table>
 
 Every number explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
@@ -34,9 +32,12 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 ## Planned
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
-## About
-**1.0** is the first release ([changelog](CHANGELOG.md)). Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker); the two install side by side.
+## Changelog
+**1.0** (first release): the DPS overlay, party DPS and luck for every kill. The full list: [CHANGELOG.md](CHANGELOG.md).
 
-**Credits:** Arodab, the LlemonDuck dps-calculator, the [OSRS Wiki](https://oldschool.runescape.wiki) and its DPS calculator, GearScape, and RuneLite's Special Attack Counter, Better Party Defence and Party Defence Tracker; thanks to Kinomoto and zLost. Notices: [`THIRD-PARTY.md`](THIRD-PARTY.md).
+## About
+Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker).
+
+**Credits:** Arodab, the LlemonDuck dps-calculator, the [OSRS Wiki](https://oldschool.runescape.wiki) and its DPS calculator, GearScape, and RuneLite's Special Attack Counter, Better Party Defence and Party Defence Tracker. Notices: [`THIRD-PARTY.md`](THIRD-PARTY.md).
 
 **Feedback:** [open an issue](https://github.com/Kuderic/luck-vs-skill/issues/new/choose). **Developing:** [docs/DEVELOPING.md](docs/DEVELOPING.md).

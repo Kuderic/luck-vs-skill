@@ -46,7 +46,8 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  * <li>The side panel's party, through {@link SidePanelProbe}: a ToA room where every member runs the plugin.</li>
  * <li>The kill card after that kill, cut above Tools.</li>
  * </ul>
- * T-280: all three at {@link #SCALE} with a new install's text (Larger text, Smooth font), shown at half size.
+ * T-280: the panels at {@link #SCALE} with a new install's text (Larger text, Smooth font), shown at half size. T-281:
+ * the README shows only the DPS overlay, drawn at {@link #OVERLAY_SCALE}; {@code main} writes only that one.
  */
 public final class ReadmePictures
 {
@@ -65,16 +66,16 @@ public final class ReadmePictures
 		Files.createDirectories(out);
 		RuneLiteLAF.setup();
 
-		// T-280: the README's three pictures, at 2x with a fresh install's text (Larger text, Smooth font), shown at half
-		// size so they stay sharp on a scaled display.
+		// T-281: the README draws only the DPS overlay, at 3x and shown at half (about 1.5x), so the pixel font lands on
+		// whole pixels. The panel pictures (fightTab, party) are no longer on the page; their code stays for a later one.
 		final Graardor g = new Graardor();
-		png(out, "overlay-loadout", overlays(SCALE, LoadoutOverlay.loadout(g.versus(hammer()), false)));
-		png(out, "panel-fight", fightTab(g.panel));
-		png(out, "panel-party", party());
+		png(out, "overlay-loadout", overlays(OVERLAY_SCALE, LoadoutOverlay.loadout(g.versus(hammer()), false)));
 	}
 
-	/** T-280: every README picture is drawn at this scale and shown at 1 / SCALE of its pixels. */
+	/** T-280: the panel pictures are drawn at this scale and shown at 1 / SCALE of their pixels. */
 	static final double SCALE = 2;
+	/** T-281: the README's DPS overlay is drawn at this scale and shown at half its pixels. */
+	static final double OVERLAY_SCALE = 3;
 
 	/**
 	 * T-197: the Fight tab as a new install shows it: the panel's folds follow Celebrations, as the setting drives both in
@@ -176,7 +177,8 @@ public final class ReadmePictures
 		probe.dispose();
 
 		// T-280: the scene only as wide as the box and its margin; the picture sits on a line of its own.
-		final int w = width + 2 * MARGIN;
+		// T-281: an even width, so half the scaled picture is whole pixels.
+		final int w = (width + 2 * MARGIN + 1) / 2 * 2;
 		final int h = height + 2 * MARGIN;
 		final BufferedImage img = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
 			BufferedImage.TYPE_INT_RGB);
@@ -420,7 +422,7 @@ public final class ReadmePictures
 	 * rows). A ToA room at Zebak, three members each running the plugin, so every row has its damage, expected and luck,
 	 * each from its own played fight; nobody outside the party hit the boss. Invented names and letter pictures.
 	 */
-	private static BufferedImage party()
+	static BufferedImage party()
 	{
 		final SidePanelTimelineExamples.Built[] b = {
 			SidePanelPartyExamples.played("Zebak", 1, ItemID.TWISTED_BOW, "Twisted bow", 5, 38, 2_410, 2_290, 81,
