@@ -6,9 +6,9 @@ A RuneLite plugin for bossing. It works out what each of your attacks should do,
 - **Party DPS:** in a RuneLite party, each member's damage next to the damage their attacks should have done, so you can see who did the most with luck taken out.
 - **Luck for every kill:** how your damage compares with all the ways the same attacks could have rolled, and the seconds the dice saved or cost you.
 
-<img src="docs/images/recorded-party-yama.webp" alt="Video: the side panel through the end of a duo Yama kill: the card, the party meter and the damage by weapon update as the hits land, then the kill at 3:16 with average luck" width="242">
+<img src="docs/images/recorded-party-live.png" alt="The side panel 44 seconds into a duo Yama fight: luck so far bottom 18%, Kill DPS 10.2 against 11.5 expected, the party meter with your row and your partner's estimate, and the damage by weapon" width="286">
 
-A duo Yama kill on the side panel: the last ten seconds at double speed, then the kill at 3:16 with average luck. The partner's name is covered (<a href="docs/images/recorded-party-yama.gif">GIF</a>).
+A live duo fight at Yama, 44 seconds in: your luck so far, your Kill DPS against expected, and the party meter. Your partner doesn't run the plugin, so their row is an estimate (~8.7). Their name is covered.
 
 <table>
 <tr>
@@ -25,7 +25,7 @@ A box over the game with your weapon's **DPS**, **max hit** and **accuracy** aga
 In a RuneLite party, the side panel opens with a row for each member in the fight: **damage** (DPS while it runs), **expected** damage and **luck**. Click `dmg`, `exp` or `luck` to rank by it; ranking by expected takes the dice out. Members who don't run the plugin are listed too, with the damage nobody shared as **others**.
 
 ## Luck for every kill
-After each boss kill, a card shows the time, your **luck** (top N%, average or bottom N% of how the same attacks could have rolled, and the seconds that saved or cost), your **Kill DPS** against expected (per second of the whole kill), and each weapon's, spell's and special's damage against expected, with its DPS while attacking on hover. It updates as your hits land; every number explains itself in its tooltip.
+After each boss kill, a card shows the time, your **luck** (top N%, average or bottom N% of how the same attacks could have rolled, and the seconds that saved or cost), your **Kill DPS** against expected (per second of the whole kill), and each weapon's, spell's and special's damage against expected, with its DPS while attacking on the row and on hover. It updates as your hits land; every number explains itself in its tooltip.
 
 <img src="docs/images/panel-fight.png" alt="The side panel after a General Graardor kill: time 0:34, average luck, Kill DPS 6.8 against 6.8 expected, and the damage by weapon against expected" width="242">
 
