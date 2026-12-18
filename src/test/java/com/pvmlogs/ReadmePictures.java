@@ -43,27 +43,17 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  * RuneLite's own {@link PanelComponent} with its standard background, over a neutral dark scene (the box is
  * see-through). The box and the Fight tab come from one simulated kill, {@link Graardor}. T-241: the fight overlay's
  * pictures are gone with it.</li>
- * <li>The side panel's party, through {@link SidePanelProbe}.</li>
- * <li>A GIF of the Fight tab through a simulated kill, redrawn every {@link PvmPerformancePanel#UPDATE_TICKS} ticks as
- * the panel updates, then the view after the kill, all cut to {@link #MAX_GIF_HEIGHT}.</li>
+ * <li>The side panel's party, through {@link SidePanelProbe}: a ToA room where every member runs the plugin.</li>
+ * <li>The kill card after that kill, cut above Tools.</li>
  * </ul>
+ * T-280: all three at {@link #SCALE} with a new install's text (Larger text, Smooth font), shown at half size.
  */
 public final class ReadmePictures
 {
 	/** Space around a box on its backdrop, and between two stacked boxes (RuneLite stacks overlays 2 px apart). */
 	private static final int MARGIN = 10;
 	private static final int STACK_GAP = 2;
-	/** Backdrop width: a little game around the box, not just the box. */
-	private static final int SCENE_WIDTH = 300;
 
-	/** The GIF: game seconds per GIF second, and how long the last frame is held. */
-	static final double SPEED = 7.5;
-	private static final int HOLD_LAST_MS = 3000;
-	/**
-	 * The GIF's frames are cut to this height (T-067: T-048's was 1,312 px, too tall to watch on a README). The live
-	 * frames fit; the after-kill frame keeps its top: where the time went, Luck and Execution.
-	 */
-	static final int MAX_GIF_HEIGHT = 980;
 
 	private ReadmePictures()
 	{
@@ -75,19 +65,16 @@ public final class ReadmePictures
 		Files.createDirectories(out);
 		RuneLiteLAF.setup();
 
+		// T-280: the README's three pictures, at 2x with a fresh install's text (Larger text, Smooth font), shown at half
+		// size so they stay sharp on a scaled display.
 		final Graardor g = new Graardor();
-		// T-241: the fight overlay is gone; the DPS box stays.
-		png(out, "overlay-mid-fight", overlays(LoadoutOverlay.loadout(g.versus(tentacle()), false)));
-		png(out, "overlay-loadout", overlays(LoadoutOverlay.loadout(g.versus(hammer()), false)));
-
+		png(out, "overlay-loadout", overlays(SCALE, LoadoutOverlay.loadout(g.versus(hammer()), false)));
 		png(out, "panel-fight", fightTab(g.panel));
-		png(out, "panel-fight-live", g.live);
-		// T-197 (12-06): the party after a kill, until a recording on the hub version replaces it. The side panel's own
-		// ToA example: you, Moss Pike and Brindle at Zebak, invented names and letter pictures, each from their own fight.
 		png(out, "panel-party", party());
-
-		gif(out.resolve("panel-fight-live.gif"), killFrames());
 	}
+
+	/** T-280: every README picture is drawn at this scale and shown at 1 / SCALE of its pixels. */
+	static final double SCALE = 2;
 
 	/**
 	 * T-197: the Fight tab as a new install shows it: the panel's folds follow Celebrations, as the setting drives both in
@@ -96,9 +83,10 @@ public final class ReadmePictures
 	static BufferedImage fightTab(SidePanelModel.Input in)
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.setText(false, false);
+		panel.setText(true, true);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
-		return SidePanelProbe.draw(panel.fightTab(), 1);
+		// T-280: the card and Damage, cut above Tools, so it sits beside the party picture at about its height.
+		return upTo(panel.fightTab(), 1);
 	}
 
 	// ---- Overlays ----
@@ -116,23 +104,12 @@ public final class ReadmePictures
 		static final int DEFENCE = 250;
 		static final int MAGIC = 80;
 		final SidePanelModel.Input panel;
-		/**
-		 * T-197: the Fight tab's live kill card, about half way through the same kill, drawn then: the input reads the kill
-		 * as it goes on.
-		 */
-		final BufferedImage live;
 		private final Fight fight;
 
 		Graardor()
 		{
 			final Kill kill = Kill.graardor();
 			fight = kill.fight;
-			// Mid-fight: about half its hitpoints gone.
-			while (!kill.over() && kill.hp > HP / 2)
-			{
-				kill.run(1);
-			}
-			live = fightTab(SidePanelKillCardExamples.on(kill.input(new SidePanelWeaponRows())));
 			while (!kill.over())
 			{
 				kill.run(1);
@@ -155,18 +132,6 @@ public final class ReadmePictures
 		}
 	}
 
-	/** The DPS overlay's tentacle mid-fight at Graardor, its Defence drained to 175: no special, so no spec rows. */
-	static LoadoutOverlay.Loadout tentacle()
-	{
-		final LoadoutOverlay.Loadout l = new LoadoutOverlay.Loadout();
-		l.attack = "Abyssal tentacle";
-		l.maxHit = Kill.TENTACLE_MAX;
-		l.accuracy = Kill.TENTACLE_DRAINED;
-		// 49 max, 66%: about 16.2 a swing every 2.4 s.
-		l.dps = 6.7;
-		return l;
-	}
-
 	/** The Dragon warhammer, for the DPS overlay's picture: its own figures and its special's (×1.5 max hit). */
 	static LoadoutOverlay.Loadout hammer()
 	{
@@ -183,7 +148,7 @@ public final class ReadmePictures
 	}
 
 	/** One or more overlay boxes stacked top-left over the scene, as RuneLite stacks them. */
-	static BufferedImage overlays(List<?>... boxes)
+	static BufferedImage overlays(double scale, List<?>... boxes)
 	{
 		final Font font = FontManager.getRunescapeFont();
 		final List<PanelComponent> panels = new ArrayList<>();
@@ -210,10 +175,13 @@ public final class ReadmePictures
 		}
 		probe.dispose();
 
-		final int w = Math.max(SCENE_WIDTH, width + 2 * MARGIN);
+		// T-280: the scene only as wide as the box and its margin; the picture sits on a line of its own.
+		final int w = width + 2 * MARGIN;
 		final int h = height + 2 * MARGIN;
-		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+		final BufferedImage img = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
+			BufferedImage.TYPE_INT_RGB);
 		final Graphics2D g = img.createGraphics();
+		g.scale(scale, scale);
 		scene(g, w, h);
 		g.setFont(font);
 		int y = MARGIN;
@@ -247,73 +215,11 @@ public final class ReadmePictures
 		g.setPaint(null);
 	}
 
-	// ---- The live Fight tab ----
-
-	/** A GIF frame and how long it shows. */
-	static final class Frame
-	{
-		final BufferedImage image;
-		final int millis;
-
-		Frame(BufferedImage image, int millis)
-		{
-			this.image = image;
-			this.millis = millis;
-		}
-	}
+	// ---- The simulated kill ----
 
 	/**
-	 * A simulated Vardorvis kill, fed to the real panel a tick at a time as the plugin feeds it (the way
-	 * {@code SidePanelNoLagTest} drives one): a tentacle every four ticks with a burning claws special now and then, a
-	 * thrall's splats, short idle and eating spans, and hits taken. The panel is drawn every 5 ticks, then once more
-	 * after the kill, held at the end.
-	 */
-	static List<Frame> killFrames()
-	{
-		// T-197: the same Graardor kill as the other pictures, with the kill card (Celebrations on, a new install's default).
-		final Kill kill = Kill.graardor();
-		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final List<BufferedImage> images = new ArrayList<>();
-		while (!kill.over())
-		{
-			kill.run(PvmPerformancePanel.UPDATE_TICKS);
-			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelKillCardExamples.on(kill.input(rows)))));
-			images.add(SidePanelProbe.draw(panel.fightTab(), 1));
-		}
-		kill.end();
-		final SidePanelModel.Input dead = SidePanelKillCardExamples.on(kill.input(rows));
-		dead.ended = true;
-		dead.killed = true;
-		dead.endMillis = kill.now();
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(dead)));
-		images.add(SidePanelProbe.draw(panel.fightTab(), 1));
-
-		// One size for every frame: the tallest, cut to MAX_GIF_HEIGHT, the rest padded with the panel's own background.
-		int height = 0;
-		for (BufferedImage i : images)
-		{
-			height = Math.max(height, Math.min(i.getHeight(), MAX_GIF_HEIGHT));
-		}
-		final int frameMillis = (int) Math.round(PvmPerformancePanel.UPDATE_TICKS * 600 / SPEED);
-		final List<Frame> frames = new ArrayList<>();
-		for (int i = 0; i < images.size(); i++)
-		{
-			final BufferedImage src = images.get(i);
-			final BufferedImage f = new BufferedImage(src.getWidth(), height, BufferedImage.TYPE_INT_RGB);
-			final Graphics2D g = f.createGraphics();
-			g.setColor(SidePanelStyle.PANEL);
-			g.fillRect(0, 0, f.getWidth(), height);
-			g.drawImage(src, 0, 0, null);
-			g.dispose();
-			frames.add(new Frame(f, i == images.size() - 1 ? HOLD_LAST_MS : frameMillis));
-		}
-		return frames;
-	}
-
-	/**
-	 * A simulated kill, ticks counted from 0, seeded so the pictures come out the same every time. The GIF's is
-	 * Vardorvis (700 HP, a claws special every 15th attack); {@link #graardor()} is the README's drain example.
+	 * A simulated kill, ticks counted from 0, seeded so the pictures come out the same every time. {@link #graardor()}
+	 * is the README's drain example.
 	 */
 	static final class Kill
 	{
@@ -510,211 +416,45 @@ public final class ReadmePictures
 	}
 
 	/**
-	 * An animated GIF with Java's own writer, looping. After the first frame each one carries only the rectangle that
-	 * changed, over what was there, which keeps a mostly still panel small.
+	 * T-280: the Fight tab with the party under the card, cut above Damage (the kill card's picture shows the weapon
+	 * rows). A ToA room at Zebak, three members each running the plugin, so every row has its damage, expected and luck,
+	 * each from its own played fight; nobody outside the party hit the boss. Invented names and letter pictures.
 	 */
-	static void gif(Path file, List<Frame> frames) throws IOException
+	private static BufferedImage party()
 	{
-		final Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("gif");
-		final ImageWriter writer = writers.next();
-		try (ImageOutputStream ios = ImageIO.createImageOutputStream(Files.newOutputStream(file)))
+		final SidePanelTimelineExamples.Built[] b = {
+			SidePanelPartyExamples.played("Zebak", 1, ItemID.TWISTED_BOW, "Twisted bow", 5, 38, 2_410, 2_290, 81,
+				ItemID.ZARYTE_XBOW, "Zaryte crossbow", 4, 550, 5),
+			SidePanelPartyExamples.played("Zebak", 2, ItemID.TWISTED_BOW, "Twisted bow", 5, 42, 3_420, 3_150, 81, 0, null,
+				0, 0, 5),
+			SidePanelPartyExamples.played("Zebak", 3, ItemID.BOW_OF_FAERDHINEN, "Bow of faerdhinen", 4, 49, 1_990, 2_310,
+				52, 0, null, 0, 0, 19)};
+		for (SidePanelTimelineExamples.Built x : b)
 		{
-			writer.setOutput(ios);
-			writer.prepareWriteSequence(null);
-			BufferedImage previous = null;
-			for (int i = 0; i < frames.size(); i++)
-			{
-				final BufferedImage full = frames.get(i).image;
-				int x0 = 0;
-				int y0 = 0;
-				int x1 = full.getWidth();
-				int y1 = full.getHeight();
-				if (previous != null)
-				{
-					int[] box = changed(previous, full);
-					if (box == null)
-					{
-						// Nothing changed: one pixel, to keep the timing.
-						box = new int[]{0, 0, 1, 1};
-					}
-					x0 = box[0];
-					y0 = box[1];
-					x1 = box[2];
-					y1 = box[3];
-				}
-				final BufferedImage part = full.getSubimage(x0, y0, x1 - x0, y1 - y0);
-				final BufferedImage indexed = indexed(part);
-				final ImageWriteParam param = writer.getDefaultWriteParam();
-				final IIOMetadata meta = writer.getDefaultImageMetadata(ImageTypeSpecifier.createFromRenderedImage(indexed),
-					param);
-				frameMetadata(meta, frames.get(i).millis, x0, y0, i == 0,
-					(java.awt.image.IndexColorModel) indexed.getColorModel());
-				writer.writeToSequence(new IIOImage(indexed, null, meta), param);
-				previous = full;
-			}
-			writer.endWriteSequence();
+			x.fight.end(true, 1_000L + 129_000L);
 		}
-		finally
-		{
-			writer.dispose();
-		}
-		System.out.println(file + " " + frames.size() + " frames " + Files.size(file) / 1024 + " KB");
+		final SidePanelParty.Input in = new SidePanelParty.Input();
+		in.inParty = true;
+		in.scope = "Zebak";
+		in.seconds = new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock;
+		in.members.add(SidePanelPartyExamples.row(SidePanelParty.YOU_ID, "you", true, 0, b[0], false));
+		in.members.add(SidePanelPartyExamples.row(21, "Moss", false, 0, b[1], false));
+		in.members.add(SidePanelPartyExamples.row(22, "Brindle", false, 1, b[2], false));
+		in.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
+		in.members.get(1).avatar = SidePanelPartyExamples.picture(4, 'M');
+		in.members.get(2).avatar = SidePanelPartyExamples.picture(6, 'B');
+		in.partyKey = 7;
+		final PvmPerformancePanel panel = SidePanelProbe.panel(new PanelSnapshot(
+			SidePanelPartyExamples.yourPanels(b[0], true), null, SidePanelParty.party(in)), true, true);
+		return upTo(panel.fightTab(), 1);
 	}
 
-	/** The smallest rectangle where two same-sized images differ, as {x0, y0, x1, y1}, or null when they don't. */
-	static int[] changed(BufferedImage a, BufferedImage b)
+	/** The tab at {@link #SCALE}, cut below its section {@code last} (0 is the card) with the gap the top has. */
+	static BufferedImage upTo(javax.swing.JComponent tab, int last)
 	{
-		int x0 = Integer.MAX_VALUE;
-		int y0 = Integer.MAX_VALUE;
-		int x1 = -1;
-		int y1 = -1;
-		for (int y = 0; y < a.getHeight(); y++)
-		{
-			for (int x = 0; x < a.getWidth(); x++)
-			{
-				if (a.getRGB(x, y) != b.getRGB(x, y))
-				{
-					x0 = Math.min(x0, x);
-					y0 = Math.min(y0, y);
-					x1 = Math.max(x1, x + 1);
-					y1 = Math.max(y1, y + 1);
-				}
-			}
-		}
-		return x1 < 0 ? null : new int[]{x0, y0, x1, y1};
-	}
-
-	/** The image in at most 256 colours: exact when it has that few, as the panel's flat colours do. */
-	static BufferedImage indexed(BufferedImage src)
-	{
-		final int w = src.getWidth();
-		final int h = src.getHeight();
-		final int[] rgb = src.getRGB(0, 0, w, h, null, 0, w);
-		final java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
-		for (int p : rgb)
-		{
-			counts.merge(p & 0xFFFFFF, 1, Integer::sum);
-		}
-		// Up to 256 colours: each its own entry. More (the luck curve's shading after a kill): the 256 most used, and
-		// every other colour drawn as its nearest. The writer's own palette (T-048) turned the panel's greys teal.
-		final List<Integer> colours = new ArrayList<>(counts.keySet());
-		colours.sort((a, b) -> counts.get(b) - counts.get(a) != 0 ? counts.get(b) - counts.get(a) : a - b);
-		final int n = Math.max(2, Math.min(256, colours.size()));
-		final byte[] r = new byte[n];
-		final byte[] g = new byte[n];
-		final byte[] b = new byte[n];
-		final java.util.Map<Integer, Integer> index = new java.util.HashMap<>();
-		for (int i = 0; i < Math.min(n, colours.size()); i++)
-		{
-			final int c = colours.get(i);
-			r[i] = (byte) (c >> 16);
-			g[i] = (byte) (c >> 8);
-			b[i] = (byte) c;
-			index.put(c, i);
-		}
-		final java.awt.image.IndexColorModel cm = new java.awt.image.IndexColorModel(8, n, r, g, b);
-		final BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, cm);
-		final java.awt.image.WritableRaster raster = out.getRaster();
-		for (int i = 0; i < rgb.length; i++)
-		{
-			final int c = rgb[i] & 0xFFFFFF;
-			raster.setSample(i % w, i / w, 0, index.computeIfAbsent(c, k -> nearest(k, r, g, b)));
-		}
-		return out;
-	}
-
-	/** The palette entry closest to a colour, by squared distance in RGB. */
-	private static int nearest(int c, byte[] r, byte[] g, byte[] b)
-	{
-		int best = 0;
-		int bestDistance = Integer.MAX_VALUE;
-		for (int i = 0; i < r.length; i++)
-		{
-			final int dr = ((c >> 16) & 0xFF) - (r[i] & 0xFF);
-			final int dg = ((c >> 8) & 0xFF) - (g[i] & 0xFF);
-			final int db = (c & 0xFF) - (b[i] & 0xFF);
-			final int d = dr * dr + dg * dg + db * db;
-			if (d < bestDistance)
-			{
-				bestDistance = d;
-				best = i;
-			}
-		}
-		return best;
-	}
-
-	/**
-	 * Delay, position, "draw over what was there", the frame's own colour table (the writer would otherwise give every
-	 * frame one default table), and on the first frame the loop-forever extension.
-	 */
-	private static void frameMetadata(IIOMetadata meta, int millis, int x, int y, boolean first,
-		java.awt.image.IndexColorModel colours) throws IOException
-	{
-		final String format = meta.getNativeMetadataFormatName();
-		final IIOMetadataNode root = (IIOMetadataNode) meta.getAsTree(format);
-		// A GIF table holds a power of two entries, 2 to 256.
-		int size = 2;
-		while (size < colours.getMapSize())
-		{
-			size *= 2;
-		}
-		final IIOMetadataNode table = child(root, "LocalColorTable");
-		while (table.getLength() > 0)
-		{
-			table.removeChild(table.getFirstChild());
-		}
-		table.setAttribute("sizeOfLocalColorTable", String.valueOf(size));
-		table.setAttribute("sortFlag", "FALSE");
-		for (int i = 0; i < size; i++)
-		{
-			final IIOMetadataNode entry = new IIOMetadataNode("ColorTableEntry");
-			final int c = i < colours.getMapSize() ? colours.getRGB(i) : 0;
-			entry.setAttribute("index", String.valueOf(i));
-			entry.setAttribute("red", String.valueOf((c >> 16) & 0xFF));
-			entry.setAttribute("green", String.valueOf((c >> 8) & 0xFF));
-			entry.setAttribute("blue", String.valueOf(c & 0xFF));
-			table.appendChild(entry);
-		}
-		final IIOMetadataNode descriptor = child(root, "ImageDescriptor");
-		descriptor.setAttribute("imageLeftPosition", String.valueOf(x));
-		descriptor.setAttribute("imageTopPosition", String.valueOf(y));
-		final IIOMetadataNode control = child(root, "GraphicControlExtension");
-		control.setAttribute("disposalMethod", "doNotDispose");
-		control.setAttribute("userInputFlag", "FALSE");
-		control.setAttribute("transparentColorFlag", "FALSE");
-		control.setAttribute("delayTime", String.valueOf(Math.max(2, millis / 10)));
-		control.setAttribute("transparentColorIndex", "0");
-		if (first)
-		{
-			final IIOMetadataNode apps = child(root, "ApplicationExtensions");
-			final IIOMetadataNode app = new IIOMetadataNode("ApplicationExtension");
-			app.setAttribute("applicationID", "NETSCAPE");
-			app.setAttribute("authenticationCode", "2.0");
-			app.setUserObject(new byte[]{1, 0, 0});
-			apps.appendChild(app);
-		}
-		meta.setFromTree(format, root);
-	}
-
-	private static IIOMetadataNode child(IIOMetadataNode root, String name)
-	{
-		for (int i = 0; i < root.getLength(); i++)
-		{
-			if (root.item(i).getNodeName().equalsIgnoreCase(name))
-			{
-				return (IIOMetadataNode) root.item(i);
-			}
-		}
-		final IIOMetadataNode node = new IIOMetadataNode(name);
-		root.appendChild(node);
-		return node;
-	}
-
-	/** The Fight tab with the party under the card, at 1×. */
-	private static java.awt.image.BufferedImage party()
-	{
-		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-		return SidePanelProbe.draw(SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
-			SidePanelParty.party(in)), false, false).fightTab(), 1);
+		final BufferedImage img = SidePanelProbe.draw(tab, SCALE);
+		final java.awt.Component c = tab.getComponent(last);
+		final int h = (int) Math.ceil((c.getY() + c.getHeight() + tab.getComponent(0).getY()) * SCALE);
+		return img.getSubimage(0, 0, img.getWidth(), Math.min(h, img.getHeight()));
 	}
 }
