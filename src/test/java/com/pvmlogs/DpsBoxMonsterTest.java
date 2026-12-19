@@ -65,7 +65,7 @@ public class DpsBoxMonsterTest
 	public void itHoldsAsAFinishedFightDoesThenGoesIdle()
 	{
 		final Fight box = demon();
-		// "Keep last fight up (s)": 10 s from the last hit, and until the next at 0.
+		// "DPS overlay idle after (s)" (T-284; was "Keep last fight up (s)"): 10 s from the last hit, and until the next at 0.
 		assertTrue(LoadoutOverlay.onShow(box, 10, false, false, NOW + 10_000));
 		assertFalse(LoadoutOverlay.onShow(box, 10, false, false, NOW + 10_001));
 		assertTrue(LoadoutOverlay.onShow(box, 0, false, false, NOW + 600_000));
