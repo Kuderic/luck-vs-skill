@@ -100,14 +100,17 @@ public class DoomAndZalcanoTest
 		final BossRules.ModifierRule shield = mods.get(0);
 		assertEquals("the shield resists", shield.name);
 		assertEquals(0, shield.multiply[0]);
-		// The Scorching bow and Emberlight: demonbane, so scored as in her other forms.
-		assertTrue(ModifierTracker.forPlayer(mods, ItemID.SCORCHING_BOW, "BOW", "RANGED", null).isEmpty());
-		assertTrue(ModifierTracker.forPlayer(mods, ItemID.EMBERLIGHT, "SLASH_SWORD", "SLASH", null).isEmpty());
+		// The Scorching bow and Emberlight: demonbane, so the shield doesn't resist them (T-282: they are certain there).
+		assertTrue(ModifierTracker.forPlayer(mods, ItemID.SCORCHING_BOW, "BOW", "RANGED", null).stream()
+			.noneMatch(m -> m == shield));
+		assertTrue(ModifierTracker.forPlayer(mods, ItemID.EMBERLIGHT, "SLASH_SWORD", "SLASH", null).stream()
+			.noneMatch(m -> m == shield));
 		// A weapon that isn't: the shield resists it.
-		assertEquals(1, ModifierTracker.forPlayer(mods, ItemID.TWISTED_BOW, "BOW", "RANGED", null).size());
-		assertEquals(1, ModifierTracker.forPlayer(mods, ItemID.ABYSSAL_WHIP, "WHIP", "SLASH", null).size());
+		assertTrue(ModifierTracker.forPlayer(mods, ItemID.TWISTED_BOW, "BOW", "RANGED", null).contains(shield));
+		assertTrue(ModifierTracker.forPlayer(mods, ItemID.ABYSSAL_WHIP, "WHIP", "SLASH", null).contains(shield));
 		// A spell isn't judged.
-		assertTrue(ModifierTracker.forPlayer(mods, ItemID.TWISTED_BOW, "POWERED_STAFF", "MAGIC", null).isEmpty());
+		assertTrue(ModifierTracker.forPlayer(mods, ItemID.TWISTED_BOW, "POWERED_STAFF", "MAGIC", null).stream()
+			.noneMatch(m -> m == shield));
 		assertEquals(Boolean.TRUE, ModifierTracker.demonbaneWeapon(ItemID.SCORCHING_BOW, "RANGED"));
 		assertEquals(Boolean.FALSE, ModifierTracker.demonbaneWeapon(ItemID.TWISTED_BOW, "RANGED"));
 		assertNull(ModifierTracker.demonbaneWeapon(ItemID.TWISTED_BOW, "MAGIC"));
