@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Range;
 import org.junit.Test;
 
 /**
@@ -104,7 +103,7 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayHoldSeconds",
+			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
 			"panelLive", "panelLargerText", "panelSmoothFont", "shareWithParty",
 			"debugLogging"), keys());
 	}
@@ -132,9 +131,9 @@ public class SettingsLayoutTest
 		// T-073: the loadout overlay is the DPS overlay; its key stays.
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
 		assertEquals("Always show DPS overlay", names.get("overlayAlwaysDps"));
-		assertEquals("DPS overlay simplifies after (s)", names.get("overlayDpsIdleSeconds"));
+		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
+		assertEquals("DPS overlay idle after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
-		assertEquals("Keep last fight up (s)", names.get("overlayHoldSeconds"));
 		assertEquals("Update during fights", names.get("panelLive"));
 		// T-053.
 		assertEquals("Larger text", names.get("panelLargerText"));
@@ -158,7 +157,6 @@ public class SettingsLayoutTest
 		assertTrue(d.overlayShowLoadout());
 		// Off for new installs (T-266, Eric 2026-12-11).
 		assertFalse(d.overlayBossesOnly());
-		assertEquals(60, d.overlayHoldSeconds());
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
@@ -171,13 +169,26 @@ public class SettingsLayoutTest
 		assertTrue(d.shareWithParty());
 	}
 
+	/**
+	 * T-284: RuneLite's settings panel shows a description as one HTML tooltip, {@code "<html>" + name + ":<br>" +
+	 * description + "</html>"} (ConfigPanel, runelite e3037668), so a long one runs across the screen. Each is at most
+	 * three short lines, broken with {@code <br>}, and carries no other tag.
+	 */
 	@Test
-	public void theHoldIsBoundedZeroToTenMinutes() throws NoSuchMethodException
+	public void everyDescriptionIsThreeShortLines()
 	{
-		final Range range = PvmPerformanceConfig.class.getMethod("overlayHoldSeconds").getAnnotation(Range.class);
-		assertEquals(0, range.min());
-		assertEquals(PvmPerformanceConfig.MAX_HOLD_SECONDS, range.max());
-		assertEquals(600, range.max());
+		final List<String> descriptions = new ArrayList<>();
+		items().forEach(i -> descriptions.add(i.description()));
+		sections().values().forEach(s -> descriptions.add(s.description()));
+		for (String d : descriptions)
+		{
+			final String[] lines = d.split("<br>");
+			assertTrue(d, lines.length <= 3);
+			for (String line : lines)
+			{
+				assertTrue(line, line.length() <= 66 && !line.isEmpty() && !line.contains("<") && !line.contains("&"));
+			}
+		}
 	}
 
 	@Test
@@ -189,7 +200,9 @@ public class SettingsLayoutTest
 			"overlayExpectedOnly", "showOverlay", "overlayLuck", "overlayParts", "overlayDetails", "panelCharts",
 			"panelCelebrations",
 			// T-253 (Eric, 2026-12-09): the panel shows the fight only; the room/raid switch went with it.
-			"overlayCovers");
+			"overlayCovers",
+			// T-284 (Eric, 2026-12-19): "Keep last fight up (s)" is "DPS overlay idle after (s)" now.
+			"overlayHoldSeconds");
 		for (String key : removed)
 		{
 			assertFalse(key, keys().contains(key));

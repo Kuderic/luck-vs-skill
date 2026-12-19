@@ -371,12 +371,12 @@ class LoadoutOverlay extends OverlayPanel
 
 	/**
 	 * Whether the box has a fight to show (T-022). A finished fight is left up so the kill
-	 * can be read, for "Keep last fight up (s)" (T-040; until the next fight at
+	 * can be read, for "DPS overlay idle after (s)" (T-040, T-284; until the next fight at
 	 * 0); and "bosses only" hides both off a boss.
 	 */
 	static boolean onShow(Fight fight, PvmPerformanceConfig config, long now)
 	{
-		return onShow(fight, config.overlayHoldSeconds(), config.overlayBossesOnly(), isBossFight(fight), now);
+		return onShow(fight, config.overlayDpsIdleSeconds(), config.overlayBossesOnly(), isBossFight(fight), now);
 	}
 
 	/**

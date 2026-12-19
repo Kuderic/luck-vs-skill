@@ -36,7 +36,7 @@ public interface PvmPerformanceConfig extends Config
 	 */
 	String INTERNAL_NAME = "luck-vs-skill";
 
-	/** How long a finished fight stays on the DPS overlay at most (T-040): 600 s. */
+	/** The DPS overlay's idle timer at most (T-040, T-284): 600 s. */
 	int MAX_HOLD_SECONDS = 600;
 
 	// ---- The DPS overlay ----
@@ -53,8 +53,8 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "overlayShowLoadout",
 		name = "Show DPS overlay",
-		description = "A box with your attack's expected DPS, max hit, accuracy and spec against the monster it "
-			+ "names, before, during and after the fight. Drag it anywhere",
+		description = "A box with your attack's DPS, max hit, accuracy and spec<br>against the monster it names. "
+			+ "Drag it anywhere.",
 		position = 1,
 		section = OVERLAYS_SECTION
 	)
@@ -67,8 +67,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "overlayAlwaysDps",
 		name = "Always show DPS overlay",
-		description = "Keep the DPS overlay up outside fights too, against the last monster you fought, whatever "
-			+ "Bosses only and Keep last fight up say",
+		description = "Keep the DPS overlay up outside fights too,<br>against the last monster you fought.",
 		position = 2,
 		section = OVERLAYS_SECTION
 	)
@@ -78,13 +77,14 @@ public interface PvmPerformanceConfig extends Config
 	}
 
 	// T-073 (Eric, 2026-10-28 22:58): with "Always show" on, the figures that need a monster go once you stop attacking.
+	// T-284 (Eric, 2026-12-19): also "Keep last fight up (s)"'s job with "Always show" off, the box hiding this long after
+	// the fight ends. One setting; the key stays, so most saved values carry over.
 	@Range(min = 0, max = MAX_HOLD_SECONDS)
 	@ConfigItem(
 		keyName = "overlayDpsIdleSeconds",
-		name = "DPS overlay simplifies after (s)",
-		description = "With Always show DPS overlay on: this long after your last attack, the DPS overlay shows only "
-			+ "your attack, max hit and spec, as nothing is being fought. Your next attack brings the rest back. 0 never "
-			+ "simplifies",
+		name = "DPS overlay idle after (s)",
+		description = "This long after a fight the overlay drops the monster: it shows<br>only your attack, max hit "
+			+ "and spec, or hides if Always show<br>DPS overlay is off. 0: never.",
 		position = 3,
 		section = OVERLAYS_SECTION
 	)
@@ -98,7 +98,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "overlayBossesOnly",
 		name = "Bosses only",
-		description = "Show the DPS overlay only while fighting a boss, or anything in a boss's room",
+		description = "Show the DPS overlay only while fighting a boss,<br>or anything in a boss's room.",
 		position = 4,
 		section = OVERLAYS_SECTION
 	)
@@ -107,28 +107,13 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
-	// The second job of the old "Fight timeout (ticks)" (T-040). Its first, ending a quiet fight, is the plugin's
-	// FIGHT_TIMEOUT_TICKS now.
-	@Range(min = 0, max = MAX_HOLD_SECONDS)
-	@ConfigItem(
-		keyName = "overlayHoldSeconds",
-		name = "Keep last fight up (s)",
-		description = "How long a finished fight stays on the DPS overlay. 0 keeps it up until your next fight",
-		position = 5,
-		section = OVERLAYS_SECTION
-	)
-	default int overlayHoldSeconds()
-	{
-		return 60;
-	}
-
 	// ---- Side panel (side-panel-design.md §7, T-033) ----
 
 	// Folded sections are remembered under hidden "panelFold.<id>" keys in this group, which the settings panel doesn't
 	// list.
 	@ConfigSection(
 		name = "Side panel",
-		description = "The side panel's Fight tab",
+		description = "The kill card, the party and your damage",
 		position = 1
 	)
 	String SIDE_PANEL_SECTION = "sidePanel";
@@ -136,8 +121,8 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "panelLive",
 		name = "Update during fights",
-		description = "Update the side panel every tick while you fight. Off: the Fight tab fills in when the fight "
-			+ "ends, for slower PCs",
+		description = "Update the side panel every tick while you fight.<br>Off: it fills in when the fight ends, "
+			+ "for slower PCs.",
 		position = 1,
 		section = SIDE_PANEL_SECTION
 	)
@@ -150,7 +135,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "panelLargerText",
 		name = "Larger text",
-		description = "Bigger text in the side panel. Sharp at 100% and 200% scaling.",
+		description = "Bigger text in the side panel.<br>Sharp at 100% and 200% scaling.",
 		position = 3,
 		section = SIDE_PANEL_SECTION
 	)
@@ -162,7 +147,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "panelSmoothFont",
 		name = "Smooth font",
-		description = "Draws the side panel in your system's font, so it stays sharp at 125% or 150% scaling.",
+		description = "Draws the side panel in your system's font,<br>so it stays sharp at 125% or 150% scaling.",
 		position = 4,
 		section = SIDE_PANEL_SECTION
 	)
@@ -182,9 +167,8 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "shareWithParty",
 		name = "Share with my RuneLite party",
-		description = "While you're in a RuneLite party, send your own damage, expected damage, luck and attacks "
-			+ "to the party, so members with this plugin can compare. Only through RuneLite's party, never anywhere else, "
-			+ "and never your name, armour, location or history. Off: nothing is sent; others' numbers are still shown",
+		description = "In a RuneLite party, send your damage, expected damage, luck<br>and weapons to members with "
+			+ "this plugin. Never your name,<br>armour or location. Off: nothing is sent.",
 		position = 5,
 		section = SIDE_PANEL_SECTION
 	)
@@ -206,10 +190,8 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigItem(
 		keyName = "debugLogging",
 		name = "Debug logging",
-		description = "Stream everything the tracker sees - fights, attacks, hitsplats, every tick and why it counted - "
-			+ "to a file in the plugin's folder, for as long as it is on. You usually do not need this: the side panel's "
-			+ "Save debug log button writes out the last few thousand lines whenever you ask, with no warning needed. "
-			+ "Use this one for a session spent chasing something, or when the client is crashing",
+		description = "Write everything the plugin sees to a file in its folder<br>while this is on, for chasing a "
+			+ "bug. For most reports the<br>side panel's Save debug log button is enough.",
 		position = 1,
 		section = DATA_SECTION
 	)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+- **The Doom of Mokhaiotl:** an attack at her shield with a demonbane weapon, or at her burrowed form, can't miss, so luck there no longer reads high. The DPS overlay shows it too.
+- **Vorkath:** a hit landing during his acid special does half damage, so luck there no longer reads low.
+- **Settings:** "Keep last fight up (s)" and "DPS overlay simplifies after (s)" are one setting, **DPS overlay idle after (s)** (60 by default). With Always show DPS overlay on it works as before. Off, the overlay hides this long after the fight ends, as Keep last fight up did; a value you had set there isn't carried over. Every setting's description is shorter, on up to three lines.
+- The README's page is redesigned.
+
 ## 1.0: the first release
 Luck vs Skill is its own Plugin Hub entry. It began as a fork of Arodab's PvM Performance Tracker (version 0.2 there); its settings are its own, and it leaves that plugin's alone, so the two can be installed side by side.
 

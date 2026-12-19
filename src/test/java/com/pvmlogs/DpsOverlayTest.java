@@ -64,8 +64,9 @@ public class DpsOverlayTest
 				return bossesOnly;
 			}
 
+			// T-284: "Keep last fight up" is the idle timer now.
 			@Override
-			public int overlayHoldSeconds()
+			public int overlayDpsIdleSeconds()
 			{
 				return holdSeconds;
 			}

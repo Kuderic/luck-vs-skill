@@ -12,7 +12,7 @@ import org.junit.Test;
  */
 public class LoadoutOverlayTest
 {
-	// ---- shown when the Ledger is: a fight on show, for "Keep last fight up (s)", bosses only (T-022, T-040) ----
+	// ---- shown when the Ledger is: a fight on show, for "DPS overlay idle after (s)" (was "Keep last fight up (s)"), bosses only (T-022, T-040) ----
 
 	private static Fight fight()
 	{

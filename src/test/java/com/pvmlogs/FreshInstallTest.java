@@ -28,12 +28,11 @@ public class FreshInstallTest
 		// panelCharts and panelCelebrations: nothing in the slim edition reads them.
 		// "Show DPS overlay" (the key is the old loadout overlay's, T-073).
 		d.put("overlayShowLoadout", "true");
-		// T-073: "Always show DPS overlay" off; it simplifies after 60 s without an attack.
+		// T-073: "Always show DPS overlay"; "DPS overlay idle after (s)" 60 (T-284: also the old "Keep last fight up").
 		d.put("overlayAlwaysDps", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		d.put("overlayDpsIdleSeconds", "60");
 		// Bosses only: off for new installs (T-266, Eric 2026-12-11; on since T-040).
 		d.put("overlayBossesOnly", "false");
-		d.put("overlayHoldSeconds", "60");
 		// Side panel: live on.
 		d.put("panelLive", "true");
 		d.put("panelLargerText", "true"); // T-231 (Eric, 2026-12-07): on for new installs
