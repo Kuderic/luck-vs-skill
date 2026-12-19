@@ -628,6 +628,14 @@
     {
       "name": "Vorkath",
       "npcIds": [8058, 8059, 8060, 8061],
+      "damageModifiers": {
+        "states": [
+          {"name": "acid", "startOnBossAnim": [7957], "startDelay": 5, "ticks": 26, "source": "T-283. OSRS Wiki, read 2026-12-19: Vorkath/Strategies, of the acid special: 'despite the halved damage he takes during this special attack'; the page gives no length. The window is the log's: Eric's log of 2026-12-16 (pvm-debug-20261216-114609, master 9f65c14, 15 kills, the Dragon hunter crossbow on Rapid with ruby and diamond bolts (e)), each attack paired with its splat by the tick it landed, counted from the tick 7957 first shows. Animation 7957 (the acid spit) holds 30 ticks in every full special (19 of them). Landing 3 or 4 ticks after it (thrown on its tick or the next), 6 of 12 landed hits are over half the ordinary max of 63 (49, 58, 40, 37, 44, 100 from a ruby): not halved. Landing 6 to 30 ticks after it, 81 landed and none over 31 (half of 63) but two rubies, 40 of a ruby's 81 and 44 of 89: halved. Landing 33 ticks after (thrown as 7957 ends), 53 and 35: not halved. So from the 5th tick to the 30th, by the landing (the default; nothing lands on the 5th to tell it from the 6th, and the 31st and 32nd show only a 42 that a ruby of 84 halved or an ordinary roll could make)."}
+        ],
+        "modifiers": [
+          {"name": "acid halves it", "state": "acid", "multiply": [1, 2], "specials": true, "hiddenLive": true, "source": "T-283. The wiki's 'halved damage'; the log above shows it rounded down on the ruby's proc (81 to 40, 89 to 44) and the ordinary max (31 of 63). Hidden from the live box: it follows the boss's attack. A bolt's proc is left out of the expected while a modifier applies (T-057), so the window's expected misses a ruby's or diamond's halved proc: about 1.4 an attack."}
+        ]
+      },
       "defenceDrain": {
         "regenTicks": 5,
         "source": "OSRS Wiki, read 2026-10-28: User:Orion/Regen: awake, a level every 5 ticks (the first 90-100 ticks of a kill at the sleeping rate, 100, not modelled)."
