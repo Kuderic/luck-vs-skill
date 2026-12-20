@@ -184,6 +184,8 @@ final class RaidScaling
 	// 2: Zebak 2990 and Akkha 2150, where a party of 1 gives 1570 and 1130. That a slot is 0 only for an empty seat, and
 	// not for a dead or absent player, is a guess.
 	private static final int[] PARTY_SLOTS = GameData.ids(GameData.array(FILE, "tombsPartySlotVarbits"));
+	// T-288: the Tombs' rooms, by the region each instance is built from (RaidType; the file says where they're from).
+	static Set<Integer> TOMBS_REGIONS = GameData.idSet(FILE, "tombsRegions");
 
 	static int tombsPartySize(Client client)
 	{
