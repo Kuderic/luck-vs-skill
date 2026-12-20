@@ -29,6 +29,13 @@ Every number explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTING
 
 The full list: [docs/LIMITS.md](docs/LIMITS.md).
 
+## How it's worked out
+- **Expected damage** is worked out for every attack you make, from your gear, levels, boosts and prayer against the monster's Defence at that moment, the way the OSRS Wiki's DPS calculator does.
+- **Drained Defence counts:** your specials and your party's lower it for everyone's numbers, within each boss's limits.
+- **Luck** compares your damage with that expected damage over the whole kill, the boss and its adds together.
+- **Kill DPS** is per second of the whole kill; **a weapon's DPS** counts only its own attack time, so it doesn't drop while you dodge.
+- **Checked against real kills** at 18 bosses; [docs/LIMITS.md](docs/LIMITS.md) lists what isn't covered.
+
 ## Planned
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
