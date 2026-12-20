@@ -400,8 +400,10 @@ final class SidePanelModel
 		boolean none = n.scoredClock <= 0 || seconds <= 0;
 		c.dps = none ? null : oneDecimal((n.damage + n.other) / seconds);
 		c.expDps = none || warning || n.expected <= 0 ? null : oneDecimal((n.expected + n.other) / seconds);
+		// T-286: the expected line says how expected is worked out.
 		c.dpsTip = tipLines(c.dps == null ? w("noDps") : null, none ? null : dpsParts(n, in, seconds), c.expDps == null
-			? null : w("expDps", c.expDps), c.dps == null ? null : w("perSecond"), warning ? w("unsureExpected") : null);
+			? null : w("expDps", c.expDps) + "<br>" + w("expectedHow"), c.dps == null ? null : w("perSecond"), warning
+			? w("unsureExpected") : null);
 		if (warning)
 		{
 			c.luckWord = Text.small("unsure", MUTED);
@@ -444,7 +446,8 @@ final class SidePanelModel
 			c.luckTime = luckTime(n.luck);
 			tip.add(SIGN_RULE);
 		}
-		tip.add("Luck, not skill.");
+		// T-286: what it covers.
+		tip.add(w("luckCovers"));
 		c.luckTip = String.join("<br>", tip);
 		return c;
 	}
@@ -622,7 +625,7 @@ final class SidePanelModel
 			+ Math.round(100.0 * w.landedExpected / w.landedKnown) + "%" : "") + (w.landed > 0 ? "<br>Average hit "
 			+ oneDecimal((double) Math.max(0, w.damage) / w.landed) + DOT + "biggest " + w.biggest + (w.maxHit > 0 && !warning
 			? " of max " + w.maxHit : "") : "") + (dps != null ? "<br>While attacking: " + dps + " DPS" + (exp != null ? DOT
-			+ "expected " + exp : "") + " (" + duration(w.ticks * SECONDS_PER_TICK) + ")" : w.special ? "<br>"
+			+ "expected " + exp : "") + " (" + duration(w.ticks * SECONDS_PER_TICK) + ")<br>" + w("rowDps") : w.special ? "<br>"
 			+ w("specialNoDps") : "");
 	}
 

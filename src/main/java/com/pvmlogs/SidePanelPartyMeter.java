@@ -295,13 +295,15 @@ final class SidePanelPartyMeter extends JComponent
 			: ".");
 		if (!r.expText.isEmpty())
 		{
-			b.append("<br>Expected: ").append(r.expText).append(" damage, ").append(r.expRateText).append(" dps.");
+			b.append("<br>Expected: ").append(r.expText).append(" damage, ").append(r.expRateText).append(" dps.<br>")
+				.append(w("expectedHow"));
 		}
 		if (!r.luckWords.isEmpty())
 		{
 			b.append("<br>Luck: ").append(r.luckWords).append(r.live ? " so far." : ".");
 		}
-		return b.toString();
+		// T-286: another member's figures are their own plugin's.
+		return b + (r.you ? "" : "<br>" + w("fromTheirs"));
 	}
 
 	@Override
@@ -381,24 +383,18 @@ final class SidePanelPartyMeter extends JComponent
 		int top = header ? headerHeight() : 0;
 		if (header)
 		{
-			// T-216: the header, each word over its column's centre; the switch's pick in its selected style.
+			// T-216, T-286: the header, each word over its column's centre, plain muted labels: the Party header's switch
+			// is the one control, and it alone shows which column ranks the rows.
 			int[] centre = {dmgRight - dmgW / 2, expRight - expW / 2, trackX + trackW / 2};
 			g.setFont(small);
+			g.setColor(MUTED);
 			headerBoxes.clear();
 			for (int c = 0; c < words.length; c++)
 			{
 				int ww = fs.stringWidth(words[c]);
 				int x = Math.min(w - ww - PILL_PAD, centre[c] - ww / 2);
-				boolean picked = c == metric.ordinal();
-				Rectangle box = new Rectangle(x - PILL_PAD, 0, ww + 2 * PILL_PAD, headerHeight() - 2);
-				if (picked)
-				{
-					g.setColor(SEGMENT_ON);
-					g.fillRoundRect(box.x, box.y, box.width, box.height, 6, 6);
-				}
-				g.setColor(picked ? VALUE : SECONDARY);
 				g.drawString(words[c], x, (headerHeight() - 2 + fs.getAscent() - fs.getDescent()) / 2);
-				headerBoxes.add(box);
+				headerBoxes.add(new Rectangle(x, 0, ww, headerHeight() - 2));
 			}
 		}
 		for (int i = 0; i < shown.size(); i++)

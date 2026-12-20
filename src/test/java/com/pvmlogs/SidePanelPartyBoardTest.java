@@ -179,6 +179,67 @@ public class SidePanelPartyBoardTest
 		assertEquals(2 * SidePanelPartyMeter.rowHeight(), listed.getPreferredSize().height);
 	}
 
+	/**
+	 * T-286 (Eric, 2026-12-20: "dmg, exp, luck should not be highlighted again just above the table, it's uncertain which
+	 * one should be clicked"): the column heads are plain muted labels, whatever the switch picks; no cell is lit and a
+	 * click on them changes nothing. The switch in the Party header is the one control.
+	 */
+	@Test
+	public void theColumnHeadsArePlainLabels()
+	{
+		for (SidePanelParty.Metric picked : SidePanelParty.Metric.values())
+		{
+			final SidePanelPartyMeter m = new SidePanelPartyMeter(id -> { });
+			m.set(SidePanelParty.party(four(false)).rows);
+			m.setMetric(picked);
+			m.setSize(m.getPreferredSize());
+			final BufferedImage img = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_INT_RGB);
+			final Graphics2D g = img.createGraphics();
+			m.paint(g);
+			g.dispose();
+			boolean lit = false;
+			boolean muted = false;
+			for (int y = 0; y < SidePanelPartyMeter.headerHeight(); y++)
+			{
+				for (int x = 0; x < img.getWidth(); x++)
+				{
+					lit |= img.getRGB(x, y) == SidePanelStyle.SEGMENT_ON.getRGB();
+					muted |= img.getRGB(x, y) == SidePanelStyle.MUTED.getRGB();
+				}
+			}
+			assertFalse(picked + ": no lit cell", lit);
+			assertTrue(picked + ": muted words", muted);
+			final java.awt.Rectangle box = m.headerBoxes().get(1);
+			m.dispatchEvent(new java.awt.event.MouseEvent(m, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, box.x + 1, box.y
+				+ 1, 1, false));
+			assertEquals(picked, m.metric());
+		}
+	}
+
+	/** T-286: another member's row says whose plugin its figures are; its expected says how it is worked out. */
+	@Test
+	public void aMembersHoverSaysWhereItsFiguresComeFrom()
+	{
+		final PanelSnapshot.PartyTab t = SidePanelParty.party(four(false));
+		for (PanelSnapshot.PartyRow r : t.rows)
+		{
+			if (r.others)
+			{
+				continue;
+			}
+			final String tip = SidePanelPartyMeter.rowTip(r, null);
+			assertEquals(r.name, !r.you, tip.endsWith("<br>Their figures come from their own plugin, via the party."));
+			if (!r.expText.isEmpty())
+			{
+				assertTrue(tip, tip.contains("<br>Per attack, vs Defence after everyone's specs drain it."));
+			}
+			for (String line : SidePanelStyle.tip(tip).replace("<html>", "").replace("</html>", "").split("<br>"))
+			{
+				assertTrue(line, line.length() <= 56);
+			}
+		}
+	}
+
 	@Test
 	public void liveTheFirstColumnIsDpsAndAfterItIsDamage()
 	{
