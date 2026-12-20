@@ -204,7 +204,8 @@ public class SidePanelWeaponDpsTest
 		// T-276: one idea a line, the same order on every row; plain text, so tip() leaves no tag showing.
 		// 30 attacks, 25 landed: the pattern has a miss in every 6; expected to land 82% of the time less the 0 rolls.
 		assertEquals("Emberlight<br>Damage 620 · expected 546 (75% of yours)<br>Hit 25 of 30 (83%) · expected 82%<br>"
-			+ "Average hit 24.8 · biggest 40 of max 46<br>While attacking: 8.6 DPS · expected 7.6 (1:12)", tip);
+			+ "Average hit 24.8 · biggest 40 of max 46<br>While attacking: 8.6 DPS · expected 7.6 (1:12)<br>"
+			+ "Its DPS counts its own attacks × speed, not dodge time.", tip);
 		assertEquals("<html>" + tip + "</html>", SidePanelStyle.tip(tip));
 	}
 

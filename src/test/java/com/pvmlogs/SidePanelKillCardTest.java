@@ -131,6 +131,27 @@ public class SidePanelKillCardTest
 		}
 	}
 
+	/**
+	 * T-286 (Eric, 2026-12-20: "we want to build user trust that the luck and dps calculated by the plugin is correct"):
+	 * each hover says, in one line at the tooltip's wrap, what its figure covers.
+	 */
+	@Test
+	public void theHoversSayWhatTheFiguresCover()
+	{
+		final PanelSnapshot.FightTab kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+		assertTrue(kill.card.luckTip, kill.card.luckTip.endsWith("<br>Luck, not skill, over the whole kill: boss and adds."));
+		assertTrue(kill.card.dpsTip, kill.card.dpsTip.contains(
+			"<br>Per attack, vs Defence after everyone's specs drain it."));
+		final PanelSnapshot.Source row = kill.damage.rows.get(0);
+		assertTrue(row.tooltip, row.tooltip.endsWith("<br>Its DPS counts its own attacks × speed, not dodge time."));
+		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
+		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck rolls with every hit, on the boss and its adds."));
+		for (String key : new String[]{"luckCovers", "expectedHow", "rowDps", "luckRolls", "fromTheirs"})
+		{
+			assertTrue(key, SidePanelStyle.w(key).length() <= 56);
+		}
+	}
+
 	/** T-276: every tooltip the panel builds is plain text before {@code tip}, so no tag shows as text on hover. */
 	@Test
 	public void noTooltipShowsATag()
