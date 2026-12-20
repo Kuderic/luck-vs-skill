@@ -208,6 +208,8 @@ final class RaidScaling
 	// bars fit a party of 2: Zebak 2990 and Akkha 2150, where a party of 1 gives 1570 and 1130. That a slot is 0 only for
 	// an empty seat, and not for a dead or absent player, is a guess; RAID HP keeps the slots so a log can say.
 	private static final int[] PARTY_SLOTS = GameData.ids(GameData.array(FILE, "tombsPartySlotVarbits"));
+	// T-288: the Tombs' rooms, by the region each instance is built from (RaidType; the file says where they're from).
+	static final Set<Integer> TOMBS_REGIONS = GameData.idSet(FILE, "tombsRegions");
 
 	/** T-262: how many of the Tombs' party slots aren't 0; {@link #tombsHitpoints} takes 0 as 1. */
 	static int tombsPartySize(Client client)
