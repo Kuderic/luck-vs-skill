@@ -1,6 +1,21 @@
 {
  "about": "T-236: RaidScaling's Tombs of Amascut tables (which monsters' hitpoints scale with the path or the raid level, which defence rolls scale) and the Chambers monsters whose magic is scaled. Ids are numbers; each name is its gameval name, for reading only.",
  "chambersMagicScaled": ["deathly ranger", "abyssal portal", "vespula", "vespine soldier"],
+ "tombsRegionsAbout": "T-288: the map regions the Tombs' rooms are built from (the instance's template, WorldPoint.fromLocalInstance), as the hub's Tombs of Amascut plugin (LlemonDuck/tombs-of-amascut, RaidRoom, read 2026-12-20; the numbers only) names them. TOA_CLIENT_PARTYSTATUS stays above 0 after a raid, finished or not: a user's release log filed 14 Duke Sucellus kills under the Tombs after an unfinished raid, and Eric's logs of 2026-12-16 and 2026-12-19 filed 8 Doom of Mokhaiotl and 58 Araxxor fights there after finished ones. So the Tombs are the status and one of these regions.",
+ "tombsRegions": [
+  {"id": 14160, "name": "the Nexus"},
+  {"id": 15698, "name": "Path of Crondis"},
+  {"id": 15700, "name": "Zebak"},
+  {"id": 14162, "name": "Path of Scabaras"},
+  {"id": 14164, "name": "Kephri"},
+  {"id": 15186, "name": "Path of Apmeken"},
+  {"id": 15188, "name": "Ba-Ba"},
+  {"id": 14674, "name": "Path of Het"},
+  {"id": 14676, "name": "Akkha"},
+  {"id": 15184, "name": "the Wardens"},
+  {"id": 15696, "name": "the Wardens"},
+  {"id": 14672, "name": "the tomb (the chest)"}
+ ],
  "tombsPartySlotVarbits": [
   {"id": 14346, "name": "TOA_CLIENT_P0"},
   {"id": 14347, "name": "TOA_CLIENT_P1"},

@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import net.runelite.api.Client;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.VarbitID;
 
 /**
@@ -47,9 +48,11 @@ enum RaidType
 		{
 			return THEATRE_OF_BLOOD;
 		}
-		// The party status, not the raid level: the level is never cleared on leaving, while the status is 1 inside and 0
-		// everywhere else.
-		if (client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS) > 0)
+		// The party status, not the raid level: the level is never cleared on leaving. Nor is the status, always: after a
+		// raid it can stay 1 (T-288: Duke Sucellus, the Doom and Araxxor filed under the Tombs), so one of its rooms too.
+		// The region is the one the instance is built from, read from where the player stands (a tick has a player).
+		if (client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS) > 0 && RaidScaling.TOMBS_REGIONS.contains(
+			WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation()).getRegionID()))
 		{
 			return TOMBS_OF_AMASCUT;
 		}
