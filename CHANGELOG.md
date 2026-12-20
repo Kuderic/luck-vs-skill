@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+- **Parties:** another member's arrows are no longer counted as your attacks, which made your expected damage read too high (seen at the Wardens).
+- **Tombs of Amascut:** a boss you fight after a raid is no longer filed under the raid.
+- **The party table:** the column names no longer look like buttons; the switch above them ranks the rows.
+- **Hovers:** hovering your luck, a weapon row or a party member says what the number covers.
+- **Save debug log:** the chat message names the folder the log was saved in.
+
 ## 1.0.1
 - **The Doom of Mokhaiotl:** an attack at her shield with a demonbane weapon, or at her burrowed form, can't miss, so luck there no longer reads high. The DPS overlay shows it too.
 - **Vorkath:** a hit landing during his acid special does half damage, so luck there no longer reads low.
