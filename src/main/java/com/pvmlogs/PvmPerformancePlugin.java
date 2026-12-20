@@ -1578,10 +1578,20 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				final Filepath written = debug.saveRecent(header);
 				clientThread.invoke(() -> client.addChatMessage(ChatMessageType.CONSOLE,
-					PvmPerformanceConfig.DISPLAY_NAME, written == null ? "Nothing to save yet - fight something first."
-						: "Saved the recent debug log to " + written.getFileName(), null));
+					PvmPerformanceConfig.DISPLAY_NAME, savedMessage(written), null));
 			});
 		});
+	}
+
+	/**
+	 * What the chat box says after Save debug log. T-285 (Eric, 2026-12-20: "make sure that the chat messaged 'saved as'
+	 * includes the directory that it's saved in"): the file's name and then its folder, as RuneLite gives the plugin's
+	 * directory, with a space between so the line can wrap there. Shown in the player's own chat box only; nothing is sent.
+	 */
+	static String savedMessage(Filepath written)
+	{
+		return written == null ? "Nothing to save yet - fight something first."
+			: "Saved the recent debug log as " + written.getFileName() + " in " + written.getParent();
 	}
 
 	// Catches a spell cast by hand onto an NPC. The autocast varbit only knows about autocasting, so a spell clicked while
@@ -1742,6 +1752,26 @@ public class PvmPerformancePlugin extends Plugin
 	// Whether this projectile came from me. It names its own source actor, which settles it outright and cannot confuse me
 	// with another player on my tile.
 	/**
+	 * T-285: whether a melee weapon was in hand on each of the three ticks before {@code firedTick}: then a projectile
+	 * set off on it was not thrown by the player, whoever stands on his tile. Three, because a shot's projectile sets
+	 * off up to two ticks after its throw ({@code PROJECTILE_BOOKING_LAG}) and a switch shows a tick early (T-065), so the
+	 * last shot before a switch to melee is still his. A tick with nothing recorded is not counted as melee. A spell
+	 * clicked by hand is the caller's exception: it flies whatever is held.
+	 * <p>
+	 * Before, only the weapon's cooldown kept a neighbour's projectile from being his attack, and a melee blow is booked
+	 * from its splat, not from a projectile. So with a melee weapon out, a party member's arrows from his tile were booked
+	 * as attacks of his, scored with the melee weapon's figures and landing nothing. Eric's duo Wardens of 2026-12-19,
+	 * [71542] of {@code master}'s log: {@code projectile 1887 taken as mine} (his partner's bow; his own is 1926) with his
+	 * warhammer in hand, booked as {@code ATTACK ... projectile=true ... style crush/defensive}. The partner's own log
+	 * of that night reads {@code attempts=116 hits=70} in the 434 ticks of phase 3.
+	 */
+	static boolean heldMelee(Map<Integer, Boolean> meleeByTick, int firedTick)
+	{
+		return meleeByTick.getOrDefault(firedTick - 1, false) && meleeByTick.getOrDefault(firedTick - 2, false)
+			&& meleeByTick.getOrDefault(firedTick - 3, false);
+	}
+
+	/**
 	 * Whether a projectile set off too soon after my last attack to have been
 	 * mine. Static so the arithmetic stays under test without a Client.
 	 */
@@ -1801,6 +1831,11 @@ public class PvmPerformancePlugin extends Plugin
 		// Judged on the tick the projectile SET OFF, and against the fastest speed seen lately rather than the live one - see
 		// fastestSpeedSeen for why the live reading is unusable here.
 		final int firedTick = startTick(projectile);
+		// T-285: nor with a melee weapon in hand, unless a spell was clicked: see heldMelee.
+		if (heldMelee(meleeByTick, firedTick) && combatCalc.recentManualCast() == null)
+		{
+			return false;
+		}
 		if (tooSoonToBeMine(firedTick, lastAttackSeenTick, Math.max(1,
 			speedSinceLastAttack(delayResetTick, lastAttackSeenTick, fastestSpeedSeen())
 				- hasteSince(elementalKills, lastAttackSeenTick))))
@@ -5896,6 +5931,15 @@ public class PvmPerformancePlugin extends Plugin
 	 * projectile of mine is still due on this npc (it may be that one, landing off
 	 * its estimate), and not when the weapon was still busy with the attack booked
 	 * last.
+	 * <p>
+	 * T-285: after an attack booked from its projectile the weapon's cooldown stands, and T-137's rule (a drop after the
+	 * last booked throw is a new attack, even ahead of the due tick) is for an attack booked without one, as the Purging
+	 * staff's casts are. With a party member on the player's tile it booked attacks that were never thrown: the partner's
+	 * projectile is taken for his (on {@code master} too), his own next one is refused as too soon, and his own splat
+	 * lands on the partner's flight, one attack for one. When that flight was gone (since T-255 a thrall's splat takes one
+	 * as his own would, or it landed off the estimate), his own splat was booked again by its experience, a tick after
+	 * the throw already booked. Eric's duo Wardens of 2026-12-19, phase 3: {@code slim} booked 105 attacks where
+	 * {@code master} booked 98; replayed from {@code master}'s log, the extra ones are these, at [71420] to [71452].
 	 */
 	private int unseenShotThrown(int npcIndex, int tick, int paidOnTick)
 	{
@@ -5904,7 +5948,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return NEVER;
 		}
-		return shotThrownOn(tick, paidOnTick, attackDueTick, lastBookedThrowTick);
+		return shotThrownOn(tick, paidOnTick, attackDueTick, lastAttackFromProjectile ? NEVER : lastBookedThrowTick);
 	}
 
 	static int shotThrownOn(int tick, int paidOnTick, int attackDueTick)
