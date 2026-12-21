@@ -31,7 +31,12 @@
   {
    "note": "The Fractured Archive's bosses, as Jagex's \"The Fractured Archive - Out Today\" names them (the boss rules' sources): the archive's icon. Ocellus's phases are matched by prefix.",
    "skill": ["THE_FRACTURED_ARCHIVE", "FRACTURED_ARCHIVE"],
-   "names": ["Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth"]
+   "names": ["Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth", "The Smorks", "Dreadnoth the Jellied", "Dagon'hai Elder", "Dagon'hai Monk"]
+  },
+  {
+   "note": "T-290: the Moons of Peril, each its own fight, under the hiscores' one entry for their chests.",
+   "skill": ["LUNAR_CHESTS"],
+   "names": ["Blood Moon", "Blue Moon", "Eclipse Moon"]
   },
   {
    "note": "A raid's rooms, for a room whose raid isn't known: its raid's icon.",

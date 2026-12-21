@@ -173,6 +173,10 @@ public class SidePanelBossIconsTest
 		m.put("Ocellus, phase 1", SidePanelBossIcons.FRACTURED_ARCHIVE);
 		m.put("Ocellus, phase 2 (The Blade)", SidePanelBossIcons.FRACTURED_ARCHIVE);
 		m.put("Ocellus, phase 3", SidePanelBossIcons.FRACTURED_ARCHIVE);
+		// T-290: the Moons of Peril.
+		m.put("Blood Moon", HiscoreSkill.LUNAR_CHESTS);
+		m.put("Blue Moon", HiscoreSkill.LUNAR_CHESTS);
+		m.put("Eclipse Moon", HiscoreSkill.LUNAR_CHESTS);
 		// The rooms it groups (EncounterGroup).
 		m.put("Guardians", HiscoreSkill.CHAMBERS_OF_XERIC);
 		m.put("Lizardman shamans", HiscoreSkill.CHAMBERS_OF_XERIC);

@@ -613,6 +613,36 @@
     {"id": 5918, "name": "ABYSSALSIRE_SCION"},
     {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"}
    ]
+  },
+  {
+   "name": "Blood Moon",
+   "note": "T-290: the Moons of Peril, each its own fight. On slim a boss is a name on the hiscores' list, a group or a rule, and the hiscores call them 'Lunar Chests', so Eric's Blue Moon kill of 2026-12-19 opened no fight there (slim ae8c4c6, pvm-debug-20261219-124337, ticks 100662 to 100991, where master opened 'fight START Blue Moon (npc 13013 ...)'). Each Moon's forms: the one fought (_VIS); the one named without it, never seen in a log; and the enraged form she turns into near the end (_INVIS, in game 'Enraged Blue Moon' and so on; master's logs show 13485, 13486 and 13487 attacked on the Moon's own index). With them what the player attacks in her specials: the Blood Moon's jaguars, scored, as the monster data has them; the Blue Moon's frozen weapons, uncracked and cracked, and the Eclipse Moon's clones and shield, which have no stats: unscored, their time hers.",
+   "npcs": [
+    {"id": 13011, "name": "PMOON_BOSS_BLOOD_MOON_VIS"},
+    {"id": 13016, "name": "PMOON_BOSS_BLOOD_MOON"},
+    {"id": 13485, "name": "PMOON_BLOOD_BOSS_INVIS"},
+    {"id": 13021, "name": "PMOON_BOSS_JAGUAR"}
+   ]
+  },
+  {
+   "name": "Blue Moon",
+   "npcs": [
+    {"id": 13013, "name": "PMOON_BOSS_BLUE_MOON_VIS"},
+    {"id": 13017, "name": "PMOON_BOSS_BLUE_MOON"},
+    {"id": 13486, "name": "PMOON_BLUE_BOSS_INVIS"},
+    {"id": 13025, "name": "PMOON_BOSS_ICICLE_UNCRACKED"},
+    {"id": 13026, "name": "PMOON_BOSS_ICICLE_CRACKED"}
+   ]
+  },
+  {
+   "name": "Eclipse Moon",
+   "npcs": [
+    {"id": 13012, "name": "PMOON_BOSS_ECLIPSE_MOON_VIS"},
+    {"id": 13018, "name": "PMOON_BOSS_ECLIPSE_MOON"},
+    {"id": 13487, "name": "PMOON_ECLIPSE_BOSS_INVIS"},
+    {"id": 13019, "name": "PMOON_BOSS_ECLIPSE_CLONE"},
+    {"id": 13020, "name": "PMOON_BOSS_ECLIPSE_MOON_SHIELD"}
+   ]
   }
  ],
  "ignored": [
@@ -707,7 +737,12 @@
   {"id": 11782, "name": "TOA_BABA_BOULDER"},
   {"id": 11783, "name": "TOA_BABA_BOULDER_WEAK"},
   {"id": 11772, "name": "WARDENS_P3_ORB_BLUE"},
-  {"id": 11773, "name": "WARDENS_P3_ORB_RED"}
+  {"id": 11773, "name": "WARDENS_P3_ORB_RED"},
+  {"id": 13021, "name": "PMOON_BOSS_JAGUAR"},
+  {"id": 13025, "name": "PMOON_BOSS_ICICLE_UNCRACKED"},
+  {"id": 13026, "name": "PMOON_BOSS_ICICLE_CRACKED"},
+  {"id": 13019, "name": "PMOON_BOSS_ECLIPSE_CLONE"},
+  {"id": 13020, "name": "PMOON_BOSS_ECLIPSE_MOON_SHIELD"}
  ],
  "unscored": [
   {"id": 14710, "name": "DOM_DEMONIC_ENERGY"},
@@ -749,7 +784,11 @@
   {"id": 5916, "name": "ABYSSALSIRE_SPAWN"},
   {"id": 5917, "name": "ABYSSALSIRE_SPAWN_DYING"},
   {"id": 5918, "name": "ABYSSALSIRE_SCION"},
-  {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"}
+  {"id": 6177, "name": "ABYSSALSIRE_SCION_DYING"},
+  {"id": 13025, "name": "PMOON_BOSS_ICICLE_UNCRACKED"},
+  {"id": 13026, "name": "PMOON_BOSS_ICICLE_CRACKED"},
+  {"id": 13019, "name": "PMOON_BOSS_ECLIPSE_CLONE"},
+  {"id": 13020, "name": "PMOON_BOSS_ECLIPSE_MOON_SHIELD"}
  ],
  "unattackable": [
   {"id": 8371, "name": "VERZIK_PHASE1_TO2_TRANSITION"},
@@ -873,6 +912,36 @@
     {"id": 14148, "name": "RT_FIRE_QUEEN_INACTIVE"},
     {"id": 14149, "name": "RT_ICE_KING_INACTIVE"}
    ]
+  },
+  {
+   "group": "Blood Moon",
+   "deaths": 1,
+   "live": [
+    {"id": 13011, "name": "PMOON_BOSS_BLOOD_MOON_VIS"},
+    {"id": 13016, "name": "PMOON_BOSS_BLOOD_MOON"},
+    {"id": 13485, "name": "PMOON_BLOOD_BOSS_INVIS"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Blue Moon",
+   "deaths": 1,
+   "live": [
+    {"id": 13013, "name": "PMOON_BOSS_BLUE_MOON_VIS"},
+    {"id": 13017, "name": "PMOON_BOSS_BLUE_MOON"},
+    {"id": 13486, "name": "PMOON_BLUE_BOSS_INVIS"}
+   ],
+   "fallen": []
+  },
+  {
+   "group": "Eclipse Moon",
+   "deaths": 1,
+   "live": [
+    {"id": 13012, "name": "PMOON_BOSS_ECLIPSE_MOON_VIS"},
+    {"id": 13018, "name": "PMOON_BOSS_ECLIPSE_MOON"},
+    {"id": 13487, "name": "PMOON_ECLIPSE_BOSS_INVIS"}
+   ],
+   "fallen": []
   }
  ],
  "falls": [
@@ -1238,6 +1307,33 @@
     {"id": 5891, "name": "ABYSSALSIRE_SIRE_PANICKING"},
     {"id": 5908, "name": "ABYSSALSIRE_SIRE_APOCALYPSE"}
    ]
+  },
+  {
+   "group": "Blood Moon",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 13011, "name": "PMOON_BOSS_BLOOD_MOON_VIS"},
+    {"id": 13016, "name": "PMOON_BOSS_BLOOD_MOON"},
+    {"id": 13485, "name": "PMOON_BLOOD_BOSS_INVIS"}
+   ]
+  },
+  {
+   "group": "Blue Moon",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 13013, "name": "PMOON_BOSS_BLUE_MOON_VIS"},
+    {"id": 13017, "name": "PMOON_BOSS_BLUE_MOON"},
+    {"id": 13486, "name": "PMOON_BLUE_BOSS_INVIS"}
+   ]
+  },
+  {
+   "group": "Eclipse Moon",
+   "kind": "ONE_BOSS",
+   "boss": [
+    {"id": 13012, "name": "PMOON_BOSS_ECLIPSE_MOON_VIS"},
+    {"id": 13018, "name": "PMOON_BOSS_ECLIPSE_MOON"},
+    {"id": 13487, "name": "PMOON_ECLIPSE_BOSS_INVIS"}
+   ]
   }
  ],
  "addsKeepBossFight": [
@@ -1250,7 +1346,10 @@
   "Scorpia",
   "Scurrius",
   "Vorkath",
-  "Doom of Mokhaiotl"
+  "Doom of Mokhaiotl",
+  "Blood Moon",
+  "Blue Moon",
+  "Eclipse Moon"
  ],
  "alsoBosses": [
   "ahrim the blighted",
@@ -1261,7 +1360,11 @@
   "verac the defiled",
   "crystalline hunllef",
   "corrupted hunllef",
-  "the mimic"
+  "the mimic",
+  "the smorks",
+  "dreadnoth the jellied",
+  "dagonhai elder",
+  "dagonhai monk"
  ],
  "notScored": [
   {

@@ -227,6 +227,19 @@
   {
    "npc": {"id": 10788, "name": "NYLOCAS_BOSS_MAGIC_STORY"},
    "as": {"id": 10786, "name": "NYLOCAS_BOSS_SPAWNING_STORY"}
+  },
+  {
+   "note": "T-290: the Moons' enraged forms (_INVIS, in game 'Enraged Blood Moon' and so on), which the monster data doesn't list: Eric's Blue Moon kill of 2026-12-19 read 'NO MONSTER STATS for npc 13486 ('Enraged Blue Moon')' on both editions, so nothing was expected in her last stretch. Read as the Moon herself: the data gives no enraged version, and nothing says her defences change (a guess until a log shows a hit over her max).",
+   "npc": {"id": 13485, "name": "PMOON_BLOOD_BOSS_INVIS"},
+   "as": {"id": 13011, "name": "PMOON_BOSS_BLOOD_MOON_VIS"}
+  },
+  {
+   "npc": {"id": 13486, "name": "PMOON_BLUE_BOSS_INVIS"},
+   "as": {"id": 13013, "name": "PMOON_BOSS_BLUE_MOON_VIS"}
+  },
+  {
+   "npc": {"id": 13487, "name": "PMOON_ECLIPSE_BOSS_INVIS"},
+   "as": {"id": 13012, "name": "PMOON_BOSS_ECLIPSE_MOON_VIS"}
   }
  ]
 }
