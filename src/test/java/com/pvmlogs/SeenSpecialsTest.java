@@ -25,9 +25,9 @@ import net.runelite.client.plugins.specialcounter.SpecialWeapon;
 import org.junit.Test;
 
 /**
- * T-264: a warhammer or godsword special by a player outside the RuneLite party, seen from their animation with the
- * weapon in hand and decided by other players' splats on its due tick (master's T-147, smaller: no log lines, no grace
- * for a counter, since party members are skipped where they're seen). The figures pinned below are master's own
+ * T-264: a warhammer or godsword special by another player, seen from their animation with the weapon in hand and
+ * decided by other players' splats on its due tick (master's T-147, smaller: no log lines). T-291: a RuneLite party
+ * member's too, with master's grace of 3 ticks for their counter's message. The figures pinned below are master's own
  * {@code SeenSpecialsTest}'s for the same inputs.
  */
 public class SeenSpecialsTest
@@ -65,15 +65,15 @@ public class SeenSpecialsTest
 	@Test
 	public void aHammerThatLandsAndOneThatMisses()
 	{
-		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw());
+		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), false);
 		tracker.othersSplat(CLAW, 101, 40);
 		ticks(100, 101);
 		assertEquals(125, defence(CLAW));
-		tracker.seenThrow(200, SpecialWeapon.DRAGON_WARHAMMER, 9, 7541, "Tekton", 201, tekton());
+		tracker.seenThrow(200, SpecialWeapon.DRAGON_WARHAMMER, 9, 7541, "Tekton", 201, tekton(), false);
 		tracker.othersSplat(9, 201, 0);
 		ticks(200, 202);
 		assertEquals(199, defence(9));
-		tracker.seenThrow(300, SpecialWeapon.DRAGON_WARHAMMER, 3, CLAW_ID, "Great Olm (Left claw)", 301, claw());
+		tracker.seenThrow(300, SpecialWeapon.DRAGON_WARHAMMER, 3, CLAW_ID, "Great Olm (Left claw)", 301, claw(), false);
 		tracker.othersSplat(3, 301, 0);
 		ticks(300, 302);
 		assertEquals(178, defence(3));
@@ -82,11 +82,11 @@ public class SeenSpecialsTest
 	@Test
 	public void aGodswordByItsDamageAndOneThatMisses()
 	{
-		tracker.seenThrow(100, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw());
+		tracker.seenThrow(100, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), false);
 		tracker.othersSplat(CLAW, 101, 30);
 		ticks(100, 101);
 		assertEquals(148, defence(CLAW));
-		tracker.seenThrow(200, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 201, claw());
+		tracker.seenThrow(200, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 201, claw(), false);
 		tracker.othersSplat(CLAW, 201, 0);
 		ticks(200, 202);
 		assertEquals(148, defence(CLAW));
@@ -96,19 +96,19 @@ public class SeenSpecialsTest
 	public void severalOthersSplatsOnItsTick()
 	{
 		// Both hit: a warhammer's drain is set by its landing alone, so it landed whichever was its (master: 125).
-		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw());
+		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), false);
 		tracker.othersSplat(CLAW, 101, 30);
 		tracker.othersSplat(CLAW, 101, 45);
 		ticks(100, 102);
 		assertEquals(125, defence(CLAW));
 		// One hit and one missed: which was the hammer's can't be told, so nothing.
-		tracker.seenThrow(200, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 201, claw());
+		tracker.seenThrow(200, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 201, claw(), false);
 		tracker.othersSplat(CLAW, 201, 0);
 		tracker.othersSplat(CLAW, 201, 45);
 		ticks(200, 202);
 		assertEquals(125, defence(CLAW));
 		// A godsword drains by its damage, so two hits don't say how much: nothing.
-		tracker.seenThrow(300, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 301, claw());
+		tracker.seenThrow(300, SpecialWeapon.BANDOS_GODSWORD, CLAW, CLAW_ID, "Great Olm (Left claw)", 301, claw(), false);
 		tracker.othersSplat(CLAW, 301, 30);
 		tracker.othersSplat(CLAW, 301, 45);
 		ticks(300, 302);
@@ -118,7 +118,7 @@ public class SeenSpecialsTest
 	@Test
 	public void noOthersSplatAndTheirOwnSplatsDontMix()
 	{
-		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw());
+		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), false);
 		// The player's own splat on that tick isn't the other player's special's.
 		tracker.ownSplat(CLAW, 101, 40);
 		ticks(100, 103);
@@ -236,6 +236,8 @@ public class SeenSpecialsTest
 			160, 260, 200, 110, null, 0, Collections.emptySet(), 1.0);
 		Map<Integer, List<MonsterStatsProvider.MonsterStats>> byId = new HashMap<>();
 		byId.put(NpcID.TOA_ZEBAK, Collections.singletonList(zebak));
+		byId.put(NpcID.TOA_BABA, Collections.singletonList(new MonsterStatsProvider.MonsterStats("Ba-Ba", 5, 380, 80, 100,
+			0, 80, 160, 240, 280, 200, null, 0, Collections.emptySet(), 1.0)));
 		monsters.publish(new MonsterStatsProvider.Parsed(byId, new HashMap<>(), BossRules.load(new Gson(), null)));
 		PartyHitpoints hitpoints = new PartyHitpoints(client, null)
 		{
@@ -283,30 +285,89 @@ public class SeenSpecialsTest
 		}
 	}
 
-	/** A RuneLite party member's special comes through their counter, so it isn't counted again when seen. */
+	/**
+	 * T-291: a RuneLite party member's special whose counter sends nothing (Eric's partner all of 2026-12-19, "0 of them
+	 * by their own updates") is seen from their animation, as anyone's, and waits 3 ticks past its splat for the counter.
+	 */
 	@Test
-	public void aPartyMembersSpecialIsCountedOnce() throws Exception
+	public void aMembersHammerWithNoMessageDrainsOnce()
+	{
+		tracker.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), true);
+		tracker.othersSplat(CLAW, 101, 40);
+		ticks(100, 103);
+		assertNull(tracker.tracked(CLAW));
+		ticks(104, 120);
+		// 178 less 30% once (125), not twice (88).
+		assertEquals(125, defence(CLAW));
+	}
+
+	/** If the member's counter does send it, a tick before its splat, on it or a tick after, the message takes it. */
+	@Test
+	public void aMembersHammerWithItsMessageDrainsOnce()
+	{
+		for (int late = -1; late <= 1; late++)
+		{
+			DrainTracker t = new DrainTracker();
+			t.seenThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 102, claw(), true);
+			for (int now = 100; now <= 120; now++)
+			{
+				if (now == 102)
+				{
+					t.othersSplat(CLAW, now, 40);
+				}
+				if (now == 102 + late)
+				{
+					t.partyDrain(now, SpecialWeapon.DRAGON_WARHAMMER, 40, CLAW, CLAW_ID, "Great Olm (Left claw)", claw());
+				}
+				t.tick(now);
+			}
+			assertEquals("message " + late + " tick(s) from the splat", 125, t.tracked(CLAW).state.defence);
+		}
+	}
+
+	/** An elder maul's special isn't seen (no animation RuneLite names): a member's comes by the message alone, as before. */
+	@Test
+	public void aMembersElderMaulByTheMessageAlone()
+	{
+		tracker.partyDrain(100, SpecialWeapon.ELDER_MAUL, 40, CLAW, CLAW_ID, "Great Olm (Left claw)", claw());
+		ticks(100, 110);
+		// 178 less 35%.
+		assertEquals(116, defence(CLAW));
+	}
+
+	/** The player's own special drains on its splat, with no wait for a counter. */
+	@Test
+	public void ownSpecialAtOnce()
+	{
+		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, CLAW, CLAW_ID, "Great Olm (Left claw)", 101, claw(), false);
+		tracker.ownSplat(CLAW, 101, 40);
+		ticks(100, 101);
+		assertEquals(125, defence(CLAW));
+	}
+
+	/**
+	 * Eric's duo Tombs of 2026-12-19, raid level 350 (master 5d88b60's log pvm-debug-20261219-124338, read in place, nothing
+	 * copied): his partner, in his RuneLite party but with no counter messages all day, threw a warhammer special at Ba-Ba
+	 * on [70432]; their splat 37 on [70433]; master, which sees party members too, took her from 80 to her floor of 60 at
+	 * [70436]. Slim skipped party members where they're seen, so it lost it.
+	 */
+	@Test
+	public void ericsBaBaReplayed() throws Exception
 	{
 		Client client = client();
 		DefenceDrain drain = drain(client, partyWith("Partner"));
-		NPC zebak = npc(52536, NpcID.TOA_ZEBAK, "Zebak");
-		tick = 27324;
+		NPC baba = npc(48797, NpcID.TOA_BABA, "Ba-Ba");
+		tick = 70432;
 		drain.onOtherPlayerAnimation(player("Partner", ItemID.DRAGON_WARHAMMER, AnimationID.DRAGON_WARHAMMER_SA_PLAYER),
-			zebak);
+			baba);
 		drain.onGameTick();
-		tick = 27325;
-		drain.onOthersHitsplat(zebak, 7);
+		tick = 70433;
+		drain.onOthersHitsplat(baba, 37);
 		drain.onGameTick();
-		assertNull(drain.tracked(52536));
-		// Someone else, outside the party: seen.
-		tick = 27400;
-		drain.onOtherPlayerAnimation(player("Stranger", ItemID.DRAGON_WARHAMMER, AnimationID.DRAGON_WARHAMMER_SA_PLAYER),
-			zebak);
-		drain.onGameTick();
-		tick = 27401;
-		drain.onOthersHitsplat(zebak, 7);
-		drain.onGameTick();
-		// 70 less 30% is 49; his floor holds it at 50.
-		assertEquals(50, drain.tracked(52536).state.defence);
+		for (tick = 70434; tick <= 70436; tick++)
+		{
+			drain.onGameTick();
+		}
+		assertEquals(60, drain.tracked(48797).state.defence);
 	}
 }

@@ -197,18 +197,19 @@ class DefenceDrain
 
 	/**
 	 * T-264: another player's animation, aimed at the open fight's target (the plugin's AnimationChanged hook, never a
-	 * scan): a draining special by someone outside the RuneLite party, whose counter never reaches us. A party member's
-	 * comes through the counter, so it's skipped here and counted once.
+	 * scan): a draining special, by anyone. T-291: a RuneLite party member's too, whose counter may send nothing (Eric's
+	 * partner all of 2026-12-19); if their counter does send it, that takes it ({@link DrainTracker#partyDrain}).
 	 */
 	void onOtherPlayerAnimation(Player player, NPC target)
 	{
 		SpecialWeapon weapon = player.getPlayerComposition() == null ? null
 			: seenSpecial(player.getPlayerComposition().getEquipmentId(KitType.WEAPON), player.getAnimation());
-		if (weapon != null && (party == null || party.getMemberByDisplayName(player.getName()) == null))
+		if (weapon != null)
 		{
 			int tick = client.getTickCount();
 			tracker.seenThrow(tick, weapon, target.getIndex(), target.getId(), target.getName(),
-				tick + weapon.getHitDelay(distance(player, target)), targetFor(target));
+				tick + weapon.getHitDelay(distance(player, target)), targetFor(target),
+				party != null && party.getMemberByDisplayName(player.getName()) != null);
 		}
 	}
 

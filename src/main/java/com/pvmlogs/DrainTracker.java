@@ -163,11 +163,12 @@ final class DrainTracker
 	 * hand, aimed at the npc; its splat is due {@code dueTick}, among others' splats ({@link #othersSplat}).
 	 */
 	void seenThrow(int thrownTick, SpecialWeapon weapon, int npcIndex, int npcId, String name, int dueTick,
-		DrainRule.Target target)
+		DrainRule.Target target, boolean member)
 	{
 		if (target != null && npcIndex >= 0)
 		{
-			pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, false, true));
+			// T-291: a party member's is marked in hpXpGiven, which a seen throw has no use for.
+			pending.add(new Throw(thrownTick, weapon, npcIndex, npcId, name, dueTick, target, member, true));
 		}
 	}
 
@@ -250,7 +251,9 @@ final class DrainTracker
 		for (Iterator<Throw> it = pending.iterator(); it.hasNext(); )
 		{
 			Throw t = it.next();
-			if (now < t.dueTick)
+			// T-291: a party member's seen special waits 3 ticks past its splat for their counter to send it (master's T-147
+			// grace); an outsider's has no counter to wait for.
+			if (now < t.dueTick + (t.seen && t.hpXpGiven ? 3 : 0))
 			{
 				continue;
 			}
@@ -327,6 +330,8 @@ final class DrainTracker
 		{
 			return;
 		}
+		// T-291: a member's special seen from their animation and still waiting is this one: counted once, as sent.
+		pending.removeIf(t -> t.seen && t.hpXpGiven && t.npcIndex == npcIndex && t.weapon == weapon);
 		apply(ensure(npcIndex, npcId, name, target), weapon, tick, hit, hit > 0);
 	}
 
