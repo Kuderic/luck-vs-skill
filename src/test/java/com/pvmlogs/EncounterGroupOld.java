@@ -30,14 +30,18 @@ final class EncounterGroupOld
 			// T-163: the wilderness spiders' spiderlings, Scorpia's offspring, Scurrius's rats and Vorkath's zombified spawn.
 			"Venenatis", "Spindel", "Scorpia", "Scurrius", "Vorkath",
 			// T-227: Doom of Mokhaiotl's larvae and the volatile earth of her shockwave, broken between her attacks.
-			"Doom of Mokhaiotl")));
+			"Doom of Mokhaiotl",
+			// T-290: the Moons' adds (the frozen weapons, the clones and shield), swatted in passing.
+			"Blood Moon", "Blue Moon", "Eclipse Moon")));
 
 	// Bosses the hiscores' list names otherwise or not at all (T-089), so each kill stays a fight of its own rather than
 	// joining a run of monsters: the Barrows brothers (the list has only "Barrows Chests"), the Gauntlet's Hunllefs (listed
 	// as "The Gauntlet") and the Mimic (listed as "Mimic"; the npc is "The Mimic"). Lower case, as the names are compared.
 	private static final Set<String> ALSO_BOSSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
 		"ahrim the blighted", "dharok the wretched", "guthan the infested", "karil the tainted", "torag the corrupted",
-		"verac the defiled", "crystalline hunllef", "corrupted hunllef", "the mimic")));
+		"verac the defiled", "crystalline hunllef", "corrupted hunllef", "the mimic",
+		// T-290: the Fractured Archive's bosses with neither a group nor a rule.
+		"the smorks", "dreadnoth the jellied", "dagonhai elder", "dagonhai monk")));
 
 	/**
 	 * T-227: bosses whose kills are kept (time, kill count, history) but whose damage the plugin can't score, and why. On
@@ -566,6 +570,13 @@ final class EncounterGroupOld
 		put(groups, "Doom of Mokhaiotl", NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED,
 			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
 			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE);
+		// T-290: the Moons of Peril, each its own fight, in every form, with what is attacked in their specials.
+		put(groups, "Blood Moon", NpcID.PMOON_BOSS_BLOOD_MOON_VIS, NpcID.PMOON_BOSS_BLOOD_MOON, NpcID.PMOON_BLOOD_BOSS_INVIS,
+			NpcID.PMOON_BOSS_JAGUAR);
+		put(groups, "Blue Moon", NpcID.PMOON_BOSS_BLUE_MOON_VIS, NpcID.PMOON_BOSS_BLUE_MOON, NpcID.PMOON_BLUE_BOSS_INVIS,
+			NpcID.PMOON_BOSS_ICICLE_UNCRACKED, NpcID.PMOON_BOSS_ICICLE_CRACKED);
+		put(groups, "Eclipse Moon", NpcID.PMOON_BOSS_ECLIPSE_MOON_VIS, NpcID.PMOON_BOSS_ECLIPSE_MOON,
+			NpcID.PMOON_ECLIPSE_BOSS_INVIS, NpcID.PMOON_BOSS_ECLIPSE_CLONE, NpcID.PMOON_BOSS_ECLIPSE_MOON_SHIELD);
 		// Araxxor (T-091), the araxytes his eggs hatch - Mirrorback, Ruptura and Acidic, 58 hitpoints each (wiki,
 		// Araxxor/Strategies) - the eggs, and his corpse, which he becomes at his death and lies as until it is harvested
 		// or destroyed (wiki, Araxxor). Eric's kill of 2026-10-29 was 4 fights on him and 3 on araxytes, each in its own
@@ -728,6 +739,9 @@ final class EncounterGroupOld
 			// T-227: Doom of Mokhaiotl's larvae and volatile earth.
 			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
 			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE,
+			// T-290: the Moons' jaguars, frozen weapons, clones and shield.
+			NpcID.PMOON_BOSS_JAGUAR, NpcID.PMOON_BOSS_ICICLE_UNCRACKED, NpcID.PMOON_BOSS_ICICLE_CRACKED,
+			NpcID.PMOON_BOSS_ECLIPSE_CLONE, NpcID.PMOON_BOSS_ECLIPSE_MOON_SHIELD,
 			// The Abyssal Sire's respiratory systems, spawns and scions: the scions' and spawns' drops are in the logs.
 			NpcID.ABYSSALSIRE_LUNG, NpcID.ABYSSALSIRE_LUNG_DYING,
 			NpcID.ABYSSALSIRE_SPAWN, NpcID.ABYSSALSIRE_SPAWN_DYING,
@@ -781,6 +795,9 @@ final class EncounterGroupOld
 			// Mokhaiotl/Strategies); the monster data has none of them, nor the volatile earth. The time on them is hers.
 			NpcID.DOM_DEMONIC_ENERGY, NpcID.DOM_DEMONIC_ENERGY_RANGE, NpcID.DOM_DEMONIC_ENERGY_MAGE,
 			NpcID.DOM_DEMONIC_ENERGY_MELEE, NpcID.DOM_SHOCKWAVE_PATH_NODE,
+			// T-290: the Moons' adds with no stats: the Blue Moon's frozen weapons, the Eclipse Moon's clones and shield.
+			NpcID.PMOON_BOSS_ICICLE_UNCRACKED, NpcID.PMOON_BOSS_ICICLE_CRACKED, NpcID.PMOON_BOSS_ECLIPSE_CLONE,
+			NpcID.PMOON_BOSS_ECLIPSE_MOON_SHIELD,
 			// Hespori's flowers heal it and die to one hit whatever is swung at them, so their accuracy is a formality and their
 			// damage is a fraction of a real hit. Scored, they drag a kill's figures down for doing the thing the fight asks of
 			// you. The ticks spent on them still count, which is the part that is genuinely on the player.
@@ -937,6 +954,12 @@ final class EncounterGroupOld
 		// 2026-12-03: a RECORD a kill, closed by her death while she was ungrouped).
 		rules.put("Doom of Mokhaiotl", new DeathClose(1, ids(NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED,
 			NpcID.DOM_BOSS_BURROWED), ids()));
+		rules.put("Blood Moon", new DeathClose(1, ids(NpcID.PMOON_BOSS_BLOOD_MOON_VIS, NpcID.PMOON_BOSS_BLOOD_MOON,
+			NpcID.PMOON_BLOOD_BOSS_INVIS), ids()));
+		rules.put("Blue Moon", new DeathClose(1, ids(NpcID.PMOON_BOSS_BLUE_MOON_VIS, NpcID.PMOON_BOSS_BLUE_MOON,
+			NpcID.PMOON_BLUE_BOSS_INVIS), ids()));
+		rules.put("Eclipse Moon", new DeathClose(1, ids(NpcID.PMOON_BOSS_ECLIPSE_MOON_VIS, NpcID.PMOON_BOSS_ECLIPSE_MOON,
+			NpcID.PMOON_ECLIPSE_BOSS_INVIS), ids()));
 		// Yama drops no loot event either: none of his four kills in Eric's log of 2026-10-31 has a LOOT line, and each
 		// room ended only because a Void Flare split it (T-136). His room closes at his death.
 		rules.put("Yama", new DeathClose(1, ids(NpcID.YAMA), ids()));
@@ -1022,6 +1045,11 @@ final class EncounterGroupOld
 		oneBoss(rules, "Maggot King", NpcID.MAGGOT_KING);
 		// T-227: Doom's three forms are her; a larva or the volatile earth going down ends nothing but a fight on itself.
 		oneBoss(rules, "Doom of Mokhaiotl", NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED);
+		oneBoss(rules, "Blood Moon", NpcID.PMOON_BOSS_BLOOD_MOON_VIS, NpcID.PMOON_BOSS_BLOOD_MOON,
+			NpcID.PMOON_BLOOD_BOSS_INVIS);
+		oneBoss(rules, "Blue Moon", NpcID.PMOON_BOSS_BLUE_MOON_VIS, NpcID.PMOON_BOSS_BLUE_MOON, NpcID.PMOON_BLUE_BOSS_INVIS);
+		oneBoss(rules, "Eclipse Moon", NpcID.PMOON_BOSS_ECLIPSE_MOON_VIS, NpcID.PMOON_BOSS_ECLIPSE_MOON,
+			NpcID.PMOON_ECLIPSE_BOSS_INVIS);
 		// Araxxor is the boss; an araxyte dying ends nothing but a fight on itself (T-091). Not his corpse: it despawning
 		// when harvested, with a fight open on an araxyte left alive, is not a kill of that araxyte.
 		oneBoss(rules, "Araxxor", NpcID.ARAXXOR);

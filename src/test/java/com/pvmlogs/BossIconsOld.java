@@ -30,7 +30,11 @@ final class BossIconsOld
 		put(m, HiscoreSkill.THE_ROYAL_TITANS, "Branda the Fire Queen", "Eldric the Ice King");
 		// The Fractured Archive's bosses, as Jagex's "The Fractured Archive - Out Today" names them (the boss rules'
 		// sources): the archive's icon. Ocellus's phases are matched by prefix.
-		put(m, FRACTURED_ARCHIVE, "Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth");
+		put(m, FRACTURED_ARCHIVE, "Archive Guardian", "Bork", "Ezekiel", "Moia", "Xarth",
+			// T-290: the archive's bosses that open a fight by name.
+			"The Smorks", "Dreadnoth the Jellied", "Dagon'hai Elder", "Dagon'hai Monk");
+		// T-290: the Moons of Peril, under the hiscores' one entry for their chests.
+		put(m, HiscoreSkill.LUNAR_CHESTS, "Blood Moon", "Blue Moon", "Eclipse Moon");
 		// A raid's rooms, for a room whose raid isn't known: its raid's icon.
 		put(m, HiscoreSkill.CHAMBERS_OF_XERIC, "Tekton", "Vasa Nistirio", "Vespula", "Vanguards", "Muttadiles",
 			"Guardians", "Lizardman shamans", "Skeletal mystics", "Tightrope", "Ice demon");
