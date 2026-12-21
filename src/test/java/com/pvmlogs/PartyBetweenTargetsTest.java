@@ -18,9 +18,10 @@ import org.junit.Test;
  * <ul>
  * <li>Eric, [121745] to [121797]: 17 attacks, 8 of them at scarab swarms. A swarm swatted with a fight open takes its
  * tick and is expected nothing, so his rate fell: 120.9 expected in 52 ticks, against 390.5 in 84 before.</li>
- * <li>The partner's thrall threw at a Spitting Scarab from [121746] to [121773] and again from [121920] to [121948]
- * (its projectile lands as his thrall-sized splats wherever both are logged, at [121784] to [121796]). A guardian scarab
- * is never a weak add: a fight of its own, scored, so his expected went on growing at his weapon's rate.</li>
+ * <li>The partner's thrall threw at a Spitting Scarab from [121757] to [121773] (Eric's own had gone at [121747]) and
+ * again from [121920] to [121948]; its projectile lands as his thrall-sized splats wherever both are logged, at
+ * [121784] to [121796]. A guardian scarab is never a weak add: a fight of its own, scored, so his expected went on
+ * growing at his weapon's rate.</li>
  * </ul>
  * Both rows were right. Eric's log holds other players' splats only on what he fought himself, which is why the
  * Spitting Scarabs' weren't in it.
