@@ -26,6 +26,10 @@ final class NpcAliasesOld
 		// (Eric's log of 2026-12-03: MAX EXCEEDED 52 > 40 with the Scorching bow, 52 its max against 14707).
 		aliases.put(NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS);
 		aliases.put(NpcID.DOM_BOSS_BURROWED, NpcID.DOM_BOSS);
+		// T-290: the Moons' enraged forms, read as the Moons themselves.
+		aliases.put(NpcID.PMOON_BLOOD_BOSS_INVIS, NpcID.PMOON_BOSS_BLOOD_MOON_VIS);
+		aliases.put(NpcID.PMOON_BLUE_BOSS_INVIS, NpcID.PMOON_BOSS_BLUE_MOON_VIS);
+		aliases.put(NpcID.PMOON_ECLIPSE_BOSS_INVIS, NpcID.PMOON_BOSS_ECLIPSE_MOON_VIS);
 		aliases.put(NpcID.OLM_HAND_RIGHT, NpcID.OLM_HAND_RIGHT_SPAWNING);
 		aliases.put(NpcID.OLM_HAND_RIGHT_DYING, NpcID.OLM_HAND_RIGHT_SPAWNING);
 		aliases.put(NpcID.OLM_HAND_LEFT, NpcID.OLM_HAND_LEFT_SPAWNING);
