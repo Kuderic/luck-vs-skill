@@ -312,5 +312,10 @@ public class SidePanelOneSwitchTest
 		assertEquals(698, back.part(back.b).d + back.part(back.b).o);
 		assertEquals(262, back.part(back.ad).d);
 		System.out.println("T-294 room end with the split: " + json.length() + " bytes");
+		// The split's own size: with PartyShareTest's eight-row update (722 bytes) it stays under that test's 1,024.
+		u.b = null;
+		u.ad = null;
+		final int split = json.length() - new Gson().toJson(u).length();
+		assertTrue(split + " bytes", split < 1024 - 722);
 	}
 }
