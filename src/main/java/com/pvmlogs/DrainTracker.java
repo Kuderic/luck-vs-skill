@@ -806,6 +806,8 @@ final class DrainTracker
 				log.accept(skipLine(t.weapon, true, t.name, t.npcId, t.npcIndex, TARGET_GONE));
 			}
 		}
+		// T-298: a special seen at an npc nobody was fighting may still be waiting as it goes: it goes with it.
+		seen.removeIf(t -> t.npcIndex == npcIndex);
 	}
 
 	void clear()
