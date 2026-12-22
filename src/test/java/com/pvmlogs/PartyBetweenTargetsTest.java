@@ -25,6 +25,9 @@ import org.junit.Test;
  * </ul>
  * Both rows were right. Eric's log holds other players' splats only on what he fought himself, which is why the
  * Spitting Scarabs' weren't in it.
+ *
+ * <p>T-300 then changed the rule his own row fell by: a swatted add's time is no longer the open fight's
+ * ({@link AddsTimeTest}).
  */
 public class PartyBetweenTargetsTest
 {
@@ -99,7 +102,7 @@ public class PartyBetweenTargetsTest
 	}
 
 	@Test
-	public void aSwarmSwattedInAnOpenFightTakesItsTickAndLowersTheRate()
+	public void aSwarmSwattedInAnOpenFightTookItsTickAndLoweredTheRateUntilT300()
 	{
 		final Encounter room = new Encounter("Kephri", RaidType.TOMBS_OF_AMASCUT, 1_000L);
 		final Fight soldier = open(room, "Soldier Scarab", SOLDIER_SCARAB, 2, 1_000L);
@@ -108,15 +111,20 @@ public class PartyBetweenTargetsTest
 			attack(soldier);
 		}
 		final LuckVsSkillUpdate before = live(room);
-		// Eight swats of a 3-tick weapon: the fight's ticks, as the plugin books a tick at one of the boss's adds.
+		// Eight swats of a 3-tick weapon. On the build Eric saw it on they were the fight's ticks: 24 more, nothing expected.
+		final int then = before.ct + 24;
+		assertTrue(SidePanelParty.rate(before.e, before, 0) * before.ct / then < SidePanelParty.rate(before.e, before, 0) / 3);
+		// Since T-300 the plugin marks the fight instead, and no tick counts until the next attack at the scarab.
+		soldier.atAdds = true;
 		for (int tick = 0; tick < 24; tick++)
 		{
-			soldier.recordTickSpent(false);
+			soldier.recordTickSpent(true);
 		}
 		final LuckVsSkillUpdate after = live(room);
 		assertEquals(before.e, after.e, 0.0);
-		assertEquals(before.ct + 24, after.ct);
-		assertTrue(SidePanelParty.rate(after.e, after, 0) < SidePanelParty.rate(before.e, before, 0) / 3);
+		assertEquals(before.ct, after.ct);
+		attack(soldier);
+		assertEquals(before.ct + 3, live(room).ct);
 	}
 
 	@Test
