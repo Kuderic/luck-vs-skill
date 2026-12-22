@@ -196,8 +196,9 @@ class DefenceDrain
 	}
 
 	/**
-	 * T-264: another player's animation, aimed at the open fight's target (the plugin's AnimationChanged hook, never a
-	 * scan): a draining special, by anyone. T-291: a RuneLite party member's too, whose counter may send nothing (Eric's
+	 * T-264: another player's animation, aimed at an npc (the plugin's AnimationChanged hook, never a scan; T-298: with
+	 * or without a fight open on it, so an opener thrown before the player's first hit counts): a draining special, by
+	 * anyone. T-291: a RuneLite party member's too, whose counter may send nothing (Eric's
 	 * partner all of 2026-12-19); if their counter does send it, that takes it ({@link DrainTracker#partyDrain}).
 	 */
 	void onOtherPlayerAnimation(Player player, NPC target)
