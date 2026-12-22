@@ -225,15 +225,6 @@ final class PanelSnapshot
 			return this;
 		}
 
-		/** T-294: a member's whole-room figures standing in for a side of the switch. */
-		boolean whole;
-
-		PartyRow whole(boolean w)
-		{
-			whole = w;
-			return this;
-		}
-
 		/** T-216: this row with its DPS. */
 		PartyRow rate(double rate, String text)
 		{
@@ -417,12 +408,11 @@ final class PanelSnapshot
 		final Color colour;
 		final int itemId;
 		final int spriteId;
-		final String tooltip;
 		/** T-277: the line is a weapon's rate, which every such row shows in one form. */
 		boolean rate;
 
 		Source(String name, String sub, List<String> subShort, String damage, double shareFraction, Color colour,
-			int itemId, int spriteId, String tooltip)
+			int itemId, int spriteId)
 		{
 			this.name = name;
 			this.sub = sub;
@@ -433,7 +423,6 @@ final class PanelSnapshot
 			this.colour = colour;
 			this.itemId = itemId;
 			this.spriteId = spriteId;
-			this.tooltip = tooltip;
 		}
 	}
 

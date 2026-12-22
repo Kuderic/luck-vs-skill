@@ -16,7 +16,6 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -61,7 +60,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	Rows rows;
 	SidePanelFold damage;
 	Switch targets;
-	/** T-294: the panel's whole snapshot shown again on a pick, the party with it; null to show this tab's alone. */
+	/** T-294: the party's side shown again on a pick, before this tab's; null for none. */
 	Runnable repick;
 
 	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons, SidePanelPartySection party)
@@ -252,7 +251,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		{
 			repick.run();
 		}
-		else if (last != null)
+		if (last != null)
 		{
 			apply(last);
 		}
@@ -643,7 +642,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	 * Damage's body (spec 3.1, T-196): the share bar with the sources' short names, then a row per source, loa-logs
 	 * style: its share painted behind it in its colour at 30%, a 36 × 32 icon (an item's image or a spell's sprite, a
 	 * swatch of its colour until it comes), the name and damage, the sub-line and share. The weapon rows' sub-lines take
-	 * one form, the longest that fits them all (T-085). Each row's details on hover, its ground lighter under the mouse.
+	 * one form, the longest that fits them all (T-085). T-294: no hover (its details went to pay for the one switch).
 	 */
 	static final class Rows extends JComponent
 	{
@@ -653,36 +652,11 @@ final class SidePanelFight extends JPanel implements Scrollable
 		List<Source> list = Collections.emptyList();
 		String empty;
 		String healed;
-		int hover = -1;
 		final Map<Integer, BufferedImage> images = new HashMap<>();
 
 		Rows(SidePanelIcons icons)
 		{
 			this.icons = icons;
-			setToolTipText("");
-			MouseAdapter mouse = new MouseAdapter()
-			{
-				@Override
-				public void mouseMoved(MouseEvent e)
-				{
-					int i = rowAt(e.getY());
-					int h = i >= 0 && list.get(i).tooltip != null ? i : -1;
-					if (h != hover)
-					{
-						hover = h;
-						repaint();
-					}
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					hover = -1;
-					repaint();
-				}
-			};
-			addMouseListener(mouse);
-			addMouseMotionListener(mouse);
 		}
 
 		void set(List<Source> rows, String empty, String healed)
@@ -725,12 +699,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return list;
 		}
 
-		/** For tests: the row under the mouse (-1 for none), and the sub-lines the last paint drew, in its form. */
-		int hovered()
-		{
-			return hover;
-		}
-
+		/** For tests: the sub-lines the last paint drew, in its form. */
 		final List<String> subs = new ArrayList<>();
 
 		static int small()
@@ -759,31 +728,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return barHeight() + ROW_GAP + i * (rowHeight() + ROW_GAP);
 		}
 
-		int rowAt(int y)
-		{
-			for (int i = 0; i < list.size(); i++)
-			{
-				if (y >= top(i) && y < top(i) + rowHeight())
-				{
-					return i;
-				}
-			}
-			return -1;
-		}
-
 		@Override
 		public Dimension getPreferredSize()
 		{
 			int notes = (empty == null ? 0 : 1) + (healed == null ? 0 : 1);
 			return new Dimension(CONTENT_WIDTH, top(list.size()) + notes * (noteHeight()
 				+ ROW_GAP) - ROW_GAP);
-		}
-
-		@Override
-		public String getToolTipText(MouseEvent e)
-		{
-			int i = rowAt(e.getY());
-			return i < 0 ? null : SidePanelStyle.tip(list.get(i).tooltip);
 		}
 
 		@Override
@@ -832,7 +782,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			for (int i = 0; i < list.size(); i++)
 			{
-				row(g, list.get(i), top(i), w, i == hover);
+				row(g, list.get(i), top(i), w);
 			}
 			int y = top(list.size());
 			for (String note : new String[]{empty, healed})
@@ -856,10 +806,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		int form;
 
-		void row(Graphics2D g, Source s, int y, int w, boolean lit)
+		void row(Graphics2D g, Source s, int y, int w)
 		{
 			int h = rowHeight();
-			g.setColor(lit ? SELECTED : CARD);
+			g.setColor(CARD);
 			g.fillRect(0, y, w, h);
 			g.setColor(alpha(s.colour, 0.30));
 			g.fillRect(0, y, (int) Math.round(w * Math.max(0, Math.min(1, s.shareFraction))), h);

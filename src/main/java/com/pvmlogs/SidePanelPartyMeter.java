@@ -303,7 +303,7 @@ final class SidePanelPartyMeter extends JComponent
 			b.append("<br>Luck: ").append(r.luckWords).append(r.live ? " so far." : ".");
 		}
 		// T-286: another member's figures are their own plugin's.
-		return b + (r.you ? "" : "<br>" + w("fromTheirs")) + (r.whole ? "<br>" + w("wholeOnly") : "");
+		return b + (r.you ? "" : "<br>" + w("fromTheirs")) + (r.dmg[0].startsWith(APPROX) ? "<br>" + w("wholeOnly") : "");
 	}
 
 	@Override

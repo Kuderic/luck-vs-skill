@@ -48,9 +48,10 @@ public class PartyShareTest
 				names.add(f.getName());
 			}
 		}
-		// T-134: o, the sender's other damage (thrall, recoil and vengeance, damage over time).
-		assertEquals("[v, k, r, rs, rn, ri, d, e, st, a, ct, kill, p, ls, x, u, il, bd, gd, pd, bs, gs, ps, tk, th, w, o]",
-			names.toString());
+		// T-134: o, the sender's other damage (thrall, recoil and vengeance, damage over time). T-294: b and ad, the
+		// boss's and the adds' figures.
+		assertEquals("[v, k, r, rs, rn, ri, d, e, st, a, ct, kill, p, ls, x, u, il, bd, gd, pd, bs, gs, ps, tk, th, w, o, b, "
+			+ "ad]", names.toString());
 	}
 
 	/** A Tombs room: twelve kinds of attack, so the rows are capped, and a special. */

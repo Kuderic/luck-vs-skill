@@ -149,7 +149,6 @@ public final class LuckVsSkillUpdate extends PartyMemberMessage
 	LuckVsSkillUpdate part(double[] f)
 	{
 		LuckVsSkillUpdate u = new LuckVsSkillUpdate();
-		u.k = k;
 		u.d = (int) f[0];
 		u.o = (int) f[1];
 		u.e = f[2];

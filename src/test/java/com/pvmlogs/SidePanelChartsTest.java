@@ -214,8 +214,6 @@ public class SidePanelChartsTest
 		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 688."));
 		assertEquals("Abyssal tentacle", d.rows.get(0).name);
 		assertEquals("612", d.rows.get(0).damage);
-		// T-085, T-276: the expected damage is in the row's details.
-		assertTrue(d.rows.get(0).tooltip, d.rows.get(0).tooltip.contains("Damage 612 · expected 690 ("));
 		assertEquals(ItemID.ABYSSAL_TENTACLE, d.rows.get(0).itemId);
 		assertEquals(SidePanelStyle.MELEE, d.rows.get(0).colour);
 		assertEquals("Burning claws (spec)", d.rows.get(1).name);
@@ -275,12 +273,12 @@ public class SidePanelChartsTest
 		// T-248: the rows ask once for each icon, a spell's sprite when its row comes.
 		final SidePanelFight.Rows rows = new SidePanelFight.Rows(icons);
 		final PanelSnapshot.Source tentacle = new PanelSnapshot.Source("Abyssal tentacle", "27 attacks", null, "330", 0.79,
-			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1, null);
+			SidePanelStyle.MELEE, ItemID.ABYSSAL_TENTACLE, -1);
 		rows.set(Arrays.asList(tentacle), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE), asked);
 		pending.get(0).accept(new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB));
 		rows.set(Arrays.asList(tentacle, new PanelSnapshot.Source("Ice Barrage", "3 casts", null, "48", 0.11,
-			SidePanelStyle.MAGIC, -1, SpriteID.SPELL_ICE_BARRAGE, null)), null, null);
+			SidePanelStyle.MAGIC, -1, SpriteID.SPELL_ICE_BARRAGE)), null, null);
 		assertEquals(Arrays.asList(ItemID.ABYSSAL_TENTACLE, -SpriteID.SPELL_ICE_BARRAGE), asked);
 	}
 

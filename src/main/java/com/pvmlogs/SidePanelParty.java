@@ -433,10 +433,10 @@ final class SidePanelParty
 		boolean luckKnown = f.p >= 0;
 		String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
 			: "";
-		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg).whole(m.whole)
+		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
 			.with(m.avatar).echo(m.echo).luck(luckKnown ? f.p : Double.NaN, luckWords, false).rate(rate, dmg[1])
-			.expected(expected, Double.isNaN(expected) ? "" : compact((int) Math.round(expected)), expRate,
-				Double.isNaN(expRate) ? "" : String.format(Locale.ENGLISH, "%.1f", expRate));
+			.expected(expected, Double.isNaN(expected) ? "" : a + compact((int) Math.round(expected)), expRate,
+				Double.isNaN(expRate) ? "" : a + String.format(Locale.ENGLISH, "%.1f", expRate));
 	}
 
 	/** The members, biggest damage first; the player first among equals. */

@@ -135,7 +135,7 @@ class PvmPerformancePanel extends PluginPanel
 		};
 		partySection = new SidePanelPartySection(folds);
 		fightTab = new SidePanelFight(new Actions(), folds, icons, partySection);
-		fightTab.repick = () -> apply(shown);
+		fightTab.repick = () -> party(shown);
 		JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -710,14 +710,20 @@ class PvmPerformancePanel extends PluginPanel
 		// for your row in the party's meter.
 		PanelSnapshot.FightTab fight = snapshot.fight != null ? snapshot.fight : shown == null ? null : shown.fight;
 		shown = new PanelSnapshot(fight, null, snapshot.party);
-		PanelSnapshot.KillCard card = fight == null ? null : fight.card(SidePanelFight.target);
-		partySection.setYours(card == null || !card.live ? null : card.dps, card == null || !card.live ? null
-			: card.expDps);
-		partySection.apply(snapshot.party);
+		party(shown);
 		if (fight != null)
 		{
 			fightTab.apply(fight);
 		}
+	}
+
+	/** The party's block for the snapshot, the switch's side of it (T-294); your live DPS from the card's. */
+	void party(PanelSnapshot s)
+	{
+		PanelSnapshot.KillCard card = s == null || s.fight == null ? null : s.fight.card(SidePanelFight.target);
+		partySection.setYours(card == null || !card.live ? null : card.dps, card == null || !card.live ? null
+			: card.expDps);
+		partySection.apply(s == null ? null : s.party);
 	}
 
 	PanelSnapshot shown()

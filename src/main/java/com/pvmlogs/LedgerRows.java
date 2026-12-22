@@ -108,6 +108,12 @@ final class LedgerRows
 		int healed();
 
 		int attacksMade();
+
+		/** T-294: the room's ticks with no fight open, in both clocks above; no part of luck's seconds. */
+		default int dead()
+		{
+			return 0;
+		}
 	}
 
 	/** T-218, T-248: a scope's figures read once, so the panel builds from them on Swing's thread. */
@@ -115,14 +121,14 @@ final class LedgerRows
 	{
 		return s == null || s instanceof Values ? s : new Values(s.combatTicks(), s.scoredCombatTicks(), s.damage(),
 			s.expectedDamage(), s.scoredOtherDamage(), s.damageVariance(), s.dotDamage(),
-			s.healed(), s.attacksMade());
+			s.healed(), s.attacksMade(), s.dead());
 	}
 
 	static Scope of(Encounter r)
 	{
 		return new Values(r.getCombatTicks(), r.getScoredCombatTicks(), r.getDamageDealt(), r.sumExpectedAverageHit(),
 			r.getScoredDotDamage(), r.sumExpectedDamageVariance(), r.getDotDamage(),
-			r.getHealed(), r.getAttacksMade());
+			r.getHealed(), r.getAttacksMade(), r.dead);
 	}
 
 	/** A scope's figures as values, read when it's made: nothing in it changes as the fight goes on. */
@@ -179,6 +185,11 @@ final class LedgerRows
 		{
 			return (int) v[8];
 		}
+
+		public int dead()
+		{
+			return (int) v[9];
+		}
 	}
 
 	/**
@@ -229,7 +240,7 @@ final class LedgerRows
 			// it (the Sire's respiratory systems, T-020) would otherwise spread the damage gap over time spent elsewhere
 			// and overstate luck's seconds, and understate DPS (T-023). The clock in the title stays the whole room's.
 			luck = expected <= 0 || expected + other <= 0 || scoredClock <= 0
-				? Double.NaN : scoredClock * (damage - expected) / (expected + other);
+				? Double.NaN : (scoredClock - s.dead() * SECONDS_PER_TICK) * (damage - expected) / (expected + other);
 			dps = scoredClock <= 0 ? Double.NaN : (damage + other) / scoredClock;
 			expectedDps = scoredClock <= 0 || expected <= 0 ? Double.NaN : (expected + other) / scoredClock;
 			double p = expected > 0 ? DamageMoments.percentile(damage, expected, s.damageVariance()) : -1;
