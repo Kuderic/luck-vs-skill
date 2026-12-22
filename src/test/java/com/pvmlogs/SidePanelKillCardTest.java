@@ -142,11 +142,10 @@ public class SidePanelKillCardTest
 		assertTrue(kill.card.luckTip, kill.card.luckTip.endsWith("<br>Luck, not skill, over the whole kill: boss and adds."));
 		assertTrue(kill.card.dpsTip, kill.card.dpsTip.contains(
 			"<br>Per attack, vs Defence after everyone's specs drain it."));
-		final PanelSnapshot.Source row = kill.damage.rows.get(0);
-		assertTrue(row.tooltip, row.tooltip.endsWith("<br>Its DPS counts its own attacks × speed, not dodge time."));
+		// T-294: the weapon rows' hover is gone; live luck says what it covers as the finished card does.
 		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
-		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck rolls with every hit, on the boss and its adds."));
-		for (String key : new String[]{"luckCovers", "expectedHow", "rowDps", "luckRolls", "fromTheirs"})
+		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck, not skill, over the whole kill: boss and adds."));
+		for (String key : new String[]{"expectedHow", "fromTheirs", "wholeOnly"})
 		{
 			assertTrue(key, SidePanelStyle.w(key).length() <= 56);
 		}
@@ -162,10 +161,6 @@ public class SidePanelKillCardTest
 		{
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 			final List<String> tips = new ArrayList<>(Arrays.asList(t.card.luckTip, t.card.dpsTip, t.damage.tooltip));
-			for (PanelSnapshot.Source r : t.damage.rows)
-			{
-				tips.add(r.tooltip);
-			}
 			for (String tip : tips)
 			{
 				final String shown = SidePanelStyle.tip(tip);

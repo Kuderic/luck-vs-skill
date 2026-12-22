@@ -22,11 +22,14 @@ import org.junit.Test;
  */
 public class SidePanelWeaponDpsTest
 {
-	/** T-275: a row's DPS while attacking, from its hover (group 1) or the expected beside it (group 2); null for none. */
+	/**
+	 * T-275, T-277: a row's DPS while attacking (group 1) or the expected beside it (group 2), from its line; null for
+	 * none. T-294: from the row's line (its hover, which had the same figures, is gone).
+	 */
 	static String dps(PanelSnapshot.Source s, int group)
 	{
 		final java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-			"While attacking: ([0-9.,]+) DPS(?: · expected ([0-9.,]+))?").matcher(s.tooltip == null ? "" : s.tooltip);
+			"^([0-9.,]+) dps(?: · exp ([0-9.,]+))?").matcher(s.sub == null ? "" : s.sub);
 		return m.find() ? m.group(group) : null;
 	}
 
@@ -157,13 +160,11 @@ public class SidePanelWeaponDpsTest
 		assertNull(dps(spec, 1));
 		// T-112 item 6: Emberlight drains on landing, so it reads its landing.
 		assertEquals("2 specs (100% landed, chance 80%)", spec.sub);
-		assertTrue(spec.tooltip, spec.tooltip.endsWith("<br>A special costs energy, not time, so it has no DPS."));
 		// T-255: a burn row (the 2:17 kill's thrall row is gone with the XP check).
 		final PanelSnapshot.Source burn = row(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80)),
 			"Burn", false);
 		assertNotNull(burn);
 		assertNull(dps(burn, 1));
-		assertNull(burn.tooltip);
 	}
 
 	@Test
@@ -176,7 +177,6 @@ public class SidePanelWeaponDpsTest
 		assertNull(dps(ember, 2));
 		assertEquals("8.6 dps", ember.sub);
 		assertTrue(ember.subShort.isEmpty());
-		assertFalse(ember.tooltip, ember.tooltip.contains("expected"));
 	}
 
 	@Test
@@ -193,62 +193,6 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.Source s = SidePanelModel.fight(in).damage.rows.get(0);
 		assertEquals("Abyssal tentacle", s.name);
 		assertNull(dps(s, 1));
-	}
-
-	// ---- the tooltip ----
-
-	@Test
-	public void theTooltipHasTheDetails()
-	{
-		final String tip = row(SidePanelModel.fight(SidePanelExamples.sireWeapons()), "Emberlight", false).tooltip;
-		// T-276: one idea a line, the same order on every row; plain text, so tip() leaves no tag showing.
-		// 30 attacks, 25 landed: the pattern has a miss in every 6; expected to land 82% of the time less the 0 rolls.
-		assertEquals("Emberlight<br>Damage 620 · expected 546 (75% of yours)<br>Hit 25 of 30 (83%) · expected 82%<br>"
-			+ "Average hit 24.8 · biggest 40 of max 46<br>While attacking: 8.6 DPS · expected 7.6 (1:12)<br>"
-			+ "Its DPS counts its own attacks × speed, not dodge time.", tip);
-		assertEquals("<html>" + tip + "</html>", SidePanelStyle.tip(tip));
-	}
-
-	@Test
-	public void theRowsTooltipAndHover()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
-		final SidePanelFight.Rows rows = panel.fightTab().rows();
-		SidePanelProbe.draw(panel.fightTab(), 1);
-		final int y = rowY(rows, 0);
-		assertTrue(rows.getToolTipText(move(rows, y)).contains("Emberlight"));
-		rows.dispatchEvent(move(rows, y));
-		assertEquals(0, rows.hovered());
-		rows.dispatchEvent(new java.awt.event.MouseEvent(rows, java.awt.event.MouseEvent.MOUSE_EXITED, 0L, 0, 2, y, 0,
-			false));
-		assertEquals(-1, rows.hovered());
-		// A burn's row has no details, so no hover.
-		final PvmPerformancePanel other = new PvmPerformancePanel(null, null, null, null);
-		other.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.burn(SidePanelExamples.dead(), 80))));
-		final SidePanelFight.Rows withBurn = other.fightTab().rows();
-		SidePanelProbe.draw(other.fightTab(), 1);
-		final int last = rowY(withBurn, withBurn.rows().size() - 1);
-		assertNull(withBurn.getToolTipText(move(withBurn, last)));
-		withBurn.dispatchEvent(move(withBurn, last));
-		assertEquals(-1, withBurn.hovered());
-	}
-
-	private static int rowY(SidePanelFight.Rows rows, int i)
-	{
-		for (int y = 0; y < rows.getHeight(); y++)
-		{
-			if (rows.rowAt(y) == i)
-			{
-				return y + 3;
-			}
-		}
-		throw new AssertionError("no row " + i);
-	}
-
-	private static java.awt.event.MouseEvent move(java.awt.Component c, int y)
-	{
-		return new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_MOVED, 0L, 0, 20, y, 0, false);
 	}
 
 	// ---- fit, and no lag ----

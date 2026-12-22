@@ -90,6 +90,12 @@ public final class LuckVsSkillUpdate extends PartyMemberMessage
 	 * {@code LedgerRows.Scope.scoredOtherDamage()}), luck-neutral. Add-only: 0 from a sender before T-134.
 	 */
 	int o;
+	/**
+	 * T-294: the room's boss part and its adds ({@code SidePanelModel.parts}), each {@code d, o, e, st, ct, p, ls} as the
+	 * room's above, in that order. Add-only: null with no adds, or from a sender before T-294 (1.0.3 and older, master).
+	 */
+	double[] b;
+	double[] ad;
 
 	public LuckVsSkillUpdate()
 	{
@@ -137,6 +143,20 @@ public final class LuckVsSkillUpdate extends PartyMemberMessage
 	List<Row> rows()
 	{
 		return w == null ? new ArrayList<>() : w;
+	}
+
+	/** T-294: {@code d, o, e, st, ct, p, ls}, as {@link #b} holds them, as an update of their own. */
+	LuckVsSkillUpdate part(double[] f)
+	{
+		LuckVsSkillUpdate u = new LuckVsSkillUpdate();
+		u.d = (int) f[0];
+		u.o = (int) f[1];
+		u.e = f[2];
+		u.st = (int) f[3];
+		u.ct = (int) f[4];
+		u.p = f[5];
+		u.ls = f[6];
+		return u;
 	}
 
 	/** -1 for anything Gson couldn't write, else to two decimals. */

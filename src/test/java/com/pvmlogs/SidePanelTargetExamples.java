@@ -158,6 +158,26 @@ final class SidePanelTargetExamples
 	}
 
 	/** The room read as the panel reads a kill: its own view, and each side's of the switch. */
+	/**
+	 * T-294: a Yama room shaped on Eric's of 2026-12-21 at 1:24 (log {@code pvm-debug-20261221-113003.log}, the room
+	 * from [32615]): Dark Demonbane at Yama with a special, about 11 s not attacking while on him, and the Void Flares and
+	 * the Judge, certain hits, in 15 s. Not his attacks one by one: the totals the queue's first T-294 note worked out
+	 * (Yama 590 expected plus the special's 19 over the time on him; the adds 304 in 15 s; the card's exp 10.9).
+	 */
+	static Room yama()
+	{
+		final int demonbane = ItemID.PURGING_STAFF;
+		return room("Yama",
+			new Leg("Yama", NpcID.YAMA, 1, weapon("Dark Demonbane", demonbane, FightTimeline.Style.MAGIC, 5,
+				new int[]{38, 0, 44, 51, 41, 45, 39, 47, 36, 42, 0, 45, 40, 37, 43, 39, 46, 0, 40}, 31.05, 51, 0.82, 0),
+				new SidePanelTimelineExamples.Stretch("Purging staff", demonbane, FightTimeline.Style.MAGIC, true, 5,
+					new int[]{25}, 19, 39, 0.75, 14)),
+			new Leg("Void Flare", NpcID.YAMA_VOIDFLARE, 2, weapon("Dark Demonbane", demonbane, FightTimeline.Style.MAGIC,
+				5, new int[]{52, 53}, 60.8, 62, 1, 0)),
+			new Leg("Judge of Yama", NpcID.YAMA_JUDGE_OF_YAMA, 3, weapon("Dark Demonbane", demonbane,
+				FightTimeline.Style.MAGIC, 5, new int[]{52, 53, 52}, 60.8, 62, 1, 0)));
+	}
+
 	static SidePanelModel.Input input(Room r)
 	{
 		final SidePanelModel.Input in = new SidePanelModel.Input();

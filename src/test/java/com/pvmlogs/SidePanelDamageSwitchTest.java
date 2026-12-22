@@ -21,7 +21,7 @@ import org.junit.Test;
  */
 public class SidePanelDamageSwitchTest
 {
-	private static final String NOTE = "1,504 on the boss over 2:40. Luck and skill cover the whole kill.";
+	private static final String NOTE = "1,504 on the boss over 2:40. The card, Party and Damage show this view.";
 
 	@After
 	public void reset()
@@ -38,8 +38,8 @@ public class SidePanelDamageSwitchTest
 		// T-207: a segmented control, the boss's pill picked.
 		assertEquals("[boss, adds, all]", s.words().toString());
 		assertEquals(0, s.picked());
-		// In the header, beside its title: the switch is the section's hint.
-		assertTrue(s.getParent() == view.damage());
+		// T-294: on the kill card, since it governs the card, Party and Damage.
+		assertTrue(s.getParent() == view.head);
 	}
 
 	@Test
@@ -128,17 +128,16 @@ public class SidePanelDamageSwitchTest
 			{
 				SidePanelStyle.setText(larger, smooth);
 				final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-				final SidePanelFold damage = view.damage();
+				SidePanelProbe.draw(view, 1);
+				final SidePanelFight.Head head = view.head;
 				final SidePanelFold.Switch s = view.targets();
 				final String at = "larger " + larger + " smooth " + smooth;
-				// T-206: the chevron, the title and the card's padding beside the switch, on the panel's width.
-				final int title = SidePanelFold.width(damage, SidePanelStyle.Type.TITLE, "Damage");
-				assertTrue(at, title + 6 + s.getWidth() + 11 + 2 * SidePanelStyle.CARD_PAD_H
-					<= SidePanelStyle.CONTENT_WIDTH);
-				// At the right edge, inside the card's padding, on the title's line.
+				// T-294: on the card's clock line, at its right edge, clear of the clock (a long kill's 59:59).
 				final Rectangle r = s.getBounds();
-				assertEquals(at, damage.getWidth() - SidePanelStyle.CARD_PAD_H, r.x + r.width);
-				assertTrue(at, r.y + r.height <= SidePanelFold.STRIP_TOP + SidePanelStyle.Type.TITLE.lineHeight() + 8);
+				assertEquals(at, head.getWidth() - SidePanelFight.Head.PAD_X, r.x + r.width);
+				final int clock = SidePanelFold.width(head, SidePanelStyle.Type.CLOCK, "59:59");
+				assertTrue(at + ": " + clock + " against " + r.x, SidePanelFight.Head.PAD_X + clock + 6 <= r.x);
+				assertTrue(at, r.y > head.clockBox.y && r.y + r.height < head.clockBox.y + head.clockBox.height);
 			}
 		}
 	}
@@ -149,13 +148,13 @@ public class SidePanelDamageSwitchTest
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
 		final SidePanelFold damage = view.damage();
 		damage.toggle();
-		assertFalse(view.targets().isVisible());
+		// T-294: the switch is the card's, so it stays when Damage folds.
+		assertTrue(view.targets().isVisible());
 		assertTrue(damage.isFolded());
-		// T-198: the chevron says it opens, no "+".
-		assertEquals(SidePanelFold.OPEN_TIP, Tips.plain(damage.headerTip()));
+		// T-198: the chevron says it opens, no "+"; T-294: after the header figure's words, as with no switch.
+		assertTrue(Tips.plain(damage.headerTip()).endsWith(SidePanelFold.OPEN_TIP));
 		assertNotNull(damage.summary());
 		damage.toggle();
-		assertTrue(view.targets().isVisible());
 	}
 
 	private static SidePanelFight tab(SidePanelTargetExamples.Room r)

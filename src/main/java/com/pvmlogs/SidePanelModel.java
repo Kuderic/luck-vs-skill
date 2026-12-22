@@ -64,8 +64,6 @@ final class SidePanelModel
 		int landed;
 		double landedExpected;
 		int landedKnown;
-		int maxHit = -1;
-		int biggest;
 		int itemId = -1;
 		Spell spell;
 		FightTimeline.Style style = FightTimeline.Style.UNKNOWN;
@@ -125,6 +123,7 @@ final class SidePanelModel
 		{
 			if (i != null)
 			{
+				i.ended = in.ended;
 				i.scope = frozen(i.scope);
 				if (i.weaponRows == null)
 				{
@@ -263,27 +262,32 @@ final class SidePanelModel
 		t.damage = damage(n, in, warning, t.card);
 		if (in.bossOnly != null && in.addsOnly != null)
 		{
-			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning), side(ADDS, in.addsOnly, warning),
+			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning, t.card), side(ADDS, in.addsOnly, warning,
+				t.card),
 				new TargetView(ALL, t.damage, number(whole(n, in)) + " on the boss and adds over "
 				+ clock + ". " + WHOLE_KILL, null));
+			t.byTarget.get(2).card = t.card;
 		}
 		int healed = in.scope.healed();
 		t.healed = in.ended && healed > 0 ? number(healed) : null;
 		return t;
 	}
 
-	/** T-105: one side of the switch, its note on hover; a side with nothing scored says so. */
-	static TargetView side(String label, Input p, boolean warning)
+	/**
+	 * T-105: one side of the switch, its note on hover; a side with nothing scored says so. T-294: with the room's card
+	 * as this side's fights give it, over the time on them.
+	 */
+	static TargetView side(String label, Input p, boolean warning, KillCard room)
 	{
 		String time = LedgerRows.clock(p.scope.combatTicks());
-		if (p.noneScored)
-		{
-			return new TargetView(label, null, time + " on the " + p.scoredName + ", not scored. " + WHOLE_KILL,
-				w("noneScored", p.scoredName));
-		}
 		Numbers n = new Numbers(p.scope);
-		return new TargetView(label, damage(n, p, warning, null), number(whole(n, p)) + " on the "
-			+ p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
+		TargetView v = p.noneScored ? new TargetView(label, null, time + " on the " + p.scoredName + ", not scored. "
+			+ WHOLE_KILL, w("noneScored", p.scoredName)) : new TargetView(label, damage(n, p, warning, null),
+			number(whole(n, p)) + " on the " + p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
+		v.card = figures(new KillCard(room.live, room.boss, room.tint, room.icon, room.sub, room.subShort, room.corner,
+			room.clock), p, n, warning, "the time on the " + p.scoredName);
+		v.card.what = label;
+		return v;
 	}
 
 	/** The Damage card's whole: weapon damage and the other damage it lists (DoT), scored fights only. */
@@ -390,9 +394,18 @@ final class SidePanelModel
 			}
 		}
 		int rgb = in.raidType != null ? BossColours.of(in.raidType) : BossColours.of(in.name);
-		KillCard c = new KillCard(live, in.name, new Color(rgb < 0 ? BossColours.ACCENT
+		return figures(new KillCard(live, in.name, new Color(rgb < 0 ? BossColours.ACCENT
 			: rgb), icon, String.join(DOT, sub), shorter, live ? "live" : in.kc > 0 ? "kill " + number(in.kc)
-			: "", clock);
+			: "", clock), in, n, warning, null);
+	}
+
+	/**
+	 * The card's figures: the DPS line and luck, for {@code in}'s fights. T-294: {@code over} names a side of the
+	 * switch's fights ({@code the time on the boss}); null for the whole kill.
+	 */
+	static KillCard figures(KillCard c, Input in, Numbers n, boolean warning, String over)
+	{
+		boolean live = c.live;
 		// T-200: DPS over the time every landed attack's whole cooldown takes, so the first hits read the gear's rate.
 		double seconds = n.scoredClock + (n.scoredClock <= 0 ? 0 : (in.view == null ? in.rateTicks
 			: SidePanelWeaponRows.rateTicks(in.view, in.ended))
@@ -402,7 +415,8 @@ final class SidePanelModel
 		c.expDps = none || warning || n.expected <= 0 ? null : oneDecimal((n.expected + n.other) / seconds);
 		// T-286: the expected line says how expected is worked out.
 		c.dpsTip = tipLines(c.dps == null ? w("noDps") : null, none ? null : dpsParts(n, in, seconds), c.expDps == null
-			? null : w("expDps", c.expDps) + "<br>" + w("expectedHow"), c.dps == null ? null : w("perSecond"), warning
+			? null : w("expDps", c.expDps) + "<br>" + w("expectedHow"), c.dps == null ? null : w("perSecond", over == null
+			? "the whole kill" : over), warning
 			? w("unsureExpected") : null);
 		if (warning)
 		{
@@ -431,7 +445,7 @@ final class SidePanelModel
 				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
 			}
 			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
-				+ w(soon ? "luckSoon" : "luckRolls");
+				+ (soon ? w("luckSoon") : covers(over));
 			return c;
 		}
 		List<String> tip = new ArrayList<>(4);
@@ -447,9 +461,15 @@ final class SidePanelModel
 			tip.add(SIGN_RULE);
 		}
 		// T-286: what it covers.
-		tip.add(w("luckCovers"));
+		tip.add(covers(over));
 		c.luckTip = String.join("<br>", tip);
 		return c;
+	}
+
+	/** T-286, T-294: what luck covers, the whole kill's boss and adds or one side's fights. */
+	static String covers(String over)
+	{
+		return w("luckCovers", over == null ? "the whole kill: boss and adds" : over);
 	}
 
 	/**
@@ -515,7 +535,7 @@ final class SidePanelModel
 				rows.add(new Source("Not matched to an attack", warning ? "weapon damage"
 					: "weapon damage (average " + number(Math.round(unmatchedExpected)) + ")", warning ? null
 					: Collections.singletonList("weapon damage"), number(unmatched), whole <= 0 ? 0
-					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1, null));
+					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1));
 			}
 			// T-258: expected with no damage is the thrall's (its splats are in the weapons' rows): no row, a word.
 			else if (card != null && unmatchedExpected >= 0.5)
@@ -531,7 +551,7 @@ final class SidePanelModel
 			{
 				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
 					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
-					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1, null));
+					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1));
 			}
 		}
 		if (rows.isEmpty())
@@ -589,8 +609,7 @@ final class SidePanelModel
 		// T-276: a special's row says so, "Blazing blowpipe (spec)".
 		String name = w.special ? w.name + SPEC : w.name;
 		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
-			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite, weaponTooltip(w, name, Math.round(100
-			* share) + "%", dps, exp, warning));
+			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite);
 		s.rate = dps != null;
 		return s;
 	}
@@ -610,23 +629,6 @@ final class SidePanelModel
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * T-085, T-276: a weapon row's details on hover, the same lines on every row, plain text (SidePanelStyle.tip escapes
-	 * any tag): the name; damage against expected and its share; hits against their chance; the average and biggest hit;
-	 * the rate while attacking, or a special's word that it has none.
-	 */
-	static String weaponTooltip(WeaponRow w, String name, String share, String dps, String exp, boolean warning)
-	{
-		return name + "<br>Damage " + number(w.damage) + (w.expectedKnown && !warning ? DOT + "expected " + number(Math.round(
-			w.expected)) : "") + " (" + share + " of yours)<br>Hit " + w.landed + " of " + w.attacks + (w.attacks > 0 ? " ("
-			+ Math.round(100.0 * w.landed / w.attacks) + "%)" : "") + (w.landedKnown > 0 && !warning ? DOT + "expected "
-			+ Math.round(100.0 * w.landedExpected / w.landedKnown) + "%" : "") + (w.landed > 0 ? "<br>Average hit "
-			+ oneDecimal((double) Math.max(0, w.damage) / w.landed) + DOT + "biggest " + w.biggest + (w.maxHit > 0 && !warning
-			? " of max " + w.maxHit : "") : "") + (dps != null ? "<br>While attacking: " + dps + " DPS" + (exp != null ? DOT
-			+ "expected " + exp : "") + " (" + duration(w.ticks * SECONDS_PER_TICK) + ")<br>" + w("rowDps") : w.special ? "<br>"
-			+ w("specialNoDps") : "");
 	}
 
 	/** A style's colour (spec section 2); a special's is its style's mixed 70% toward white. */

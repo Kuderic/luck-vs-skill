@@ -248,7 +248,6 @@ public class SidePanelRateTest
 		// The gear's rate, 30 / 2.4 s, as the DPS box reads it.
 		final PanelSnapshot.Source row = t.damage.rows.get(0);
 		assertEquals("12.5 dps · exp 12.5", row.sub);
-		assertTrue(row.tooltip, row.tooltip.contains("While attacking: 12.5 DPS · expected 12.5 (0:09)"));
 		// The card's line: 120 over the whole 32 ticks, idle included.
 		assertEquals(120 / (32 * LedgerRows.SECONDS_PER_TICK), num(t.card.expDps), 0.05);
 	}

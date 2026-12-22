@@ -60,6 +60,8 @@ final class SidePanelPartySection
 		{
 			return;
 		}
+		// T-294: the side of the switch the card shows.
+		t = t.view(SidePanelFight.target);
 		shown = t;
 		if (!shows(t))
 		{

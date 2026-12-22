@@ -49,13 +49,19 @@ public class SidePanelDamageTargetTest
 		final PanelSnapshot.Source halberd = row(t.byTarget.get(BOSS), "Noxious halberd");
 		final PanelSnapshot.Source bossBow = row(t.byTarget.get(BOSS), "Zaryte crossbow");
 		// The crossbow's four bolts at Araxxor himself, none of the eight at the araxytes.
-		assertTrue(bossBow.tooltip, bossBow.tooltip.contains("<br>Hit 3 of 4 "));
-		assertTrue(halberd.tooltip, halberd.tooltip.contains(" of 48 ("));
+		// T-294: the rows' hovers are gone; the attacks each side's rows are built from.
+		final SidePanelModel.Input in = SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor());
+		assertNotNull(bossBow);
+		assertEquals(4, attacks(in.bossOnly, "Zaryte crossbow"));
+		assertNotNull(halberd);
+		assertEquals(48, attacks(in.bossOnly, "Noxious halberd"));
 		final PanelSnapshot.Source addsBow = row(t.byTarget.get(ADDS), "Zaryte crossbow");
-		assertTrue(addsBow.tooltip, addsBow.tooltip.contains(" of 8 ("));
+		assertNotNull(addsBow);
+		assertEquals(8, attacks(in.addsOnly, "Zaryte crossbow"));
 		assertNull(find(t.byTarget.get(ADDS), "Noxious halberd"));
 		final PanelSnapshot.Source allBow = row(t.byTarget.get(ALL), "Zaryte crossbow");
-		assertTrue(allBow.tooltip, allBow.tooltip.contains(" of 12 ("));
+		assertNotNull(allBow);
+		assertEquals(12, attacks(in, "Zaryte crossbow"));
 	}
 
 	@Test
@@ -70,8 +76,6 @@ public class SidePanelDamageTargetTest
 		assertTrue(all + " > " + boss, all > boss);
 		// 48 every 5 ticks, over the time spent shooting them (each bolt's tick and the cooldown after it).
 		assertEquals(16.0, adds, 0.05);
-		// The tooltips follow too.
-		assertTrue(row(t.byTarget.get(BOSS), "Zaryte crossbow").tooltip.contains("4"));
 	}
 
 	@Test
@@ -110,8 +114,8 @@ public class SidePanelDamageTargetTest
 		assertNotNull(t.byTarget);
 		assertNull(t.byTarget.get(ADDS).damage);
 		assertTrue(t.byTarget.get(ADDS).note, t.byTarget.get(ADDS).note.startsWith("0:03 on the adds, not scored."));
-		final PanelSnapshot.Source bow = row(t.byTarget.get(BOSS), "Twisted bow");
-		assertTrue(bow.tooltip, bow.tooltip.contains("<br>Hit 18 of 24 "));
+		assertNotNull(row(t.byTarget.get(BOSS), "Twisted bow"));
+		assertEquals(24, attacks(SidePanelTargetExamples.input(SidePanelTargetExamples.zulrah()).bossOnly, "Twisted bow"));
 	}
 
 	@Test
@@ -187,6 +191,19 @@ public class SidePanelDamageTargetTest
 			}
 		}
 		return null;
+	}
+
+	/** A weapon's attacks in an input's view: what its row is built from. */
+	private static int attacks(SidePanelModel.Input in, String name)
+	{
+		for (SidePanelModel.WeaponRow w : SidePanelWeaponRows.rows(in.view))
+		{
+			if (w.name.equals(name))
+			{
+				return w.attacks;
+			}
+		}
+		throw new AssertionError("no " + name);
 	}
 
 	private static String hintText(PanelSnapshot.TargetView v)

@@ -230,8 +230,6 @@ final class SidePanelWeaponRows
 			w.landedExpected += a.landedChance;
 			w.landedKnown++;
 		}
-		w.maxHit = Math.max(w.maxHit, a.maxHit);
-		w.biggest = Math.max(w.biggest, a.biggest);
 		if (a.mean >= 0)
 		{
 			w.expected += a.mean;
@@ -264,8 +262,6 @@ final class SidePanelWeaponRows
 		c.landed = r.landed;
 		c.landedExpected = r.landedExpected;
 		c.landedKnown = r.landedKnown;
-		c.maxHit = r.maxHit;
-		c.biggest = r.biggest;
 		c.itemId = r.itemId;
 		c.spell = r.spell;
 		c.style = r.style;
