@@ -15,8 +15,7 @@ import org.junit.Test;
  * T-294 (Eric, 2026-12-21 19:38 to 20:35, of a live Yama fight where the card read {@code Kill DPS 11.5 · exp 10.9} over a
  * Dark Demonbane row of {@code 11.8 dps · exp 10.1}: "The card should follow which is selected: boss only, add, all"):
  * one boss · adds · all switch, on the card, for the card, Party and Damage; the party update carries the boss's and the
- * adds' figures; each view's rate over its own time, with time not attacking counted in boss and all while the room is
- * open.
+ * adds' figures; each view's rate over its own fights' time.
  */
 public class SidePanelOneSwitchTest
 {
@@ -91,66 +90,6 @@ public class SidePanelOneSwitchTest
 			final List<String> drawn = SidePanelProbe.drawn(view);
 			assertTrue(drawn.toString(), drawn.contains(new String[]{"Boss DPS ", "Adds DPS ", "Kill DPS "}[v]));
 		}
-	}
-
-	// ---- time not attacking ----
-
-	/** 17 ticks between fights while the room was open (157 on the wall at 1:24 against the panel's 140). */
-	@Test
-	public void timeNotAttackingCountsInBossAndAll()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
-		assertEquals(139, r.room.getCombatTicks());
-		r.room.dead = 17;
-		assertEquals(156, r.room.getCombatTicks());
-		final PanelSnapshot.FightTab t = tab(r);
-		// All: 10.9 to 9.8. Boss: 8.9 to 7.7, the ticks between fights being the boss not attacked. Adds: unchanged.
-		assertEquals("9.8", t.card(ALL).expDps);
-		assertEquals("7.7", t.card(BOSS).expDps);
-		assertEquals("20.3", t.card(ADDS).expDps);
-		// Luck's seconds are the rolls' time: standing still isn't part of them.
-		final PanelSnapshot.FightTab before = tab(SidePanelTargetExamples.yama());
-		assertEquals(before.card(BOSS).luckTime, t.card(BOSS).luckTime);
-		assertEquals(before.card(ALL).luckTime, t.card(ALL).luckTime);
-		final Encounter[] parts = SidePanelModel.parts(r.room);
-		assertEquals(17, parts[0].dead);
-		assertEquals(0, parts[1].dead);
-		// No fight's own ticks change: the debug log's fight END lines keep their combatTicks.
-		int fights = 0;
-		for (Fight f : r.room.getFights())
-		{
-			fights += f.getCombatTicks();
-		}
-		assertEquals(139, fights);
-	}
-
-	@Test
-	public void ticksAwayCountOnlyWhenThePlayerComesBack()
-	{
-		final Encounter room = SidePanelTargetExamples.yama().room;
-		final int before = room.getCombatTicks();
-		room.idle += 30;
-		// Walked off: nothing yet, and nothing if no attack or kill follows.
-		assertEquals(before, room.getCombatTicks());
-		room.noteAttack(1L);
-		assertEquals(before + 30, room.getCombatTicks());
-		room.idle += 5;
-		room.keepIdle();
-		assertEquals(before + 35, room.getCombatTicks());
-	}
-
-	/** Eric, 20:04: "I want players who are afk for a lot of the fight to have low dps." */
-	@Test
-	public void standingStillForMostOfTheKillReadsAQuarterOfTheRate()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
-		final double attacking = Double.parseDouble(tab(r).card(BOSS).dps);
-		// The boss's fights held 114 ticks; standing still four times as long, as 50 attacking and 200 still.
-		r.room.dead = 4 * 114;
-		final PanelSnapshot.FightTab t = tab(r);
-		assertTrue(t.card(BOSS).dps, Double.parseDouble(t.card(BOSS).dps) <= attacking / 4 + 0.05);
-		assertTrue(t.card(ALL).dps, Double.parseDouble(t.card(ALL).dps) <= Double.parseDouble(tab(
-			SidePanelTargetExamples.yama()).card(ALL).dps) / 2);
 	}
 
 	// ---- the party ----

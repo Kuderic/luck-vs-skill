@@ -190,7 +190,6 @@ final class SidePanelModel
 		}
 		Encounter boss = new Encounter(room.getName(), room.getRaid(), room.getStartMillis());
 		Encounter adds = new Encounter(room.getName(), room.getRaid(), room.getStartMillis());
-		boss.dead = room.dead;
 		int addDamage = 0;
 		for (Fight f : room.getFights())
 		{

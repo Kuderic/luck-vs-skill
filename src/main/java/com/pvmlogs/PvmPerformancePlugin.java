@@ -4427,7 +4427,6 @@ public class PvmPerformancePlugin extends Plugin
 	// Ends the room open now on its kill. Ended rather than dropped, so the kill stays on the overlay to read.
 	private void closeRoom(long now)
 	{
-		currentEncounter.keepIdle();
 		currentEncounter.end(now);
 		// The export rebuilds its rooms from the fights alone, so the fight the kill closed on carries the boundary into the
 		// file.
@@ -4648,7 +4647,6 @@ public class PvmPerformancePlugin extends Plugin
 			attackDueTick = NEVER;
 			lastBookedThrowTick = NEVER;
 			lastAttackFromProjectile = false;
-			roomIdle();
 			return;
 		}
 		if (deadInRaid)
@@ -4795,7 +4793,6 @@ public class PvmPerformancePlugin extends Plugin
 		// fight; gone from a player who stayed (a burrow), the run to her once she is back is what counts (T-097).
 		if (away != null)
 		{
-			roomIdle();
 			return;
 		}
 		// The trip totals take the same ticks as they happen, so the share shown in whole-trip mode moves during a fight
@@ -4809,15 +4806,6 @@ public class PvmPerformancePlugin extends Plugin
 			&& currentEncounter.isEngaged();
 		// Every tick from the first attack is the fight's time (T-239: on cooldown or idle, no longer told apart).
 		current.recordTickSpent(roomEngaged);
-	}
-
-	// T-294: a tick of the open room's with none of its fights counting it: time not attacking, for the side panel's clock.
-	private void roomIdle()
-	{
-		if (currentEncounter != null && !currentEncounter.isEnded() && currentEncounter.isEngaged())
-		{
-			currentEncounter.idle++;
-		}
 	}
 
 	// The hidden per-account key holding the blowpipe dart last seen (T-015).

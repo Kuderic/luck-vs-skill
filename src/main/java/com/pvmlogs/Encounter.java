@@ -203,23 +203,8 @@ class Encounter
 	// When the room's last attack was booked (T-089). 0 before the first.
 	private long lastAttackMillis;
 
-	/**
-	 * T-294: ticks with no fight of the room's open (or one held) once it is engaged; {@link #idle} held until the
-	 * room's next attack or its kill, so a walk away that never comes back counts nothing. In the room's clock and the
-	 * boss part's ({@code SidePanelModel.parts}); no fight's.
-	 */
-	int dead;
-	int idle;
-
-	void keepIdle()
-	{
-		dead += idle;
-		idle = 0;
-	}
-
 	void noteAttack(long now)
 	{
-		keepIdle();
 		engaged = true;
 		lastAttackMillis = Math.max(lastAttackMillis, now);
 	}
@@ -586,7 +571,7 @@ class Encounter
 
 	int getCombatTicks()
 	{
-		int total = dead;
+		int total = 0;
 		for (Fight fight : fights)
 		{
 			total += fight.getCombatTicks();
@@ -600,7 +585,7 @@ class Encounter
 	 */
 	int getScoredCombatTicks()
 	{
-		int total = dead;
+		int total = 0;
 		for (Fight fight : fights)
 		{
 			if (fight.isScored())
