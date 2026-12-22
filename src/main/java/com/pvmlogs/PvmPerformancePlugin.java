@@ -5163,11 +5163,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleAnimationChanged(AnimationChanged event)
 	{
-		// T-147: another player's special at the open fight's target, from their animation and weapon: drains by players
-		// outside the RuneLite party, whose counters never reach us. Only players aimed at the target, on this event.
-		if (event.getActor() instanceof Player && event.getActor() != client.getLocalPlayer() && current != null
-			&& !current.isEnded() && event.getActor().getInteracting() instanceof NPC
-			&& ((NPC) event.getActor().getInteracting()).getIndex() == current.getTargetIndex())
+		// T-147: another player's special at an npc, from their animation and weapon: drains by players outside the RuneLite
+		// party, whose counters never reach us. Only players aimed at an npc, on this event. T-298: with or without a fight
+		// open on it, so an opener thrown before the player's own first hit counts; its drain waits on the npc's index.
+		if (event.getActor() instanceof Player && event.getActor() != client.getLocalPlayer()
+			&& event.getActor().getInteracting() instanceof NPC)
 		{
 			drain.onOtherPlayerAnimation((Player) event.getActor(), (NPC) event.getActor().getInteracting());
 		}
