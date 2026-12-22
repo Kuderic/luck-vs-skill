@@ -64,6 +64,14 @@ final class PanelSnapshot
 			return this;
 		}
 
+		/** T-294: the tabs for the switch's sides, boss, adds and all; null with no switch. */
+		List<PartyTab> byView;
+
+		PartyTab view(int v)
+		{
+			return byView == null ? this : byView.get(Math.min(v, 2));
+		}
+
 		PartyTab party(long key)
 		{
 			this.partyKey = key;
@@ -214,6 +222,15 @@ final class PanelSnapshot
 		PartyRow echo(boolean echo)
 		{
 			this.echo = echo;
+			return this;
+		}
+
+		/** T-294: a member's whole-room figures standing in for a side of the switch. */
+		boolean whole;
+
+		PartyRow whole(boolean w)
+		{
+			whole = w;
 			return this;
 		}
 
@@ -370,6 +387,8 @@ final class PanelSnapshot
 		Text luckWord = Text.NONE;
 		String luckTip;
 		String luckWords;
+		/** T-294: the DPS line's label, the view's: {@code Kill}, {@code Boss} or {@code Adds}. */
+		String what = "Kill";
 
 		KillCard(boolean live, String boss, Color tint, int icon, String sub, List<String> subShort, String corner,
 			String clock)
@@ -440,6 +459,8 @@ final class PanelSnapshot
 		final Sources damage;
 		final String note;
 		final String empty;
+		/** T-294: the kill card as this view shows it. */
+		KillCard card;
 
 		TargetView(String label, Sources damage, String note, String empty)
 		{
@@ -475,6 +496,12 @@ final class PanelSnapshot
 		Sources damage(int target)
 		{
 			return byTarget == null ? damage : byTarget.get(Math.min(target, byTarget.size() - 1)).damage;
+		}
+
+		/** T-294: the card as the switch shows it. */
+		KillCard card(int target)
+		{
+			return byTarget == null ? card : byTarget.get(Math.min(target, byTarget.size() - 1)).card;
 		}
 	}
 

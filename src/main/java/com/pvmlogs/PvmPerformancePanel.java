@@ -135,6 +135,7 @@ class PvmPerformancePanel extends PluginPanel
 		};
 		partySection = new SidePanelPartySection(folds);
 		fightTab = new SidePanelFight(new Actions(), folds, icons, partySection);
+		fightTab.repick = () -> apply(shown);
 		JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -479,6 +480,20 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			in.othersDamage += f.getOthersDamage();
 		}
+		// T-294: others' damage and the clock on each side of the switch, split by the fights' targets.
+		Encounter[] parts = SidePanelModel.parts(room);
+		if (parts != null)
+		{
+			in.split = new double[4];
+			for (int v = 0; v < 2; v++)
+			{
+				for (Fight f : parts[v].getFights())
+				{
+					in.split[2 * v] += f.getOthersDamage();
+				}
+				in.split[2 * v + 1] = new Numbers(of(parts[v])).clock;
+			}
+		}
 		// The player's own row, as they send it; it has an id of its own: the dev loopback's echo is a member with the
 		// player's party id.
 		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(in.live ? LuckVsSkillUpdate.LIVE
@@ -695,7 +710,7 @@ class PvmPerformancePanel extends PluginPanel
 		// for your row in the party's meter.
 		PanelSnapshot.FightTab fight = snapshot.fight != null ? snapshot.fight : shown == null ? null : shown.fight;
 		shown = new PanelSnapshot(fight, null, snapshot.party);
-		PanelSnapshot.KillCard card = fight == null ? null : fight.card;
+		PanelSnapshot.KillCard card = fight == null ? null : fight.card(SidePanelFight.target);
 		partySection.setYours(card == null || !card.live ? null : card.dps, card == null || !card.live ? null
 			: card.expDps);
 		partySection.apply(snapshot.party);

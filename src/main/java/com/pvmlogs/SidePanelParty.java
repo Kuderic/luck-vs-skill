@@ -160,6 +160,8 @@ final class SidePanelParty
 		 * shown back, for testing. Shown, but never counted: not taken from others, not in the total, not ranked.
 		 */
 		boolean echo;
+		/** T-294: a side of the switch shown from the whole room's figures: the member sends no split. */
+		boolean whole;
 
 		Member(long id, String name, boolean you, LuckVsSkillUpdate figures)
 		{
@@ -172,6 +174,19 @@ final class SidePanelParty
 		Color colour()
 		{
 			return you ? YOU : COLOURS[Math.floorMod(slot, COLOURS.length)];
+		}
+
+		/** T-294: as one side of the switch shows it, 0 the boss, 1 the adds; its whole room's, marked, when not sent. */
+		Member view(int v)
+		{
+			double[] f = v == 0 ? figures.b : figures.ad;
+			Member m = new Member(id, name, you, f == null ? figures : figures.part(f));
+			m.left = left;
+			m.slot = slot;
+			m.avatar = avatar;
+			m.echo = echo;
+			m.whole = f == null;
+			return m;
 		}
 	}
 
@@ -244,6 +259,8 @@ final class SidePanelParty
 		 * every member who hasn't shared is taken as in it, as before.
 		 */
 		Set<Long> inFight;
+		/** T-294: others' damage and the clock's seconds on the boss, then on the adds; null with no switch. */
+		double[] split;
 	}
 
 	/** T-209: the members who haven't shared and were in the fight: all of them where that isn't known. */
@@ -267,7 +284,32 @@ final class SidePanelParty
 	// ---- the model ----
 
 	/** The party's block on the Fight tab for {@code in} (T-176; it was the Party tab). */
+	/** T-294: with the room's switch, a tab for each side of it too: boss, adds, then the whole room. */
 	static PartyTab party(Input in)
+	{
+		PartyTab t = one(in);
+		if (in.split != null)
+		{
+			List<Member> all = new ArrayList<>(in.members);
+			List<PartyTab> views = new ArrayList<>();
+			for (int v = 0; v < 2; v++)
+			{
+				in.members.clear();
+				for (Member m : all)
+				{
+					in.members.add(m.view(v));
+				}
+				in.othersDamage = (int) in.split[2 * v];
+				in.seconds = in.split[2 * v + 1];
+				views.add(one(in));
+			}
+			views.add(t);
+			t.byView = views;
+		}
+		return t;
+	}
+
+	static PartyTab one(Input in)
 	{
 		boolean sharing = false;
 		for (Member m : in.members)
@@ -382,7 +424,8 @@ final class SidePanelParty
 		// T-134: all their damage: the weapon's and their thrall, recoil and damage over time.
 		int all = f.all();
 		double rate = rate(f, seconds);
-		String[] dmg = {compact(all), String.format(Locale.ENGLISH, "%.1f", rate), share(all, total)};
+		String a = m.whole ? APPROX : "";
+		String[] dmg = {a + compact(all), a + String.format(Locale.ENGLISH, "%.1f", rate), share(all, total)};
 		// T-247: expected damage against all of it: the weapon's expected and the same other damage, luck-neutral, as the
 		// card's expected DPS has it. Unknown without an expectation.
 		double expected = f.e > 0 ? f.e + Math.max(0, f.o) : Double.NaN;
@@ -390,7 +433,7 @@ final class SidePanelParty
 		boolean luckKnown = f.p >= 0;
 		String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
 			: "";
-		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
+		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg).whole(m.whole)
 			.with(m.avatar).echo(m.echo).luck(luckKnown ? f.p : Double.NaN, luckWords, false).rate(rate, dmg[1])
 			.expected(expected, Double.isNaN(expected) ? "" : compact((int) Math.round(expected)), expRate,
 				Double.isNaN(expRate) ? "" : String.format(Locale.ENGLISH, "%.1f", expRate));

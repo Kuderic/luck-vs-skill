@@ -74,28 +74,38 @@ final class PartyShare
 	 */
 	static LuckVsSkillUpdate build(int kind, Encounter room, Iterable<FightTimeline.Attack> attacks, int raidNumber)
 	{
-		LedgerRows.Scope scope = LedgerRows.of(room);
-		LedgerRows.Numbers n = new LedgerRows.Numbers(scope);
-		LuckVsSkillUpdate u = new LuckVsSkillUpdate();
+		LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(figures(room));
 		u.k = kind;
 		u.r = room.getName();
 		u.rs = room.getStartMillis();
 		u.rn = room.getRaid() == null ? null : room.getRaid().getDisplayName();
 		u.ri = room.getRaid() == null ? 0 : raidNumber;
-		u.d = n.damage;
-		// T-134: the player's other damage, so the Party meter shows all of it.
-		u.o = n.other;
-		u.e = wire(n.expected);
-		u.st = Math.max(0, scope.scoredCombatTicks());
-		u.a = Math.max(0, scope.attacksMade());
-		u.ct = Math.max(0, scope.combatTicks());
+		u.a = Math.max(0, room.getAttacksMade());
 		u.kill = kind == ROOM_END && room.isKilled();
-		u.p = wire(n.percentile);
-		u.ls = u.p < 0 || Double.isNaN(n.luck) ? 0 : wire(n.luck);
+		// T-294: the boss's part and the adds', for the Party section's switch.
+		Encounter[] parts = SidePanelModel.parts(room);
+		if (parts != null)
+		{
+			u.b = figures(parts[0]);
+			u.ad = figures(parts[1]);
+		}
 		// T-239: Execution, uptime, idle ticks, the setup's costs and shares and the damage taken are no longer worked
 		// out: left as the update's unknowns (-1, or 0 for the counts).
 		u.w = rows(attacks);
 		return u;
+	}
+
+	/**
+	 * A room's or part's {@code d, o, e, st, ct, p, ls}: the weapon's damage, T-134 the other damage (so the Party meter
+	 * shows all of it), the expected, the scored and whole clocks, luck's percentile and seconds.
+	 */
+	static double[] figures(Encounter room)
+	{
+		LedgerRows.Scope s = LedgerRows.of(room);
+		LedgerRows.Numbers n = new LedgerRows.Numbers(s);
+		double p = wire(n.percentile);
+		return new double[]{n.damage, n.other, wire(n.expected), Math.max(0, s.scoredCombatTicks()),
+			Math.max(0, s.combatTicks()), p, p < 0 || Double.isNaN(n.luck) ? 0 : wire(n.luck)};
 	}
 
 	/**

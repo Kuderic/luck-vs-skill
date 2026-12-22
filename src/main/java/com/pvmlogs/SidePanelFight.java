@@ -61,6 +61,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 	Rows rows;
 	SidePanelFold damage;
 	Switch targets;
+	/** T-294: the panel's whole snapshot shown again on a pick, the party with it; null to show this tab's alone. */
+	Runnable repick;
 
 	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons, SidePanelPartySection party)
 	{
@@ -97,7 +99,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				targets.set(target, t.byTarget.get(target).note);
 			}
-			else if (d != null)
+			if (d != null)
 			{
 				damage.setHint(d.hint.text);
 				damage.setTooltip(d.tooltip);
@@ -193,8 +195,9 @@ final class SidePanelFight extends JPanel implements Scrollable
 					words[i] = t.byTarget.get(i).label.toLowerCase(java.util.Locale.ENGLISH);
 					tips[i] = w("show." + words[i]);
 				}
+				// T-294: on the card's clock line, since it governs the card, Party and Damage.
 				targets = new Switch(words, tips, target, this::pick);
-				damage.setHintComponent(targets);
+				head.add(targets);
 			}
 			add(damage);
 		}
@@ -241,11 +244,15 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return b;
 	}
 
-	/** T-099: the switch clicked: every update shows that view from now on, this one at once. */
+	/** T-099: the switch clicked: every update shows that view from now on, this one at once; T-294 the party's too. */
 	void pick(int view)
 	{
 		target = view;
-		if (last != null)
+		if (repick != null)
+		{
+			repick.run();
+		}
+		else if (last != null)
 		{
 			apply(last);
 		}
@@ -347,10 +354,22 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
 		}
 
+		/** T-294: the switch at the right of the clock's line. */
+		@Override
+		public void doLayout()
+		{
+			for (java.awt.Component s : getComponents())
+			{
+				Dimension d = s.getPreferredSize();
+				s.setBounds(getWidth() - PAD_X - d.width, TILE_EDGE + 20 + Math.max(ICON, Type.TITLE.lineHeight() + 2
+					+ Type.SMALL.lineHeight()) + (Type.CLOCK.lineHeight() - 6 - d.height) / 2, d.width, d.height);
+			}
+		}
+
 		@Override
 		public String getToolTipText(MouseEvent e)
 		{
-			KillCard c = tab == null ? null : tab.card;
+			KillCard c = tab == null ? null : tab.card(target);
 			if (c == null)
 			{
 				return null;
@@ -420,7 +439,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 			int run()
 			{
-				return t.card != null ? card(t.card) : title(t.header);
+				return t.card != null ? card(t.card(target)) : title(t.header);
 			}
 
 			/** A raid's title, or a fight's before its first attack: icon, name and line on the left, the clock right. */
@@ -540,7 +559,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				y += 4;
 				int x = left + TILE_PAD;
-				x += text("Kill DPS ", Type.SMALL, SECONDARY, x, y, right - x);
+				x += text(c.what + " DPS ", Type.SMALL, SECONDARY, x, y, right - x);
 				x += text(c.dps == null ? LedgerRows.UNKNOWN : c.dps, Type.SMALL, VALUE, x, y,
 					right - x);
 				if (c.expDps != null)
