@@ -31,8 +31,8 @@ final class SidePanelModel
 	static final String BOSS = "Boss";
 	static final String ADDS = "Adds";
 	static final String ALL = "All";
-	/** T-099: the switch's default, the boss: what players compare weapons by. */
-	static final int DEFAULT_TARGET = 0;
+	/** T-099, T-295: the switch's default, all: the rows then add up to the card, which covers the boss and its adds. */
+	static final int DEFAULT_TARGET = 2;
 	static final String WHOLE_KILL = w("wholeKill");
 	/** T-132: the card's label in a RuneLite party. */
 	static final String PARTY = "party";

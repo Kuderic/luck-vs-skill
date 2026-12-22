@@ -39,7 +39,27 @@ public class SidePanelDamageTargetTest
 			labels.add(v.label);
 		}
 		assertEquals("[Boss, Adds, All]", labels.toString());
-		assertEquals(0, SidePanelModel.DEFAULT_TARGET);
+		// T-295: opens on all, so the rows add up to the card (boss and adds).
+		assertEquals(2, SidePanelModel.DEFAULT_TARGET);
+	}
+
+	/**
+	 * T-295 (Eric, 2026-12-18 and 12-21, at Yama: the card's exp over a weapon row's lower exp read as a bug): Damage opens
+	 * on all, so its rows add up to the card's damage (boss and adds). A row's rate is still over its own attacks: a weaker
+	 * weapon's can sit under the card's (here the halberd's 9.7 under 10.1), so only the sum is pinned.
+	 */
+	@Test
+	public void theDefaultViewsRowsAddUpToTheCard()
+	{
+		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
+		final PanelSnapshot.TargetView shown = t.byTarget.get(SidePanelModel.DEFAULT_TARGET);
+		assertEquals("All", shown.label);
+		int sum = 0;
+		for (PanelSnapshot.Source s : shown.damage.rows)
+		{
+			sum += Integer.parseInt(s.damage.replace(",", ""));
+		}
+		assertTrue(shown.note, shown.note.startsWith(String.format("%,d on the boss and adds", sum)));
 	}
 
 	@Test
@@ -137,13 +157,14 @@ public class SidePanelDamageTargetTest
 	// ---- no lag: the switch is a structure change, on a click only ----
 
 	@Test
-	public void theTabShowsTheBossFirstAndAClickRebuildsItOnce()
+	public void theTabShowsAllFirstAndAClickRebuildsItOnce()
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		final SidePanelFight view = panel.fightTab();
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
 		view.apply(t);
-		assertEquals(BOSS, SidePanelFight.target());
+		// T-295: all first, so the rows add up to the card.
+		assertEquals(ALL, SidePanelFight.target());
 		final int built = view.builds();
 		// The same snapshot again: no rebuild.
 		view.apply(t);

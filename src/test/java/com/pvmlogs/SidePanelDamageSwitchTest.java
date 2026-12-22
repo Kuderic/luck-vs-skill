@@ -21,7 +21,8 @@ import org.junit.Test;
  */
 public class SidePanelDamageSwitchTest
 {
-	private static final String NOTE = "1,504 on the boss over 2:40. Luck and skill cover the whole kill.";
+	/** T-295: the switch opens on all, so each pill's tooltip ends with the all view's note. */
+	private static final String NOTE = "1,888 on the boss and adds over 3:06. Luck and Kill DPS cover the whole kill.";
 
 	@After
 	public void reset()
@@ -35,9 +36,9 @@ public class SidePanelDamageSwitchTest
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
 		final SidePanelFold.Switch s = view.targets();
-		// T-207: a segmented control, the boss's pill picked.
+		// T-207: a segmented control; T-295: the all pill picked.
 		assertEquals("[boss, adds, all]", s.words().toString());
-		assertEquals(0, s.picked());
+		assertEquals(2, s.picked());
 		// In the header, beside its title: the switch is the section's hint.
 		assertTrue(s.getParent() == view.damage());
 	}
@@ -47,7 +48,8 @@ public class SidePanelDamageSwitchTest
 	{
 		final SidePanelFold.Switch s = tab(SidePanelTargetExamples.araxxor()).targets();
 		// T-207: each choice's own words first, then the view's facts.
-		assertEquals("Show the boss only " + NOTE, Tips.plain(tipAt(s, 0)));
+		// T-295: the boss pill says the card and Party still count the adds.
+		assertEquals("Show the boss only The card and Party still count the adds. " + NOTE, Tips.plain(tipAt(s, 0)));
 		assertEquals("Show the adds only", s.tip(1));
 		assertEquals("Show the boss and the adds together", s.tip(2));
 		for (int i = 0; i < 3; i++)
@@ -61,7 +63,8 @@ public class SidePanelDamageSwitchTest
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
 		final int built = view.builds();
-		click(view.targets(), 0);
+		// T-295: all is the picked pill.
+		click(view.targets(), 2);
 		assertEquals(built, view.builds());
 		click(view.targets(), 1);
 		assertEquals(built + 1, view.builds());
@@ -80,12 +83,12 @@ public class SidePanelDamageSwitchTest
 		final int width = s.getPreferredSize().width;
 		final int layouts = SidePanelProbe.layouts(() ->
 		{
-			move(s, 2);
+			move(s, 0);
 			assertEquals(Cursor.HAND_CURSOR, s.getCursor().getType());
 			exit(s);
 			assertEquals(Cursor.DEFAULT_CURSOR, s.getCursor().getType());
-			// Over the picked pill: no hand, it does nothing.
-			move(s, 0);
+			// Over the picked pill (T-295: all): no hand, it does nothing.
+			move(s, 2);
 			assertEquals(Cursor.DEFAULT_CURSOR, s.getCursor().getType());
 		});
 		// No rebuild and no new width, so no layout.
