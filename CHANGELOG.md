@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+- **One switch for the side panel:** a boss · adds · all switch on the kill card now sets what the card, the party table and the damage rows cover, so their numbers always count the same hits. It opens on the boss.
+- **Parties:** the party table can rank by damage to the boss or to its adds. A member on an older version shows whole-kill numbers marked `~` until they update.
+- **DPS on the boss:** time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss.
+- **Parties:** a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
+- **Weapon rows:** a weapon row no longer has a hover; its DPS is on the row.
+
 ## 1.0.3
 - **The Moons of Peril:** the Blue, Blood and Eclipse Moons now each get a kill card, luck and a party row, their enraged phase included.
 - **Parties:** a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin.

@@ -13,6 +13,7 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
     - your damage and its expected damage, and other damage of yours (burn, poison and the like);
     - your attacks, combat ticks and the kill;
     - your luck (its percentile and seconds);
+    - the same figures for the boss alone and for its adds, when the room has adds;
     - up to 8 attack rows, each a weapon or spell by its game id, with its attacks, landings, damage and expected damage.
   - **Never sent:** your name (members see it from RuneLite's party, as in any party plugin), your armour, location, stats or account.
   - The plugin also reads the special attacks your party members' clients announce (RuneLite's Special Attack Counter and Better Party Defence send them), to follow the Defence they drain.
