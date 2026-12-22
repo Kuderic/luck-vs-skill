@@ -33,6 +33,8 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
 ## Changelog
+**1.0.3:** the Moons of Peril (Blue, Blood and Eclipse) now each get a kill card, luck and a party row, their enraged phase included; a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin; and the Fractured Archive's Smorks, Dreadnoth the Jellied and Dagon'hai Elder now open a fight.
+
 **1.0.2:** in a party, another member's arrows are no longer counted as your attacks, which made expected damage read too high; a boss fought after a Tombs of Amascut raid is no longer filed under the raid; the party table's column names no longer look like buttons; hovering luck, a weapon row or a party member says what the number covers; and the message after Save debug log names the folder.
 
 **1.0.1:** the Doom of Mokhaiotl's shield (with a demonbane weapon) and burrowed form can't be missed, and Vorkath takes half damage during his acid special, so luck reads more accurately. Two overlay timers are now one setting.
