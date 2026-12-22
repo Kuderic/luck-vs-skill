@@ -123,6 +123,12 @@ class Fight
 
 	private int combatTicks;
 	private boolean attacking;
+	/**
+	 * T-300: the player's last attack was at one of this boss's swatted adds (a boulder, a scarab swarm, a siphon), set by
+	 * the plugin where it books one. From then until the next attack at the boss no tick is this fight's: nothing could
+	 * be added to its damage or its expected in that time, so it is no part of the rate either.
+	 */
+	boolean atAdds;
 	// This session's attack-by-attack and tick-by-tick record (T-035), fed from the methods below where each counts, so
 	// its sums are the fight's. Transient: never saved, null for a fight read from history or with recording off.
 	private transient FightTimeline timeline;
@@ -585,6 +591,7 @@ class Fight
 	/** An attack thrown at this fight's target. */
 	void recordAttackMade()
 	{
+		atAdds = false;
 		attacking = true;
 		combatTicks++;
 		attacksMade++;
@@ -611,7 +618,7 @@ class Fight
 	 */
 	void recordTickSpent(boolean roomEngaged)
 	{
-		if (attacking || roomEngaged)
+		if ((attacking || roomEngaged) && !atAdds)
 		{
 			combatTicks++;
 			if (timeline != null)

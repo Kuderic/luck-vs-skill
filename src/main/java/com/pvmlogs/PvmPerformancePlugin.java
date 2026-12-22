@@ -4717,9 +4717,9 @@ public class PvmPerformancePlugin extends Plugin
 				}
 				if (onAdd && !onWeakAdd)
 				{
-					// At one of the boss's adds (T-084): its tick is time in the boss's fight, as a tick on cooldown; nothing
-					// about it is scored.
-					current.recordTickSpent(false);
+					/* At one of the boss's adds (T-084): nothing about it is scored. T-300: nor is its time the boss's fight's,
+					 * from here until the next attack at the boss (Fight.atAdds). */
+					current.atAdds = true;
 				}
 				return;
 			}

@@ -1,6 +1,5 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import net.runelite.api.gameval.NpcID;
@@ -18,8 +17,8 @@ import org.junit.Test;
  *
  * <p>The kill he wrote about, build {@code 2a52cbe} at [28985] to [29043] and [29128] to [29186], is one of the five
  * without: 23 attacks, every one at a boulder, none at her. Boulders are swatted in passing (T-153): their ticks are
- * her fight's and nothing of them is scored, so that kill read 1,064 over 458 ticks. What would change it is the rule
- * for time spent on a boss's adds, not a list of her forms.
+ * her fight's and nothing of them is scored, so that kill read 1,064 over 458 ticks. What changes it is the rule for
+ * time spent on a boss's adds, not a list of her forms: T-300, {@link AddsTimeTest}.
  */
 public class BabaBouldersTest
 {
@@ -40,40 +39,5 @@ public class BabaBouldersTest
 		assertFalse(EncounterGroup.isUnattackable(NpcID.PMOON_BLOOD_BOSS_INVIS));
 		assertFalse(EncounterGroup.isUnattackable(NpcID.PMOON_BLUE_BOSS_INVIS));
 		assertFalse(EncounterGroup.isUnattackable(NpcID.PMOON_ECLIPSE_BOSS_INVIS));
-	}
-
-	/** The fight's clock over one 58-tick boulder stretch, by the plugin's two lines: an attack's tick, and every other tick unless the target's form is listed. */
-	private static int clock(int form, int attacksAtHer, int attacksAtBoulders)
-	{
-		final Fight fight = new Fight("Ba-Ba", NpcID.TOA_BABA, 1, 2130, 1_000L, RaidType.TOMBS_OF_AMASCUT, 3);
-		fight.recordAttackMade();
-		final int before = fight.getCombatTicks();
-		for (int i = 0; i < attacksAtHer; i++)
-		{
-			fight.recordAttackMade();
-		}
-		for (int i = 0; i < attacksAtBoulders; i++)
-		{
-			fight.recordTickSpent(false);
-		}
-		for (int tick = attacksAtHer + attacksAtBoulders; tick < 58; tick++)
-		{
-			if (!EncounterGroup.isUnattackable(form))
-			{
-				fight.recordTickSpent(true);
-			}
-		}
-		return fight.getCombatTicks() - before;
-	}
-
-	@Test
-	public void aBoulderStretchKeepsItsClockWhicheverWayItWasSpent()
-	{
-		// 2026-12-19, [70656] to [70714]: ten attacks at her, two at boulders.
-		assertEquals(58, clock(NpcID.TOA_BABA_DIGGING, 10, 2));
-		// 2026-12-22, [28985] to [29043]: eleven at boulders, none at her.
-		assertEquals(58, clock(NpcID.TOA_BABA_DIGGING, 0, 11));
-		// What a listed form does to the same stretch (the Wardens' charging one): only the attacks' own ticks are left.
-		assertEquals(12, clock(NpcID.TOA_WARDEN_ELIDINIS_PHASE3_CHARGING, 10, 2));
 	}
 }
