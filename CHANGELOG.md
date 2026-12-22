@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+- **The Moons of Peril:** the Blue, Blood and Eclipse Moons now each get a kill card, luck and a party row, their enraged phase included.
+- **Parties:** a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin.
+- **The Fractured Archive:** the Smorks, Dreadnoth the Jellied and the Dagon'hai Elder now open a fight.
+
 ## 1.0.2
 - **Parties:** another member's arrows are no longer counted as your attacks, which made your expected damage read too high (seen at the Wardens).
 - **Tombs of Amascut:** a boss you fight after a raid is no longer filed under the raid.
