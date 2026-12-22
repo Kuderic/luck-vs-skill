@@ -3417,10 +3417,9 @@ public class PvmPerformancePlugin extends Plugin
 			damageModifiers.onNpcAnimation((NPC) event.getActor());
 		}
 		final Player me = client.getLocalPlayer();
-		// T-264: another player's special at the open fight's target: drains by players outside the RuneLite party.
-		if (event.getActor() instanceof Player && event.getActor() != me && inFight()
-			&& event.getActor().getInteracting() instanceof NPC
-			&& ((NPC) event.getActor().getInteracting()).getIndex() == current.getTargetIndex())
+		// T-264: another player's special at an npc. T-298: whatever the fight, so a partner's opener thrown before the
+		// player's own first hit drains too; the drain waits on the npc's index for the fight.
+		if (event.getActor() instanceof Player && event.getActor() != me && event.getActor().getInteracting() instanceof NPC)
 		{
 			drain.onOtherPlayerAnimation((Player) event.getActor(), (NPC) event.getActor().getInteracting());
 		}
