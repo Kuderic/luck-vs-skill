@@ -5874,11 +5874,23 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** Ends the room open now. */
+	/**
+	 * Ends a room, and keeps it as the last one finished when something was thrown in it. T-301: kept here for every
+	 * caller. It was kept only where the next room opens, so a raid's last room, ended by {@link #trackRaid} on the way
+	 * out, was never kept and the panel fell back to the room before it (the Wardens' phase 2 after phase 3).
+	 */
 	private void endRoom(Encounter room, long now)
 	{
-		if (room != null && !room.isEnded())
+		if (room != null)
 		{
-			room.end(now);
+			if (!room.isEnded())
+			{
+				room.end(now);
+			}
+			if (room.hasAttempts())
+			{
+				lastFinishedEncounter = room;
+			}
 		}
 	}
 
@@ -6208,14 +6220,7 @@ public class PvmPerformancePlugin extends Plugin
 		// room would have run from a glance at 4191 to a kill at 4896, twice the 351 ticks of the kill (T-020).
 		if (opensRoom(currentEncounter, fight))
 		{
-			if (currentEncounter != null)
-			{
-				endRoom(currentEncounter, now);
-				if (currentEncounter.hasAttempts())
-				{
-					lastFinishedEncounter = currentEncounter;
-				}
-			}
+			endRoom(currentEncounter, now);
 			currentEncounter = new Encounter(name, raidType, now);
 			if (currentRaid != null)
 			{
@@ -6253,11 +6258,8 @@ public class PvmPerformancePlugin extends Plugin
 			currentRaid = null;
 		}
 		// A room does not span two raids, nor a raid and the world outside it.
-		if (currentEncounter != null)
-		{
-			endRoom(currentEncounter, now);
-			currentEncounter = null;
-		}
+		endRoom(currentEncounter, now);
+		currentEncounter = null;
 		raidType = now_;
 		olmPhase = null;
 		deadInRaid = false;
