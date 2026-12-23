@@ -9088,6 +9088,12 @@ public class PvmPerformancePlugin extends Plugin
 		if (currentEncounter != null)
 		{
 			endRoom(currentEncounter, now, "a raid began or ended");
+			// T-301: kept as openEncounterFor keeps it. It wasn't, so on leaving a raid the panel fell back to the room
+			// before the last (the Wardens' phase 2 after phase 3).
+			if (currentEncounter.hasAttempts())
+			{
+				lastFinishedEncounter = currentEncounter;
+			}
 			currentEncounter = null;
 		}
 		endRoom(setAsideRun, now, "a raid began or ended");
