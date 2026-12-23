@@ -15,7 +15,7 @@ An accurate DPS box and party DPS meter for bossing, with the luck of every kill
 <tr><td valign="top">The side panel in a live duo fight<br>(the partner's name is covered)</td><td valign="top">The DPS overlay</td></tr>
 </table>
 
-Every number explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+The kill card and the party rows explain themselves on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## Privacy
 - **One download:** the OSRS Wiki DPS calculator's monster data, at most once a week.
@@ -33,6 +33,8 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
 ## Changelog
+**1.0.4:** one boss · adds · all switch on the kill card now sets what the card, the party table and the damage rows cover; time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss; and a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
+
 **1.0.3:** the Moons of Peril (Blue, Blood and Eclipse) now each get a kill card, luck and a party row, their enraged phase included; a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin; and the Fractured Archive's Smorks, Dreadnoth the Jellied and Dagon'hai Elder now open a fight.
 
 **1.0.2:** in a party, another member's arrows are no longer counted as your attacks, which made expected damage read too high; a boss fought after a Tombs of Amascut raid is no longer filed under the raid; the party table's column names no longer look like buttons; hovering luck, a weapon row or a party member says what the number covers; and the message after Save debug log names the folder.
