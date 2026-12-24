@@ -317,10 +317,6 @@ class BossRules
 		 * decided by whether another player is there (T-106).
 		 */
 		boolean evenWithOthers;
-		/** T-219: the splat lands {@link #ticksAfterAnim} ticks after the boss started this animation; any time when left out. */
-		Integer afterBossAnim;
-		/** T-219: {lowest, highest} ticks after {@link #afterBossAnim}. */
-		int[] ticksAfterAnim;
 	}
 
 

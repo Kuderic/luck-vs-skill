@@ -63,14 +63,11 @@ final class RoomDamage
 
 	/**
 	 * T-219: the rule that makes a splat the game shows as another's the room's even with other players there: one marked
-	 * {@code evenWithOthers} whose state (if any) is open, whose amounts hold it (or a killing splat capped below them), and,
-	 * with {@code afterBossAnim}, that lands {@code ticksAfterAnim} after the boss last started that animation. Null for
-	 * none.
-	 *
-	 * @param ticksSince ticks since the boss last started an animation, or a negative number for not since the fight began
+	 * {@code evenWithOthers} whose state (if any) is open and whose amounts hold it (or a killing splat capped below them).
+	 * T-304: the P3 Warden's skull goes by its states, not by an animation seen first. Null for none.
 	 */
 	static BossRules.RoomDamageRule mechanicFor(List<BossRules.RoomDamageRule> rules, int amount, int left,
-		Predicate<String> open, java.util.function.IntUnaryOperator ticksSince)
+		Predicate<String> open)
 	{
 		if (rules == null)
 		{
@@ -78,27 +75,11 @@ final class RoomDamage
 		}
 		for (BossRules.RoomDamageRule r : rules)
 		{
-			if (!r.evenWithOthers || r.amounts == null || r.amounts.length != 2 || r.state != null && !open.test(r.state))
+			if (r.evenWithOthers && r.amounts != null && r.amounts.length == 2 && (r.state == null || open.test(r.state))
+				&& (amount >= r.amounts[0] && amount <= r.amounts[1] || amount < r.amounts[0] && amount > 0 && amount == left))
 			{
-				continue;
+				return r;
 			}
-			boolean inRange = amount >= r.amounts[0] && amount <= r.amounts[1];
-			boolean cappedKill = amount < r.amounts[0] && amount > 0 && amount == left;
-			if (!inRange && !cappedKill)
-			{
-				continue;
-			}
-			if (r.afterBossAnim != null)
-			{
-				int since = ticksSince.applyAsInt(r.afterBossAnim);
-				int lo = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[0] : 0;
-				int hi = r.ticksAfterAnim != null && r.ticksAfterAnim.length == 2 ? r.ticksAfterAnim[1] : 0;
-				if (since < lo || since > hi)
-				{
-					continue;
-				}
-			}
-			return r;
 		}
 		return null;
 	}

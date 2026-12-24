@@ -338,9 +338,6 @@ public class PvmPerformancePlugin extends Plugin
 	private boolean attackIsPunish;
 	private final ArrayDeque<Integer> punishAnimTicks = new ArrayDeque<>();
 	private int lastBossAnim = NEVER;
-	// T-219: the tick each animation of the fought boss last started, for a room-damage rule that follows one (the P3
-	// Warden's skull mechanic, the tick after 9680). Cleared at a fight's start.
-	private final Map<Integer, Integer> bossAnimTicks = new HashMap<>();
 	// T-177: the core's damage passed on to a Warden on this tick (its total and the fight), and the tick of the player's
 	// last splat on the core: a passed-on with no core splat beside it is a core hit the client never showed.
 	private int passedOnTick = NEVER;
@@ -1274,10 +1271,10 @@ public class PvmPerformancePlugin extends Plugin
 		// T-106: another's splat with no other player there is the room's (Araxxor's Ruptura explosions, his own cleave).
 		final int others = hitsplat.isOthers() ? otherPlayersNear() : 0;
 		final int leftBefore = health.remaining(index, tick);
-		// T-219: a mechanic's damage is the room's even with other players there (the P3 Warden's skull, a 200 the tick after
-		// her 9680): a boss rule says so.
-		final BossRules.RoomDamageRule mechanic = hitsplat.isOthers() && others > 0 ? mechanicRuleFor(npc, amount, leftBefore,
-			tick) : null;
+		// T-219: a mechanic's damage is the room's even with other players there (the P3 Warden's skull, a 200 as she comes
+		// back): a boss rule says so.
+		final BossRules.RoomDamageRule mechanic = hitsplat.isOthers() && others > 0 ? mechanicRuleFor(npc, amount, leftBefore)
+			: null;
 		final HitsplatKind kind = mechanic != null ? HitsplatKind.ROOM
 			: RoomDamage.kindOf(HitsplatKind.of(false, hitsplat.isOthers(), type), others);
 		switch (kind)
@@ -1397,16 +1394,12 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** T-219: the boss rule that makes another's splat on this npc the room's even with others there, or null. */
-	private BossRules.RoomDamageRule mechanicRuleFor(NPC npc, int amount, int leftBefore, int tick)
+	private BossRules.RoomDamageRule mechanicRuleFor(NPC npc, int amount, int leftBefore)
 	{
 		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
 		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
 		return boss == null ? null : RoomDamage.mechanicFor(boss.roomDamage, amount, leftBefore,
-			state -> damageModifiers.isOpen(npc, state), anim ->
-			{
-				final Integer at = bossAnimTicks.get(anim);
-				return at == null ? -1 : tick - at;
-			});
+			state -> damageModifiers.isOpen(npc, state));
 	}
 
 	/** The players in the scene besides the local player (T-106): whether another's splat can be another player's. */
@@ -3815,7 +3808,6 @@ public class PvmPerformancePlugin extends Plugin
 		final int tick = tick();
 		final int anim = npc.getAnimation();
 		lastBossAnim = anim;
-		bossAnimTicks.put(anim, tick);
 		final BossRules.MeleePunish punish = punishRuleFor(npc.getId());
 		if (punish != null && anim == punish.onBossAnim)
 		{
@@ -5721,7 +5713,6 @@ public class PvmPerformancePlugin extends Plugin
 		// all.
 		punishAnimTicks.clear();
 		lastBossAnim = NEVER;
-		bossAnimTicks.clear();
 		current = new Fight(Text.removeTags(npc.getName()), npc.getId(), npc.getIndex(),
 			maxHp, now,
 			raidType, raidCounter);
