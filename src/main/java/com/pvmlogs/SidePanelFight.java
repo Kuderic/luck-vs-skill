@@ -536,11 +536,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 					Text word = c.luckWord.text.isEmpty() ? Text.small("rolling",
 						SECONDARY) : c.luckWord;
 					text(word.text, word.type, word.colour, x, top + (valueLine - word.type.lineHeight()) / 2, room);
-					// T-277: live, the bar is always there; its marker from the fifth attack.
-					if (c.live)
-					{
-						track(x, trackY, room, c.luckP, luckInk(c.luckP));
-					}
+					// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
+					track(x, trackY, room, c.luckP, luckInk(c.luckP));
 				}
 				else
 				{
