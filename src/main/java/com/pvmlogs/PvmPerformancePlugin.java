@@ -7749,11 +7749,14 @@ public class PvmPerformancePlugin extends Plugin
 				specThrowTick = specFiredTick;
 				final Player me = client.getLocalPlayer();
 				final Actor aimed = me == null ? null : me.getInteracting();
-				specThrowNpcIndex = aimed instanceof NPC ? ((NPC) aimed).getIndex() : -1;
+				/* T-305: the fight's target when the player is interacting with nothing as the energy falls. Without it a
+				 * Soul Rend that missed then was never booked: 20 of the 38 misses in Eric's logs of 2026-12-16 to 12-23. */
+				final NPC at = aimed instanceof NPC ? (NPC) aimed : targetNpc;
+				specThrowNpcIndex = at == null ? -1 : at.getIndex();
 				noteThrowKnown(specFiredTick, specThrowNpcIndex, "special's energy");
-				if (thrown.missShowsNothing() && aimed instanceof NPC)
+				if (thrown.missShowsNothing() && at != null)
 				{
-					pendingSpecial = new PendingSpecial(specFiredTick, (NPC) aimed, thrown);
+					pendingSpecial = new PendingSpecial(specFiredTick, at, thrown);
 				}
 			}
 			unspentSpecDrops.addLast(specFiredTick);
