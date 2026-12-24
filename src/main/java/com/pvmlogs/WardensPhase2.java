@@ -54,6 +54,12 @@ final class WardensPhase2
 		return POISE.contains(npcId) ? Kind.POISE : CORE.contains(npcId) ? Kind.CORE : null;
 	}
 
+	/** T-303: whether an npc is one of her poise forms (the core in). */
+	static boolean poise(int npcId)
+	{
+		return POISE.contains(npcId);
+	}
+
 	/** Whether an npc is the core itself (the one the player hits, named "Core" once its tags are stripped). */
 	static boolean isCore(int npcId)
 	{
