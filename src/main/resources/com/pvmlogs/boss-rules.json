@@ -468,10 +468,24 @@
         "source": "OSRS Wiki, read 2026-10-28: Tumeken's Warden / Elidinis' Warden: phase 3 -30 (no lower than 120 of 150), and after the enrage, which resets the base to 180, -60, no lower than 120 again. The enrage keeps the same npc id, so its reset is not seen. DPS calc floor 120 agrees."
       },
       "roomDamage": [
-        {"name": "the skull mechanic", "label": "skull mechanic", "tip": "the skull mechanic cleared in phase 3, hurting the Warden as she comes back", "amounts": [200, 200], "afterBossAnim": 9680, "ticksAfterAnim": [1, 1], "evenWithOthers": true, "source": "T-219. Eric's duo Tombs of 2026-11-11 (pvm-debug-20261111-231111, build 14c2164, read in place): four splats of exactly 200, type 17, on Tumeken's Warden (11762), each the tick after she started 9680 coming back from her untargetable form (11764): [7726], [7792], [7876], [7961]. Four of four, so a strong reading, not a measured fact. OSRS Wiki, read 2026-11-12, Tumeken's Warden: 'Damage dealt to the Warden from successfully clearing the skull mechanic in phase 3', no amount given. The room's even with the partner there: no player's hit is a fixed 200 on that tick."}
+        {"name": "the skull mechanic", "label": "skull mechanic", "tip": "the skull mechanic cleared in phase 3, hurting the Warden as she comes back", "amounts": [200, 200], "state": "away", "evenWithOthers": true, "source": "T-219. Eric's duo Tombs of 2026-11-11 (pvm-debug-20261111-231111, build 14c2164, read in place): four splats of exactly 200, type 17, on Tumeken's Warden (11762), each as she came back from her untargetable form (11764): [7726], [7792], [7876], [7961]. OSRS Wiki, read 2026-11-12, Tumeken's Warden: 'Damage dealt to the Warden from successfully clearing the skull mechanic in phase 3', no amount given. The room's even with the partner there: no player's hit is a fixed 200 as she comes back. T-304: the 200 comes on the tick she starts 9680 or the tick after, and on her own tick the animation can be read after the splat (Eric's 12-22 duo, master 1f7cdf1, pvm-debug-20261222-043433: [88832] and [89051] logged before their 9680, [88899] and [88984] after it), so the rule goes by the states opened by her untargetable form and by 9680, not by the animation seen first."},
+        {"name": "the skull mechanic", "label": "skull mechanic", "tip": "the skull mechanic cleared in phase 3, hurting the Warden as she comes back", "amounts": [200, 200], "state": "back", "evenWithOthers": true, "source": "T-304: the same 200 when 9680 was read on the tick before (the other half of the rule above)."}
       ],
       "damageModifiers": {
         "states": [
+          {
+            "name": "away",
+            "startOnNpcId": [11764],
+            "endOnBossAnim": [9680],
+            "maxTicks": 40,
+            "source": "T-304. From her untargetable form (11764), which she wears 11 to 23 ticks before the skull mechanic's 200 in 54 of Eric's logged returns (12-09 to 12-22), until she starts 9680 coming back. 9680 read after the 200 on its own tick leaves it open for that splat ([88832], [89051] of 12-22). 40 ticks at most, should 9680 be missed."
+          },
+          {
+            "name": "back",
+            "startOnBossAnim": [9680],
+            "ticks": 2,
+            "source": "T-304. The tick she starts 9680 coming back and the next: the 200 lands on the next when 9680 is read the tick before ([7726] to [7961] of 11-11; [88899], [88984] of 12-22)."
+          },
           {
             "name": "enraged",
             "startOnHpAtMost": 0.05,
