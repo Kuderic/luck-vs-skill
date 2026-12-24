@@ -528,7 +528,7 @@ class TargetHealth
 	static boolean refilledToFull(int lastMax, int lastHp, int lastId, int npcId, int hp, int base, int countedSince)
 	{
 		return lastMax == base && lastHp >= 0 && lastId == npcId && hp == base && countedSince == 0
-			&& hp - lastHp > barTolerance(base) && WardensPhase2.kindOf(npcId) != WardensPhase2.Kind.POISE;
+			&& hp - lastHp > barTolerance(base) && !WardensPhase2.poise(npcId);
 	}
 
 	/**
@@ -667,7 +667,10 @@ class TargetHealth
 		final Entry e = byIndex.get(index);
 		if (left < 0 || e == null || hudFresh(e, tick))
 		{
-			return left;
+			// T-303: the P2 Warden's poise bar fills as she's hit: what caps a hit is what it still takes to fill. The hit
+			// that fills it is cut to that, one landing on it full deals nothing (Eric's logs of 12-09 to 12-22: the last
+			// poise hit of each stretch short, an attack after it a 0 or no splat).
+			return left >= 0 && e != null && WardensPhase2.poise(e.hudId) ? e.hudMax - left : left;
 		}
 		final BossRules.Boss boss = rules.forNpc(e.npcId);
 		final int margin = boss == null ? 0 : Math.max(0, boss.countedHpMargin);
