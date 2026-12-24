@@ -84,7 +84,7 @@ final class SidePanelProbe
 		cg.dispose();
 		g.setColor(new Color(0x191919));
 		g.fillRect(cw, 0, SCROLLBAR, h);
-		g.setColor(SidePanelStyle.SELECTED);
+		g.setColor(net.runelite.client.ui.ColorScheme.DARKER_GRAY_HOVER_COLOR);
 		g.fillRect(cw + 3, 2, SCROLLBAR - 6, Math.max(40, Math.min(h - 4, 900 * h / Math.max(900, h) - 4)));
 		g.dispose();
 		return img;

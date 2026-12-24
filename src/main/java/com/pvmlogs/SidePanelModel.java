@@ -517,14 +517,26 @@ final class SidePanelModel
 		List<Source> rows = new ArrayList<>(weapons.size() + 4);
 		if (!weapons.isEmpty())
 		{
-			weapons.sort((a, b) -> Integer.compare(b.damage, a.damage));
+			// T-306: a style's colour for its first weapon, a step darker for each one after, in the order first used (the
+			// list's, before the sort). Ordinary attacks only, so opening with another weapon's special doesn't move the
+			// main one off its colour.
+			Map<Object, Color> shades = new LinkedHashMap<>();
+			for (WeaponRow w : weapons)
+			{
+				if (!w.special)
+				{
+					shades.put(w.name, shades.merge(w.style, styleColour(w), (a, b) -> a.darker()));
+				}
+			}
+			weapons.sort((a, b) -> b.damage - a.damage);
 			int held = 0;
 			double heldExpected = 0;
 			for (WeaponRow w : weapons)
 			{
 				held += w.damage;
 				heldExpected += w.expected;
-				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning));
+				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning,
+					shades.getOrDefault(w.name, styleColour(w))));
 			}
 			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
 			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
@@ -577,10 +589,9 @@ final class SidePanelModel
 	 * one that drains on landing (a warhammer) what landed against its chance, {@code 1 spec (landed, chance 70%)} (T-112
 	 * item 6).
 	 */
-	static Source weapon(WeaponRow w, double share, boolean warning)
+	static Source weapon(WeaponRow w, double share, boolean warning, Color shade)
 	{
-		String count = w.attacks + (w.special ? (w.attacks == 1 ? " spec" : " specs") : (w.attacks == 1 ? " attack"
-			: " attacks"));
+		String count = w.attacks + (w.special ? " spec" : " attack") + (w.attacks == 1 ? "" : "s");
 		double seconds = w.ticks * SECONDS_PER_TICK;
 		String dps = !w.special && w.ticks > 0 ? oneDecimal(Math.max(0, w.damage) / seconds) : null;
 		String exp = dps != null && w.expectedKnown && !warning ? oneDecimal(w.expected / seconds) : null;
@@ -609,7 +620,7 @@ final class SidePanelModel
 		// T-276: a special's row says so, "Blazing blowpipe (spec)".
 		String name = w.special ? w.name + SPEC : w.name;
 		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
-			share, styleColour(w.style, w.special), sprite >= 0 ? -1 : w.itemId, sprite);
+			share, w.special ? towardWhite(shade, 0.7) : shade, sprite >= 0 ? -1 : w.itemId, sprite);
 		s.rate = dps != null;
 		return s;
 	}
@@ -631,12 +642,11 @@ final class SidePanelModel
 		return null;
 	}
 
-	/** A style's colour (spec section 2); a special's is its style's mixed 70% toward white. */
-	static Color styleColour(FightTimeline.Style style, boolean special)
+	/** A style's colour (spec section 2). T-306: a special's is its own weapon's shade mixed 70% toward white. */
+	static Color styleColour(WeaponRow w)
 	{
-		Color base = style == FightTimeline.Style.RANGED ? RANGED : style == FightTimeline.Style.MAGIC
-			? MAGIC : style == FightTimeline.Style.MELEE ? MELEE : SECONDARY;
-		return special ? towardWhite(base, 0.7) : base;
+		return w.style == FightTimeline.Style.RANGED ? RANGED : w.style == FightTimeline.Style.MAGIC
+			? MAGIC : w.style == FightTimeline.Style.MELEE ? MELEE : SECONDARY;
 	}
 
 	/** {@code 8 burn}: the player's other damage on the scored fights, kind by kind. */

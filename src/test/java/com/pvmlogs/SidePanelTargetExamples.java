@@ -157,6 +157,30 @@ final class SidePanelTargetExamples
 				FightTimeline.Style.RANGED, 5, SidePanelTimelineExamples.hits(12, 47, 30, 0, 55), 33, 58, 0.74, 0)));
 	}
 
+	/**
+	 * T-306: an Alchemical Hydra kill shaped on Eric's picture of 2026-12-23: the Dragon hunter crossbow, the Blazing
+	 * blowpipe and the blowpipe's specials; {@code third} adds the Bow of faerdhinen. Made-up hits, not a log's.
+	 */
+	static Room hydra(boolean third)
+	{
+		final FightTimeline.Style ranged = FightTimeline.Style.RANGED;
+		final SidePanelTimelineExamples.Stretch bow = weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, ranged, 4,
+			new int[]{28, 0, 31, 25}, 20, 38, 0.75, 0);
+		final SidePanelTimelineExamples.Stretch pipe = weapon("Blazing blowpipe", ItemID.TOXIC_BLOWPIPE_ORNAMENT, ranged, 2,
+			new int[]{14, 0, 22, 17, 9, 25, 0, 19, 12, 21}, 13, 30, 0.76, 0);
+		return room("Alchemical Hydra", new Leg("Alchemical Hydra", NpcID.HYDRABOSS, 5,
+			hydraCrossbow(6),
+			new SidePanelTimelineExamples.Stretch("Blazing blowpipe", ItemID.TOXIC_BLOWPIPE_ORNAMENT, ranged, true, 2,
+				new int[]{38, 24}, 19, 45, 0.76, 0),
+			pipe, third ? bow : hydraCrossbow(4)));
+	}
+
+	private static SidePanelTimelineExamples.Stretch hydraCrossbow(int attacks)
+	{
+		return weapon("Dragon hunter crossbow", ItemID.DRAGONHUNTER_XBOW, FightTimeline.Style.RANGED, 5,
+			SidePanelTimelineExamples.hits(attacks, 44, 0, 58, 31), 30, 61, 0.74, 0);
+	}
+
 	/** The room read as the panel reads a kill: its own view, and each side's of the switch. */
 	/**
 	 * T-294: a Yama room shaped on Eric's of 2026-12-21 at 1:24 (log {@code pvm-debug-20261221-113003.log}, the room
