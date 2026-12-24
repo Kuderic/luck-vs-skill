@@ -2347,10 +2347,19 @@ public class PvmPerformancePlugin extends Plugin
 	 * sample, and the ticks after it read as idle. Booked now, on the drop's
 	 * tick, at the npc aimed at, expected at once and landing nothing. Not when
 	 * the cast route booked this cast already.
+	 *
+	 * <p>T-310: and only with a spell in hand (one clicked onto an npc, or a staff's set spell). Magic experience with
+	 * no damage paid while a bow, a melee weapon or a powered staff is held is no attack of that weapon's: a spell
+	 * cast beside the fight (an alchemy, a cure, a teleport out, Spellbook Swap), whatever it pays. It was booked as
+	 * a missed attack with the weapon's whole expected: 95 times in Eric's logs of 2026-10-31 to 12-21 (38 at the Doom
+	 * of Mokhaiotl, 18 at the Alchemical Hydra, 6 at Vorkath), 27 of them in place of his real attack, whose
+	 * projectile was then refused as thrown too soon after it. No list of spells: a powered staff's own attack pays
+	 * nothing when it misses (OSRS Wiki, Powered staff), and a bow or a blade never pays Magic.
 	 */
 	private void bookSplash(XpLedger.Award award, int tick)
 	{
-		if (!award.splash() || !inFight() || withinTicks(tick, lastCastBookedTick, 1))
+		if (!award.splash() || !inFight() || withinTicks(tick, lastCastBookedTick, 1)
+			|| combatCalc.timelineSpell() == null)
 		{
 			return;
 		}
