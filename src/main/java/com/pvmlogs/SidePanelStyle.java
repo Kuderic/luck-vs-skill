@@ -69,7 +69,6 @@ final class SidePanelStyle
 	// ---- fills ----
 	static final Color PANEL = ColorScheme.DARK_GRAY_COLOR;
 	static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
-	static final Color SELECTED = ColorScheme.DARKER_GRAY_HOVER_COLOR;
 	/** T-198: a folded section's card under the mouse, and an open header's ground under it: a step lighter. */
 	static final Color CARD_HOVER = new Color(0x323232);
 	static final Color TRACK = new Color(0x3A3A3A);
