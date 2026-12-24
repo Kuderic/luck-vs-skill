@@ -58,8 +58,44 @@ public class OthersProjectilesTest
 	public void withABowOrAStaffInHandItCanBe()
 	{
 		assertFalse(PvmPerformancePlugin.heldMelee(held(95, false, false, false, false, false), 100));
-		// The bow back in hand on the tick before.
-		assertFalse(PvmPerformancePlugin.heldMelee(held(95, true, true, true, true, false), 100));
+		// The bow back in hand by the tick it was thrown on, two before it sets off.
+		assertFalse(PvmPerformancePlugin.heldMelee(held(95, true, true, true, false, false), 100));
+	}
+
+	/**
+	 * T-302: Eric's Theatre of Blood of 2026-12-23, Nylocas Vasilias, from {@code master}'s log (build {@code 1f7cdf1}).
+	 * The Saradomin sword in hand to [133865] and the Eye of Ayak from [133866]; another player's Eye of Ayak bolt from
+	 * his tile sets off on [133867] and was booked as his cast thrown on 133865, with the sword. His own cast is the
+	 * experience of [133867], and its projectile sets off on [133869]. Until this the rule also asked for the sword on
+	 * the tick before the bolt set off, so the tick after a switch from melee was open to any neighbour.
+	 */
+	@Test
+	public void aNeighboursProjectileOnTheTickAfterASwitchFromMeleeIsNotHis()
+	{
+		final Map<Integer, Boolean> held = held(133862, true, true, true, true, false, false, false, false, false);
+		// The neighbour's bolt: thrown, if his, on 133865, with the sword.
+		assertTrue(PvmPerformancePlugin.heldMelee(held, 133867));
+		// His own first cast after the switch, thrown on 133867, and the next, thrown on 133870.
+		assertFalse(PvmPerformancePlugin.heldMelee(held, 133869));
+		assertFalse(PvmPerformancePlugin.heldMelee(held, 133872));
+		// The same room, [133885]: the sword to 133883, the blowpipe from 133884, and another player's dart (1384; his
+		// own is 1122) on 133885. His own first dart was thrown on 133885 and set off on 133887.
+		final Map<Integer, Boolean> dart = held(133880, true, true, true, true, false, false, false, false);
+		assertTrue(PvmPerformancePlugin.heldMelee(dart, 133885));
+		assertFalse(PvmPerformancePlugin.heldMelee(dart, 133887));
+	}
+
+	@Test
+	public void hisOwnFirstCastAfterASwitchIsStillHisHoweverSoonItIsThrown()
+	{
+		// The switch shows on 104. Thrown on that very tick (T-229: a cast on the switch's tick was the new staff's), its
+		// projectile sets off on 106: the staff was in hand on the tick it was thrown.
+		final Map<Integer, Boolean> held = held(100, true, true, true, true, false, false, false);
+		assertFalse(PvmPerformancePlugin.heldMelee(held, 106));
+		// Thrown a tick later, as a swap is usually wielded (T-065).
+		assertFalse(PvmPerformancePlugin.heldMelee(held, 107));
+		// Only a projectile that would have had to be thrown before the switch showed is refused.
+		assertTrue(PvmPerformancePlugin.heldMelee(held, 105));
 	}
 
 	@Test
