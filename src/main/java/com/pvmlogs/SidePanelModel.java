@@ -425,10 +425,11 @@ final class SidePanelModel
 			return c;
 		}
 		boolean spread = !Double.isNaN(n.percentile);
+		String covers = n.flat ? w("notRandom") : covers(over);
 		c.luckP = n.percentile;
 		if (!spread)
 		{
-			c.luckWord = Text.small(n.expected <= 0 ? "no data" : "no spread", MUTED);
+			c.luckWord = Text.small(n.expected <= 0 ? "no data" : n.flat ? "not random" : "no spread", MUTED);
 		}
 		if (live)
 		{
@@ -445,7 +446,7 @@ final class SidePanelModel
 				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
 			}
 			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
-				+ (soon ? w("luckSoon") : covers(over));
+				+ (soon ? w("luckSoon") : covers);
 			return c;
 		}
 		List<String> tip = new ArrayList<>(4);
@@ -454,14 +455,14 @@ final class SidePanelModel
 			c.luckWords = luckWords(n.percentile, n.damage, n.expected, n.luck);
 			tip.add(c.luckWords);
 		}
-		if (n.expected > 0 && !Double.isNaN(n.luck))
+		if (!Double.isNaN(n.luck))
 		{
 			// T-276: the dealt-against-expected line above says it; four lines in all.
 			c.luckTime = luckTime(n.luck);
 			tip.add(SIGN_RULE);
 		}
 		// T-286: what it covers.
-		tip.add(covers(over));
+		tip.add(covers);
 		c.luckTip = String.join("<br>", tip);
 		return c;
 	}

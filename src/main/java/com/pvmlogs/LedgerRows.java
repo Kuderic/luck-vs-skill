@@ -205,6 +205,11 @@ final class LedgerRows
 		/** T* - T: positive when the rolls saved time. */
 		final double luck;
 		/**
+		 * T-309: hits that can't miss and barely vary (the Wardens' phase 2, a Void Flare) have no luck to measure: an sd
+		 * under 2% of the expected, so {@link #percentile} and {@link #luck} are NaN. An unknown spread (-1) isn't this.
+		 */
+		final boolean flat;
+		/**
 		 * T-134 (Eric, 2026-10-31: "DPS should include thralls as part of your dps", and "All your damage"): the weapon's
 		 * damage and the player's other damage (damage over time) over the scored clock.
 		 */
@@ -228,11 +233,13 @@ final class LedgerRows
 			// Rates over the time the damage and expected damage come from: the scored fights. A room with unscored fights in
 			// it (the Sire's respiratory systems, T-020) would otherwise spread the damage gap over time spent elsewhere
 			// and overstate luck's seconds, and understate DPS (T-023). The clock in the title stays the whole room's.
-			luck = expected <= 0 || expected + other <= 0 || scoredClock <= 0
+			double v = s.damageVariance();
+			flat = v >= 0 && v < 0.0004 * expected * expected;
+			luck = flat || expected <= 0 || expected + other <= 0 || scoredClock <= 0
 				? Double.NaN : scoredClock * (damage - expected) / (expected + other);
 			dps = scoredClock <= 0 ? Double.NaN : (damage + other) / scoredClock;
 			expectedDps = scoredClock <= 0 || expected <= 0 ? Double.NaN : (expected + other) / scoredClock;
-			double p = expected > 0 ? DamageMoments.percentile(damage, expected, s.damageVariance()) : -1;
+			double p = expected > 0 && !flat ? DamageMoments.percentile(damage, expected, v) : -1;
 			percentile = p < 0 ? Double.NaN : p;
 		}
 	}

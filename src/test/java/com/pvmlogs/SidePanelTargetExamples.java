@@ -72,7 +72,9 @@ final class SidePanelTargetExamples
 					{
 						line.markLatestSpecial();
 					}
-					f.recordExpected(st.maxHit, st.accuracy, st.expected, st.expected * st.expected / 3);
+					// T-309: a hit that can't miss at Yama's adds is a max hit every time: no spread (Eric's logs: sd 0.0).
+					f.recordExpected(st.maxHit, st.accuracy, st.expected, st.accuracy == 1 && name.equals("Yama") ? 0
+						: st.expected * st.expected / 3);
 					if (amount > 0)
 					{
 						f.recordDamageDealt(amount, 0L, true);
