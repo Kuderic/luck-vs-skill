@@ -1120,7 +1120,7 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean coreClosed(int fromId, int toId)
 	{
 		return (fromId == NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED || fromId == NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED)
-			&& WardensPhase2.kindOf(toId) == WardensPhase2.Kind.POISE;
+			&& WardensPhase2.poise(toId);
 	}
 
 	/**
@@ -1151,7 +1151,7 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean coreClosedFor(int scoredNpcId, int liveId)
 	{
 		return WardensPhase2.kindOf(scoredNpcId) == WardensPhase2.Kind.CORE
-			&& WardensPhase2.kindOf(liveId) == WardensPhase2.Kind.POISE;
+			&& WardensPhase2.poise(liveId);
 	}
 
 	/** T-177: whether an attack in the air at this index, scored against this npc, lands nowhere as her core closes. */
@@ -3131,7 +3131,9 @@ public class PvmPerformancePlugin extends Plugin
 			// T-177: one scored against her core, landing with it closed (booked on the closing tick, after the change: [3442]
 			// of Eric's 11-05 log): it landed nowhere, and this splat is the next attack's.
 			final boolean invulnerable = phaseInvulnerable(npcIndex);
-			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable)
+			// T-303: or landing on her poise with its bar full, where it deals nothing.
+			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable
+				|| WardensPhase2.poise(liveId) && health.capRemaining(npcIndex, tick()) == 0)
 			{
 				if (sample.fight != null)
 				{
