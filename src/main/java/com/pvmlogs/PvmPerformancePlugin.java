@@ -2371,6 +2371,15 @@ public class PvmPerformancePlugin extends Plugin
 	 * paid experience on its throw tick (or the next, as the energy can fall a tick ahead) and is booked by that, so it is
 	 * never booked twice. OSRS Wiki, Powered staff: the built-in spells "grant ... 2 Magic experience per damage
 	 * dealt"; Splashing: "splashing will not give you any Hitpoints experience".
+	 *
+	 * <p>T-308: one that landed is booked here too, on the same tick, and no longer by its splat five ticks later. That
+	 * splat lands on the tick the next cast is thrown, and one attack is booked a tick: when the next cast was a spell
+	 * that splashed, booked there from its experience, the Soul Rend's own booking was lost and its damage had nothing
+	 * expected behind it (25 of the 334 that landed in Eric's logs of 2026-10-29 to 12-22, all before a Purging staff
+	 * cast). It is booked as thrown on the tick its experience was paid (the energy's tick in 332 of the 334, and never
+	 * later in those logs), so its splat doesn't book it again: that experience is no later than the throw booked
+	 * ({@link #shotThrownOn}). With another attack seen on the tick after the throw (none in those logs) it is left to
+	 * its splat as before.
 	 */
 	private void bookSplashedSpecial(int now)
 	{
@@ -2380,12 +2389,12 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		pendingSpecial = null;
-		if (!splashedSpecial(p.tick, xpThrowTick))
+		final boolean missed = splashedSpecial(p.tick, xpThrowTick);
+		if (missed)
 		{
-			return;
+			// T-160: it drains nothing, whatever lands on its tick; and what does land is logged once its window is over.
+			drain.onSplashedSpecial(p.npc.getIndex(), p.tick);
 		}
-		// T-160: it drains nothing, whatever lands on its tick; and what does land is logged once its window is over.
-		drain.onSplashedSpecial(p.npc.getIndex(), p.tick);
 		if (!inFight() || current.getTargetIndex() != p.npc.getIndex())
 		{
 			return;
@@ -2394,8 +2403,8 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		recordAttackObserved(false, p.npc, now - p.tick);
-		attackObservedSplash = true;
+		recordAttackObserved(false, p.npc, now - Math.max(p.tick, xpThrowTick));
+		attackObservedSplash = missed;
 	}
 
 	/** T-145: whether a special thrown on {@code throwTick} has paid no experience since: none on its tick or after. */
