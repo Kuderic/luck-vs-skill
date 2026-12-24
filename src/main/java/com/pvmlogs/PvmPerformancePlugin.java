@@ -1457,7 +1457,7 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean coreClosed(int fromId, int toId)
 	{
 		return (fromId == NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED || fromId == NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED)
-			&& WardensPhase2.kindOf(toId) == WardensPhase2.Kind.POISE;
+			&& WardensPhase2.poise(toId);
 	}
 
 	/**
@@ -1492,7 +1492,7 @@ public class PvmPerformancePlugin extends Plugin
 	static boolean coreClosedFor(int scoredNpcId, int liveId)
 	{
 		return WardensPhase2.kindOf(scoredNpcId) == WardensPhase2.Kind.CORE
-			&& WardensPhase2.kindOf(liveId) == WardensPhase2.Kind.POISE;
+			&& WardensPhase2.poise(liveId);
 	}
 
 	/** T-177: whether an attack in the air at this index, scored against this npc, lands nowhere as her core closes. */
@@ -1573,7 +1573,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	static boolean wardenCollapses(int npcId, int anim)
 	{
-		return anim == WARDEN_COLLAPSE_ANIM && WardensPhase2.kindOf(npcId) == WardensPhase2.Kind.POISE;
+		return anim == WARDEN_COLLAPSE_ANIM && WardensPhase2.poise(npcId);
 	}
 
 	/** T-153: a splat of {@link #notAnAttack}: counted on the target, in no one's damage, and opening no fight. */
@@ -4719,7 +4719,9 @@ public class PvmPerformancePlugin extends Plugin
 			// T-177: one scored against her core, landing with it closed (booked on the closing tick, after the change: [3442]
 			// of Eric's 11-05 log): it landed nowhere, and this splat is the next attack's.
 			final boolean invulnerable = phaseInvulnerable(npcIndex);
-			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable)
+			// T-303: or landing on her poise with its bar full, where it deals nothing.
+			final boolean poiseFull = WardensPhase2.poise(liveId) && health.capRemaining(npcIndex, client.getTickCount()) == 0;
+			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable || poiseFull)
 			{
 				if (sample.fight != null)
 				{
@@ -4732,6 +4734,7 @@ public class PvmPerformancePlugin extends Plugin
 				debug.log(invulnerable
 					? "INVULNERABLE as the attack thrown on tick %d landed (on a phase threshold, its phase's npcs alive): no "
 					+ "damage and nothing expected"
+					: poiseFull ? "POISE FULL as the attack thrown on tick %d landed: no damage and nothing expected"
 					: "CORE CLOSED before the attack thrown on tick %d landed: it landed nowhere, no damage and nothing expected",
 					sample.madeTick);
 				i--;
