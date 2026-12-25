@@ -33,7 +33,7 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
 ## Changelog
-**1.0.4:** one boss · adds · all switch on the kill card now sets what the card, the party table and the damage rows cover; time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss; and a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
+**1.0.4:** one boss · adds · all switch on the kill card sets what the card, the party table and the damage rows cover; time on a boss's small adds no longer lowers your DPS on the boss; a partner's opening warhammer or godsword special now counts; after a raid the last room stays on show; and spells that aren't attacks no longer count as misses. The rest: [CHANGELOG.md](CHANGELOG.md).
 
 **1.0.3:** the Moons of Peril (Blue, Blood and Eclipse) now each get a kill card, luck and a party row, their enraged phase included; a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin; and the Fractured Archive's Smorks, Dreadnoth the Jellied and Dagon'hai Elder now open a fight.
 

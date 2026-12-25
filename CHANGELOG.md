@@ -6,6 +6,13 @@
 - **DPS on the boss:** time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss.
 - **Parties:** a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
 - **Weapon rows:** a weapon row no longer has a hover; its DPS is on the row.
+- **After a raid:** the side panel keeps the last room you fought on show. It used to fall back to the room before it.
+- **The Wardens:** the skull mechanic's damage no longer shows under "others" in the party table, and phase 2 no longer reads as terrible luck on every kill.
+- **Not random:** a fight whose hits can't miss and barely vary now reads "not random" in place of a luck percentage.
+- **The Eye of Ayak:** its special is counted when it is thrown, so it is no longer skipped when your next cast splashes, and a miss is counted too.
+- **Spells:** a spell cast in the middle of a fight that isn't an attack (High Level Alchemy, a teleport) is no longer counted as a missed attack.
+- **Parties:** another player's shot from your tile just after you switch from a melee weapon is no longer counted as yours.
+- **Weapon colours:** weapons of the same style get different shades in the damage rows.
 
 ## 1.0.3
 - **The Moons of Peril:** the Blue, Blood and Eclipse Moons now each get a kill card, luck and a party row, their enraged phase included.
