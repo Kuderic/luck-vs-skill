@@ -9,6 +9,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 
 /**
@@ -249,12 +250,10 @@ final class PerfProbe
 
 	// T-046 follow-up: Swing's thread watched every 20 ms from RuneLite's executor, so no stall can fall between two
 	// probes. One probe pending at a time; a post skipped because the last is still waiting is 20 ms of stall. When a probe
-	// has waited over 50 ms, Swing's thread's stack is read: what holds it.
+	// has waited over 50 ms, T-314's sampler logs what Swing's thread and the client thread are running (StallSampler).
 	static final long WATCH_MILLIS = 20;
 	/** A fight's watch samples kept for the percentiles: 11 minutes; the count, total and max cover every one. */
 	static final int WATCH_SAMPLES = 1 << 15;
-	static final int STALL_FRAMES = 30;
-	static final int STALLS_SHOWN = 5;
 	private static final int STALLS_KEPT = 64;
 	private ScheduledFuture<?> watch;
 	private final AtomicBoolean watchPending = new AtomicBoolean();
@@ -269,10 +268,24 @@ final class PerfProbe
 	private long watchSkipped;
 	/** Slow probes (over 16 ms) by when they were posted: no apply yet, under 100 ms after one, 0.1 to 0.6 s, 0.6 to 3 s, later. */
 	private final int[] slowAfterApply = new int[5];
-	/** What held Swing's thread, by its top frames; written on the executor, read at the report, under {@link #stallLock}. */
-	private final Object stallLock = new Object();
-	private final Map<String, Stall> stalls = new LinkedHashMap<>();
-	private int stallsOther;
+	// T-314: the stall sampler, the threads it reads, where its lines go, and the watch's own last run.
+	private final StallSampler sampler = new StallSampler(PerfProbe.class.getName()
+		.substring(0, PerfProbe.class.getName().lastIndexOf('.')));
+	/** The client thread, taken on it once a tick ({@link #watchSwing}). */
+	private volatile Thread clientThread;
+	private volatile Consumer<String> stallLog;
+	private volatile long lastWatchRun;
+	/** The client's last two frames, for a pause of every thread (written in {@link #frameAt}). */
+	private volatile long frameEnd;
+	private volatile long framePrev;
+	// T-314: the debug log's writes (on RuneLite's executor, every 2 s), under writeLock: count, bytes, longest; and the
+	// last one's end and length for a STALL line.
+	private final Object writeLock = new Object();
+	private int writes;
+	private long writeBytes;
+	private long writeLongest;
+	private volatile long lastWriteEnd;
+	private volatile long lastWriteNanos;
 	private final Runnable watchProbe = () ->
 	{
 		swingThread = Thread.currentThread();
@@ -280,19 +293,6 @@ final class PerfProbe
 		recordWatch(System.nanoTime() - posted, posted);
 		watchPending.set(false);
 	};
-
-	/** One distinct stack Swing's thread was seen in while a probe waited over 50 ms. */
-	static final class Stall
-	{
-		final StackTraceElement[] frames;
-		int seen;
-		long longest;
-
-		Stall(StackTraceElement[] frames)
-		{
-			this.frames = frames;
-		}
-	}
 
 	// T-046 follow-up: what asked for each layout pass of the panel during a fight, by the stack of the first component
 	// to invalidate since the pass before. Swing's thread, under swingLock.
@@ -348,6 +348,7 @@ final class PerfProbe
 			stopWatch();
 			return;
 		}
+		clientThread = Thread.currentThread();
 		if (watch == null)
 		{
 			watch = executor.scheduleAtFixedRate(this::sampleSwing, WATCH_MILLIS, WATCH_MILLIS, TimeUnit.MILLISECONDS);
@@ -369,7 +370,7 @@ final class PerfProbe
 		}
 	}
 
-	/** Every 20 ms on the executor: posts a probe, or, while the last still waits, counts the stall and reads the stack. */
+	/** Every 20 ms on the executor: posts a probe, or, while the last still waits, counts the stall and samples it. */
 	void sampleSwing()
 	{
 		// Only during a fight: the report is a fight's.
@@ -378,20 +379,15 @@ final class PerfProbe
 			return;
 		}
 		final long now = System.nanoTime();
+		final long gap = now - lastWatchRun;
+		lastWatchRun = now;
 		if (watchPending.get())
 		{
-			if (fighting)
+			synchronized (swingLock)
 			{
-				synchronized (swingLock)
-				{
-					watchSkipped++;
-				}
-				final Thread swing = swingThread;
-				if (swing != null && now - watchPosted > INPUT_STUCK_NANOS)
-				{
-					recordStall(swing.getStackTrace(), now - watchPosted);
-				}
+				watchSkipped++;
 			}
+			sampleStall(now, watchPosted, gap);
 			return;
 		}
 		watchPending.set(true);
@@ -421,26 +417,66 @@ final class PerfProbe
 		}
 	}
 
-	/** Swing's thread's stack while a probe waits over 50 ms: kept by its top frames, counted. */
-	void recordStall(StackTraceElement[] stack, long waited)
+	/**
+	 * T-314: a probe still waiting at {@code now}. Over 50 ms, and again at 200 ms, the sampler's {@code STALL} lines go
+	 * to the debug log: what Swing's thread and the client thread are running, or a pause of every thread. The executor.
+	 *
+	 * @param watchGap the watch's own gap, since its run before this one
+	 */
+	void sampleStall(long now, long posted, long watchGap)
 	{
-		final StackTraceElement[] top = Arrays.copyOf(stack, Math.min(STALL_FRAMES, stack.length));
-		final String key = Arrays.toString(top);
-		synchronized (stallLock)
+		final Thread swing = swingThread;
+		if (swing == null)
 		{
-			Stall s = stalls.get(key);
-			if (s == null)
-			{
-				if (stalls.size() >= STALLS_KEPT)
-				{
-					stallsOther++;
-					return;
-				}
-				s = new Stall(top);
-				stalls.put(key, s);
-			}
-			s.seen++;
-			s.longest = Math.max(s.longest, waited);
+			// Swing's thread is learnt from the first probe that runs.
+			return;
+		}
+		final int which = sampler.due(now, posted);
+		if (which == 0)
+		{
+			return;
+		}
+		final Thread client = clientThread;
+		final long writeEnd = lastWriteEnd;
+		final String write = writeEnd > posted ? String.format("the debug log's last write took %.1f ms, ended %.0f ms"
+			+ " ago", lastWriteNanos / 1e6, (now - writeEnd) / 1e6) : null;
+		final List<String> lines = sampler.lines(which, now - posted, watchGap, frameGap(now, posted), write,
+			swing::getStackTrace, client == null ? null : client::getStackTrace);
+		final Consumer<String> log = stallLog;
+		if (log != null)
+		{
+			lines.forEach(log);
+		}
+	}
+
+	/** The client's frame interval across {@code posted}: since its last frame if none came after, 0 after two. */
+	long frameGap(long now, long posted)
+	{
+		final long end = frameEnd;
+		final long prev = framePrev;
+		if (end <= posted)
+		{
+			return now - end;
+		}
+		return prev <= posted ? end - prev : 0L;
+	}
+
+	/** Where the {@code STALL} lines go: the debug log. Set once at start-up. */
+	void setStallLog(Consumer<String> log)
+	{
+		stallLog = log;
+	}
+
+	/** T-314: one write of the debug log, on RuneLite's executor: its length and size. */
+	void logWritten(long nanos, int bytes)
+	{
+		lastWriteNanos = nanos;
+		lastWriteEnd = System.nanoTime();
+		synchronized (writeLock)
+		{
+			writes++;
+			writeBytes += bytes;
+			writeLongest = Math.max(writeLongest, nanos);
 		}
 	}
 
@@ -645,6 +681,8 @@ final class PerfProbe
 		{
 			return;
 		}
+		framePrev = frameEnd;
+		frameEnd = now;
 		if (lastFrame != 0L)
 		{
 			final long interval = now - lastFrame;
@@ -761,11 +799,14 @@ final class PerfProbe
 			inputSlow = 0;
 			inputStuck = 0;
 		}
-		synchronized (stallLock)
+		sampler.reset();
+		synchronized (writeLock)
 		{
-			stalls.clear();
-			stallsOther = 0;
+			writes = 0;
+			writeBytes = 0;
+			writeLongest = 0;
 		}
+		lastWatchRun = System.nanoTime();
 		Arrays.fill(panelTicks, 0);
 		panelSeen = 0;
 		frameCount = 0;
@@ -1031,34 +1072,21 @@ final class PerfProbe
 			}
 			lines.add(layout.toString());
 		}
-		lines.addAll(stallLines());
-		return lines;
-	}
-
-	/** The {@code PERF stall} lines: the most seen stacks, top frames first. */
-	private List<String> stallLines()
-	{
-		final List<String> out = new ArrayList<>();
-		synchronized (stallLock)
+		final int over50;
+		final long longest;
+		synchronized (swingLock)
 		{
-			final List<Stall> seen = new ArrayList<>(stalls.values());
-			seen.sort((a, b) -> Integer.compare(b.seen, a.seen));
-			for (int i = 0; i < seen.size() && i < STALLS_SHOWN; i++)
-			{
-				final Stall st = seen.get(i);
-				out.add(String.format("PERF stall %d of %d: Swing's thread seen here %dx, a probe waiting up to %.0f ms",
-					i + 1, seen.size(), st.seen, st.longest / 1e6));
-				for (StackTraceElement f : st.frames)
-				{
-					out.add("PERF stall " + (i + 1) + "   at " + f);
-				}
-			}
-			if (stallsOther > 0)
-			{
-				out.add("PERF stall: " + stallsOther + " more samples in other stacks");
-			}
+			over50 = watchStuck;
+			longest = watchDelay.max();
 		}
-		return out;
+		final String written;
+		synchronized (writeLock)
+		{
+			written = String.format("the debug log's writes (RuneLite's executor): %d, the longest %.1f ms, %d KB", writes,
+				writeLongest / 1e6, writeBytes / 1024);
+		}
+		lines.add(sampler.summary(over50, longest, written));
+		return lines;
 	}
 
 	/** The last fight's PERF block, for the Save debug log header; empty before one. */

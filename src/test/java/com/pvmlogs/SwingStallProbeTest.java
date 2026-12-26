@@ -37,6 +37,8 @@ public class SwingStallProbeTest
 	public void theWatchSeesAStallAndNamesWhatHeldSwingsThread() throws Exception
 	{
 		final PerfProbe probe = new PerfProbe();
+		final List<String> logged = java.util.Collections.synchronizedList(new ArrayList<>());
+		probe.setStallLog(logged::add);
 		probe.setOn(true);
 		probe.fightStarted();
 		// A first probe runs at once: the watch learns which thread is Swing's.
@@ -69,14 +71,16 @@ public class SwingStallProbeTest
 		final String watch = line(report, "PERF input delay (Swing's queue, a probe every 20 ms)");
 		assertTrue(watch, watch.contains("over 50 ms 1"));
 		assertFalse(watch, watch.contains("(0 posts skipped"));
-		final String stall = line(report, "PERF stall 1 of");
-		assertTrue(stall, stall.contains("Swing's thread seen here"));
-		boolean named = false;
-		for (String l : report)
-		{
-			named |= l.startsWith("PERF stall 1   at ") && l.contains("holdSwingsThread");
-		}
-		assertTrue("the stall's stack names what held Swing's thread:\n" + String.join("\n", report), named);
+		// T-314: the STALL lines name what held Swing's thread, as this edition's code (the test's package is master's).
+		final String swing = line(logged, "STALL 1 Swing: ");
+		assertTrue(swing, swing.contains("SwingStallProbeTest.holdSwingsThread"));
+		assertTrue(swing, swing.contains("[master]"));
+		assertTrue(String.join("\n", logged), line(logged, "STALL 1: Swing's queue has waited").contains("ms"));
+		// Held 300 ms: a second sample past 200 ms.
+		assertTrue(String.join("\n", logged), line(logged, "STALL 1 again:").contains("still waiting"));
+		final String summary = line(report, "PERF stalls: ");
+		assertTrue(summary, summary.contains("1 sampled (0 a pause of every thread"));
+		assertTrue(summary, summary.contains("1x SwingStallProbeTest.holdSwingsThread [master]"));
 	}
 
 	@Test
