@@ -3093,6 +3093,39 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
+	 * T-285, T-302: whether a melee weapon was in hand on the tick a projectile setting off on {@code firedTick} was
+	 * thrown, two before it ({@code PROJECTILE_BOOKING_LAG}), and on the tick before that: then it was not thrown by the
+	 * player, whoever stands on his tile. The tick before the throw as well, because a switch shows a tick early (T-065),
+	 * so the last shot before a switch to melee is still his. A tick with nothing recorded is not counted as melee. A
+	 * spell clicked by hand is the caller's exception: it flies whatever is held.
+	 * <p>
+	 * Before T-285, only the weapon's cooldown kept a neighbour's projectile from being his attack, and a melee blow is
+	 * booked from its splat, not from a projectile. So with a melee weapon out, a party member's arrows from his tile were
+	 * booked as attacks of his, scored with the melee weapon's figures and landing nothing. Eric's duo Wardens of
+	 * 2026-12-19, [71542] of {@code master}'s log: {@code projectile 1887 taken as mine} (his partner's bow; his own is
+	 * 1926) with his warhammer in hand, booked as {@code ATTACK ... projectile=true ... style crush/defensive}. The
+	 * partner's own log of that night reads {@code attempts=116 hits=70} in the 434 ticks of phase 3.
+	 * <p>
+	 * T-302: the tick before it set off had to be melee too, which let through a neighbour's projectile on the tick after
+	 * a switch from melee, when the cooldown says nothing either. Eric's Theatre of Blood of 2026-12-23, Nylocas Vasilias,
+	 * {@code master}'s log: the sword in hand to [133865], the Eye of Ayak from [133866], and another player's bolt from
+	 * his tile on [133867] was booked as his cast thrown on 133865. His own cast was the experience of [133867]; its
+	 * projectile, on [133869], was refused as too soon. The same on [133885] with a dart. What is in hand on the tick
+	 * after the throw says nothing of who threw: over the 77,278 attacks booked from a projectile in {@code master}'s
+	 * logs of 2026-11-12 to 12-22, 67 had a melee style on their throw's tick, and none of the 67 was paid experience
+	 * on that tick or the next (four were on the tick they set off, each by his own next shot, whose projectile came two
+	 * ticks later). Nothing in the logs shows any of them to be his.
+	 * <p>
+	 * T-313: both went into {@code slim} only (#348, #379). This is the rule as T-302 left it, brought to {@code master},
+	 * so the oracle no longer books what the hub's edition refuses: Verzik's phase 1 of that run, the sword in hand from
+	 * [135007], had five of the team's projectiles booked as his slashes (thrown 135011, 135025, 135039, 135053, 135067).
+	 */
+	static boolean heldMelee(Map<Integer, Boolean> meleeByTick, int firedTick)
+	{
+		return meleeByTick.getOrDefault(firedTick - 2, false) && meleeByTick.getOrDefault(firedTick - 3, false);
+	}
+
+	/**
 	 * The shortest attack speed seen in the last few ticks, for deciding whether a
 	 * projectile could have been mine.
 	 *
@@ -3143,6 +3176,13 @@ public class PvmPerformancePlugin extends Plugin
 		// Judged on the tick the projectile SET OFF, and against the fastest speed seen lately rather than the live one - see
 		// fastestSpeedSeen for why the live reading is unusable here.
 		final int firedTick = startTick(projectile);
+		// T-285, T-302 (T-313 here): nor with a melee weapon in hand, unless a spell was clicked: see heldMelee.
+		if (heldMelee(meleeByTick, firedTick) && combatCalc.recentManualCast() == null)
+		{
+			debug.log("projectile %d at npc %d NOT taken as mine: from my tile, but set off on %d with a melee weapon in hand on %d and %d",
+				projectile.getId(), ((NPC) target).getId(), firedTick, firedTick - 2, firedTick - 3);
+			return false;
+		}
 		if (tooSoonToBeMine(firedTick, lastAttackSeenTick, Math.max(1,
 			speedSinceLastAttack(delayResetTick, lastAttackSeenTick, fastestSpeedSeen())
 				- hasteSince(elementalKills, lastAttackSeenTick))))
