@@ -85,12 +85,20 @@ class DebugLog
 	/** The plugin's data folder, from {@code Plugin.getPluginDirectory}; null if RuneLite could not give one. */
 	private volatile Filepath directory;
 	private ScheduledFuture<?> flusher;
+	/** T-314: told each write's length and size, for the PERF lines. */
+	private volatile PerfProbe perf;
 
 	@Inject
 	DebugLog(Client client, ScheduledExecutorService executor)
 	{
 		this.client = client;
 		this.executor = executor;
+	}
+
+	/** T-314: the probe each write's length and size go to. */
+	void setPerf(PerfProbe perf)
+	{
+		this.perf = perf;
 	}
 
 	boolean isOn()
@@ -299,9 +307,15 @@ class DebugLog
 		}
 		try
 		{
+			final long started = System.nanoTime();
+			final byte[] bytes = buffer.toString().getBytes(StandardCharsets.UTF_8);
 			target.getParent().createDirectories();
-			target.write(buffer.toString().getBytes(StandardCharsets.UTF_8),
-				StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			target.write(bytes, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			final PerfProbe probe = perf;
+			if (probe != null)
+			{
+				probe.logWritten(System.nanoTime() - started, bytes.length);
+			}
 		}
 		catch (IOException | RuntimeException e)
 		{

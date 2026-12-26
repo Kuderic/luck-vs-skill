@@ -849,6 +849,9 @@ public class PvmPerformancePlugin extends Plugin
 		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, client.getTickCount()), health.maxHp(index)});
 		timelines.setEnabled(config.panelCharts());
 		timelines.setProbe(perf);
+		// T-314: the stall sampler's STALL lines, and the log's own writes timed.
+		perf.setStallLog(line -> debug.log("%s", line));
+		debug.setPerf(perf);
 		perf.setOn(config.debugLogging());
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
 		overlayManager.add(overlay);
