@@ -5,6 +5,7 @@ import static com.pvmlogs.SidePanelFold.*;
 import static com.pvmlogs.PanelSnapshot.*;
 import static com.pvmlogs.SidePanelStyle.*;
 import javax.swing.JPanel;
+import javax.swing.border.EmptyBorder;
 import java.util.function.Consumer;
 
 /**
@@ -265,6 +266,8 @@ final class SidePanelPartySection
 	static JPanel flat(JPanel card)
 	{
 		card.setOpaque(false);
+		// 12 px clear under the last row (Eric, 2026-12-27).
+		card.setBorder(new EmptyBorder(CARD_PAD_V, CARD_PAD_H, 11, CARD_PAD_H));
 		return card;
 	}
 

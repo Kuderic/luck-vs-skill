@@ -669,12 +669,13 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return barHeight() + ROW_GAP + i * (rowHeight() + ROW_GAP);
 		}
 
+		/** Eric, 2026-12-27: 12 px clear under the last row's bar, or under the last note's words, as Party has. */
 		@Override
 		public Dimension getPreferredSize()
 		{
 			int notes = (empty == null ? 0 : 1) + (healed == null ? 0 : 1);
 			return new Dimension(CONTENT_WIDTH, top(list.size()) + notes * (noteHeight()
-				+ ROW_GAP) - ROW_GAP);
+				+ ROW_GAP) + (notes > 0 ? 1 : 6));
 		}
 
 		@Override

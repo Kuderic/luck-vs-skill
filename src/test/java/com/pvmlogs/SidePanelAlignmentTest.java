@@ -184,4 +184,56 @@ public class SidePanelAlignmentTest
 			assertTrue(larger + " " + at, at.x + at.width <= metric.getParent().getWidth() - SidePanelStyle.CARD_PAD_H);
 		}
 	}
+
+	/** Eric, 2026-12-27: "Could use some padding at the bottom of damage and party": 12 px clear, whatever each ends on. */
+	@Test
+	public void partyAndDamageEndTwelvePixelsUnderTheirLastRow()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		for (int view = 0; view < 3; view++)
+		{
+			SidePanelFight.useTarget(view);
+			// With one member away, Party ends on their line; with all there, on a row.
+			for (boolean away : new boolean[]{false, true})
+			{
+				final SidePanelParty.Input in = SidePanelOneSwitchTest.mixedParty(r);
+				if (away)
+				{
+					in.inFight.remove(13L);
+				}
+				final SidePanelFight tab = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
+					SidePanelTargetExamples.input(r)), null, SidePanelParty.party(in)), true, true).fightTab();
+				under(view + " party, away " + away, SidePanelProbe.find(tab.party.top(), SidePanelFold.class));
+				under(view + " damage", tab.damage());
+			}
+		}
+		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		// Damage ending on "Boss healed", then on a row.
+		under("healed", SidePanelProbe.panel(SidePanelKillCardExamples.vardorvisKill()).fightTab().damage());
+		under("a row", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab().damage());
+	}
+
+	private static void under(String what, SidePanelFold section)
+	{
+		final java.awt.image.BufferedImage img = SidePanelProbe.draw(section, 1);
+		int y = section.getHeight() - 1;
+		while (blank(img, y))
+		{
+			y--;
+		}
+		// A letter's tail or none moves it by a pixel or two.
+		assertEquals(what, 12, section.getHeight() - 1 - y, 2);
+	}
+
+	private static boolean blank(java.awt.image.BufferedImage img, int y)
+	{
+		for (int x = SidePanelStyle.CARD_PAD_H + 1; x < 200; x++)
+		{
+			if (img.getRGB(x, y) != SidePanelStyle.CARD.getRGB())
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 }
