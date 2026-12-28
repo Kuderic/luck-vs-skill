@@ -1,6 +1,6 @@
 # Luck vs Skill
 
-An accurate DPS box and party DPS meter for bossing, with the luck of every kill. It works out what each attack should do from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and keeps up with the fight. Over 136 solo Araxxor kills, the damage dealt came within 1% of what the plugin expected, and lucky and unlucky kills came as often as it predicted.
+A party DPS meter for bossing that measures every player against what they should have hit. It shows DPS beside an accurate expected DPS, how lucky each kill was, your damage by weapon, and a live DPS and max hit box for the gear you're wearing. Expected damage is worked out from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and it keeps up with the fight. Over 136 solo Araxxor kills, the damage dealt came within 1% of what the plugin expected, and lucky and unlucky kills came as often as it predicted.
 
 ## What it shows
 ### The DPS meter
