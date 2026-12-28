@@ -1,0 +1,76 @@
+package com.pvmlogs;
+
+import java.util.Arrays;
+import java.util.HashSet;
+
+/** T-318: two parties for the screen's party lines, live. Names are made up; figures are illustrative. */
+final class PartyMeterExamples
+{
+	private PartyMeterExamples()
+	{
+	}
+
+	private static double[] part(int damage, int other, double expected, int ticks)
+	{
+		return new double[]{damage, other, expected, ticks, ticks, -1, 0};
+	}
+
+	private static SidePanelParty.Member member(long id, String name, int slot, String room, double[] boss, double[] adds,
+		boolean split)
+	{
+		final double[] all = new double[7];
+		for (int i = 0; i < 5; i++)
+		{
+			all[i] = boss[i] + adds[i];
+		}
+		all[5] = -1;
+		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(all);
+		u.r = room;
+		u.b = split ? boss : null;
+		u.ad = split ? adds : null;
+		final SidePanelParty.Member m = new SidePanelParty.Member(id, name, id == SidePanelParty.YOU_ID, u);
+		m.slot = slot;
+		return m;
+	}
+
+	private static SidePanelParty.Input input(String room, int size, int bossTicks, int addTicks, int bossOthers,
+		int addOthers)
+	{
+		final SidePanelParty.Input in = new SidePanelParty.Input();
+		in.inParty = true;
+		in.live = true;
+		in.scope = room;
+		in.partySize = size;
+		in.seconds = (bossTicks + addTicks) * 0.6;
+		in.othersDamage = bossOthers + addOthers;
+		in.split = new double[]{bossOthers, bossTicks * 0.6, addOthers, addTicks * 0.6};
+		return in;
+	}
+
+	/** A duo at Yama, both sharing: you are unlucky, Brindle is lucky. */
+	static SidePanelParty.Input yamaDuo()
+	{
+		final SidePanelParty.Input in = input("Yama", 2, 240, 30, 1430, 150);
+		in.shared = 1;
+		in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, 0, "Yama", part(1120, 96, 1262, 240),
+			part(170, 0, 158, 30), true));
+		in.members.add(member(11, "Brindle", 0, "Yama", part(1430, 0, 1204, 240), part(150, 0, 166, 30), true));
+		return in;
+	}
+
+	/** Five at the Maiden: Moss Pike on a version from before the split (his whole-room figures, "~"), Wren not sharing. */
+	static SidePanelParty.Input maidenFive()
+	{
+		final String room = "The Maiden of Sugadinti";
+		final SidePanelParty.Input in = input(room, 5, 130, 25, 1010 + 890 + 742 + 655, 120 + 95 + 140 + 60);
+		in.shared = 3;
+		in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, 0, room, part(948, 0, 871, 130),
+			part(110, 0, 121, 25), true));
+		in.members.add(member(11, "Brindle", 0, room, part(1010, 0, 1034, 130), part(120, 0, 112, 25), true));
+		in.members.add(member(12, "Moss Pike", 1, room, part(890, 0, 902, 130), part(95, 0, 88, 25), false));
+		in.members.add(member(14, "Corvane Ashe", 2, room, part(742, 0, 881, 130), part(140, 0, 126, 25), true));
+		in.unshared.add(new SidePanelParty.Unshared(13, "Wren", null));
+		in.inFight = new HashSet<>(Arrays.asList(11L, 12L, 13L, 14L));
+		return in;
+	}
+}

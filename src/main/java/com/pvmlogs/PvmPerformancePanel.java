@@ -418,6 +418,33 @@ class PvmPerformancePanel extends PluginPanel
 		return all;
 	}
 
+	/** T-318: the party on the screen stays up this long after the fight. */
+	static final int METER_MILLIS = 10_000;
+	final LoadoutOverlay.OncePerKey<PanelSnapshot.PartyTab> meter = new LoadoutOverlay.OncePerKey<>();
+
+	/**
+	 * T-318: the party's block for the screen, on the switch's side, whether the side panel is open or not; null with no
+	 * one sharing, before the first attack and once the fight has been over a while. Asked every frame, read again only
+	 * when a member's update came in (each sends one every 5 ticks), or the room or the switch changed. Client thread.
+	 */
+	PanelSnapshot.PartyTab meter()
+	{
+		Fight fight = plugin.getDisplayFight();
+		Encounter room = plugin.getDisplayEncounter();
+		PartyBoard board = plugin.getPartyBoard();
+		boolean over = LoadoutOverlay.isOver(fight, room);
+		if (fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
+			|| over && System.currentTimeMillis() - fight.getEndMillis() > METER_MILLIS)
+		{
+			return null;
+		}
+		return meter.get(Arrays.asList(board.revision(), room, over, SidePanelFight.target), () ->
+		{
+			partyState();
+			return SidePanelParty.party(readParty(fight, room, false)).view(SidePanelFight.target);
+		});
+	}
+
 	/**
 	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
 	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
