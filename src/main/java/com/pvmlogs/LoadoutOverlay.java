@@ -796,7 +796,13 @@ class LoadoutOverlay extends OverlayPanel
 				}
 			}
 		}
-		return rows.size() < 2 ? Collections.emptyList() : rows;
+		if (rows.size() < 2)
+		{
+			return Collections.emptyList();
+		}
+		// The side panel's switch, by name where the boss has adds.
+		rows.add(0, main("Party" + tab.side, "dps / exp"));
+		return rows;
 	}
 
 	/**

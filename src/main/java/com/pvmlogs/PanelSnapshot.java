@@ -66,6 +66,8 @@ final class PanelSnapshot
 
 		/** T-294: the tabs for the switch's sides, boss, adds and all; null with no switch. */
 		List<PartyTab> byView;
+		/** T-318: the switch's side this is, for the screen's heading; empty with no switch. */
+		String side = "";
 
 		PartyTab view(int v)
 		{
