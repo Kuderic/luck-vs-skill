@@ -215,7 +215,7 @@ public class PvmPerformancePlugin extends Plugin
 	private double expectedAverageHit = -1;
 	private int expectedSpecMaxHit;
 	// T-073: the max hit and the spec's with no monster, for the DPS overlay once it has gone idle. Worked out only while
-	// "Always show DPS overlay" is on and the player has stopped attacking; -1 otherwise.
+	// "Always show" is on and the player has stopped attacking; -1 otherwise.
 	private int idleMaxHit = -1;
 	private int idleSpecMaxHit = -1;
 	// T-212: the attack's own max (the top above has a bolt's proc or the keris's crit in it) and each such proc, for the

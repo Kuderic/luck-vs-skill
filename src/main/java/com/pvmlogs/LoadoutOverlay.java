@@ -29,9 +29,9 @@ import net.runelite.client.util.Text;
  * is suspect, as the accuracy is what that gets wrong.
  * <p>
  * Shown whenever a fight is on show (before the first attack, during it,
- * and after it for "Keep last fight up"), under the "bosses only" rule. With "Always show DPS
- * overlay" on it stays up whatever those say, against the last monster fought;
- * and once the player has gone "DPS overlay simplifies after (s)" without
+ * and after it for "Idle after (s)"), under the "bosses only" rule. With "Always show" on
+ * it stays up whatever those say, against the last monster fought;
+ * and once the player has gone "Idle after (s)" without
  * attacking, it shows only the attack, max hit and spec, worked out with no
  * monster, until the next attack. Before any fight it shows that too.
  * <p>
@@ -110,8 +110,8 @@ class LoadoutOverlay extends OverlayPanel
 	}
 
 	/**
-	 * Whether the DPS overlay is up (T-073): always, with "Always show DPS
-	 * overlay" on; otherwise when a fight is on show.
+	 * Whether the DPS overlay is up (T-073): always, with "Always
+	 * show" on; otherwise when a fight is on show.
 	 */
 	static boolean shows(Fight fight, boolean always, PvmPerformanceConfig config, long now)
 	{
@@ -371,7 +371,7 @@ class LoadoutOverlay extends OverlayPanel
 
 	/**
 	 * Whether the box has a fight to show (T-022). A finished fight is left up so the kill
-	 * can be read, for "DPS overlay idle after (s)" (T-040, T-284; until the next fight at
+	 * can be read, for "Idle after (s)" (T-040, T-284; until the next fight at
 	 * 0); and "bosses only" hides both off a boss.
 	 */
 	static boolean onShow(Fight fight, PvmPerformanceConfig config, long now)

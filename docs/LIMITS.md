@@ -18,6 +18,7 @@ What Luck vs Skill gets wrong or doesn't cover, and what it was checked against.
   - the Awakened Desert Treasure II mechanics beyond their stats;
   - Umbra's and Glacies' Vows (Leagues only) and Defence-lowering spells;
   - burn from burning claws in *expected* damage;
+  - the attack a Soulflame horn's Entice makes certain: it's scored at its ordinary chance, so when it lands your luck reads a little high;
   - the Theatre of Blood hasn't been checked; shields and poise there (Verzik's first phase) may count as damage.
 - **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements).
 
