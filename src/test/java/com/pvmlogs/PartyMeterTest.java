@@ -523,8 +523,8 @@ public class PartyMeterTest
 		for (double left : new double[]{1, 0.658, 0.25, 0.001, 0})
 		{
 			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null);
-			// Under the title's text, over the line of the heads: no letter reaches this row.
-			final int y = G.getFontMetrics().getHeight() + 2;
+			// Under the border and over the text's ascent: no letter of any font reaches this row.
+			final int y = 1;
 			final int end = (int) Math.ceil(img.getWidth() * left);
 			for (int x = 1; x < img.getWidth() - 1; x++)
 			{
