@@ -25,18 +25,21 @@ import org.junit.Test;
 
 /**
  * T-040: the settings panel as approved; T-242: the slim edition's three
- * sections. Every setting in one, the kept keys kept, the removed ones no
- * longer read, and the defaults.
+ * sections; T-321: three switches above them. The kept keys kept, the removed
+ * ones no longer read, and the defaults.
  */
 public class SettingsLayoutTest
 {
-	/** Every setting's key, in the panel's order (section, then position). */
+	/** The three settings in no section, in their order. */
+	private static final List<String> LOOSE = Arrays.asList("overlayShowLoadout", "overlayParty", "shareWithParty");
+
+	/** Every setting's key, in the panel's order: RuneLite sorts sections and loose settings together, by position. */
 	static List<String> keys()
 	{
-		final Map<String, Integer> sections = sections().entrySet().stream()
-			.collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().position()));
+		final Map<String, ConfigSection> sections = sections();
 		return items().stream()
-			.sorted(Comparator.comparingInt((ConfigItem i) -> sections.get(i.section())).thenComparingInt(ConfigItem::position))
+			.sorted(Comparator.comparingInt((ConfigItem i) -> i.section().isEmpty() ? i.position()
+				: sections.get(i.section()).position()).thenComparingInt(ConfigItem::position))
 			.map(ConfigItem::keyName)
 			.collect(Collectors.toList());
 	}
@@ -88,14 +91,29 @@ public class SettingsLayoutTest
 			sorted.stream().map(ConfigSection::closedByDefault).collect(Collectors.toList()));
 	}
 
+	/** T-321 (Eric, 2026-12-28: "Put the important visibility options at the top"). */
 	@Test
-	public void everySettingSitsInASection()
+	public void threeSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
 	{
 		final Map<String, ConfigSection> sections = sections();
+		final int first = sections.values().stream().mapToInt(ConfigSection::position).min().getAsInt();
+		final List<String> loose = new ArrayList<>();
 		for (ConfigItem item : items())
 		{
-			assertTrue(item.keyName(), sections.containsKey(item.section()));
+			if (item.section().isEmpty())
+			{
+				loose.add(item.keyName());
+				// RuneLite's own order for the two together is by position, so a section at 0 would come between them.
+				assertTrue(item.keyName(), item.position() < first);
+			}
+			else
+			{
+				assertTrue(item.keyName(), sections.containsKey(item.section()));
+			}
 		}
+		loose.sort(Comparator.comparingInt(LOOSE::indexOf));
+		assertEquals(LOOSE, loose);
+		assertEquals(LOOSE, keys().subList(0, 3));
 	}
 
 	@Test
@@ -103,18 +121,17 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayParty",
-			"panelLive", "panelLargerText", "panelSmoothFont", "shareWithParty",
+			"overlayShowLoadout", "overlayParty", "shareWithParty",
+			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
+			"panelLive", "panelLargerText", "panelSmoothFont",
 			"debugLogging"), keys());
 	}
 
-	/** T-125: sharing sits with the Party tab it feeds, in an open section, not in Data & debugging. */
+	/** T-125, T-321: sharing is above the sections, so never inside a closed one. */
 	@Test
-	public void sharingIsInTheSidePanelSection()
+	public void sharingIsAboveTheSections()
 	{
-		final ConfigItem share = items().stream().filter(i -> i.keyName().equals("shareWithParty")).findFirst().get();
-		assertEquals(PvmPerformanceConfig.SIDE_PANEL_SECTION, share.section());
-		assertFalse(sections().get(share.section()).closedByDefault());
+		assertEquals("", items().stream().filter(i -> i.keyName().equals("shareWithParty")).findFirst().get().section());
 	}
 
 	@Test
@@ -130,9 +147,11 @@ public class SettingsLayoutTest
 		final Map<String, String> names = items().stream().collect(Collectors.toMap(ConfigItem::keyName, ConfigItem::name));
 		// T-073: the loadout overlay is the DPS overlay; its key stays.
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
-		assertEquals("Always show DPS overlay", names.get("overlayAlwaysDps"));
+		assertEquals("Show party overlay", names.get("overlayParty"));
+		// T-321: the section names the overlay.
+		assertEquals("Always show", names.get("overlayAlwaysDps"));
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
-		assertEquals("DPS overlay idle after (s)", names.get("overlayDpsIdleSeconds"));
+		assertEquals("Idle after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
 		assertEquals("Update during fights", names.get("panelLive"));
 		// T-053.
