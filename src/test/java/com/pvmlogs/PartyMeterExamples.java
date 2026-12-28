@@ -10,6 +10,20 @@ final class PartyMeterExamples
 	{
 	}
 
+	/** T-333: a meter on a canvas this high, dragged to a spot of its own; or, {@code own} false, in RuneLite's corner. */
+	static PartyOverlay at(int x, int y, int canvas, boolean own)
+	{
+		final PvmPerformancePlugin plugin = new PvmPerformancePlugin();
+		plugin.client = (net.runelite.api.Client) java.lang.reflect.Proxy.newProxyInstance(PartyMeterExamples.class.getClassLoader(),
+			new Class<?>[]{net.runelite.api.Client.class}, (p, m, args) -> m.getName().equals("getRealDimensions")
+			? new java.awt.Dimension(800, canvas) : null);
+		final PartyOverlay o = new PartyOverlay(plugin);
+		o.setPreferredLocation(own ? new java.awt.Point(x, y) : null);
+		// As OverlayRenderer does before it draws.
+		o.getBounds().setLocation(x, y);
+		return o;
+	}
+
 	/** The table's row by its name; null for none. */
 	static PanelSnapshot.PartyRow row(PanelSnapshot.PartyTab t, String name)
 	{

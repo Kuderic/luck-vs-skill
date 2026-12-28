@@ -100,11 +100,41 @@ public final class PartyMeterPictures
 		}
 	}
 
+	/** T-333: one, two and five rows at one saved spot, low or high on a canvas, RuneLite's bounds drawn in yellow. */
+	private static void grows(Path out, boolean low) throws Exception
+	{
+		final int y = low ? 176 : 24;
+		final BufferedImage image = new BufferedImage(2 * 900, 2 * 260, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = image.createGraphics();
+		g.scale(2, 2);
+		g.setColor(new Color(0x3A342C));
+		g.fillRect(0, 0, 900, 260);
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+		int x = 10;
+		for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaAlone(), PartyMeterExamples.yamaDuo(),
+			PartyMeterExamples.maidenFive()})
+		{
+			final Graphics2D at = (Graphics2D) g.create();
+			at.translate(x, y);
+			at.setFont(FontManager.getRunescapeFont());
+			final Dimension size = PartyMeterExamples.at(x, y, 260, true).draw(at, PvmPerformancePanel.table(in,
+				BossColours.of(in.scope)), "", 0);
+			at.setColor(Color.YELLOW);
+			at.drawRect(-1, -1, size.width + 1, size.height + 1);
+			at.fillRect(-4, -4, 7, 7);
+			x += size.width + 20;
+		}
+		ImageIO.write(image.getSubimage(0, 0, 2 * (x - 10), image.getHeight()), "png", out.resolve(low ? "grows-low.png"
+			: "grows-high.png").toFile());
+	}
+
 	public static void main(String[] args) throws Exception
 	{
 		final Path out = Paths.get(args[0]);
 		width = args.length > 1 ? Integer.parseInt(args[1]) : 0;
 		Files.createDirectories(out);
+		grows(out, true);
+		grows(out, false);
 		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo(),
 			2500, 1);
 		scene(out, "araxxor", new Fight("Araxxor", 13668, 1, 1020, 1_000L, null, 0), "Abyssal tentacle",

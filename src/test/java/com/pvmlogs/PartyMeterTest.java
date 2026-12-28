@@ -1060,6 +1060,79 @@ public class PartyMeterTest
 		assertTrue(least + " of " + own.width, least > 100 && least < own.width);
 	}
 
+	/** The first and last lines of the canvas the meter drew on, at this spot; {@code size} gets what it told RuneLite. */
+	private static int[] drawnAt(PartyOverlay o, SidePanelParty.Input in, java.awt.Dimension size)
+	{
+		final java.awt.Point spot = o.getBounds().getLocation();
+		final BufferedImage canvas = new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = canvas.createGraphics();
+		g.setFont(G.getFont());
+		g.translate(spot.x, spot.y);
+		size.setSize(o.draw(g, PvmPerformancePanel.table(in, -1), "", 0));
+		int first = -1;
+		int last = -1;
+		for (int y = 0; y < 600; y++)
+		{
+			if (canvas.getRGB(spot.x + 40, y) >>> 24 > 0)
+			{
+				first = first < 0 ? y : first;
+				last = y;
+			}
+		}
+		return new int[]{first, last};
+	}
+
+	/**
+	 * T-333 (Eric, 2026-12-28: "I just dragged my party box to somewhere above my chat bar ... I would like it to expand
+	 * upwards by default"): low on the screen, one, two and five rows end on the same line, and RuneLite is told the one-row
+	 * box each time, so the spot it saves holds. High on it, or in RuneLite's own corner, they start on the same line.
+	 */
+	@Test
+	public void lowOnTheScreenItGrowsUpward()
+	{
+		final int one = 3 * HEIGHT + PartyOverlay.STRIP + 2 + 2 * PartyOverlay.EDGE;
+		for (int width : new int[]{0, 400})
+		{
+			for (int spot = 0; spot < 3; spot++)
+			{
+				// Low and dragged; high and dragged; low in a corner of RuneLite's.
+				final int y = spot == 1 ? 100 : 400;
+				final boolean up = spot == 0;
+				int rows = 0;
+				for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaAlone(), PartyMeterExamples.yamaDuo(),
+					PartyMeterExamples.maidenFive()})
+				{
+					final PartyOverlay o = PartyMeterExamples.at(50, y, 600, up || spot == 1);
+					if (width > 0)
+					{
+						o.setPreferredSize(new java.awt.Dimension(width, 0));
+					}
+					rows = in.members.size() + in.unshared.size();
+					final java.awt.Dimension size = new java.awt.Dimension();
+					final int[] at = drawnAt(o, in, size);
+					final int height = one + (rows - 1) * HEIGHT;
+					assertEquals(up ? y + one - height : y, at[0]);
+					assertEquals(up ? y + one - 1 : y + height - 1, at[1]);
+					assertEquals(up ? one : height, size.height);
+					// Dragged to a width, it is that wide, whichever way it grows.
+					assertTrue(width == 0 || size.width == width);
+				}
+				assertEquals(5, rows);
+			}
+		}
+	}
+
+	/** On the middle of the canvas exactly it still grows down. */
+	@Test
+	public void theUpperHalfGrowsDown()
+	{
+		for (int y : new int[]{300, 301})
+		{
+			final java.awt.Dimension size = new java.awt.Dimension();
+			assertEquals(y == 300, drawnAt(PartyMeterExamples.at(50, y, 600, true), PartyMeterExamples.yamaDuo(), size)[0] == y);
+		}
+	}
+
 	/** The width holds while the hitpoints and the clock change: their digits are measured as noughts. */
 	@Test
 	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()

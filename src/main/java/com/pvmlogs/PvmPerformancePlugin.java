@@ -129,7 +129,7 @@ public class PvmPerformancePlugin extends Plugin
 	private static final int EXPECTED_LOG_DEFENCE_STEP = 5;
 
 	@Inject
-	private Client client;
+	Client client;
 
 	@Inject
 	private OverlayManager overlayManager;

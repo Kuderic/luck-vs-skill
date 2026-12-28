@@ -63,8 +63,12 @@ class PartyOverlay extends OverlayPanel
 		}
 		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize(),
 			getPreferredColor()), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor(), PAD));
-		graphics.drawImage(image, 0, 0, null);
-		return new Dimension(image.getWidth(), image.getHeight());
+		// T-333 (Eric, 2026-12-28: "I would like it to expand upwards"): dragged to a spot of its own low on the screen, its
+		// box is the lowest row's with the title's room, whose corner RuneLite saves, and the rest stands above the box.
+		int above = getPreferredLocation() != null && getBounds().y > plugin.client.getRealDimensions().height / 2
+			? (tab.rows.size() - 1) * (graphics.getFontMetrics().getHeight() + PAD) : 0;
+		graphics.drawImage(image, 0, -above, null);
+		return new Dimension(image.getWidth(), image.getHeight() - above);
 	}
 
 	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected: empty with no luck to measure. */
