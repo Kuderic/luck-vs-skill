@@ -47,7 +47,8 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  * <li>The kill card after that kill, cut above Tools.</li>
  * </ul>
  * T-280: the panels at {@link #SCALE} with a new install's text (Larger text, Smooth font), shown at half size. T-281:
- * the README shows only the DPS overlay, drawn at {@link #OVERLAY_SCALE}; {@code main} writes only that one.
+ * the README shows only the DPS overlay, drawn at {@link #OVERLAY_SCALE}; {@code main} writes only that one, and
+ * T-330's candidate for it.
  */
 public final class ReadmePictures
 {
@@ -69,13 +70,19 @@ public final class ReadmePictures
 		// T-281: the README draws only the DPS overlay, at 3x and shown at half (about 1.5x), so the pixel font lands on
 		// whole pixels. The panel pictures (fightTab, party) are no longer on the page; their code stays for a later one.
 		final Graardor g = new Graardor();
-		png(out, "overlay-loadout", overlays(OVERLAY_SCALE, LoadoutOverlay.loadout(g.versus(hammer()), false)));
+		png(out, "overlay-loadout", overlays(OVERLAY_SCALE, null, LoadoutOverlay.loadout(g.versus(hammer()), false)));
+		// T-330: a candidate for its place, with the DPS meter under it. Eric picks one.
+		png(out, "overlay-loadout-and-meter", overlays(OVERLAY_SCALE, g.meter(), LoadoutOverlay.loadout(g.versus(hammer()),
+			false)));
 	}
 
 	/** T-280: the panel pictures are drawn at this scale and shown at 1 / SCALE of their pixels. */
 	static final double SCALE = 2;
 	/** T-281: the README's DPS overlay is drawn at this scale and shown at half its pixels. */
 	static final double OVERLAY_SCALE = 3;
+	/** T-330: Graardor's hitpoints on the meter's title, as the panel writes them. */
+	private static final String METER_HITPOINTS = "68 hp   ";
+	private static final double METER_LEFT = 68 / 255.0;
 
 	/**
 	 * T-197: the Fight tab as a new install shows it: the panel's folds follow Celebrations, as the setting drives both in
@@ -130,6 +137,27 @@ public final class ReadmePictures
 			l.versusRgb = LoadoutOverlay.versusColour(fight);
 			return l;
 		}
+
+		/** T-330: the DPS meter in a duo at him, 21 seconds in. An invented name; figures that fit his 255 hitpoints. */
+		PanelSnapshot.PartyTab meter()
+		{
+			final SidePanelParty.Input in = new SidePanelParty.Input();
+			in.scope = fight.getTargetName();
+			in.seconds = 35 * 0.6;
+			in.members.add(member(SidePanelParty.YOU_ID, "you", 83, 97, 0.27, 'Y', 1));
+			in.members.add(member(21, "Brindle", 104, 93, 0.70, 'B', 6));
+			return PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight));
+		}
+
+		private static SidePanelParty.Member member(long id, String name, int damage, double expected, double luck,
+			char letter, int picture)
+		{
+			final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(new double[]{damage, 0, expected, 35, 35, luck, 0});
+			u.r = "General Graardor";
+			final SidePanelParty.Member m = new SidePanelParty.Member(id, name, id == SidePanelParty.YOU_ID, u);
+			m.avatar = SidePanelPartyExamples.picture(picture, letter);
+			return m;
+		}
 	}
 
 	/** The Dragon warhammer, for the DPS overlay's picture: its own figures and its special's (×1.5 max hit). */
@@ -147,8 +175,8 @@ public final class ReadmePictures
 		return l;
 	}
 
-	/** One or more overlay boxes stacked top-left over the scene, as RuneLite stacks them. */
-	static BufferedImage overlays(double scale, List<?>... boxes)
+	/** One or more overlay boxes stacked top-left over the scene, as RuneLite stacks them, the DPS meter under them if given. */
+	static BufferedImage overlays(double scale, PanelSnapshot.PartyTab meter, List<?>... boxes)
 	{
 		final Font font = FontManager.getRunescapeFont();
 		final List<PanelComponent> panels = new ArrayList<>();
@@ -173,6 +201,14 @@ public final class ReadmePictures
 			width = Math.max(width, size.width);
 			height += size.height + (height == 0 ? 0 : STACK_GAP);
 		}
+		// His 68 hitpoints left of 255 are what the two have dealt.
+		final PartyOverlay table = new PartyOverlay(null);
+		if (meter != null)
+		{
+			final Dimension size = table.draw(probe, meter, METER_HITPOINTS, METER_LEFT);
+			width = Math.max(width, size.width);
+			height += STACK_GAP + size.height;
+		}
 		probe.dispose();
 
 		// T-280: the scene only as wide as the box and its margin; the picture sits on a line of its own.
@@ -191,6 +227,12 @@ public final class ReadmePictures
 			panels.get(i).setPreferredLocation(new Point(MARGIN, y));
 			panels.get(i).render(g);
 			y += sizes.get(i).height + STACK_GAP;
+		}
+		if (meter != null)
+		{
+			// The meter paints itself once at the game's size and copies the picture, as in the game.
+			g.translate(MARGIN, y);
+			table.draw(g, meter, METER_HITPOINTS, METER_LEFT);
 		}
 		g.dispose();
 		return img;
