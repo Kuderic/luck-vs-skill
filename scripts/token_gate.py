@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""The token gate (T-235): the hub-style count of src/main/java in CI's job summary, and on the `slim` line a ratchet.
+"""The token gate (T-235): the hub-style count of src/main/java in CI's job summary, and on the `slim` line a ceiling.
 
   token_gate.py report [--base DIR] [--top N]
       Writes the count, the change against --base (the PR's base, checked out in DIR) and the top N files to the job
       summary ($GITHUB_STEP_SUMMARY, else stdout). Never fails: on master the plugin is 531k and that's expected.
 
-  token_gate.py check [--base DIR] [--budget FILE]
-      The ratchet, for `slim` and PRs into it. Fails (exit 1) if the count is above the base's (a PR may not raise it)
-      or above the budget in FILE (scripts/token-budget.txt). The Orchestrator lowers the budget as the cuts land, to
-      180,000 by release.
+  token_gate.py check --budget FILE
+      The ceiling, for `slim` and PRs into it. Fails (exit 1) only if the count is above the budget in FILE
+      (scripts/token-budget.txt), which the Orchestrator sets. A PR may raise the count under it (Eric, 2026-12-28).
 
 The count is scripts/hub-token-count.py's: cl100k tokens of every .java file under src/main/java, comments removed.
 """
@@ -69,26 +68,23 @@ def summary(files, base_files, top, budget=None):
     return '\n'.join(out) + '\n'
 
 
-def check(total, base_total, budget):
-    """The ratchet's verdict: a list of failures, empty when the count may go in."""
-    failures = []
-    if base_total is not None and total > base_total:
-        failures.append(f'the count went up: {base_total:,} → {total:,} ({total - base_total:+,}). '
-                        'A change on `slim` may not raise it: cut something to make room.')
-    if budget is not None and total > budget:
-        failures.append(f'the count {total:,} is over the budget {budget:,} in scripts/token-budget.txt '
-                        f'by {total - budget:,}.')
-    return failures
+def check(total, budget):
+    """The ceiling's verdict: a list of failures, empty when the count may go in."""
+    if total <= budget:
+        return []
+    return [f'the count {total:,} is over the budget {budget:,} in scripts/token-budget.txt by {total - budget:,}.']
 
 
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('mode', choices=['report', 'check'])
     a.add_argument('--repo', default=REPO, help='the checkout to count (default: this one)')
-    a.add_argument('--base', help="a checkout of the PR's base, to compare with")
-    a.add_argument('--budget', help='the budget file (check, and shown in report when given)')
+    a.add_argument('--base', help="report: a checkout of the PR's base, to compare with")
+    a.add_argument('--budget', help='the budget file (check needs it; shown in report when given)')
     a.add_argument('--top', type=int, default=15)
     o = a.parse_args(argv)
+    if o.mode == 'check' and not o.budget:
+        a.error('check needs --budget')
     counter = _counter()
     files = counter.count(o.repo)
     base_files = counter.count(o.base) if o.base else None
@@ -102,11 +98,11 @@ def main(argv=None):
                 f.write(text)
         print(text)
         return 0
-    failures = check(total, sum(base_files.values()) if base_files is not None else None, budget)
+    failures = check(total, budget)
     for f in failures:
         print(f'::error title=Token gate::{f}')
     if not failures:
-        print(f'Token gate passed: {total:,}' + (f' (budget {budget:,})' if budget is not None else ''))
+        print(f'Token gate passed: {total:,} (budget {budget:,})')
     return 1 if failures else 0
 
 
