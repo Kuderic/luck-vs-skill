@@ -145,7 +145,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		Fight fight = plugin.getDisplayFight();
 		Encounter display = plugin.getDisplayEncounter();
-		Raid raid = plugin.getCurrentRaid();
+		RaidType raid = plugin.getCurrentRaid();
 		Encounter room = display;
 		boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
 
@@ -207,7 +207,7 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	/** The plugin's state as the model's input; client thread only. */
-	SidePanelModel.Input read(Fight fight, Encounter room, Raid raid, boolean pre)
+	SidePanelModel.Input read(Fight fight, Encounter room, RaidType raid, boolean pre)
 	{
 		SidePanelModel.Input in = new SidePanelModel.Input();
 		if (fight == null)
@@ -219,7 +219,7 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			in.kind = Kind.PRE_ATTACK;
 			in.name = fight.encounterName();
-			in.raidType = raid == null ? null : raid.getType();
+			in.raidType = raid;
 			in.maxHp = fight.getMaxHp();
 			in.version = version(Collections.singletonList(fight), in.maxHp);
 			in.warning = plugin.getStatsWarning(fight);
@@ -566,16 +566,6 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		shown = snapshot;
 		fightTab.apply(snapshot.fight);
-	}
-
-	PanelSnapshot shown()
-	{
-		return shown;
-	}
-
-	SidePanelFight fightTab()
-	{
-		return fightTab;
 	}
 
 	/** The buttons' actions, passed on to the plugin. */

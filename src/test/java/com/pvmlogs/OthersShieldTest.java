@@ -63,7 +63,6 @@ public class OthersShieldTest
 				fight.recordOthersDamage(amount);
 				break;
 			case ROOM:
-				fight.recordRoomDamage(amount);
 				break;
 			default:
 				if (PvmPerformancePlugin.othersShield(kind, others))
@@ -87,7 +86,7 @@ public class OthersShieldTest
 	private static TargetHealth health()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, KEPHRI, 400, 100);
+		ShortForms.setTableMaxHp(h, INDEX, KEPHRI, 400, 100);
 		return h;
 	}
 
@@ -100,11 +99,10 @@ public class OthersShieldTest
 		assertEquals(HitsplatKind.NO_HEALTH_EFFECT, splat(fight, health, HitsplatID.DAMAGE_OTHER_CYAN, 14, 1));
 		assertEquals(HitsplatKind.NO_HEALTH_EFFECT, splat(fight, health, HitsplatID.DAMAGE_OTHER_CYAN, 9, 1));
 		assertEquals(23, fight.getOthersDamage());
-		// Her hitpoints are as they were, and nothing of it is the player's or the room's.
+		// Her hitpoints are as they were, and nothing of it is the player's.
 		assertFalse(HitsplatKind.NO_HEALTH_EFFECT.damagesTarget());
 		assertEquals(400, health.remaining(INDEX, 101));
 		assertEquals(0, fight.getDamageDealt());
-		assertEquals(0, fight.getRoomDamage());
 	}
 
 	@Test
@@ -115,7 +113,6 @@ public class OthersShieldTest
 		assertFalse(PvmPerformancePlugin.othersShield(HitsplatKind.NO_HEALTH_EFFECT, 0));
 		assertEquals(HitsplatKind.NO_HEALTH_EFFECT, splat(fight, health, HitsplatID.DAMAGE_OTHER_CYAN, 14, 0));
 		assertEquals(0, fight.getOthersDamage());
-		assertEquals(0, fight.getRoomDamage());
 		assertEquals(400, health.remaining(INDEX, 101));
 	}
 
@@ -160,7 +157,6 @@ public class OthersShieldTest
 		// And with nobody there it is the room's (T-106).
 		assertEquals(HitsplatKind.ROOM, splat(fight, health, HitsplatID.DAMAGE_OTHER, 30, 0));
 		assertEquals(30, fight.getOthersDamage());
-		assertEquals(30, fight.getRoomDamage());
 		assertEquals(340, health.remaining(INDEX, 101));
 	}
 

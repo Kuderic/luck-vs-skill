@@ -131,9 +131,9 @@ public class SidePanelTextSettingsTest
 	public void theSameShapeAgainIsNoRebuildAndKeepsToTheSidebarsWidth()
 	{
 		final PvmPerformancePanel panel = SidePanelProbe.panel(SidePanelExamples.ruledKill(true));
-		final int builds = panel.fightTab().builds();
+		final int builds = panel.fightTab.builds;
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true))));
-		assertEquals(builds, panel.fightTab().builds());
-		assertTrue(panel.fightTab().getPreferredSize().width <= SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR);
+		assertEquals(builds, panel.fightTab.builds);
+		assertTrue(panel.fightTab.getPreferredSize().width <= SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR);
 	}
 }

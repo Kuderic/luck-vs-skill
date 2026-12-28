@@ -90,7 +90,7 @@ final class DrainTracker
 		}
 	}
 
-	private static final class Throw
+	static final class Throw
 	{
 		final int thrownTick;
 		final SpecialWeapon weapon;
@@ -126,7 +126,7 @@ final class DrainTracker
 	/** Drained stats of a boss whose actor despawned, waiting for the one that replaces it, by boss. */
 	private final Map<String, Tracked> carried = new HashMap<>();
 	private final Map<String, Integer> carriedTick = new HashMap<>();
-	private final List<Throw> pending = new ArrayList<>(4);
+	final List<Throw> pending = new ArrayList<>(4);
 
 	/**
 	 * The player's own special went out on {@code thrownTick}, aimed at this target,
@@ -488,12 +488,6 @@ final class DrainTracker
 		return targets.get(npcIndex);
 	}
 
-	/** The npc died or left: its stats go with it, as the game's do, and anything still due on it is dropped. */
-	void forget(int npcIndex)
-	{
-		forget(npcIndex, null, 0);
-	}
-
 	/**
 	 * As {@link #forget(int)}, but a boss whose actor the game replaces mid-fight
 	 * ({@code carryKey} not null) keeps its drained stats for {@link #CARRY_TICKS}
@@ -525,12 +519,6 @@ final class DrainTracker
 		carriedTick.clear();
 	}
 
-	/** Specials still waiting for their splat. */
-	int pendingCount()
-	{
-		return pending.size();
-	}
-
 	// The stats tracked on this index, or on the actor that has since replaced it. Package-private for the tests' record
 	// (T-244: DrainRecords).
 	Tracked find(int npcIndex)
@@ -556,5 +544,4 @@ final class DrainTracker
 		}
 		return null;
 	}
-
 }

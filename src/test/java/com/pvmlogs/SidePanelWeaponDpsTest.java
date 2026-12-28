@@ -209,13 +209,13 @@ public class SidePanelWeaponDpsTest
 		SidePanelFold.drawn = drawn;
 		try
 		{
-			SidePanelProbe.draw(p.fightTab(), scale);
+			SidePanelProbe.draw(p.fightTab, scale);
 		}
 		finally
 		{
 			SidePanelFold.drawn = null;
 		}
-		final SidePanelFight.Rows rows = p.fightTab().rows();
+		final SidePanelFight.Rows rows = p.fightTab.rows;
 		final List<String> out = new ArrayList<>(rows.subs);
 		for (String sub : out)
 		{
@@ -223,7 +223,7 @@ public class SidePanelWeaponDpsTest
 		}
 		if (everyText)
 		{
-			for (PanelSnapshot.Source r : rows.rows())
+			for (PanelSnapshot.Source r : rows.list)
 			{
 				// T-276: a special's name is drawn as the weapon's and its "(spec)".
 				final boolean spec = r.name.endsWith(SidePanelModel.SPEC);
@@ -402,17 +402,17 @@ public class SidePanelWeaponDpsTest
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
-		final SidePanelFight tab = panel.fightTab();
+		final SidePanelFight tab = panel.fightTab;
 		SidePanelProbe.draw(tab, 1);
-		final int builds = tab.builds();
-		final SidePanelFight.Rows rows = tab.rows();
+		final int builds = tab.builds;
+		final SidePanelFight.Rows rows = tab.rows;
 		final int height = rows.getHeight();
 		for (int i = 0; i < 10; i++)
 		{
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
 		}
-		assertEquals(builds, tab.builds());
-		assertSame(rows, tab.rows());
+		assertEquals(builds, tab.builds);
+		assertSame(rows, tab.rows);
 		assertEquals(height, rows.getPreferredSize().height);
 	}
 

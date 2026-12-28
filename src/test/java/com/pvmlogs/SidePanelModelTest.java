@@ -47,7 +47,7 @@ public class SidePanelModelTest
 		assertNull(tab(in).healed);
 		// T-202: in Damage, under its rows (Details is gone).
 		assertEquals("68", tab(SidePanelExamples.dead()).healed);
-		assertTrue(SidePanelProbe.drawn(SidePanelProbe.panel(SidePanelExamples.dead()).fightTab()).containsAll(
+		assertTrue(SidePanelProbe.drawn(SidePanelProbe.panel(SidePanelExamples.dead()).fightTab).containsAll(
 			java.util.Arrays.asList("Boss healed", "68")));
 	}
 

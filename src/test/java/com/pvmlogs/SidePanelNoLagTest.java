@@ -42,24 +42,24 @@ public class SidePanelNoLagTest
 				clock[0] = tick;
 				if (tick % 97 >= 90)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					cooldown = 0;
 					continue;
 				}
 				if (cooldown > 0)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					cooldown--;
 					continue;
 				}
 				attacks++;
 				final boolean special = attacks % 23 == 0;
 				fight.recordAttackMade();
-				line.describeLatest(special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
+				ShortForms.describeLatest(line, special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
 					: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, tick);
 				if (special)
 				{
-					line.markLatestSpecial();
+					ShortForms.markLatestSpecial(line);
 				}
 				fight.recordExpected(49, 0.55, special ? 30 : 13.5, 233);
 				if (attacks % 2 == 1)
@@ -116,8 +116,8 @@ public class SidePanelNoLagTest
 		live.run(130);
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		final PvmPerformancePanel panel = SidePanelProbe.panel(live.input(rows, 0));
-		final SidePanelFight tab = panel.fightTab();
-		final int builds = tab.builds();
+		final SidePanelFight tab = panel.fightTab;
+		final int builds = tab.builds;
 		int updates = 0;
 		int layouts = 0;
 		// Ten minutes of a fight, a snapshot every 5 ticks.
@@ -127,7 +127,7 @@ public class SidePanelNoLagTest
 			final PanelSnapshot next = new PanelSnapshot(SidePanelModel.fight(live.input(rows, 0)));
 			final int asked = SidePanelProbe.layouts(() -> panel.apply(next));
 			updates++;
-			assertEquals("no rebuild while the structure holds", builds, tab.builds());
+			assertEquals("no rebuild while the structure holds", builds, tab.builds);
 			if (asked > 0)
 			{
 				// T-248: the card and the rows are painted at fixed heights; only a row coming lays out (Damage alone).
@@ -148,7 +148,7 @@ public class SidePanelNoLagTest
 	{
 		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelExamples.live(), SidePanelExamples.dead()})
 		{
-			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
 			for (int scale = 1; scale <= 2; scale++)
 			{
 				// Printed: painted straight, as the renders paint it. Painted: through the buffer, as the screen gets it.
@@ -195,7 +195,7 @@ public class SidePanelNoLagTest
 			}
 			if (live.tick > 300)
 			{
-				maxAdded = Math.max(maxAdded, kept.added());
+				maxAdded = Math.max(maxAdded, kept.added);
 			}
 		}
 		// Each build adds the last minute's attacks (an attack every 4 ticks: about 25) and the few that settle: the same at

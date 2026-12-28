@@ -26,7 +26,7 @@ public class DamageVarianceScopesTest
 		assertEquals(310, f.damageVariance(), 1e-9);
 		assertEquals(DamageMoments.phi((20 - 28) / Math.sqrt(310)), percentile(f), 1e-12);
 		// An attack with no figure leaves the whole fight's spread unknown.
-		f.recordExpected(40, 0.7, 14);
+		ShortForms.recordExpected(f, 40, 0.7, 14);
 		assertEquals(-1, f.damageVariance(), 0);
 		assertEquals(-1, percentile(f), 0);
 		// So does a fight with nothing scored.
@@ -34,7 +34,7 @@ public class DamageVarianceScopesTest
 	}
 
 	@Test
-	public void aRoomSumsItsScoredFightsAndARaidItsRooms()
+	public void aRoomSumsItsScoredFights()
 	{
 		final Encounter room = new Encounter("Abyssal Sire", null, 0L);
 		final Fight sire = fight("Abyssal Sire", NpcIds.GOBLIN);
@@ -55,15 +55,10 @@ public class DamageVarianceScopesTest
 		final Fight other = fight("Abyssal Sire", NpcIds.GOBLIN);
 		other.recordExpected(40, 0.7, 14, 50);
 		second.add(other);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		raid.add(second);
-		assertEquals(400, raid.sumExpectedDamageVariance(), 1e-9);
 
-		// One scored fight with no figure, and the room's and raid's spreads are unknown.
-		other.recordExpected(40, 0.7, 14);
+		// One scored fight with no figure, and the room's spread is unknown.
+		ShortForms.recordExpected(other, 40, 0.7, 14);
 		assertEquals(-1, second.sumExpectedDamageVariance(), 0);
-		assertEquals(-1, raid.sumExpectedDamageVariance(), 0);
 	}
 
 	@Test
@@ -91,7 +86,7 @@ public class DamageVarianceScopesTest
 		final String line = PvmPerformancePlugin.luckLine(f);
 		assertTrue(line, line.startsWith("LUCK Abyssal Sire (npc "));
 		assertTrue(line, line.endsWith(": A 40, E 50.0, sd 10.0, z -1.00, percentile 15.9%"));
-		f.recordExpected(40, 0.7, 50);
+		ShortForms.recordExpected(f, 40, 0.7, 50);
 		assertTrue(PvmPerformancePlugin.luckLine(f), PvmPerformancePlugin.luckLine(f).endsWith("sd unknown, z unknown, percentile unknown"));
 	}
 

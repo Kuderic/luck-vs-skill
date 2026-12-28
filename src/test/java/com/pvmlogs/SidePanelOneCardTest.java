@@ -25,8 +25,8 @@ public class SidePanelOneCardTest
 	private static Map<String, SidePanelFight> tabs()
 	{
 		final Map<String, SidePanelFight> out = new LinkedHashMap<>();
-		out.put("Fight", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab());
-		out.put("Switch", SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor())).fightTab());
+		out.put("Fight", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab);
+		out.put("Switch", SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor())).fightTab);
 		return out;
 	}
 
@@ -88,7 +88,7 @@ public class SidePanelOneCardTest
 	public void sectionsStackAsCardsUnderTheKillCard()
 	{
 		final SidePanelFight fight = tabs().get("Fight");
-		assertTrue(fight.getComponent(0) == fight.head());
+		assertTrue(fight.getComponent(0) == fight.head);
 		Component above = null;
 		for (Component k : fight.getComponents())
 		{

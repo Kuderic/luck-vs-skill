@@ -142,13 +142,6 @@ final class DrainRule
 		final int regenTicks;
 
 		Target(int defence, int magic, int magicDefence, int attack, int strength, int ranged, int defenceFloor,
-			int magicFloor, boolean immune, boolean demon, boolean tekton, boolean godswordDoubled)
-		{
-			this(defence, magic, magicDefence, attack, strength, ranged, defenceFloor, magicFloor, immune, demon, tekton,
-				godswordDoubled, 0);
-		}
-
-		Target(int defence, int magic, int magicDefence, int attack, int strength, int ranged, int defenceFloor,
 			int magicFloor, boolean immune, boolean demon, boolean tekton, boolean godswordDoubled, int regenTicks)
 		{
 			this.defence = defence;

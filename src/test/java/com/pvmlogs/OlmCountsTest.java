@@ -27,15 +27,15 @@ public class OlmCountsTest
 	public void theHeadHealedToFullWithNoSplatResetsItsCount()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(HEAD, NpcID.OLM_HEAD, 800, 161964);
+		ShortForms.setTableMaxHp(h, HEAD, NpcID.OLM_HEAD, 800, 161964);
 		h.damage(HEAD, NpcID.OLM_HEAD, 100, 161967);
-		h.hud(HEAD, NpcID.OLM_HEAD, 700, 800, 161967);
+		ShortForms.hud(h, HEAD, NpcID.OLM_HEAD, 700, 800, 161967);
 		// [161980]: 800 of 800, nothing counted since.
-		h.hud(HEAD, NpcID.OLM_HEAD, 800, 800, 161980);
-		assertEquals(100, h.healed(HEAD));
+		ShortForms.hud(h, HEAD, NpcID.OLM_HEAD, 800, 800, 161980);
+		assertEquals(100, ShortForms.healed(h, HEAD));
 		// Its kill: the 800 dealt after, against its 800.
 		h.damage(HEAD, NpcID.OLM_HEAD, 802, 162187);
-		assertEquals(802, h.damageCounted(HEAD) - h.healed(HEAD));
+		assertEquals(802, ShortForms.damageCounted(h, HEAD) - ShortForms.healed(h, HEAD));
 	}
 
 	@Test
@@ -71,12 +71,12 @@ public class OlmCountsTest
 		assertFalse(PvmPerformancePlugin.keepsCountsOnSwitch(null, onHead, NpcID.RAIDS_SCAVENGER_BEAST_A));
 		// So the claw's 598 is on its index when the 4 lands: 602 against its 600.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(RIGHT, NpcID.OLM_HAND_RIGHT, 600, 161736);
+		ShortForms.setTableMaxHp(h, RIGHT, NpcID.OLM_HAND_RIGHT, 600, 161736);
 		h.damage(RIGHT, NpcID.OLM_HAND_RIGHT, 598, 161835);
-		h.setTableMaxHp(HEAD, NpcID.OLM_HEAD, 800, 161964);
+		ShortForms.setTableMaxHp(h, HEAD, NpcID.OLM_HEAD, 800, 161964);
 		h.damage(HEAD, NpcID.OLM_HEAD, 100, 161967);
 		h.damage(RIGHT, NpcID.OLM_HAND_RIGHT, 4, 161977);
-		assertEquals(602, h.damageCounted(RIGHT));
+		assertEquals(602, ShortForms.damageCounted(h, RIGHT));
 	}
 
 	@Test
@@ -85,7 +85,7 @@ public class OlmCountsTest
 		final int head = 53190;
 		final int world = 337;
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(head, NpcID.OLM_HEAD, 800, 55225);
+		ShortForms.setTableMaxHp(h, head, NpcID.OLM_HEAD, 800, 55225);
 		h.damage(head, NpcID.OLM_HEAD, 147, 55277);
 		h.heal(head, NpcID.OLM_HEAD, 55, 55250);
 		// [55278]: its fight ends as it despawns, and it's parked (T-155).
@@ -94,13 +94,13 @@ public class OlmCountsTest
 		// While the claws are fought it rises and sinks again, not the target, with a bar read on it and nothing counted:
 		// what was parked stands (it used to be forgotten here).
 		assertTrue(PvmPerformancePlugin.parksOnLeaving(true, false, NpcID.OLM_HEAD));
-		h.hud(head, NpcID.OLM_HEAD_SPAWNING, 709, 800, 55500);
+		ShortForms.hud(h, head, NpcID.OLM_HEAD_SPAWNING, 709, 800, 55500);
 		assertFalse(h.parkGone(head, world, RAID, 0));
 		// [55682], 404 ticks on: back, with its count.
 		final TargetHealth.Parked kept = h.unpark(head, NpcID.OLM_HEAD, world, RAID);
 		assertNotNull(kept);
-		h.setTableMaxHp(head, NpcID.OLM_HEAD, 800, 55682);
-		assertEquals(92, h.damageCounted(head) - h.healed(head));
+		ShortForms.setTableMaxHp(h, head, NpcID.OLM_HEAD, 800, 55682);
+		assertEquals(92, ShortForms.damageCounted(h, head) - ShortForms.healed(h, head));
 	}
 
 	@Test

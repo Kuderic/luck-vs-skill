@@ -156,14 +156,14 @@ public class AraxyteMaxHitTest
 			ItemID.HUNTING_CROSSBOW_SUNLIGHT, "CROSSBOW", "RANGED", "RANGED");
 		// The log's figures for the shot: max 29, accuracy 0.896.
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.896), 0.0);
-		final DamageMoments shot = ModifierTracker.moments(mods, new int[]{29}, ModifierTracker.accuracy(mods, 0.896),
+		final DamageMoments shot = ShortForms.moments(mods, new int[]{29}, ModifierTracker.accuracy(mods, 0.896),
 			Integer.MAX_VALUE);
 		assertEquals(29, shot.mean, 1e-12);
 		assertEquals(0, shot.variance(), 1e-9);
-		assertEquals(29, ModifierTracker.max(mods, 29));
+		assertEquals(29, ShortForms.max(mods, 29));
 		// Without the rule, the same shot expected 13.0 with a variance near 100: the log's "avg 13.0" (T-156: and its 0
 		// pushed up to 1, 1 in 30).
-		final DamageMoments plain = ModifierTracker.moments(java.util.Collections.emptyList(), new int[]{29}, 0.896,
+		final DamageMoments plain = ShortForms.moments(java.util.Collections.emptyList(), new int[]{29}, 0.896,
 			Integer.MAX_VALUE);
 		assertEquals(0.896 * (29 / 2.0 + 1.0 / 30), plain.mean, 1e-9);
 		assertTrue(plain.variance() > 80);
@@ -175,7 +175,7 @@ public class AraxyteMaxHitTest
 		final List<BossRules.ModifierRule> mods = taken(NpcID.ARAXXOR_MINION_MIRRORBACK, "RANGED",
 			ItemID.HUNTING_CROSSBOW_SUNLIGHT, "CROSSBOW", "RANGED", "RANGED");
 		// 31 then the 27 left of its 58, as the log's max-hit splat of 31 and the 27 after it.
-		final DamageMoments last = ModifierTracker.moments(mods, new int[]{31}, 1.0, 27);
+		final DamageMoments last = ShortForms.moments(mods, new int[]{31}, 1.0, 27);
 		assertEquals(27, last.mean, 1e-12);
 		assertEquals(0, last.variance(), 1e-9);
 	}
@@ -200,7 +200,7 @@ public class AraxyteMaxHitTest
 			int left = 58;
 			for (int shot = 0; shot < 2; shot++)
 			{
-				final double e = ModifierTracker.moments(mods, new int[]{maxes[i + shot]}, 1.0, left).mean;
+				final double e = ShortForms.moments(mods, new int[]{maxes[i + shot]}, 1.0, left).mean;
 				expected += e;
 				left -= (int) e;
 			}

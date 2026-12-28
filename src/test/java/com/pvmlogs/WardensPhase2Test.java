@@ -38,7 +38,7 @@ public class WardensPhase2Test
 		final List<BossRules.ModifierRule> mods = new ModifierTracker().applying(9,
 			RULES.forNpc(NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED).damageModifiers, NpcID.TOA_WARDEN_TUMEKEN_PHASE2_EXPOSED,
 			"MELEE", 100, 100, false, (id, range) -> false);
-		assertEquals(48.0, ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
+		assertEquals(48.0, ShortForms.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
 	}
 
 	@Test
@@ -49,11 +49,11 @@ public class WardensPhase2Test
 			RULES.forNpc(NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE).damageModifiers, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE,
 			"RANGED", 100, 100, false, (id, range) -> false);
 		final List<BossRules.ModifierRule> at40 = ModifierTracker.withPoise(raw, 40);
-		assertEquals(30, ModifierTracker.max(at40, 50));
+		assertEquals(30, ShortForms.max(at40, 50));
 		assertEquals(20, ModifierTracker.rollFloor(at40, 50));
 		// Where 60% isn't whole the top is truncated, as the DPS calc has it (Math.trunc(max * (m + 20) / 100)): 44 at 45%
 		// is 19, where Eric's max-poise splats were 20. Left as the DPS calc has it: see the PR.
-		assertEquals(19, ModifierTracker.max(ModifierTracker.withPoise(raw, 25), 44));
+		assertEquals(19, ShortForms.max(ModifierTracker.withPoise(raw, 25), 44));
 	}
 
 }

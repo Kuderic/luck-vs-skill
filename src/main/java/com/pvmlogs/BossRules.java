@@ -7,7 +7,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -130,7 +129,6 @@ class BossRules
 		boolean reroll;
 		/** What a missed hitsplat shows (the tail: 1, measured); 0 for the usual 0. */
 		int missDeals;
-		String source;
 
 		/** Whether it holds on {@code npcId} of a boss whose ids these are. */
 		boolean holdsOn(int npcId)
@@ -196,7 +194,6 @@ class BossRules
 		List<Variant> variants;
 		/** What about this boss is known and not modelled. Shown as a warning against its expected figures. */
 		String unmodelled;
-		String notes;
 		/** Schema 2: npc id (as a string, JSON's keys are) -> the version of the monster data that id is. */
 		Map<String, String> versionByNpcId;
 		/** Schema 2: ids whose damage is healed back when the boss changes out of them into an id not listed. */
@@ -242,7 +239,6 @@ class BossRules
 	{
 		int[] percents;
 		int[] invulnerableWhileNpcs;
-		String source;
 
 		/**
 		 * The most an attack can deal with {@code left} of {@code full}: what is left above the highest threshold below it
@@ -296,7 +292,6 @@ class BossRules
 		int[] hudNpcIds;
 		/** Its hitpoints on the HUD as a share of its full, at most. */
 		double hudHpAtMost;
-		String source;
 	}
 
 	/** T-106: one source of the room's damage on a boss, as its splats show it. */
@@ -307,18 +302,13 @@ class BossRules
 		int[] amounts;
 		/** A damage-modifier state that must be open on the boss (T-087's states: Araxxor's "enraged"); any when left out. */
 		String state;
-		String source;
-		/** T-131: its row's short name in Details ({@code hit himself}), and the row's tooltip. */
-		String label;
-		String tip;
 		/**
 		 * T-219: a mechanic's damage, the room's even with other players there: a splat the game shows as another's that
-		 * fits this rule is never a player's hit. Without it a rule only names the splat, and whether it's the room's is
+		 * fits this rule is never a player's hit. Without it whether it's the room's is
 		 * decided by whether another player is there (T-106).
 		 */
 		boolean evenWithOthers;
 	}
-
 
 	static final class MeleePunish
 	{
@@ -326,10 +316,7 @@ class BossRules
 		int onBossAnim;
 		/** Ticks from the animation's start to the tick the punish is thrown on. */
 		int afterTicks;
-		String source;
 	}
-
-
 
 	/**
 	 * Schema 5 (T-057): a boss's damage modifiers. {@code states} are windows the
@@ -358,7 +345,6 @@ class BossRules
 		int max;
 		/** Ticks after the last such splat that the count still stands. */
 		int lapseTicks;
-		String source;
 	}
 
 	/** A window of the boss's: what opens it, what closes it, how long it can last. Every field optional. */
@@ -456,8 +442,6 @@ class BossRules
 		 * T-211: what the state's open time is called where the time went ("shield"): kept per fight, shown, not charged
 		 * to anything. Null for a state that isn't shown.
 		 */
-		String shownAs;
-		String source;
 	}
 
 	/**
@@ -587,7 +571,6 @@ class BossRules
 		 * {@link ModifierTracker#highestAccuracy}.
 		 */
 		String highestAccuracy;
-		String source;
 	}
 
 	/** Levels added to a boss's own (T-091). */
@@ -606,8 +589,7 @@ class BossRules
 
 	/**
 	 * Schema 4 (T-049): one boss's limits on defence drains, from the OSRS Wiki and
-	 * the DPS calculator's {@code getDefenceFloor} (sources in each entry's
-	 * {@link #source}). Every field is optional. Floors given several ways combine
+	 * the DPS calculator's {@code getDefenceFloor} (sources in each entry). Every field is optional. Floors given several ways combine
 	 * to the highest.
 	 */
 	static final class DrainRules
@@ -644,8 +626,6 @@ class BossRules
 		List<VarbitReset> resetOnVarbit;
 		/** Ticks between each drained level it gets back; {@link #DEFAULT_REGEN_TICKS} when left out, 0 for never. */
 		Integer regenTicks;
-		/** Where each fact came from. */
-		String source;
 
 		/** Whether nothing drains it in this version of the monster data. */
 		boolean immuneIn(String version)
@@ -750,7 +730,6 @@ class BossRules
 	static final class PortedFrom
 	{
 		String repo;
-		List<String> paths;
 		String commit;
 		String date;
 	}
@@ -1005,11 +984,5 @@ class BossRules
 		// lerp(curr, srcStart = max, srcEnd = 0, dstStart = range[0], dstEnd = range[1])
 		final double value = ((double) (hp - maxHp) * (range[1] - range[0])) / (0 - maxHp) + range[0];
 		return (int) value; // truncates towards zero, as Math.trunc
-	}
-
-	/** Every boss id with a rule, for tests and the debug header. */
-	List<Integer> ids()
-	{
-		return new ArrayList<>(byId.keySet());
 	}
 }

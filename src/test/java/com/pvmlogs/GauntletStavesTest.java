@@ -98,7 +98,7 @@ public class GauntletStavesTest
 		final double chance = calc.hitChance(NpcID.CRYSTAL_HUNLLEF_MAGIC_HM);
 		assertEquals(chance * 497 / 32, calc.averageHit(NpcID.CRYSTAL_HUNLLEF_MAGIC_HM), 1e-9);
 		assertEquals(chance * 497 / 32 / 2.4, calc.expectedDps(NpcID.CRYSTAL_HUNLLEF_MAGIC_HM), 1e-9);
-		final DamageMoments m = CombatCalc.ordinaryMoments(31, 0.697, 1, 1000, true);
+		final DamageMoments m = ShortForms.ordinaryMoments(31, 0.697, 1, 1000, true);
 		assertEquals(10.825, m.mean, 0.001);
 		assertEquals(109.7, m.variance(), 0.1);
 	}

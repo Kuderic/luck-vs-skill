@@ -27,13 +27,10 @@ final class Loadout
 		this.quiver = quiver;
 	}
 
-	/** What the player is wearing, named by this table (null: no names), or an empty loadout if that cannot be read. */
-	static Loadout worn(IntFunction<String> namer, ItemContainer equipment)
-	{
-		return worn(namer, equipment, -1);
-	}
-
-	/** As above, with the item in a Dizana's quiver's own ammo slot (-1 for none). */
+	/**
+	 * What the player is wearing, named by this table (null: no names), or an empty loadout if that cannot be read;
+	 * {@code quiverAmmo} the item in a Dizana's quiver's own ammo slot (-1 for none).
+	 */
 	static Loadout worn(IntFunction<String> namer, ItemContainer equipment, int quiverAmmo)
 	{
 		int[] ids = new int[SLOTS];

@@ -59,9 +59,9 @@ public class DoomAndZalcanoTest
 	public void aKillThroughEveryFormIsOneFightScoredThroughout() throws Exception
 	{
 		// Shielded and burrowed take her stats: the data lists only 14707, in nine versions differing only in hitpoints.
-		assertEquals(NpcID.DOM_BOSS, MonsterStatsProvider.aliasFor(NpcID.DOM_BOSS_SHIELDED));
-		assertEquals(NpcID.DOM_BOSS, MonsterStatsProvider.aliasFor(NpcID.DOM_BOSS_BURROWED));
-		assertEquals(-1, MonsterStatsProvider.aliasFor(NpcID.DOM_BOSS));
+		assertEquals(NpcID.DOM_BOSS, ShortForms.aliasFor(NpcID.DOM_BOSS_SHIELDED));
+		assertEquals(NpcID.DOM_BOSS, ShortForms.aliasFor(NpcID.DOM_BOSS_BURROWED));
+		assertEquals(-1, ShortForms.aliasFor(NpcID.DOM_BOSS));
 		final MonsterStatsProvider provider = SirePhaseStatsTest.provider();
 		final MonsterStatsProvider.MonsterStats doom = provider.get(NpcID.DOM_BOSS);
 		assertNotNull(doom);

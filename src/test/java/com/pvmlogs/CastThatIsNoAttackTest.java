@@ -107,7 +107,7 @@ public class CastThatIsNoAttackTest
 		set(calc, "client", client);
 		set(calc, "memo", memo);
 		set(calc, "memoTick", TICK);
-		set(calc, "memoLoadout", Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, weaponId));
+		set(calc, "memoLoadout", ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, weaponId));
 		set(calc, "manualCast", new CombatCalc.ManualCast());
 		if (clicked != null)
 		{

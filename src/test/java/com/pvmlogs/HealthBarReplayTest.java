@@ -67,7 +67,7 @@ public class HealthBarReplayTest
 	public void everyChangeOfTheBarIsTheSplatsCounted() throws Exception
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, VARDORVIS, 700, 0);
+		ShortForms.setTableMaxHp(health, INDEX, VARDORVIS, 700, 0);
 		int readings = 0;
 		int burn = 0;
 		int healed = 0;

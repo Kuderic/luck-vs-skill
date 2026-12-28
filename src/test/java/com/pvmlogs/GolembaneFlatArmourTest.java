@@ -91,11 +91,11 @@ public class GolembaneFlatArmourTest
 		assertEquals(63, golembane + shift);
 		// The landed hit's moments: 1..61 pushed and raised by 2, so 3..63 and nothing under 3 (his smallest of 55 was 3).
 		final double p = 0.94;
-		assertMoments(bruteForce(61, p, NONE, 2, true), CombatCalc.ordinaryMoments(61, p, 1, NONE, true, 2));
-		assertMoments(bruteForce(61, p, NONE, 2, true), CombatCalc.shapeMoments(OrdinaryShape.ONE, 61, p, 1, NONE, true, 2));
+		assertMoments(bruteForce(61, p, NONE, 2, true), ShortForms.ordinaryMoments(61, p, 1, NONE, true, 2));
+		assertMoments(bruteForce(61, p, NONE, 2, true), ShortForms.shapeMoments(OrdinaryShape.ONE, 61, p, 1, NONE, true, 2));
 		// Eric's 0.922 at 47 averaged 21.69; ×1.3 on the attack roll and 63 make about 30.6.
 		assertEquals(21.69, 0.922 * (47 / 2.0 + 1.0 / 48), 0.01);
-		assertTrue(CombatCalc.ordinaryMoments(61, 0.94, 1, NONE, true, 2).mean > 30.5);
+		assertTrue(ShortForms.ordinaryMoments(61, 0.94, 1, NONE, true, 2).mean > 30.5);
 	}
 
 	@Test
@@ -121,8 +121,8 @@ public class GolembaneFlatArmourTest
 		assertEquals(47, CombatCalc.golembaneMax(47, null));
 		// No flat armour: the shift is nothing, and the moments are the old ones exactly.
 		assertEquals(0, CombatCalc.flatArmourShift(false, plain));
-		assertEquals(CombatCalc.ordinaryMoments(40, 0.8, 1, NONE, true).second,
-			CombatCalc.ordinaryMoments(40, 0.8, 1, NONE, true, 0).second, 0);
+		assertEquals(ShortForms.ordinaryMoments(40, 0.8, 1, NONE, true).second,
+			ShortForms.ordinaryMoments(40, 0.8, 1, NONE, true, 0).second, 0);
 	}
 
 	@Test
@@ -138,9 +138,9 @@ public class GolembaneFlatArmourTest
 			// Magic ignores it, positive or negative.
 			assertEquals(0, CombatCalc.flatArmourShift(true, npc));
 			// A melee or ranged roll, uncapped and capped, walked value by value; +6 armour clamps the low rolls to 0.
-			assertMoments(bruteForce(40, 0.8, NONE, shift, true), CombatCalc.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE,
+			assertMoments(bruteForce(40, 0.8, NONE, shift, true), ShortForms.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE,
 				true, shift));
-			assertMoments(bruteForce(40, 0.8, 25, shift, true), CombatCalc.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, 25,
+			assertMoments(bruteForce(40, 0.8, 25, shift, true), ShortForms.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, 25,
 				true, shift));
 		}
 		// +6 armour: a landed 1..6 deals 0; the landed mean is 40/2 + 1/41 - 6 plus what the clamp gives back.
@@ -153,7 +153,7 @@ public class GolembaneFlatArmourTest
 	{
 		// 51, 25, 12, each its own roll and accuracy, each +2.
 		final double p = 0.7;
-		final DamageMoments scythe = CombatCalc.shapeMoments(OrdinaryShape.SCYTHE, 51, p, 3, NONE, true, 2);
+		final DamageMoments scythe = ShortForms.shapeMoments(OrdinaryShape.SCYTHE, 51, p, 3, NONE, true, 2);
 		double mean = 0;
 		double variance = 0;
 		for (int max : new int[]{51, 25, 12})
@@ -165,13 +165,13 @@ public class GolembaneFlatArmourTest
 		assertEquals(mean, scythe.mean, 1e-9);
 		assertEquals(variance, scythe.variance(), 1e-9);
 		// Three hits, so 6 more on average than one +2 would give when all land.
-		assertEquals(CombatCalc.shapeMoments(OrdinaryShape.SCYTHE, 51, 1.0, 3, NONE, true, 0).mean + 6,
-			CombatCalc.shapeMoments(OrdinaryShape.SCYTHE, 51, 1.0, 3, NONE, true, 2).mean, 1e-9);
+		assertEquals(ShortForms.shapeMoments(OrdinaryShape.SCYTHE, 51, 1.0, 3, NONE, true, 0).mean + 6,
+			ShortForms.shapeMoments(OrdinaryShape.SCYTHE, 51, 1.0, 3, NONE, true, 2).mean, 1e-9);
 		// The dual macuahuitl and the split hits likewise: each half that lands gets it.
-		assertEquals(CombatCalc.shapeMoments(OrdinaryShape.SPLIT, 40, 1.0, 1, NONE, true, 0).mean + 4,
-			CombatCalc.shapeMoments(OrdinaryShape.SPLIT, 40, 1.0, 1, NONE, true, 2).mean, 1e-9);
-		assertEquals(CombatCalc.shapeMoments(OrdinaryShape.MACUAHUITL, 40, 1.0, 1, NONE, true, 0).mean + 4,
-			CombatCalc.shapeMoments(OrdinaryShape.MACUAHUITL, 40, 1.0, 1, NONE, true, 2).mean, 1e-9);
+		assertEquals(ShortForms.shapeMoments(OrdinaryShape.SPLIT, 40, 1.0, 1, NONE, true, 0).mean + 4,
+			ShortForms.shapeMoments(OrdinaryShape.SPLIT, 40, 1.0, 1, NONE, true, 2).mean, 1e-9);
+		assertEquals(ShortForms.shapeMoments(OrdinaryShape.MACUAHUITL, 40, 1.0, 1, NONE, true, 0).mean + 4,
+			ShortForms.shapeMoments(OrdinaryShape.MACUAHUITL, 40, 1.0, 1, NONE, true, 2).mean, 1e-9);
 		// The claws: each hitsplat of the connecting outcome; with every first roll landing, the four splats +2 each.
 		assertEquals(CombatCalc.clawsMoments(40, 1.0, NONE, 0).mean + 8, CombatCalc.clawsMoments(40, 1.0, NONE, 2).mean,
 			1e-9);
@@ -202,8 +202,8 @@ public class GolembaneFlatArmourTest
 	public void theHpLeftStillCaps()
 	{
 		// 30 left: the raised roll collapses onto 30; 1 left: every landed hit deals 1.
-		assertMoments(bruteForce(61, 0.94, 30, 2, true), CombatCalc.ordinaryMoments(61, 0.94, 1, 30, true, 2));
-		assertEquals(0.94, CombatCalc.ordinaryMoments(61, 0.94, 1, 1, true, 2).mean, 1e-12);
+		assertMoments(bruteForce(61, 0.94, 30, 2, true), ShortForms.ordinaryMoments(61, 0.94, 1, 30, true, 2));
+		assertEquals(0.94, ShortForms.ordinaryMoments(61, 0.94, 1, 1, true, 2).mean, 1e-12);
 		// Nothing left lets nothing through.
 		assertEquals(0, DamageMoments.shot(0, 61, 0, true, 2).mean, 0);
 		// Hammer Blow's miss is held to the cap too.

@@ -24,11 +24,11 @@ public class WardensPoiseCapTest
 	public void thePoiseBarCapsAtWhatItStillTakes()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.hud(WARDEN, RANGE, 0, 640, 83816);
+		ShortForms.hud(h, WARDEN, RANGE, 0, 640, 83816);
 		assertEquals(640, h.capRemaining(WARDEN, 83816));
-		h.hud(WARDEN, RANGE, 612, 640, 83962);
+		ShortForms.hud(h, WARDEN, RANGE, 612, 640, 83962);
 		assertEquals(28, h.capRemaining(WARDEN, 83963));
-		h.hud(WARDEN, RANGE, 640, 640, 83963);
+		ShortForms.hud(h, WARDEN, RANGE, 640, 640, 83963);
 		assertEquals(0, h.capRemaining(WARDEN, 83964));
 		// What is left by the bar is still the bar's own reading for the rest of the plugin.
 		assertEquals(640, h.remaining(WARDEN, 83964));
@@ -38,9 +38,9 @@ public class WardensPoiseCapTest
 	public void herCoreAndOtherBossesAreUnchanged()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.hud(WARDEN, EXPOSED, 7780, 11540, 83899);
+		ShortForms.hud(h, WARDEN, EXPOSED, 7780, 11540, 83899);
 		assertEquals(7780, h.capRemaining(WARDEN, 83899));
-		h.hud(7, NpcID.TOA_ZEBAK, 2959, 2990, 26274);
+		ShortForms.hud(h, 7, NpcID.TOA_ZEBAK, 2959, 2990, 26274);
 		assertEquals(2959, h.capRemaining(7, 26274));
 		assertTrue(WardensPhase2.poise(RANGE));
 		assertFalse(WardensPhase2.poise(EXPOSED));

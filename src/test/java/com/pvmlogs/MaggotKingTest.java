@@ -85,12 +85,12 @@ public class MaggotKingTest
 	@Test
 	public void outsideASlamHeIsTheFarVersionWithNoWarning()
 	{
-		final MonsterStatsProvider.Choice choice = MonsterStatsProvider.choose(data.versionsById.get(KING),
+		final MonsterStatsProvider.Choice choice = ShortForms.choose(data.versionsById.get(KING),
 			rules.forNpc(KING), 1500, -1);
 		assertEquals("Far", choice.stats.getVersion());
 		assertNull(choice.stats.getWarning());
 		// Before the bar is read, the same.
-		assertEquals("Far", MonsterStatsProvider.choose(data.versionsById.get(KING), rules.forNpc(KING), -1, -1)
+		assertEquals("Far", ShortForms.choose(data.versionsById.get(KING), rules.forNpc(KING), -1, -1)
 			.stats.getVersion());
 	}
 
@@ -178,7 +178,7 @@ public class MaggotKingTest
 			mean += m;
 			second += sq - m * m;
 		}
-		final DamageMoments got = ModifierTracker.moments(punish, maxima, accuracy, Integer.MAX_VALUE);
+		final DamageMoments got = ShortForms.moments(punish, maxima, accuracy, Integer.MAX_VALUE);
 		assertEquals(mean, got.mean, 1e-9);
 		assertEquals(second, got.variance(), 1e-9);
 	}
@@ -391,9 +391,9 @@ public class MaggotKingTest
 			final double logged = attack[0] / 100.0;
 			final double chance = CombatCalc.hitChanceFrom(attackRollFor(logged, crush),
 				ModifierTracker.defenceRoll(punish, "CRUSH", crush));
-			final DamageMoments m = ModifierTracker.moments(punish, new int[]{attack[1]}, chance, Integer.MAX_VALUE);
+			final DamageMoments m = ShortForms.moments(punish, new int[]{attack[1]}, chance, Integer.MAX_VALUE);
 			actual += attack[2];
-			plain += ModifierTracker.moments(Collections.emptyList(), new int[]{attack[1]}, logged, Integer.MAX_VALUE).mean;
+			plain += ShortForms.moments(Collections.emptyList(), new int[]{attack[1]}, logged, Integer.MAX_VALUE).mean;
 			expected += m.mean;
 			variance += m.variance();
 			landed += attack[2] > 0 ? 1 : 0;

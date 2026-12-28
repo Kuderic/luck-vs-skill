@@ -1,6 +1,5 @@
 package com.pvmlogs;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.runelite.client.party.messages.PartyMemberMessage;
 
@@ -138,11 +137,6 @@ public final class LuckVsSkillUpdate extends PartyMemberMessage
 	String roomKey()
 	{
 		return r + "@" + rs;
-	}
-
-	List<Row> rows()
-	{
-		return w == null ? new ArrayList<>() : w;
 	}
 
 	/** T-294: {@code d, o, e, st, ct, p, ls}, as {@link #b} holds them, as an update of their own. */

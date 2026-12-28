@@ -14,7 +14,7 @@ public class TimedBuffTest
 	{
 		final TimedBuff mark = new TimedBuff();
 		assertFalse(mark.isUp());
-		assertEquals(-1, mark.endTick());
+		assertEquals(-1, ShortForms.endTick(mark));
 		assertFalse(mark.tick(1000));
 		mark.faded();
 		assertFalse(mark.isUp());
@@ -26,14 +26,14 @@ public class TimedBuffTest
 		final TimedBuff mark = new TimedBuff();
 		mark.cast(10, 297);
 		assertTrue(mark.isUp());
-		assertEquals(307, mark.endTick());
+		assertEquals(307, ShortForms.endTick(mark));
 		mark.cast(200, 297);
-		assertEquals(497, mark.endTick());
+		assertEquals(497, ShortForms.endTick(mark));
 		mark.warned(480, 10);
-		assertEquals(490, mark.endTick());
+		assertEquals(490, ShortForms.endTick(mark));
 		mark.faded();
 		assertFalse(mark.isUp());
-		assertEquals(-1, mark.endTick());
+		assertEquals(-1, ShortForms.endTick(mark));
 	}
 
 	@Test
@@ -56,7 +56,7 @@ public class TimedBuffTest
 		final TimedBuff mark = new TimedBuff();
 		mark.warned(50, 10);
 		assertTrue(mark.isUp());
-		assertEquals(60, mark.endTick());
+		assertEquals(60, ShortForms.endTick(mark));
 		mark.faded();
 		assertFalse(mark.isUp());
 	}

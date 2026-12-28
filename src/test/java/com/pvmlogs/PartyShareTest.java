@@ -79,9 +79,9 @@ public class PartyShareTest
 					t, 4);
 				if (i == 3 && n == 0)
 				{
-					line.markLatestSpecial();
+					ShortForms.markLatestSpecial(line);
 				}
-				line.expected(20.123 + i, 300.0);
+				ShortForms.expected(line, 20.123 + i, 300.0);
 				// The special lands a big one, so its row is among the eight.
 				final int dealt = i == 3 && n == 0 ? 400 : n % 3 == 0 ? 0 : 30 + i;
 				line.damage(dealt, dealt > 0);
@@ -146,7 +146,7 @@ public class PartyShareTest
 		final String json = GSON.toJson(live);
 		final LuckVsSkillUpdate back = GSON.fromJson(json, LuckVsSkillUpdate.class);
 		assertEquals(json, GSON.toJson(back));
-		assertEquals(LuckVsSkillUpdate.MAX_ROWS, back.rows().size());
+		assertEquals(LuckVsSkillUpdate.MAX_ROWS, ShortForms.rows(back).size());
 		// Sizes (T-124: about 1 KB at most): eight rows, every figure filled.
 		assertTrue("live update " + json.length() + " bytes", json.length() < 1024);
 		final LuckVsSkillUpdate none = PartyShare.build(LuckVsSkillUpdate.LIVE, room, null, 3);
@@ -170,8 +170,8 @@ public class PartyShareTest
 		assertEquals(-1, u.p, 0);
 		assertEquals(-1, u.x, 0);
 		assertEquals(-1, u.bs, 0);
-		assertEquals(1, u.rows().size());
-		assertEquals(0, u.rows().get(0).s);
+		assertEquals(1, ShortForms.rows(u).size());
+		assertEquals(0, ShortForms.rows(u).get(0).s);
 		assertNull(u.rn);
 		assertTrue(u.isLive());
 		// And this build's, read by one that knew only the first fields, would carry those the same way.

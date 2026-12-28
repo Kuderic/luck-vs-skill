@@ -14,7 +14,7 @@ public class SidePanelPartyTitleTest
 	@After
 	public void reset()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	@Test
@@ -64,7 +64,7 @@ public class SidePanelPartyTitleTest
 			k.endMillis = SidePanelExamples.at(14, 6);
 			// T-202: a room's header is its kill card, which draws the line itself.
 			String shown = null;
-			for (String x : SidePanelProbe.drawn(SidePanelProbe.panel(k).fightTab()))
+			for (String x : SidePanelProbe.drawn(SidePanelProbe.panel(k).fightTab))
 			{
 				shown = x.startsWith("1,020 HP") ? x : shown;
 			}

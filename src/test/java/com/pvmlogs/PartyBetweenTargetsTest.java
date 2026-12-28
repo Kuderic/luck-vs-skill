@@ -48,8 +48,8 @@ public class PartyBetweenTargetsTest
 		fight.recordAttackMade();
 		fight.recordExpected(40, 0.8, 16.0, 200);
 		fight.recordDamageDealt(20, 1_000L, true);
-		fight.recordTickSpent();
-		fight.recordTickSpent();
+		ShortForms.recordTickSpent(fight);
+		ShortForms.recordTickSpent(fight);
 	}
 
 	private static LuckVsSkillUpdate live(Encounter room)

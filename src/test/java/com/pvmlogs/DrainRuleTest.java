@@ -22,7 +22,7 @@ public class DrainRuleTest
 
 	private static DrainRule.Target target(int floor, boolean demon, boolean tekton)
 	{
-		return new DrainRule.Target(200, 150, 100, 200, 200, 100, floor, 0, false, demon, tekton, false);
+		return ShortForms.target(200, 150, 100, 200, 200, 100, floor, 0, false, demon, tekton, false);
 	}
 
 	private static DrainRule.State fresh(DrainRule.Target t)
@@ -104,8 +104,7 @@ public class DrainRuleTest
 	@Test
 	public void aFloorStopsTheGodsword()
 	{
-		final DrainRule.Target nex = new DrainRule.Target(260, 230, 300, 315, 200, 100, 250, 0, false, false, false,
-			false);
+		final DrainRule.Target nex = ShortForms.target(260, 230, 300, 315, 200, 100, 250, 0, false, false, false, false);
 		final DrainRule.Result r = DrainRule.apply(fresh(nex), SpecialWeapon.BANDOS_GODSWORD, 40, true, nex);
 		assertEquals(250, r.after.defence);
 		assertEquals(200, r.after.strength);
@@ -116,7 +115,7 @@ public class DrainRuleTest
 	@Test
 	public void godswordDoubled()
 	{
-		final DrainRule.Target corp = new DrainRule.Target(310, 350, 150, 320, 320, 1, 0, 0, false, false, false, true);
+		final DrainRule.Target corp = ShortForms.target(310, 350, 150, 320, 320, 1, 0, 0, false, false, false, true);
 		assertEquals(250, hit(fresh(corp), SpecialWeapon.BANDOS_GODSWORD, 30, corp).defence);
 	}
 
@@ -229,7 +228,7 @@ public class DrainRuleTest
 	@Test
 	public void accursedSceptreWikiExample()
 	{
-		final DrainRule.Target t = new DrainRule.Target(80, 80, 0, 80, 80, 80, 0, 0, false, false, false, false);
+		final DrainRule.Target t = ShortForms.target(80, 80, 0, 80, 80, 80, 0, 0, false, false, false, false);
 		final DrainRule.State s = hit(DrainRule.State.of(t), SpecialWeapon.ACCURSED_SCEPTRE, 5, t);
 		assertEquals(68, s.defence);
 		assertEquals(68, s.magic);
@@ -276,8 +275,7 @@ public class DrainRuleTest
 		s = hit(s, SpecialWeapon.EYE_OF_AYAK, 70, t);
 		assertEquals(110, DrainRule.magicDefenceReduction(s, t));
 		assertEquals(0, DrainRule.magicDefenceBonus(t.magicDefence, DrainRule.magicDefenceReduction(s, t)));
-		final DrainRule.Target negative = new DrainRule.Target(100, 190, -30, 300, 150, 1, 0, 0, false, false, false,
-			false);
+		final DrainRule.Target negative = ShortForms.target(100, 190, -30, 300, 150, 1, 0, 0, false, false, false, false);
 		final DrainRule.State n = hit(fresh(negative), SpecialWeapon.EYE_OF_AYAK, 40, negative);
 		assertEquals(40, DrainRule.magicDefenceReduction(n, negative));
 		assertEquals(-30, DrainRule.magicDefenceBonus(-30, 40));
@@ -331,8 +329,7 @@ public class DrainRuleTest
 	@Test
 	public void immuneDrainsNothing()
 	{
-		final DrainRule.Target verzik = new DrainRule.Target(150, 300, 100, 400, 400, 1, 0, 0, true, false, false,
-			false);
+		final DrainRule.Target verzik = ShortForms.target(150, 300, 100, 400, 400, 1, 0, 0, true, false, false, false);
 		final DrainRule.Result r = DrainRule.apply(fresh(verzik), SpecialWeapon.DRAGON_WARHAMMER, 30, true, verzik);
 		assertFalse(r.changed(fresh(verzik)));
 		assertTrue(r.floored);

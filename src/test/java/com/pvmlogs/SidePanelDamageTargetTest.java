@@ -23,7 +23,7 @@ public class SidePanelDamageTargetTest
 	@After
 	public void reset()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	// ---- the views ----
@@ -144,20 +144,20 @@ public class SidePanelDamageTargetTest
 	public void theTabShowsTheBossFirstAndAClickRebuildsItOnce()
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
-		final SidePanelFight view = panel.fightTab();
+		final SidePanelFight view = panel.fightTab;
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
 		view.apply(t);
-		assertEquals(BOSS, SidePanelFight.target());
-		final int built = view.builds();
+		assertEquals(BOSS, SidePanelFight.target);
+		final int built = view.builds;
 		// The same snapshot again: no rebuild.
 		view.apply(t);
-		assertEquals(built, view.builds());
+		assertEquals(built, view.builds);
 		view.pick(ADDS);
-		assertEquals(built + 1, view.builds());
-		assertEquals(ADDS, SidePanelFight.target());
+		assertEquals(built + 1, view.builds);
+		assertEquals(ADDS, SidePanelFight.target);
 		// The choice lasts: the next snapshot shows the adds too, without another build.
 		view.apply(tab(SidePanelTargetExamples.araxxor()));
-		assertEquals(built + 1, view.builds());
+		assertEquals(built + 1, view.builds);
 	}
 
 	// ---- from History ----

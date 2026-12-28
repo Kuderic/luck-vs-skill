@@ -29,7 +29,7 @@ public class FightAccountingTest
 	{
 		// Walking into range is not wasted combat time.
 		final Fight f = fight(NpcIds.GOBLIN);
-		f.recordTickSpent();
+		ShortForms.recordTickSpent(f);
 		assertEquals(0, f.getCombatTicks());
 	}
 
@@ -64,8 +64,8 @@ public class FightAccountingTest
 	public void aTickOnCooldownIsSpent()
 	{
 		final Fight f = fought(NpcIds.GOBLIN, 5);
-		f.recordTickSpent();
-		f.recordTickSpent();
+		ShortForms.recordTickSpent(f);
+		ShortForms.recordTickSpent(f);
 		assertEquals(3, f.getCombatTicks());
 	}
 
@@ -75,16 +75,14 @@ public class FightAccountingTest
 		final Encounter room = new Encounter("Kephri", null, 0L);
 		final Fight boss = fought(NpcIds.KEPHRI, 40);
 		final Fight scarab = fought(NpcIds.KEPHRI_SCARAB, 10);
-		boss.recordTickSpent();
-		scarab.recordTickSpent();
+		ShortForms.recordTickSpent(boss);
+		ShortForms.recordTickSpent(scarab);
 		room.add(boss);
 		room.add(scarab);
 
 		assertTrue("the scarab must not be scored", scarab.isScored() == false);
-		// Damage, hits and attempts come from the boss alone.
+		// Damage comes from the boss alone.
 		assertEquals(40, room.getDamageDealt());
-		assertEquals(1, room.getAttempts());
-		assertEquals(1, room.getHits());
 		// Ticks come from both, so the time spent below still shows.
 		assertEquals(4, room.getCombatTicks());
 	}
@@ -96,21 +94,6 @@ public class FightAccountingTest
 		room.add(fought(NpcIds.GOBLIN, 30));
 		room.add(fought(NpcIds.GOBLIN, 20));
 		assertEquals(50, room.getDamageDealt());
-		assertEquals(2, room.getAttempts());
-		assertEquals(25.0, room.averageHit(), 0.0001);
-		assertEquals(1.0, room.accuracy(), 0.0001);
-	}
-
-	@Test
-	public void aMissDragsTheRoomsAccuracyDownButNotItsAttempts()
-	{
-		final Encounter room = new Encounter("Zebak", null, 0L);
-		room.add(fought(NpcIds.GOBLIN, 12));
-		room.add(fought(NpcIds.GOBLIN, 0));
-		assertEquals(2, room.getAttempts());
-		assertEquals(1, room.getHits());
-		assertEquals(0.5, room.accuracy(), 0.0001);
-		assertEquals(6.0, room.averageHit(), 0.0001);
 	}
 
 	@Test

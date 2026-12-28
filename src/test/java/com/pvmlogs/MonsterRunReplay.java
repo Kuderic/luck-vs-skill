@@ -119,7 +119,7 @@ final class MonsterRunReplay
 	MonsterRunReplay splash(String name, int index, int amount)
 	{
 		names.put(index, name);
-		open.recordExtraTarget(amount, now, true, amount > 0);
+		open.recordExtraTarget(amount, now, amount > 0);
 		damage(index, amount);
 		return this;
 	}

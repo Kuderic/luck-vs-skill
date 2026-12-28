@@ -185,12 +185,12 @@ public class HydraShieldTest
 		assertEquals(1, mods.size());
 		assertEquals("shield", mods.get(0).name);
 		// Eric's type-43 splats: 13 under an ordinary max of 54, 25 for the ruby bolt's 100.
-		assertEquals(13, ModifierTracker.max(mods, 54));
-		assertEquals(25, ModifierTracker.max(mods, 100));
-		assertEquals(13, ModifierTracker.damage(mods, 54, 54, true));
-		assertEquals(0, ModifierTracker.damage(mods, 3, 54, true));
+		assertEquals(13, ShortForms.max(mods, 54));
+		assertEquals(25, ShortForms.max(mods, 100));
+		assertEquals(13, ShortForms.damage(mods, 54, 54, true));
+		assertEquals(0, ShortForms.damage(mods, 3, 54, true));
 		// The moments: each landed roll r of 0..54 (0 pushed to 1) to floor(r / 4), by accuracy 0.9.
-		final DamageMoments m = ModifierTracker.moments(mods, new int[]{54}, 0.9, 1100);
+		final DamageMoments m = ShortForms.moments(mods, new int[]{54}, 0.9, 1100);
 		double mean = 0;
 		for (int r = 0; r <= 54; r++)
 		{
@@ -205,7 +205,7 @@ public class HydraShieldTest
 		form(8615, 100);
 		final List<BossRules.ModifierRule> mods = tracker.applying(INDEX, rules(), 8615, "RANGED", 101, false, NOWHERE);
 		// 5 hp left: a 54 is 13 shielded, then capped at 5; a 12 is 3, under the cap.
-		final DamageMoments capped = ModifierTracker.moments(mods, new int[]{54}, 1.0, 5);
+		final DamageMoments capped = ShortForms.moments(mods, new int[]{54}, 1.0, 5);
 		double mean = 0;
 		for (int r = 0; r <= 54; r++)
 		{
@@ -244,7 +244,6 @@ public class HydraShieldTest
 		s.endOnNpcId = new int[]{1002};
 		s.startOnGameMessage = Collections.singletonList("raises a ward");
 		s.endOnGameMessage = Arrays.asList("ward shatters", "ward fades");
-		s.shownAs = "ward";
 		final BossRules.ModifierRule m = new BossRules.ModifierRule();
 		m.name = "halved";
 		m.state = "warded";
@@ -259,7 +258,7 @@ public class HydraShieldTest
 		assertFalse(tracker.isOpen(7, "warded", 11));
 		tracker.onNpcId(7, r, 1001, 12);
 		assertTrue(tracker.isOpen(7, "warded", 13));
-		assertEquals(30, ModifierTracker.max(tracker.applying(7, r, 1001, "MELEE", 13, false, NOWHERE), 61));
+		assertEquals(30, ShortForms.max(tracker.applying(7, r, 1001, "MELEE", 13, false, NOWHERE), 61));
 		// Case ignored (the plugin hands it the message with its tags removed).
 		tracker.onGameMessage(7, r, "The WARD SHATTERS!", 20);
 		assertFalse(tracker.isOpen(7, "warded", 20));

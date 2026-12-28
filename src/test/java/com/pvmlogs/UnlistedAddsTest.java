@@ -28,33 +28,27 @@ public class UnlistedAddsTest
 		assertEquals(UnlistedAdds.Verdict.ADD, judge("Venenatis' Spiderling", 5, null, 14693, 14684));
 		assertTrue(UnlistedAdds.byName("<col=ffff00>Venenatis' Spiderling</col>", "Venenatis"));
 		assertFalse("the boss is not its own add", UnlistedAdds.byName("Venenatis", "Venenatis"));
-		assertEquals("UNLISTED ADD Venenatis' Spiderling (npc 12000) of Venenatis: name, hp 5 of 850",
-			UnlistedAdds.line("Venenatis' Spiderling", 12000, BOSS, true, null, 5, BOSS_HP));
 	}
 
 	@Test
 	public void anAddSpawnedBesideTheBossIsOne()
 	{
-		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(14684, 6);
+		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(6);
 		assertEquals(UnlistedAdds.Verdict.ADD, judge("Spiderling", 5, near, 14693, 14690));
-		assertEquals(UnlistedAdds.Verdict.ADD, judge("Spiderling", 5, new UnlistedAdds.Spawn(14684, UnlistedAdds.RANGE),
+		assertEquals(UnlistedAdds.Verdict.ADD, judge("Spiderling", 5, new UnlistedAdds.Spawn(UnlistedAdds.RANGE),
 			14693, 14690));
 		// Too far from the boss, never seen spawning, or where it was unknown: not one.
 		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD, judge("Spiderling", 5,
-			new UnlistedAdds.Spawn(14684, UnlistedAdds.RANGE + 1), 14693, 14690));
+			new UnlistedAdds.Spawn(UnlistedAdds.RANGE + 1), 14693, 14690));
 		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD, judge("Spiderling", 5, null, 14693, 14690));
-		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD, judge("Spiderling", 5, new UnlistedAdds.Spawn(14684, -1), 14693,
+		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD, judge("Spiderling", 5, new UnlistedAdds.Spawn(-1), 14693,
 			14690));
-		assertEquals("UNLISTED ADD Spiderling (npc 12000) of Venenatis: spawned on 14684, 6 tiles away, hp 5 of 850",
-			UnlistedAdds.line("Spiderling", 12000, BOSS, false, near, 5, BOSS_HP));
-		assertEquals("UNLISTED ADD Venenatis' Spiderling (npc 12000) of Venenatis: name, spawned on 14684, 6 tiles away, "
-			+ "hp 5 of 850", UnlistedAdds.line("Venenatis' Spiderling", 12000, BOSS, true, near, 5, BOSS_HP));
 	}
 
 	@Test
 	public void aBigNpcIsNotOne()
 	{
-		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(100, 3);
+		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(3);
 		// A tenth of the boss's hitpoints is the most: the God Wars bodyguards are well over it, and real fights.
 		assertEquals(UnlistedAdds.Verdict.ADD, judge("Spiderling", 85, near, 110, 105));
 		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD, judge("Spiderling", 86, near, 110, 105));
@@ -74,7 +68,7 @@ public class UnlistedAddsTest
 	@Test
 	public void theBossUnattackedForFiftyTicksReleasesIt()
 	{
-		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(100, 3);
+		final UnlistedAdds.Spawn near = new UnlistedAdds.Spawn(3);
 		assertEquals(UnlistedAdds.Verdict.ADD, judge("Spiderling", 5, near, 100 + UnlistedAdds.RELEASE_TICKS, 100));
 		assertEquals(UnlistedAdds.Verdict.RELEASED, judge("Spiderling", 5, near, 101 + UnlistedAdds.RELEASE_TICKS, 100));
 
@@ -83,23 +77,22 @@ public class UnlistedAddsTest
 		adds.reset(100);
 		assertEquals(100, adds.bossAttackTick());
 		adds.bossAttacked(120);
-		assertTrue("its line, the first time", adds.addAttacked(7, 12000, 125, 125_000L));
-		assertFalse("once a fight per add id", adds.addAttacked(8, 12000, 130, 130_000L));
+		adds.addAttacked(7, 125_000L);
+		adds.addAttacked(8, 130_000L);
 		assertTrue(adds.isAccepted(7));
 		assertTrue(adds.isAccepted(8));
 		assertEquals(125_000L, adds.switchMillis());
-		assertEquals(125, adds.switchTick());
-		adds.releasedAt(171, 171_000L);
+		adds.releasedAt(171_000L);
 		assertEquals("released at the switch, not at the release", 125_000L, adds.switchMillis());
 		// Back on the boss: the next add's switch is a new one.
 		adds.bossAttacked(140);
 		assertEquals(-1L, adds.switchMillis());
-		adds.releasedAt(191, 191_000L);
+		adds.releasedAt(191_000L);
 		assertEquals(191_000L, adds.switchMillis());
 		// And the next fight starts clean.
 		adds.reset(Integer.MIN_VALUE);
 		assertFalse(adds.isAccepted(7));
-		assertTrue(adds.addAttacked(7, 12000, 300, 300_000L));
+		adds.addAttacked(7, 300_000L);
 	}
 
 	@Test
@@ -107,7 +100,7 @@ public class UnlistedAddsTest
 	{
 		// No boss fight open (a monster's, T-089): nothing is an add, whatever it is.
 		assertEquals(UnlistedAdds.Verdict.NOT_AN_ADD,
-			UnlistedAdds.judge(false, false, "Undead cow", "Undead cow", 8, 8, new UnlistedAdds.Spawn(1, 1), 2, 1));
+			UnlistedAdds.judge(false, false, "Undead cow", "Undead cow", 8, 8, new UnlistedAdds.Spawn(1), 2, 1));
 		// The plugin's test for a boss's fight: not a monster, outside a raid.
 		assertTrue(PvmPerformancePlugin.isMonster("Undead cow", 2992, false, null));
 		assertFalse(PvmPerformancePlugin.isMonster("Venenatis", 6610, false, null));
@@ -119,19 +112,18 @@ public class UnlistedAddsTest
 	{
 		final UnlistedAdds adds = new UnlistedAdds();
 		adds.reset(10);
-		adds.spawned(5, 12, 4);
-		assertEquals(12, adds.spawnOf(5).tick);
+		adds.spawned(5, 4);
 		assertEquals(4, adds.spawnOf(5).distance);
 		for (int i = 0; i < UnlistedAdds.MAX_SPAWNS + 10; i++)
 		{
-			adds.spawned(1000 + i, 20, 1);
+			adds.spawned(1000 + i, 1);
 		}
-		assertEquals(UnlistedAdds.MAX_SPAWNS, adds.spawnsKept());
+		assertEquals(UnlistedAdds.MAX_SPAWNS, adds.spawns.size());
 		// An index taken again by a new spawn is still recorded.
-		adds.spawned(5, 30, 2);
-		assertEquals(30, adds.spawnOf(5).tick);
+		adds.spawned(5, 2);
+		assertEquals(2, adds.spawnOf(5).distance);
 		adds.reset(40);
 		assertNull(adds.spawnOf(5));
-		assertEquals(0, adds.spawnsKept());
+		assertTrue(adds.spawns.isEmpty());
 	}
 }

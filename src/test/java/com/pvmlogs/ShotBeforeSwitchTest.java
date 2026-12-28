@@ -150,11 +150,11 @@ public class ShotBeforeSwitchTest
 		final Ticks ticks = new Ticks(STAFF).to(100);
 		ticks.worn = WHIP;
 		assertEquals(Integer.MIN_VALUE, ticks.figuresTick(100, 103));
-		final int at = PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, ticks.rows.containsKey(100), 100, 100);
+		final int at = ShortForms.scoringTick(Integer.MIN_VALUE, true, ticks.rows.containsKey(100), 100, 100);
 		assertEquals(100, at);
 		assertEquals(STAFF, ticks.rows.get(at));
 		// Before, as a melee blow is, it took the live figures: the whip's.
-		assertEquals(100, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, false, true, 100, 100));
+		assertEquals(100, ShortForms.scoringTick(Integer.MIN_VALUE, false, true, 100, 100));
 	}
 
 	/**

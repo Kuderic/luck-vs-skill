@@ -81,7 +81,7 @@ public class MonsterDataReloadTest
 		final MonsterStatsProvider provider = new MonsterStatsProvider(null, GSON, null, client,
 			health, null);
 		final BossRules rules = BossRules.load(GSON, null);
-		health.setTableMaxHp(INDEX, VARDORVIS, 700, 0);
+		ShortForms.setTableMaxHp(health, INDEX, VARDORVIS, 700, 0);
 		health.damage(INDEX, VARDORVIS, 350, 0);
 
 		final MonsterStatsProvider.Parsed before = MonsterStatsProvider.parse(GSON, new StringReader(fixture()), rules);
@@ -96,7 +96,7 @@ public class MonsterDataReloadTest
 		// The race: a lookup that read the old snapshot finishes after the reload and caches its scaled copy - the same
 		// id, full hitpoints and defence a lookup on the new data will ask for.
 		final MonsterStatsProvider.MonsterStats oldBase =
-			MonsterStatsProvider.choose(before.versionsById.get(VARDORVIS), rules.forNpc(VARDORVIS), -1, -1).stats;
+			ShortForms.choose(before.versionsById.get(VARDORVIS), rules.forNpc(VARDORVIS), -1, -1).stats;
 		provider.applyRules(before, VARDORVIS, oldBase);
 
 		final MonsterStatsProvider.MonsterStats now = provider.get(VARDORVIS);

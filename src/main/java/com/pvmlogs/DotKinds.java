@@ -107,22 +107,4 @@ final class DotKinds
 		}
 		return lines;
 	}
-
-	private static String words(Map<String, Integer> lines)
-	{
-		if (lines.isEmpty())
-		{
-			return "none";
-		}
-		final StringBuilder b = new StringBuilder();
-		for (Map.Entry<String, Integer> e : lines.entrySet())
-		{
-			if (b.length() > 0)
-			{
-				b.append(", ");
-			}
-			b.append(e.getKey()).append(' ').append(e.getValue());
-		}
-		return b.toString();
-	}
 }

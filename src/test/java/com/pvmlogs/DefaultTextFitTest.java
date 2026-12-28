@@ -46,7 +46,7 @@ public class DefaultTextFitTest
 			for (double scale : SCALES)
 			{
 				final PvmPerformancePanel panel = SidePanelProbe.panel(v.getValue());
-				final int width = panel.fightTab().getPreferredSize().width;
+				final int width = panel.fightTab.getPreferredSize().width;
 				if (width > SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR)
 				{
 					problems.add(v.getKey() + " at " + scale + "x is " + width + " wide");
@@ -71,7 +71,7 @@ public class DefaultTextFitTest
 		final java.awt.image.BufferedImage img;
 		try
 		{
-			img = SidePanelProbe.draw(panel.fightTab(), scale);
+			img = SidePanelProbe.draw(panel.fightTab, scale);
 		}
 		finally
 		{

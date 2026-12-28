@@ -52,7 +52,7 @@ public class DrainTrackerRewriteTest
 					assertEquals(now.isCarried(key), old.isCarried(key));
 				}
 				assertEquals(now.hasCarried(), old.hasCarried());
-				assertEquals(now.pendingCount(), old.pendingCount());
+				assertEquals(now.pending.size(), old.pendingCount());
 			}
 		}
 		assertTrue("drained states compared: " + drainedSeen, drainedSeen > 20_000);

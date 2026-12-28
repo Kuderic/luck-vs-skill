@@ -49,25 +49,25 @@ public class SidePanelDotKindsTest
 		venom.scoredDot = 20;
 		venom.scoredDotByKind = SidePanelExamples.kinds("venom", 20);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(venom)));
-		final SidePanelFight tab = panel.fightTab();
-		final int builds = tab.builds();
+		final SidePanelFight tab = panel.fightTab;
+		final int builds = tab.builds;
 		// More venom: values in place.
 		final SidePanelModel.Input more = SidePanelExamples.live();
 		more.scoredDot = 34;
 		more.scoredDotByKind = SidePanelExamples.kinds("venom", 34);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(more)));
-		assertEquals(builds, tab.builds());
+		assertEquals(builds, tab.builds);
 		// A burn too: T-218, a row added in place in Damage, never a rebuild of the tab.
 		final int rowsBefore = SidePanelModel.fight(more).damage.rows.size();
 		final SidePanelModel.Input burn = SidePanelExamples.live();
 		burn.scoredDot = 40;
 		burn.scoredDotByKind = SidePanelExamples.kinds("burn", 6, "venom", 34);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(burn)));
-		assertEquals(builds, tab.builds());
+		assertEquals(builds, tab.builds);
 		assertEquals(rowsBefore + 1, SidePanelModel.fight(burn).damage.rows.size());
 		assertEquals(rowsBefore + 1, sourceRows(tab));
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(burn)));
-		assertEquals(builds, tab.builds());
+		assertEquals(builds, tab.builds);
 	}
 
 	@Test
@@ -90,6 +90,6 @@ public class SidePanelDotKindsTest
 
 	private static int sourceRows(SidePanelFight tab)
 	{
-		return tab.rows().rows().size();
+		return tab.rows.list.size();
 	}
 }

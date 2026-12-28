@@ -23,7 +23,7 @@ public class PartyMeterTest
 	@After
 	public void theSwitchBack()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	private static PanelSnapshot.PartyRow row(PanelSnapshot.PartyTab t, String name)
@@ -102,7 +102,7 @@ public class PartyMeterTest
 		final PvmPerformancePanel panel = panel(plugin);
 		panel.onTick();
 		assertNull(panel.table);
-		plugin.health.setTableMaxHp(1, 12223, 700, 100);
+		ShortForms.setTableMaxHp(plugin.health, 1, 12223, 700, 100);
 		plugin.health.damage(1, 12223, 20, 100);
 		hit(fight);
 		// Strangers at a boss anyone can hit: theirs is not in it, however long they go on.
@@ -159,7 +159,7 @@ public class PartyMeterTest
 		final String[] sides = {" (boss)", " (adds)", " (all)"};
 		for (int v = 0; v < 3; v++)
 		{
-			SidePanelFight.useTarget(v);
+			SidePanelFight.target = v;
 			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
 			assertEquals(sides[v], t.side);
 			assertEquals(new String[]{"1,430", "150", "1,580"}[v], row(t, "Brindle").damage);
@@ -180,12 +180,12 @@ public class PartyMeterTest
 		assertEquals(new java.awt.Dimension(first.getWidth(), first.getHeight()), size);
 		o.draw(G, t, "1,645 hp   ", 0.66);
 		assertSame(first, o.picture.value);
-		assertEquals(1, o.picture.builds());
+		assertEquals(1, o.picture.builds);
 		// The boss's hitpoints moved: painted again, from the same rows.
 		o.draw(G, t, "1,602 hp   ", 0.66);
 		assertNotSame(first, o.picture.value);
 		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "1,602 hp   ", 0.66);
-		assertEquals(3, o.picture.builds());
+		assertEquals(3, o.picture.builds);
 	}
 
 	/** Eric, 2026-12-27: "make sure the party table boss color matches the boss color in the dps overlay". */
@@ -366,7 +366,7 @@ public class PartyMeterTest
 		f.recordDamageDealt(20, 0L, true);
 		for (int i = 0; i < 4; i++)
 		{
-			f.recordTickSpent();
+			ShortForms.recordTickSpent(f);
 		}
 	}
 
@@ -470,7 +470,7 @@ public class PartyMeterTest
 				fight.recordAttackMade();
 				fight.recordExpected(48, 1, 48, random ? 200 : 0.5);
 				fight.recordDamageDealt(i == 0 ? 42 : 48, 0L, true);
-				fight.recordTickSpent();
+				ShortForms.recordTickSpent(fight);
 			}
 			final Encounter room = new Encounter("Wardens: phase 2", null, now);
 			room.add(fight);
@@ -594,7 +594,7 @@ public class PartyMeterTest
 		panel.onTick();
 		assertEquals("", panel.hitpoints);
 		assertEquals(0, panel.left, 0);
-		plugin.health.setTableMaxHp(1, 14176, 2500, 100);
+		ShortForms.setTableMaxHp(plugin.health, 1, 14176, 2500, 100);
 		plugin.health.damage(1, 14176, 855, 100);
 		panel.onTick();
 		assertEquals("1,645 hp   ", panel.hitpoints);
@@ -604,7 +604,7 @@ public class PartyMeterTest
 		hit(judge);
 		room.add(judge);
 		plugin.fight = judge;
-		plugin.health.setTableMaxHp(2, 14180, 200, 100);
+		ShortForms.setTableMaxHp(plugin.health, 2, 14180, 200, 100);
 		plugin.health.damage(1, 14176, 45, 100);
 		panel.onTick();
 		assertEquals("1,600 hp   ", panel.hitpoints);

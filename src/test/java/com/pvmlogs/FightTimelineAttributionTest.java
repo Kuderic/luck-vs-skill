@@ -36,7 +36,7 @@ public class FightTimelineAttributionTest
 	{
 		clock[0] = tick;
 		fight.recordAttackMade();
-		line.describeLatest(weapon, -1, null, FightTimeline.Style.RANGED, thrownTick);
+		ShortForms.describeLatest(line, weapon, -1, null, FightTimeline.Style.RANGED, thrownTick);
 	}
 
 	private void splat(int tick, int amount, int key)
@@ -86,8 +86,8 @@ public class FightTimelineAttributionTest
 		final int dealt = projectiles("Bow of faerdhinen", 4, 12, new int[]{23}, 60);
 		line.settle();
 		assertEquals(dealt, damageOf("Bow of faerdhinen"));
-		assertEquals(0, line.unattributedDamage());
-		assertTrue(line.unmatched().isEmpty());
+		assertEquals(0, ShortForms.unattributedDamage(line));
+		assertTrue(ShortForms.unmatched(line).isEmpty());
 	}
 
 	@Test
@@ -107,7 +107,7 @@ public class FightTimelineAttributionTest
 		{
 			assertEquals(10 + i, attacks.get(i).damage);
 		}
-		assertTrue(line.unmatched().isEmpty());
+		assertTrue(ShortForms.unmatched(line).isEmpty());
 	}
 
 	@Test
@@ -129,7 +129,7 @@ public class FightTimelineAttributionTest
 		assertEquals(41 * 6, damageOf("Tumeken's shadow"));
 		assertEquals(28 * 4, damageOf("Trident (Ice Barrage)"));
 		assertEquals(37 * 6, damageOf("Tonalztics of ralos"));
-		assertEquals(0, line.unattributedDamage());
+		assertEquals(0, ShortForms.unattributedDamage(line));
 		assertEquals(dealt, fight.getDamageDealt());
 	}
 
@@ -162,9 +162,9 @@ public class FightTimelineAttributionTest
 			book(surfaced, booked, "Black chinchompa");
 			splat(surfaced + 1, 20, booked);
 			clock[0] = surfaced + 1;
-			fight.recordExtraTarget(15, 0L, true, true);
+			fight.recordExtraTarget(15, 0L, true);
 			line.attributeSplat(booked);
-			fight.recordExtraTarget(11, 0L, true, true);
+			fight.recordExtraTarget(11, 0L, true);
 			line.attributeSplat(booked);
 		}
 		for (FightTimeline.Attack a : line.attacks())
@@ -182,10 +182,10 @@ public class FightTimelineAttributionTest
 		splat(505, 21, 502);
 		line.settle();
 		assertEquals(21, line.attacks().get(0).damage);
-		final List<int[]> left = line.unmatched();
+		final List<int[]> left = ShortForms.unmatched(line);
 		assertEquals(1, left.size());
 		assertEquals(494, left.get(0)[0]);
 		assertEquals(33, left.get(0)[1]);
-		assertEquals(33, line.unattributedDamage());
+		assertEquals(33, ShortForms.unattributedDamage(line));
 	}
 }

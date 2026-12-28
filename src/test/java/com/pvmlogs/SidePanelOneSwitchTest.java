@@ -26,7 +26,7 @@ public class SidePanelOneSwitchTest
 	@After
 	public void reset()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	private static PanelSnapshot.FightTab tab(SidePanelTargetExamples.Room r)
@@ -82,9 +82,9 @@ public class SidePanelOneSwitchTest
 	{
 		for (int v = 0; v < 3; v++)
 		{
-			SidePanelFight.useTarget(v);
+			SidePanelFight.target = v;
 			final SidePanelFight view = SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.yama()))
-				.fightTab();
+				.fightTab;
 			SidePanelProbe.draw(view, 1);
 			final List<String> drawn = SidePanelProbe.drawn(view);
 			assertTrue(drawn.toString(), drawn.contains(new String[]{"Boss DPS", "Adds DPS", "Kill DPS"}[v]));

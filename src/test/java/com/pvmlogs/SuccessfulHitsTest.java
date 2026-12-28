@@ -23,7 +23,7 @@ public class SuccessfulHitsTest
 		// The tentacle at Araxxor, max about 40: before, 2.4% of its successful rolls were taken for misses.
 		assertEquals(0.80, Fight.landedChance(0.80, 40), 1e-12);
 		final Fight f = new Fight("Araxxor", 13668, 1, 1020, 0L, null, 0);
-		f.recordExpected(40, 0.80, 16.4);
+		ShortForms.recordExpected(f, 40, 0.80, 16.4);
 		assertEquals(0.80, f.getSumExpectedLanded(), 1e-12);
 		assertEquals(0.80 * 0.20, f.getSumExpectedLandedVariance(), 1e-12);
 	}
