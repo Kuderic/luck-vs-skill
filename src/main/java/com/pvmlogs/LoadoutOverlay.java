@@ -792,7 +792,7 @@ class LoadoutOverlay extends OverlayPanel
 			members.sort(Comparator.comparingDouble(r -> -r.rate));
 			for (PanelSnapshot.PartyRow r : members)
 			{
-				if (!r.others && !r.estimate)
+				if (!r.others)
 				{
 					rows.add(new Row(r.name, r.rateText + " / " + r.expRateText, FontRole.DETAIL, FontRole.DETAIL,
 						Colour.NEUTRAL, Colour.NEUTRAL, r.name));
