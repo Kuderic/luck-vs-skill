@@ -125,6 +125,65 @@ public class WardensDamageTest
 		}
 	}
 
+	/**
+	 * T-323: the hit goes by her full hitpoints. Eric's duo of 2026-12-26 at 3,780 (master a98e549,
+	 * pvm-debug-20261226-030930, read in place, nothing copied), phase 3 from [137139]: four 180s, two before her 9680 was
+	 * read and two the tick after it, all filed as the partner's.
+	 */
+	@Test
+	public void herFourReturnsAtFewerHitpointsAreTheRooms()
+	{
+		final ModifierTracker tracker = new ModifierTracker();
+		tracker.onNpcId(INDEX, P3, P3_WARDEN, 137139);
+		// {away from, the 180's tick, 9680's tick, hp left}
+		final int[][] returns = {{137230, 137237, 137237, 2968}, {137296, 137305, 137304, 2238},
+			{137367, 137377, 137376, 1475}, {137440, 137447, 137447, 733}};
+		for (int[] r : returns)
+		{
+			// Before she goes away, a partner's 180 is theirs.
+			assertNull(judged(tracker, 180, r[3] + 180, r[0] - 1));
+			tracker.onNpcId(INDEX, P3, P3_AWAY, r[0]);
+			if (r[2] < r[1])
+			{
+				tracker.onBossAnim(INDEX, P3, SKULL_ANIM, r[2]);
+				tracker.onNpcId(INDEX, P3, P3_WARDEN, r[2]);
+			}
+			assertEquals("[" + r[1] + "]", "the skull mechanic", judged(tracker, 180, r[3], r[1]).name);
+			// The largest of the partner's hits seen beside one, and one between two of the amounts: theirs.
+			assertNull(judged(tracker, 86, r[3], r[1]));
+			assertNull(judged(tracker, 190, r[3], r[1]));
+			if (r[2] == r[1])
+			{
+				tracker.onBossAnim(INDEX, P3, SKULL_ANIM, r[2]);
+				tracker.onNpcId(INDEX, P3, P3_WARDEN, r[2]);
+			}
+			// And once she is back.
+			assertNull(judged(tracker, 180, r[3] - 180, r[1] + 2));
+		}
+	}
+
+	/** T-323: every amount in Eric's logs, in each state and in neither: 142 hits, her full hitpoints beside them. */
+	@Test
+	public void theSkullsHitAtEachScaleSeen()
+	{
+		// {full hitpoints, the hit}: a party of 2 and of 3.
+		final int[][] seen = {{3780, 180}, {3910, 200}, {4010, 200}, {4050, 200}, {4080, 200}, {5620, 280}, {5770, 280}};
+		for (int[] s : seen)
+		{
+			// The fit the rules' source gives: 5% of her full hitpoints, to the nearest 20.
+			assertEquals(s[1], 20 * Math.round(s[0] * 0.05 / 20));
+			for (String state : new String[]{"away", "back"})
+			{
+				assertEquals("the skull mechanic", mechanic(P3_WARDEN, s[1], 1500, state).name);
+			}
+			assertNull(mechanic(P3_WARDEN, s[1], 1500));
+		}
+		// Alone (2,020 to 2,080) it is the room's without a rule: the rule names it, and takes no partner's 100.
+		assertEquals("the skull mechanic", RoomDamage.ruleFor(RULES.forNpc(P3_WARDEN).roomDamage, 100, 1500,
+			"back"::equals).name);
+		assertNull(mechanic(P3_WARDEN, 100, 1500, "away", "back"));
+	}
+
 	@Test
 	public void theEleventhsFourStillAre()
 	{
@@ -180,7 +239,9 @@ public class WardensDamageTest
 			}
 			for (BossRules.RoomDamageRule r : b.roomDamage)
 			{
-				assertEquals(b.name + ": " + r.name, "The Wardens, phase 3".equals(b.name), r.evenWithOthers);
+				// T-323: but the 100, seen only alone in the raid.
+				assertEquals(b.name + ": " + r.name, "The Wardens, phase 3".equals(b.name) && r.amounts[0] != 100,
+					r.evenWithOthers);
 			}
 		}
 		// The rule names the splat for a solo raid too, where it was already the room's.
