@@ -3,9 +3,10 @@
 ## 1.1.0
 **The DPS meter**
 - **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row; alone, the row carries your own name. **Show DPS meter** turns it off.
+- **Leave a boss alive** outside a raid and the meter goes after ten seconds. Come back and it returns, with the fight's figures, at your first attack.
 - **Keep DPS meter up** (off by default) leaves the last fight's table up until your next fight's first attack.
 - **The boss** is in its title: name, hitpoints with the share left and a health bar, and the fight's clock.
-- **The bars** are on one scale, with a mark where expected is: lighter past it, dim up to it when you're behind. The background follows RuneLite's **Overlay color**.
+- **The bars** are on one scale, with a mark where expected is: lighter past it, with a faint stretch up to it when you're behind. The background follows RuneLite's **Overlay color**.
 - **Put it where you like.** In the lower half of the screen it grows upward, so its bottom edge stays put. Hold Alt and drag an edge to change its width.
 - **In a party the side panel has the same table** under the kill card, and it stays there after the fight. It takes the place of the panel's Party section, with its ranking, luck marks and hovers.
 
