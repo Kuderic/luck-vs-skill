@@ -98,6 +98,25 @@ final class PartyMeterExamples
 		return in;
 	}
 
+	/** T-334: well short of expected, 5.8 DPS of 8.2: you alone, or Brindle beside you a little ahead. */
+	static SidePanelParty.Input wellShort(boolean alone)
+	{
+		final SidePanelParty.Input in = alone ? yamaAlone() : yamaDuo();
+		in.split = null;
+		final double[][] figures = alone ? new double[][]{{5.8, 8.2}} : new double[][]{{9.9, 9.4}, {5.8, 8.2}};
+		for (int i = 0; i < figures.length; i++)
+		{
+			final LuckVsSkillUpdate u = in.members.get(i).figures;
+			u.o = 0;
+			u.d = (int) Math.round(figures[i][0] * u.ct * 0.6);
+			u.e = figures[i][1] * u.ct * 0.6;
+			u.b = null;
+			u.ad = null;
+		}
+		in.othersDamage = alone ? 0 : in.members.get(1).figures.d;
+		return in;
+	}
+
 	/** The duo, and Wren, seen there and not sharing. */
 	static SidePanelParty.Input yamaWithWren()
 	{

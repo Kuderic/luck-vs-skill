@@ -179,6 +179,22 @@ public final class PartyMeterPictures
 		trio.othersDamage += 1_020;
 		trio.split[0] += 1_020;
 		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, 1645, 0.658);
+		// T-334: well short of expected, alone and in a duo, on the standard ground and a dark one.
+		for (Color c : new Color[]{null, new Color(20, 34, 64, 200)})
+		{
+			ground = c;
+			for (boolean one : new boolean[]{true, false})
+			{
+				final SidePanelParty.Input in = PartyMeterExamples.wellShort(one);
+				if (one)
+				{
+					in.members.get(0).avatar = null;
+				}
+				scene(out, "short-" + (one ? "alone" : "duo") + (c == null ? "" : "-dark"), new Fight("Vardorvis", 12223, 1, 700, 1_000L,
+					null, 0), "Emberlight", in, 233, 0.333);
+			}
+		}
+		ground = null;
 		// T-331: kept up between fights, and before any.
 		final Fight yama = new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0);
 		scene(out, "kept", yama, "Emberlight", PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(),

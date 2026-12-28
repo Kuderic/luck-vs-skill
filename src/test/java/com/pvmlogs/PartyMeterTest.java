@@ -312,7 +312,7 @@ public class PartyMeterTest
 					final boolean luck = r.luckP >= 0;
 					final java.awt.Color want = x < (luck ? Math.min(bar, mark) : bar) ? own : !luck || x >= Math.max(bar, mark)
 						? java.awt.Color.BLACK : x < bar ? SidePanelStyle.towardWhite(own, 0.2)
-						: new java.awt.Color(own.getRed() * 96 / 255, own.getGreen() * 96 / 255, own.getBlue() * 96 / 255);
+						: new java.awt.Color(own.getRed() * 51 / 255, own.getGreen() * 51 / 255, own.getBlue() * 51 / 255);
 					final String at = r.name + " at " + x;
 					if (luck && x >= mark - 2 && x < mark)
 					{
@@ -325,6 +325,33 @@ public class PartyMeterTest
 				}
 			}
 		}
+	}
+
+	/**
+	 * T-334 (Eric, 2026-12-28: "people might think it's damage they dealt"): well short of expected, the row past the bar's
+	 * end is far nearer to the ground than to the bar, on a dark ground and in the side panel too.
+	 */
+	@Test
+	public void theBarEndsWhereTheDamageDoes()
+	{
+		for (java.awt.Color ground : new java.awt.Color[]{new java.awt.Color(70, 61, 50), new java.awt.Color(20, 34, 64),
+			SidePanelStyle.CARD})
+		{
+			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.wellShort(true), -1);
+			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, ground, PartyOverlay.PAD);
+			final int y = 2 * HEIGHT + PartyOverlay.STRIP + PartyOverlay.EDGE;
+			final int end = (int) ((img.getWidth() - 2 * PartyOverlay.EDGE) * 5.8 / 8.2) + PartyOverlay.EDGE;
+			final java.awt.Color bar = new java.awt.Color(img.getRGB(end - 3, y));
+			final java.awt.Color past = new java.awt.Color(img.getRGB(end + 3, y));
+			assertEquals(SidePanelParty.YOU, bar);
+			assertTrue(apart(past, ground) > 0);
+			assertTrue(apart(past, ground) + " " + apart(past, bar), 3 * apart(past, ground) < apart(past, bar));
+		}
+	}
+
+	private static int apart(java.awt.Color a, java.awt.Color b)
+	{
+		return Math.abs(a.getRed() - b.getRed()) + Math.abs(a.getGreen() - b.getGreen()) + Math.abs(a.getBlue() - b.getBlue());
 	}
 
 	/** T-331 (Eric's first solo run, 2026-12-28): nothing on RuneLite's two lines, and room at the title and the last row. */
