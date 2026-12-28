@@ -83,7 +83,7 @@ class PartyOverlay extends OverlayPanel
 		if (tab != null && tab.sharing)
 		{
 			out.addAll(tab.rows);
-			out.removeIf(r -> r.others || r.estimate);
+			out.removeIf(r -> r.others);
 			out.sort(Comparator.comparingDouble(r -> -r.rate));
 		}
 		return out.size() < 2 ? new ArrayList<>() : out;
