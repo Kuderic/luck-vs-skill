@@ -93,10 +93,15 @@ class LoadoutOverlay extends OverlayPanel
 		int saved = savedWidth(getPreferredSize());
 		int tick = client.getTickCount();
 		boolean idle = idleView(fight, always, tick, plugin.getLastAttackSeenTick(), config.overlayDpsIdleSeconds());
-		List<Object> key = Arrays.asList(tick, fight, idle, font, saved);
-		Lines built = lines.get(key, () -> lines(graphics,
-			loadout(idle ? idleLoadout(plugin) : loadout(plugin, fight),
-				!idle && fight != null && plugin.getStatsWarning(fight) != null), getPreferredSize()));
+		PanelSnapshot.PartyTab party = plugin.panel == null ? null : plugin.panel.meter();
+		List<Object> key = Arrays.asList(tick, fight, idle, font, saved, party);
+		Lines built = lines.get(key, () ->
+		{
+			List<Row> rows = new ArrayList<>(loadout(idle ? idleLoadout(plugin) : loadout(plugin, fight),
+				!idle && fight != null && plugin.getStatsWarning(fight) != null));
+			rows.addAll(party(party));
+			return lines(graphics, rows, getPreferredSize());
+		});
 		if (built == null)
 		{
 			return null;
@@ -771,6 +776,27 @@ class LoadoutOverlay extends OverlayPanel
 					l.versusRgb));
 		}
 		return rows;
+	}
+
+	/**
+	 * T-318: a line for you and each sharing member of the party, most damage first: name, DPS, expected DPS. None with
+	 * no one else sharing on this fight. A member not running Luck vs Skill has no figures of their own, so no line.
+	 */
+	static List<Row> party(PanelSnapshot.PartyTab tab)
+	{
+		List<Row> rows = new ArrayList<>();
+		if (tab != null && tab.sharing)
+		{
+			for (PanelSnapshot.PartyRow r : tab.rows)
+			{
+				if (!r.others && !r.estimate)
+				{
+					rows.add(new Row(r.name, r.rateText + " / " + r.expRateText, FontRole.DETAIL, FontRole.DETAIL,
+						Colour.NEUTRAL, Colour.NEUTRAL, r.name));
+				}
+			}
+		}
+		return rows.size() < 2 ? Collections.emptyList() : rows;
 	}
 
 	/**

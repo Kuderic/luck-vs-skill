@@ -203,7 +203,7 @@ public class PvmPerformancePlugin extends Plugin
 	private String debuggedExpectedVersion;
 	private int debuggedExpectedDefence = NEVER;
 
-	private PvmPerformancePanel panel;
+	PvmPerformancePanel panel;
 	private NavigationButton navButton;
 
 	// Expected figures for the current loadout, recomputed each tick.
