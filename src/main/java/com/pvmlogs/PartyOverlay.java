@@ -94,7 +94,7 @@ class PartyOverlay extends OverlayPanel
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = saved != null ? Math.max(24 - columns[0], saved.width - width) : Math.max(0,
+		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - width) : Math.max(0,
 			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
 		width += names;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1) + STRIP, BufferedImage.TYPE_INT_ARGB);
