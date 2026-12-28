@@ -385,6 +385,20 @@ public class PvmPerformancePlugin extends Plugin
 	// The last tick a melee weapon was in hand. A swap is not wielded until the tick after it, so a blow thrown before the
 	// swap lands while the client is already showing the new weapon.
 	private int lastMeleeTick = Integer.MIN_VALUE;
+	/** T-317: the Soulflame horn's Entice's 10 ticks (OSRS Wiki, Soulflame horn). */
+	static final int ENTICE_TICKS = 10;
+	// T-317: the tick of the player's own Entice, until the melee attack it makes certain to land is scored: see
+	// enticedAttack. Integer.MIN_VALUE for none.
+	private int enticedTick = Integer.MIN_VALUE;
+	// T-317, part 2: the last Entice, for what the client shows around it (EnticeWatch); null before the first.
+	private EnticeWatch enticeWatch;
+	// T-317, part 2: the varbits and varps that changed so far this tick, for the Entice's own line: the ones that came
+	// before the energy's fall said it was an Entice. Three ints a change (varbit id, varp id, value), as numbers so
+	// that nothing is written on a tick with no Entice. Null until the first change; varChangesTick is the tick it
+	// holds, varChangesSeen how many changed on it (EnticeWatch.KEPT of them are kept).
+	private int[] varChanges;
+	private int varChangesTick = Integer.MIN_VALUE;
+	private int varChangesSeen;
 	// How far behind the attack the observation that proved it was.
 	private int attackObservedLag = MELEE_BOOKING_LAG;
 	// T-136: the attack observed is a splash booked from its XP: nothing will land, so its expectation is booked at once.
@@ -3477,6 +3491,14 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleGraphicChanged(GraphicChanged event)
 	{
+		// T-317, part 2: a player's graphics while the watch on an Entice is open: the user's and the others' alike.
+		if (enticeWatch != null && event.getActor() instanceof Player && enticeWatch.open(client.getTickCount()))
+		{
+			final Player p = (Player) event.getActor();
+			enticeWatch(p == client.getLocalPlayer() ? "graphics on me: " + EnticeWatch.graphics(p)
+				: "graphics on player slot " + p.getId() + ", " + distanceFromMe(p) + " tile(s) away: "
+					+ EnticeWatch.graphics(p));
+		}
 		// T-226: the graphics on the player, for the probe (a brazier's bonus could show on them).
 		if (event.getActor() != null && event.getActor() == client.getLocalPlayer() && probingNow())
 		{
@@ -4255,6 +4277,24 @@ public class PvmPerformancePlugin extends Plugin
 				variance = landed[2];
 			}
 		}
+		// T-317: the melee attack the player's own Entice makes certain to land, a special included: its figures given
+		// that it lands, as T-149's (certainToLand). Once: the attack after it is scored as its own.
+		final boolean enticed = enticedAttack(attackThrownTick, enticedTick,
+			meleeByTick.getOrDefault(attackThrownTick, false));
+		if (enticed)
+		{
+			final double[] landed = CombatCalc.certainToLand(expectedChances, averageHit, variance);
+			debug.log("  ENTICED: a melee %s thrown on %d, %d tick(s) after the Entice on %d: certain to land, chances %.2f -> %.2f,"
+				+ " avg %.2f -> %.2f, var %.1f -> %.1f", special ? "special" : "attack", attackThrownTick,
+				attackThrownTick - enticedTick, enticedTick, expectedChances, landed[0], averageHit, landed[1], variance,
+				landed[2]);
+			enticedTick = Integer.MIN_VALUE;
+			expectedChances = landed[0];
+			averageHit = landed[1];
+			variance = landed[2];
+			// For the chance it shows a hitsplat (T-228), where the figures are known.
+			accuracy = landed[0] >= 1 ? 1 : accuracy;
+		}
 		// T-158: figures read for another npc: capped at its hitpoints, if at all. Taken back to uncapped, and capped at this
 		// one's as the attack lands. In Eric's log of 2026-11-02 20:17, a blowpipe dart thrown at an undead cow on [7034] was
 		// read with the last cow, dead, as the target: its 0 left read as "capped at nothing", the landing cap passed it over,
@@ -4301,7 +4341,9 @@ public class PvmPerformancePlugin extends Plugin
 			// T-172: and to its part of the Wardens' phase 2, by the npc it was scored against.
 			fight.recordWardensExpected(targetId, at[0], at[1]);
 			trip(fight).recordExpected(expectedChances, at[0], at[1]);
-			drainLuck.booked(fight, figuresTick, client.getTickCount(), special, specWeapon, at[0], at[1], certain);
+			// T-317: an enticed special lands as surely as T-149's: its drain is certain too.
+			drainLuck.booked(fight, figuresTick, client.getTickCount(), special, specWeapon, at[0], at[1],
+				certain || enticed);
 		}
 		else
 		{
@@ -4309,7 +4351,8 @@ public class PvmPerformancePlugin extends Plugin
 			final PendingSample pending = new PendingSample(fight,
 				fight.getTargetIndex(), client.getTickCount(), maxHit, expectedChances, averageHit, variance,
 				line == null ? null : line.latest(), checkable, checkable ? combatCalc.wornNow() : null,
-				figuresTick, special, specWeapon, capThen, certain, checkable ? combatCalc.blowpipeDartInUse() : null);
+				figuresTick, special, specWeapon, capThen, certain || enticed,
+				checkable ? combatCalc.blowpipeDartInUse() : null);
 			pending.scoredNpcId = targetId;
 			pending.shown = shown;
 			pendingSamples.add(pending);
@@ -5233,6 +5276,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleAnimationChanged(AnimationChanged event)
 	{
+		// T-317, part 2: the player's own animations while the watch on an Entice is open.
+		if (enticeWatch != null && event.getActor() != null && event.getActor() == client.getLocalPlayer())
+		{
+			enticeWatch("my animation " + event.getActor().getAnimation());
+		}
 		// T-147: another player's special at an npc, from their animation and weapon: drains by players outside the RuneLite
 		// party, whose counters never reach us. Only players aimed at an npc, on this event. T-298: with or without a fight
 		// open on it, so an opener thrown before the player's own first hit counts; its drain waits on the npc's index.
@@ -7436,6 +7484,96 @@ public class PvmPerformancePlugin extends Plugin
 		return weaponNow == ItemID.SOULFLAME_HORN || weaponBefore == ItemID.SOULFLAME_HORN && !nowHasSpecial;
 	}
 
+	/**
+	 * T-317: whether an attack is the one the player's own Entice makes certain to land. The horn's Entice reaches its
+	 * user as well as the players near them, and an enticed player's next melee attack within 10 ticks is always a
+	 * successful hit, melee specials included (OSRS Wiki, Soulflame horn). In Eric's logs of 2026-12-09 to 12-26 he
+	 * threw a melee attack within 10 ticks of 92 of his 272 Entices, 2 to 9 ticks after, and 92 of 92 landed where
+	 * their chances summed to 57.6; the second melee attack inside the 10 ticks landed 63 of 76 times against 55.3, so
+	 * it is the next attack only.
+	 *
+	 * <p>So: a melee weapon in hand on the throw's tick, and the throw on the Entice's tick or one of the 10 after it.
+	 * A blow thrown before the Entice and booked after it is not it. A shot or a cast is not it either and leaves it
+	 * for the melee attack that follows: the Wiki's "next melee attack". The logs hold one such shot (2026-12-19,
+	 * [72579], the blow on [72583] landed), which proves nothing either way. The caller clears the Entice once it has
+	 * scored the attack.
+	 *
+	 * <p>Not seen: an Entice with no other player in range costs no energy (the user's own is free), so its energy
+	 * never falls and nothing says it happened. That waits on the signal {@link EnticeWatch} is looking for.
+	 *
+	 * @param enticedTick the Entice's tick, {@code Integer.MIN_VALUE} for none
+	 */
+	static boolean enticedAttack(int thrownTick, int enticedTick, boolean meleeInHand)
+	{
+		return meleeInHand && enticedTick != Integer.MIN_VALUE && thrownTick >= enticedTick
+			&& (long) thrownTick - enticedTick <= ENTICE_TICKS;
+	}
+
+	/**
+	 * T-317, part 2: opens the watch on an Entice ({@link EnticeWatch}) and writes its first line: what the player
+	 * shows on the Entice's tick, the varbits and varps that changed on that tick before the energy's fall, and the
+	 * graphics of the other players within the horn's three tiles.
+	 */
+	private void openEnticeWatch(int tick)
+	{
+		enticeWatch = new EnticeWatch(tick);
+		final Player me = client.getLocalPlayer();
+		final StringBuilder near = new StringBuilder();
+		final WorldView view = client.getTopLevelWorldView();
+		if (view != null && me != null)
+		{
+			for (Player p : view.players())
+			{
+				if (p != null && p != me && distanceFromMe(p) <= 3)
+				{
+					near.append(near.length() == 0 ? "" : "; ").append("slot ").append(p.getId()).append(" at ")
+						.append(distanceFromMe(p)).append(" tile(s), graphics ").append(EnticeWatch.graphics(p))
+						.append(", animation ").append(p.getAnimation());
+				}
+			}
+		}
+		debug.log("%s", enticeWatch.line(tick, String.format("the Entice, tick %d. On me: graphics %s, animation %d. "
+			+ "Changed so far this tick: %s. Players within 3 tiles: %s", tick, EnticeWatch.graphics(me),
+			me == null ? -1 : me.getAnimation(),
+			EnticeWatch.changes(varChanges, varChangesTick == tick ? varChangesSeen : 0),
+			near.length() == 0 ? "none" : near.toString())));
+	}
+
+	/** T-317, part 2: one thing seen while the watch on an Entice is open (EnticeWatch); nothing otherwise. */
+	private void enticeWatch(String what)
+	{
+		if (enticeWatch != null && enticeWatch.open(client.getTickCount()))
+		{
+			debug.log("%s", enticeWatch.line(client.getTickCount(), what));
+		}
+	}
+
+	/** T-317, part 2: a varbit's or a varp's change, kept for this tick and written while a watch is open. */
+	private void noteVarChange(VarbitChanged event)
+	{
+		final int now = client.getTickCount();
+		if (varChanges == null)
+		{
+			varChanges = new int[EnticeWatch.KEPT * 3];
+		}
+		if (varChangesTick != now)
+		{
+			varChangesTick = now;
+			varChangesSeen = 0;
+		}
+		if (varChangesSeen < EnticeWatch.KEPT)
+		{
+			varChanges[varChangesSeen * 3] = event.getVarbitId();
+			varChanges[varChangesSeen * 3 + 1] = event.getVarpId();
+			varChanges[varChangesSeen * 3 + 2] = event.getValue();
+		}
+		varChangesSeen++;
+		if (enticeWatch != null && enticeWatch.open(now))
+		{
+			enticeWatch(EnticeWatch.change(event.getVarbitId(), event.getVarpId(), event.getValue()));
+		}
+	}
+
 	/** T-170: an item's name for the log, or its id when there is none. */
 	private String itemName(int itemId)
 	{
@@ -7629,6 +7767,21 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleChatMessage(ChatMessage event)
 	{
+		// T-317, part 2: the game's messages while the watch on an Entice is open: no sender, and no player named.
+		if (enticeWatch != null && enticeWatch.open(client.getTickCount())
+			&& (event.getName() == null || event.getName().isEmpty()) && event.getMessage() != null)
+		{
+			final List<String> names = new ArrayList<>();
+			if (client.getTopLevelWorldView() != null)
+			{
+				for (Player p : client.getTopLevelWorldView().players())
+				{
+					names.add(p == null ? null : p.getName());
+				}
+			}
+			enticeWatch("message (" + event.getType() + ") \"" + EnticeWatch.withoutNames(Text.removeTags(event.getMessage()),
+				names) + "\"");
+		}
 
 		// T-135: the buffs' messages come as SPAM too, as RuneLite's Timers & Buffs takes them: the Mark of Darkness was
 		// never seen at Yama (Eric's 14:02 log, [7572]), so its +50% and accuracy were missing.
@@ -7675,6 +7828,8 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleVarbitChanged(VarbitChanged event)
 	{
+		// T-317, part 2: before the energy is read below, so an Entice's own line has what changed ahead of it.
+		noteVarChange(event);
 		if (event.getVarbitId() != -1 && probingNow())
 		{
 			// T-226: for the probe, in a fight with a boss whose state's signal is looked for.
@@ -7810,6 +7965,9 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				debug.log("SPECIAL Entice (Soulflame horn) on tick %d: energy %d -> %d, %d other player(s) enticed; no attack, "
 					+ "nothing booked", specFiredTick, previous / 10, energy / 10, (previous - energy) / 250);
+				// T-317: it reaches the user too: their next melee attack within 10 ticks lands (see enticedAttack).
+				enticedTick = specFiredTick;
+				openEnticeWatch(specFiredTick);
 				return;
 			}
 			// T-145: the weapon in hand as the energy falls threw it, as DefenceDrain reads it.
