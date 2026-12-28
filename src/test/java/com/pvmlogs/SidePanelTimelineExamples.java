@@ -106,18 +106,18 @@ final class SidePanelTimelineExamples
 			}
 			if (cooldown > 0)
 			{
-				f.recordTickSpent();
+				ShortForms.recordTickSpent(f);
 				cooldown--;
 				continue;
 			}
 			n++;
 			final boolean special = contains(specials, n);
 			f.recordAttackMade();
-			line.describeLatest(special ? specName : "Abyssal tentacle", special ? specItem
+			ShortForms.describeLatest(line, special ? specName : "Abyssal tentacle", special ? specItem
 				: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, t);
 			if (special)
 			{
-				line.markLatestSpecial();
+				ShortForms.markLatestSpecial(line);
 			}
 			f.recordExpected(49, 0.55, special ? specExpected / specs : tentacleExpected / normal, variancePerAttack);
 			final int amount;
@@ -188,7 +188,7 @@ final class SidePanelTimelineExamples
 	static void idle(Fight f, int[] clock)
 	{
 		clock[0] = -1;
-		f.recordTickSpent();
+		ShortForms.recordTickSpent(f);
 	}
 
 	/** T-085: a fight played stretch by stretch, through the plugin's own calls, as {@link #fight} plays one weapon. */
@@ -213,10 +213,10 @@ final class SidePanelTimelineExamples
 			{
 				clock[0] = t;
 				f.recordAttackMade();
-				line.describeLatest(st.name, st.itemId, null, st.style, t);
+				ShortForms.describeLatest(line, st.name, st.itemId, null, st.style, t);
 				if (st.special)
 				{
-					line.markLatestSpecial();
+					ShortForms.markLatestSpecial(line);
 				}
 				f.recordExpected(st.maxHit, st.accuracy, st.expected, st.expected * st.expected / 3);
 				if (amount > 0)
@@ -227,7 +227,7 @@ final class SidePanelTimelineExamples
 				for (int k = 1; k < st.speed; k++)
 				{
 					clock[0] = ++t;
-					f.recordTickSpent();
+					ShortForms.recordTickSpent(f);
 				}
 				t++;
 			}

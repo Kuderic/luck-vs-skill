@@ -35,7 +35,7 @@ final class SidePanelProbe
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(s);
-		layout(panel.fightTab());
+		layout(panel.fightTab);
 		return panel;
 	}
 
@@ -110,7 +110,7 @@ final class SidePanelProbe
 			}
 			if (k instanceof SidePanelFold.Words)
 			{
-				out.add(((SidePanelFold.Words) k).text());
+				out.add(((SidePanelFold.Words) k).text);
 			}
 		}
 		return out;

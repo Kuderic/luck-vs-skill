@@ -76,14 +76,14 @@ public class WoundRefitTest
 		assertEquals(1.0, ModifierTracker.accuracy(ranged, 0.6), 1e-12);
 		assertEquals(2, ModifierTracker.rolls(ranged));
 		assertEquals(28, ModifierTracker.rollFloor(ranged, 44));
-		assertEquals(44, ModifierTracker.max(ranged, 44));
+		assertEquals(44, ShortForms.max(ranged, 44));
 		// Nothing changes where no modifier draws from the minimum.
 		assertEquals(0, ModifierTracker.rollFloor(asBefore(ranged), 44));
 		// Magic stays doubled, one roll from 0.
 		final List<BossRules.ModifierRule> magic = wound("MAGIC");
 		assertEquals(1, ModifierTracker.rolls(magic));
 		assertEquals(0, ModifierTracker.rollFloor(magic, 44));
-		assertEquals(88, ModifierTracker.max(magic, 44));
+		assertEquals(88, ShortForms.max(magic, 44));
 	}
 
 	/** The moments against every pair of draws from the minimum to the max, enumerated; and one draw. */
@@ -105,21 +105,21 @@ public class WoundRefitTest
 				oneMean += (double) a / k;
 				for (int b = lo; b <= max; b++)
 				{
-					final double v = ModifierTracker.damage(ranged, Math.max(a, b), max, true);
+					final double v = ShortForms.damage(ranged, Math.max(a, b), max, true);
 					mean += v / (k * k);
 					second += v * v / (k * k);
 				}
 			}
-			final DamageMoments m = ModifierTracker.moments(ranged, new int[]{max}, 1.0, Integer.MAX_VALUE);
+			final DamageMoments m = ShortForms.moments(ranged, new int[]{max}, 1.0, Integer.MAX_VALUE);
 			assertEquals("mean at " + max, mean, m.mean, 1e-9);
 			assertEquals("variance at " + max, second - mean * mean, m.variance(), 1e-9);
 			assertEquals("one draw at " + max, oneMean,
-				ModifierTracker.moments(oneDraw, new int[]{max}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
+				ShortForms.moments(oneDraw, new int[]{max}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
 		}
 		// At 44: 38.82, where T-057's max(roll, 28) gave 31.02 and one draw from 28 gives 36.
-		assertEquals(38.82, ModifierTracker.moments(ranged, new int[]{44}, 1.0, Integer.MAX_VALUE).mean, 0.01);
-		assertEquals(36.0, ModifierTracker.moments(oneDraw, new int[]{44}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
-		assertEquals(1396.0 / 45, ModifierTracker.moments(asBefore(ranged), new int[]{44}, 1.0, Integer.MAX_VALUE).mean,
+		assertEquals(38.82, ShortForms.moments(ranged, new int[]{44}, 1.0, Integer.MAX_VALUE).mean, 0.01);
+		assertEquals(36.0, ShortForms.moments(oneDraw, new int[]{44}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
+		assertEquals(1396.0 / 45, ShortForms.moments(asBefore(ranged), new int[]{44}, 1.0, Integer.MAX_VALUE).mean,
 			1e-9);
 	}
 
@@ -131,7 +131,7 @@ public class WoundRefitTest
 		int shots = 0;
 		for (int[] row : rows)
 		{
-			final DamageMoments m = ModifierTracker.moments(mods, new int[]{row[0]}, 1.0, Integer.MAX_VALUE);
+			final DamageMoments m = ShortForms.moments(mods, new int[]{row[0]}, 1.0, Integer.MAX_VALUE);
 			for (int i = 1; i < row.length; i += 2)
 			{
 				actual += (double) row[i] * row[i + 1];

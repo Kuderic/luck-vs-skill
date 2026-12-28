@@ -183,7 +183,7 @@ public class SireBookingReplayTest
 				final int index = Integer.parseInt(m.group(3));
 				final boolean fromFlight = "true".equals(m.group(5));
 				final int paidOn = ledger.attackTickFor(amount, t);
-				ledger.spend(amount, t, true);
+				ShortForms.spend(ledger, amount, t, true);
 				if (current.getTargetIndex() == index)
 				{
 					current.recordDamageDealt(amount, now, "true".equals(m.group(4)));
@@ -206,7 +206,7 @@ public class SireBookingReplayTest
 					continue;
 				}
 				final int thrown = due != null && !due.isEmpty() ? Integer.MIN_VALUE
-					: PvmPerformancePlugin.shotThrownOn(t, paidOn, attackDueTick);
+					: ShortForms.shotThrownOn(t, paidOn, attackDueTick);
 				if (thrown != Integer.MIN_VALUE)
 				{
 					book(PvmPerformancePlugin.attackerFor(index, thrown, current, lastFinished), npcId, index, thrown, t, true,
@@ -228,7 +228,7 @@ public class SireBookingReplayTest
 		final Double average = expected.get(npcId);
 		if (average != null && fight.getTargetId() == npcId)
 		{
-			fight.recordExpected(0, 0.9, average);
+			ShortForms.recordExpected(fight, 0, 0.9, average);
 		}
 		bookings.add(new Booking(thrown, tick, index, fight, unseen));
 	}

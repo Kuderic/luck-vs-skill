@@ -23,7 +23,7 @@ public class SidePanelKillCardTest
 
 	private static SidePanelFight tab(SidePanelModel.Input in)
 	{
-		return SidePanelProbe.panel(in).fightTab();
+		return SidePanelProbe.panel(in).fightTab;
 	}
 
 	/** Every word the card says, on the panel and in its tooltips. */
@@ -112,7 +112,7 @@ public class SidePanelKillCardTest
 			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 			((LedgerExamples.FakeScope) in.scope).attacksMade = attacks;
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab().head();
+			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab.head;
 			final java.awt.image.BufferedImage img = SidePanelProbe.draw(head, 1);
 			boolean bar = false;
 			for (int y = 0; y < img.getHeight() && !bar; y++)
@@ -173,10 +173,10 @@ public class SidePanelKillCardTest
 		for (SidePanelModel.Input in : ALL)
 		{
 			final SidePanelFight tab = tab(in);
-			final List<String> shown = new ArrayList<>(SidePanelProbe.drawn(tab.head()));
-			if (tab.damage() != null)
+			final List<String> shown = new ArrayList<>(SidePanelProbe.drawn(tab.head));
+			if (tab.damage != null)
 			{
-				shown.add(tab.damage().hint);
+				shown.add(tab.damage.hint);
 			}
 			for (String w : shown)
 			{
@@ -198,7 +198,7 @@ public class SidePanelKillCardTest
 		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
 			SidePanelKillCardExamples.araxxorLive()})
 		{
-			final List<String> drawn = SidePanelProbe.drawn(tab(in).head());
+			final List<String> drawn = SidePanelProbe.drawn(tab(in).head);
 			final int luck = indexStarting(drawn, "luck");
 			final int dps = indexStarting(drawn, "Kill DPS");
 			assertTrue(drawn.toString(), luck >= 0 && dps > luck);
@@ -311,9 +311,9 @@ public class SidePanelKillCardTest
 		final java.awt.image.BufferedImage img = SidePanelProbe.draw(rows, 1);
 		final int left = 43;
 		final int right = rows.getWidth() - SidePanelStyle.CARD_PAD_H;
-		for (int i = 0; i < rows.rows().size(); i++)
+		for (int i = 0; i < rows.list.size(); i++)
 		{
-			final PanelSnapshot.Source s = rows.rows().get(i);
+			final PanelSnapshot.Source s = rows.list.get(i);
 			final int y = rows.top(i) + SidePanelFight.Rows.rowHeight() - 6;
 			int filled = 0;
 			for (int x = left; x < right; x++)
@@ -345,9 +345,9 @@ public class SidePanelKillCardTest
 	public void aValueChangeRepaintsTheCardAndLaysNothingOut()
 	{
 		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorLive());
-		final SidePanelFight tab = p.fightTab();
-		final int height = tab.head().getPreferredSize().height;
-		final int builds = tab.builds();
+		final SidePanelFight tab = p.fightTab;
+		final int height = tab.head.getPreferredSize().height;
+		final int builds = tab.builds;
 		final int layouts = SidePanelProbe.layouts(() ->
 		{
 			for (int k = 1; k <= 20; k++)
@@ -360,9 +360,9 @@ public class SidePanelKillCardTest
 				p.apply(new PanelSnapshot(SidePanelModel.fight(next)));
 			}
 		});
-		assertEquals(builds, tab.builds());
-		assertEquals(height, tab.head().getPreferredSize().height);
-		assertTrue(SidePanelProbe.drawn(tab.head()).toString(), SidePanelProbe.drawn(tab.head()).contains("0:54"));
+		assertEquals(builds, tab.builds);
+		assertEquals(height, tab.head.getPreferredSize().height);
+		assertTrue(SidePanelProbe.drawn(tab.head).toString(), SidePanelProbe.drawn(tab.head).contains("0:54"));
 		assertEquals("the card asks for no layout", 0, layouts);
 	}
 }

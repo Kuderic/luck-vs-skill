@@ -97,11 +97,11 @@ public class ZulrahKillTest
 				zulrah.recordDamageDealt(hit, 0L, hit > 0);
 				dealt += hit;
 			}
-			zulrah.recordTickSpent();
+			ShortForms.recordTickSpent(zulrah);
 		}
 		// The shot at the snakeling on [5153]: a tick of time in Zulrah's fight, no attempt, no damage.
 		final int attemptsBefore = zulrah.getAttempts();
-		zulrah.recordTickSpent();
+		ShortForms.recordTickSpent(zulrah);
 		assertEquals(attemptsBefore, zulrah.getAttempts());
 		// Then on, through Magma and Tanzanite, to the kill.
 		final int[][] after = {{3, 8, 10}, {0, 4, 31}, {40, 10, 6, 19, 26, 2}, {20, 31, 14, 33}};

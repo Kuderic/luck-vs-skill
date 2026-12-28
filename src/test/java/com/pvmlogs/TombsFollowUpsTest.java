@@ -60,7 +60,7 @@ public class TombsFollowUpsTest
 		// The attack's own, with no landing of its own: the passed-on splat landed it.
 		final Fight fight = new Fight("Elidinis' Warden", NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, ELIDINIS, 5940, 0L, null,
 			0);
-		fight.recordExtraTarget(40, 1L, false, false);
+		fight.recordExtraTarget(40, 1L, false);
 		assertEquals(40, fight.getDamageDealt());
 	}
 
@@ -71,9 +71,9 @@ public class TombsFollowUpsTest
 		// still naming 11790, reads 101 with no splat.
 		final int akkha = 34089;
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(akkha, NpcID.AKKHA_MELEE, 990, 2114);
+		ShortForms.setTableMaxHp(h, akkha, NpcID.AKKHA_MELEE, 990, 2114);
 		h.damage(akkha, NpcID.AKKHA_MELEE, 841, 2509);
-		h.hud(akkha, NpcID.AKKHA_MELEE, 149, 990, 2511);
+		ShortForms.hud(h, akkha, NpcID.AKKHA_MELEE, 149, 990, 2511);
 		assertEquals(48, h.unseenFall(akkha, NpcID.AKKHA_MELEE, 101, 990));
 		// The shot's max 50: a 48 it could deal, booked as its hit. More than its max, or no shot landing then: not.
 		assertTrue(PvmPerformancePlugin.hitUnseenAsItLeft(48, 50));

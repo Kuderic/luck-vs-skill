@@ -93,10 +93,9 @@ class TargetHealth
 		int gapHp;
 		int gapDamage;
 		int gapHealed;
-		int gapTick;
 	}
 
-	private final Map<Integer, Entry> byIndex = new HashMap<>();
+	final Map<Integer, Entry> byIndex = new HashMap<>();
 	// The boss rules in force, for the bosses that heal a phase back and the ones whose count is known to run low. Set by
 	// MonsterStatsProvider when it publishes the data those rules were read with.
 	private volatile BossRules rules = BossRules.empty();
@@ -148,19 +147,10 @@ class TargetHealth
 		}
 	}
 
-	/** Full hitpoints from the tables, used until the bar says otherwise. Ignored when not positive. */
-	void setTableMaxHp(int index, int npcId, int maxHp, int tick)
-	{
-		setTableMaxHp(index, npcId, maxHp, tick, false);
-	}
-
-	/** As above, {@code raidScaled} when the table figure was scaled for the raid it stands in (T-146). */
-	void setTableMaxHp(int index, int npcId, int maxHp, int tick, boolean raidScaled)
-	{
-		setTableMaxHp(index, npcId, maxHp, tick, raidScaled, false);
-	}
-
-	/** As above, {@code mayBeShort} when the table figure may be short of the real one (T-146: the Tombs). */
+	/**
+	 * Full hitpoints from the tables, used until the bar says otherwise. Ignored when not positive. T-146: {@code raidScaled}
+	 * when scaled for the raid it stands in, {@code mayBeShort} when it may be short of the real one (the Tombs).
+	 */
 	void setTableMaxHp(int index, int npcId, int maxHp, int tick, boolean raidScaled, boolean mayBeShort)
 	{
 		if (maxHp > 0)
@@ -298,7 +288,6 @@ class TargetHealth
 			e.gapHp = e.hudHp;
 			e.gapDamage = e.damageAtHud;
 			e.gapHealed = e.healedAtHud;
-			e.gapTick = e.hudTick;
 			return;
 		}
 		if (e.damage != e.damageAtHud)
@@ -371,13 +360,6 @@ class TargetHealth
 		e.nextRegenTick = tick + REGEN_TICKS;
 	}
 
-	/** T-161: of {@link #healed}, what the count gave back for regeneration. */
-	int regenerated(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.regenerated;
-	}
-
 	/**
 	 * T-146: the npc's overhead bar read {@code ratio} of {@code scale}: where the count has more left than that can
 	 * be, plus {@code extra} (a splat of the player's landing as it was read, which the reading may or may not show
@@ -409,13 +391,6 @@ class TargetHealth
 		return added;
 	}
 
-	/** T-146: what only its overhead bar showed this npc had taken ({@link #boundByRatio}). */
-	int unseenDamage(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.unseen;
-	}
-
 	void damage(int index, int npcId, int amount, int tick)
 	{
 		if (amount > 0)
@@ -433,20 +408,14 @@ class TargetHealth
 	}
 
 	/**
-	 * A bar reading the game has said belongs to this npc. Refused when it cannot be a reading.
+	 * A bar reading the game has said belongs to this npc. Refused when it cannot be a reading. {@code regenerates}: outside a
+	 * raid, where a rise with nothing counted is the npc regaining (T-164).
 	 *
-	 * <p>T-153: a new full on the bar is a pool of its own, and the count follows it: what was counted against the
-	 * last one is set aside under its full, and the count of the new one is taken up where it was left (nothing, the
-	 * first time). Kephri's first bar is 400 and her second 210 ([31325] of Eric's raid of 2026-11-02); Elidinis'
-	 * Warden in phase two shows a 330 that her poise fills while the core is in, and her 6030 while it is out, three
-	 * times over. Before, the count carried one pool's damage into the next: her kill reconciled 325 against 210.
+	 * <p>T-153: a new full on the bar is a pool of its own, and the count follows it: what was counted against the last one is
+	 * set aside under its full, and the count of the new one is taken up where it was left (nothing, the first time).
+	 * Kephri's first bar is 400 and her second 210; Elidinis' Warden in phase two shows a 330 that her poise fills while the
+	 * core is in, and her 6030 while it is out, three times over.
 	 */
-	void hud(int index, int npcId, int hp, int base, int tick)
-	{
-		hud(index, npcId, hp, base, tick, false);
-	}
-
-	/** As above; {@code regenerates}: outside a raid, where a rise with nothing counted is the npc regaining (T-164). */
 	void hud(int index, int npcId, int hp, int base, int tick, boolean regenerates)
 	{
 		if (base <= 0 || hp < 0 || hp > base)
@@ -685,18 +654,6 @@ class TargetHealth
 		return index < 0 ? -1 : remaining(index, tick);
 	}
 
-	int damageCounted(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.damage;
-	}
-
-	int healed(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.healed;
-	}
-
 	/** The full hitpoints the bar last showed for this npc, or -1 if it has never named it. */
 	int lastHudMax(int index)
 	{
@@ -753,11 +710,6 @@ class TargetHealth
 			this.world = world;
 			this.raid = raid;
 			this.extra = extra;
-		}
-
-		int damage()
-		{
-			return entry.damage;
 		}
 	}
 

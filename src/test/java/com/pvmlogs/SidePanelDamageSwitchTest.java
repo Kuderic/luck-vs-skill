@@ -26,17 +26,17 @@ public class SidePanelDamageSwitchTest
 	@After
 	public void reset()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	@Test
 	public void theHeaderReadsBossAddsAllWithThePickBright()
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFold.Switch s = view.targets();
+		final SidePanelFold.Switch s = view.targets;
 		// T-207: a segmented control, the boss's pill picked.
-		assertEquals("[boss, adds, all]", s.words().toString());
-		assertEquals(0, s.picked());
+		assertEquals("[boss, adds, all]", java.util.Arrays.toString(s.words));
+		assertEquals(0, s.picked);
 		// T-294: on the kill card, since it governs the card, Party and Damage.
 		assertTrue(s.getParent() == view.head);
 	}
@@ -44,11 +44,11 @@ public class SidePanelDamageSwitchTest
 	@Test
 	public void theNoteIsInEachPillsTooltip()
 	{
-		final SidePanelFold.Switch s = tab(SidePanelTargetExamples.araxxor()).targets();
+		final SidePanelFold.Switch s = tab(SidePanelTargetExamples.araxxor()).targets;
 		// T-207: each choice's own words first, then the view's facts.
 		assertEquals("Show the boss only " + NOTE, Tips.plain(tipAt(s, 0)));
-		assertEquals("Show the adds only", s.tip(1));
-		assertEquals("Show the boss and the adds together", s.tip(2));
+		assertEquals("Show the adds only", s.tips[1]);
+		assertEquals("Show the boss and the adds together", s.tips[2]);
 		for (int i = 0; i < 3; i++)
 		{
 			assertTrue(Tips.plain(tipAt(s, i)), Tips.plain(tipAt(s, i)).endsWith(NOTE));
@@ -59,14 +59,14 @@ public class SidePanelDamageSwitchTest
 	public void aClickPicksThatViewOnceAndThePickedWordDoesNothing()
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-		final int built = view.builds();
-		click(view.targets(), 0);
-		assertEquals(built, view.builds());
-		click(view.targets(), 1);
-		assertEquals(built + 1, view.builds());
-		assertEquals(1, SidePanelFight.target());
-		final SidePanelFold.Switch s = view.targets();
-		assertEquals(1, s.picked());
+		final int built = view.builds;
+		click(view.targets, 0);
+		assertEquals(built, view.builds);
+		click(view.targets, 1);
+		assertEquals(built + 1, view.builds);
+		assertEquals(1, SidePanelFight.target);
+		final SidePanelFold.Switch s = view.targets;
+		assertEquals(1, s.picked);
 		assertTrue(Tips.plain(tipAt(s, 1)), Tips.plain(tipAt(s, 1)).startsWith("Show the adds only 384 on the adds over "));
 	}
 
@@ -74,8 +74,8 @@ public class SidePanelDamageSwitchTest
 	public void aHoverShowsTheHandCursorAndLaysNothingOut()
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFold.Switch s = view.targets();
-		final int built = view.builds();
+		final SidePanelFold.Switch s = view.targets;
+		final int built = view.builds;
 		final int width = s.getPreferredSize().width;
 		final int layouts = SidePanelProbe.layouts(() ->
 		{
@@ -89,15 +89,15 @@ public class SidePanelDamageSwitchTest
 		});
 		// No rebuild and no new width, so no layout.
 		assertEquals(0, layouts);
-		assertEquals(built, view.builds());
+		assertEquals(built, view.builds);
 		assertEquals(width, s.getPreferredSize().width);
 	}
 
 	@Test
 	public void noSwitchKeepsTodaysHint()
 	{
-		final SidePanelFight view = SidePanelProbe.panel(SidePanelTargetExamples.ungrouped()).fightTab();
-		assertNull(view.targets());
+		final SidePanelFight view = SidePanelProbe.panel(SidePanelTargetExamples.ungrouped()).fightTab;
+		assertNull(view.targets);
 		final List<String> drawn = SidePanelProbe.drawn(view);
 		// T-199: against expected, as every view's Damage has it.
 		assertTrue(drawn.toString(), drawn.contains("Damage"));
@@ -107,14 +107,14 @@ public class SidePanelDamageSwitchTest
 	@Test
 	public void aSideWithNothingScoredSaysSoInTheCard()
 	{
-		SidePanelFight.useTarget(1);
+		SidePanelFight.target = 1;
 		final SidePanelFight view = tab(SidePanelTargetExamples.zulrah());
 		final List<String> drawn = SidePanelProbe.drawn(view);
 		// The note, cut to the card's width as drawn; whole in the model.
 		assertTrue(drawn.toString(), String.join(" ", drawn).contains("Nothing scored on the adds: "));
 		assertEquals("Nothing scored on the adds: their time counts in the kill's.",
 			SidePanelModel.fight(SidePanelTargetExamples.input(SidePanelTargetExamples.zulrah())).byTarget.get(1).empty);
-		final String tip = Tips.plain(tipAt(view.targets(), 1));
+		final String tip = Tips.plain(tipAt(view.targets, 1));
 		assertTrue(tip, tip.startsWith("Show the adds only 0:03 on the adds, not scored."));
 	}
 
@@ -124,7 +124,7 @@ public class SidePanelDamageSwitchTest
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
 		SidePanelProbe.draw(view, 1);
 		final SidePanelFight.Head head = view.head;
-		final SidePanelFold.Switch s = view.targets();
+		final SidePanelFold.Switch s = view.targets;
 		// T-294: on the card; T-319: on a line of its own over the clock's, where luck is now, and inside the card.
 		final Rectangle r = s.getBounds();
 		assertEquals(SidePanelFight.Head.PAD_X, r.x);
@@ -134,7 +134,7 @@ public class SidePanelDamageSwitchTest
 
 	private static SidePanelFight tab(SidePanelTargetExamples.Room r)
 	{
-		return SidePanelProbe.panel(SidePanelTargetExamples.input(r)).fightTab();
+		return SidePanelProbe.panel(SidePanelTargetExamples.input(r)).fightTab;
 	}
 
 	/** T-207: the pill {@code i}'s centre. */

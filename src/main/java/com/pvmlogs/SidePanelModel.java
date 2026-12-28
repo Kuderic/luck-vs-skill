@@ -93,7 +93,6 @@ final class SidePanelModel
 		/** Null when unknown (no fights yet). */
 		Boolean solo;
 		boolean inParty;
-		long startMillis;
 		long endMillis;
 		/** T-020: the room has fights that aren't scored (the Sire's respiratory systems). */
 		boolean unscored;
@@ -148,7 +147,6 @@ final class SidePanelModel
 		in.name = room.getName();
 		in.scoredName = room.getName();
 		in.raidType = room.getRaid();
-		in.startMillis = room.getStartMillis();
 		List<Fight> fights = room.getFights();
 		boolean solo = true;
 		for (Fight f : fights)

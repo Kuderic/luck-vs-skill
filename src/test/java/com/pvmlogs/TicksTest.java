@@ -5,38 +5,11 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 /**
- * T-117 (Eric, 2026-10-30, with the 10:04 update): time spent not attacking
- * reads in whole ticks (uptime's cost, eating, mechanics), luck and comparisons
- * with a kill's time stay in seconds ({@code 14 s slower}), the setup parts read
- * the damage they cost ({@link SetupDamageTest}), and clocks stay clocks.
- * T-241: the fight overlay's rows, and their tests, are gone.
+ * T-117 (Eric, 2026-10-30, with the 10:04 update): luck and comparisons with a kill's time read in seconds
+ * ({@code 14 s slower}).
  */
 public class TicksTest
 {
-	// ---- the helpers ----
-
-	@Test
-	public void secondsRoundToWholeTicksHalfAwayFromZero()
-	{
-		assertEquals(0, LedgerRows.ticks(0));
-		assertEquals(0, LedgerRows.ticks(-0.0));
-		assertEquals(0, LedgerRows.ticks(Double.NaN));
-		// One tick, either way.
-		assertEquals(1, LedgerRows.ticks(0.6));
-		assertEquals(-1, LedgerRows.ticks(-0.6));
-		// ±0.3 s is half a tick: away from zero, to one.
-		assertEquals(1, LedgerRows.ticks(0.3));
-		assertEquals(-1, LedgerRows.ticks(-0.3));
-		assertEquals(0, LedgerRows.ticks(0.29));
-		assertEquals(0, LedgerRows.ticks(-0.29));
-		// Whole ticks of seconds stay whole, though 3.6 / 0.6 is 5.999… in doubles.
-		assertEquals(6, LedgerRows.ticks(3.6));
-		assertEquals(10, LedgerRows.ticks(10 * LedgerRows.SECONDS_PER_TICK));
-		// Large: an hour's luck, a long trip's uptime.
-		assertEquals(6000, LedgerRows.ticks(3600));
-		assertEquals(-1500, LedgerRows.ticks(-900));
-	}
-
 	@Test
 	public void luckStaysInSeconds()
 	{
@@ -47,5 +20,4 @@ public class TicksTest
 		assertEquals("1 s slower", LedgerRows.fasterOrSlower(-0.6));
 		assertEquals("14 s slower", LedgerRows.fasterOrSlower(-13.8));
 	}
-
 }

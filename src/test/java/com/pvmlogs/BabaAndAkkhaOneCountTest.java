@@ -44,13 +44,13 @@ public class BabaAndAkkhaOneCountTest
 		assertTrue(PvmPerformancePlugin.keepsCountsOnSwitch(room, onHer, NpcID.TOA_BABA_COFFIN));
 		// The count on her index, through all five pieces of her bar.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(BABA, NpcID.TOA_BABA, 990, 1509);
+		ShortForms.setTableMaxHp(h, BABA, NpcID.TOA_BABA, 990, 1509);
 		h.damage(BABA, NpcID.TOA_BABA, 372, 1613);
 		h.damage(BABA, NpcID.TOA_BABA_DIGGING, 41, 1647);
 		h.damage(BABA, NpcID.TOA_BABA, 254, 1727);
 		h.damage(BABA, NpcID.TOA_BABA_DIGGING, 15, 1755);
 		h.damage(BABA, NpcID.TOA_BABA_COFFIN, 308, 1857);
-		assertEquals(990, h.damageCounted(BABA));
+		assertEquals(990, ShortForms.damageCounted(h, BABA));
 	}
 
 	@Test
@@ -95,19 +95,19 @@ public class BabaAndAkkhaOneCountTest
 	public void akkhasCountCarriesThroughHisPiecesAndHisEnrage()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(AKKHA, NpcID.AKKHA_MELEE, 990, 2114);
+		ShortForms.setTableMaxHp(h, AKKHA, NpcID.AKKHA_MELEE, 990, 2114);
 		h.damage(AKKHA, NpcID.AKKHA_MELEE, 198, 2139);
-		h.hud(AKKHA, NpcID.AKKHA_MELEE, 792, 990, 2139);
+		ShortForms.hud(h, AKKHA, NpcID.AKKHA_MELEE, 792, 990, 2139);
 		// [2145]: his shadow fought, and he leaves the scene alive.
 		assertTrue(PvmPerformancePlugin.parksOnLeaving(true, false, NpcID.AKKHA_MELEE));
 		assertTrue(h.parkGone(AKKHA, WORLD, RAID, 198));
-		assertEquals(0, h.damageCounted(AKKHA));
+		assertEquals(0, ShortForms.damageCounted(h, AKKHA));
 		// [2189]: back in another form, on the same index: the 198 carries on.
 		final TargetHealth.Parked kept = h.unpark(AKKHA, NpcID.AKKHA_RANGE, WORLD, RAID);
 		assertNotNull(kept);
 		assertEquals(198, kept.extra);
-		h.setTableMaxHp(AKKHA, NpcID.AKKHA_RANGE, 990, 2189);
-		assertEquals(198, h.damageCounted(AKKHA));
+		ShortForms.setTableMaxHp(h, AKKHA, NpcID.AKKHA_RANGE, 990, 2189);
+		assertEquals(198, ShortForms.damageCounted(h, AKKHA));
 		h.damage(AKKHA, NpcID.AKKHA_RANGE, 198, 2243);
 		assertTrue(h.parkGone(AKKHA, WORLD, RAID, 396));
 		assertNotNull(h.unpark(AKKHA, NpcID.AKKHA_MELEE, WORLD, RAID));
@@ -115,17 +115,17 @@ public class BabaAndAkkhaOneCountTest
 		assertTrue(h.parkGone(AKKHA, WORLD, RAID, 594));
 		assertNotNull(h.unpark(AKKHA, NpcID.AKKHA_MAGE, WORLD, RAID));
 		h.damage(AKKHA, NpcID.AKKHA_MAGE, 198, 2469);
-		h.hud(AKKHA, NpcID.AKKHA_MAGE, 198, 990, 2469);
+		ShortForms.hud(h, AKKHA, NpcID.AKKHA_MAGE, 198, 990, 2469);
 		// [2544]: to 0; [2547]: his enrage heals 198 of his 990 (a heal splat), and the bar shows it: once, not twice.
 		h.damage(AKKHA, NpcID.AKKHA_MAGE, 198, 2544);
-		h.hud(AKKHA, NpcID.AKKHA_MAGE, 0, 990, 2544);
-		h.hud(AKKHA, NpcID.AKKHA_ENRAGE_SPAWN, 0, 990, 2545);
+		ShortForms.hud(h, AKKHA, NpcID.AKKHA_MAGE, 0, 990, 2544);
+		ShortForms.hud(h, AKKHA, NpcID.AKKHA_ENRAGE_SPAWN, 0, 990, 2545);
 		h.heal(AKKHA, NpcID.AKKHA_ENRAGE_SPAWN, 198, 2547);
-		h.hud(AKKHA, NpcID.AKKHA_ENRAGE_INITIAL, 198, 990, 2547);
+		ShortForms.hud(h, AKKHA, NpcID.AKKHA_ENRAGE_INITIAL, 198, 990, 2547);
 		h.damage(AKKHA, NpcID.AKKHA_ENRAGE, 198, 2591);
-		assertEquals(1188, h.damageCounted(AKKHA));
-		assertEquals(198, h.healed(AKKHA));
-		assertEquals("the kill reconciles with his bar", 990, h.damageCounted(AKKHA) - h.healed(AKKHA));
+		assertEquals(1188, ShortForms.damageCounted(h, AKKHA));
+		assertEquals(198, ShortForms.healed(h, AKKHA));
+		assertEquals("the kill reconciles with his bar", 990, ShortForms.damageCounted(h, AKKHA) - ShortForms.healed(h, AKKHA));
 	}
 
 	@Test
@@ -138,13 +138,13 @@ public class BabaAndAkkhaOneCountTest
 		assertFalse("a monster on its own", PvmPerformancePlugin.parksOnLeaving(true, false, NpcID.TOA_SCABARAS_SCARAB));
 		// Another boss on the index isn't his.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(AKKHA, NpcID.AKKHA_MELEE, 990, 0);
+		ShortForms.setTableMaxHp(h, AKKHA, NpcID.AKKHA_MELEE, 990, 0);
 		h.damage(AKKHA, NpcID.AKKHA_MELEE, 198, 1);
 		h.parkGone(AKKHA, WORLD, RAID, 198);
 		assertNull(h.unpark(AKKHA, NpcID.TOA_BABA, WORLD, RAID));
 		// Nothing on the index: nothing parked, and what was parked for it stands.
 		final TargetHealth g = new TargetHealth();
-		g.setTableMaxHp(AKKHA, NpcID.AKKHA_MELEE, 990, 0);
+		ShortForms.setTableMaxHp(g, AKKHA, NpcID.AKKHA_MELEE, 990, 0);
 		g.damage(AKKHA, NpcID.AKKHA_MELEE, 198, 1);
 		g.park(AKKHA, WORLD, RAID, 198);
 		g.clear();

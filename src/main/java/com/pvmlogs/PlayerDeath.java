@@ -39,13 +39,10 @@ final class PlayerDeath
 		KILL_STANDS
 	}
 
-	/** What a death does, in a raid or not, to the room open now ({@code room} null for none). */
-	static Outcome outcome(boolean inRaid, Encounter room)
-	{
-		return outcome(inRaid, room, false);
-	}
-
-	/** As above, with whether the open fight's target is already dead (T-127): then the kill stands. */
+	/**
+	 * What a death does, in a raid or not, to the room open now ({@code room} null for none). With the open fight's target
+	 * already dead (T-127) the kill stands.
+	 */
 	static Outcome outcome(boolean inRaid, Encounter room, boolean targetDead)
 	{
 		if (inRaid)
@@ -70,7 +67,7 @@ final class PlayerDeath
 	}
 
 	private boolean dead;
-	private int tick = Integer.MIN_VALUE;
+	int tick = Integer.MIN_VALUE;
 
 	/**
 	 * A death signal on {@code tick}: true the first time in this life, so the
@@ -132,12 +129,6 @@ final class PlayerDeath
 	boolean isDead()
 	{
 		return dead;
-	}
-
-	/** The tick of this life's death; {@code Integer.MIN_VALUE} before one. */
-	int tick()
-	{
-		return tick;
 	}
 
 	/** A logout or hop: the next account's first reading starts a life. */

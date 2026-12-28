@@ -60,7 +60,7 @@ public class CrystalGearTest
 
 	private static Loadout wearing(int bow, int helm, int body, int legs)
 	{
-		return Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, bow)
+		return ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, bow)
 			.with(EquipmentInventorySlot.HEAD, helm).with(EquipmentInventorySlot.BODY, body)
 			.with(EquipmentInventorySlot.LEGS, legs);
 	}
@@ -129,21 +129,21 @@ public class CrystalGearTest
 	{
 		for (int bow : BOWS)
 		{
-			assertTrue("bow " + bow, CombatCalc.isAmmoless(bow));
+			assertTrue("bow " + bow, ShortForms.isAmmoless(bow));
 		}
-		assertTrue(CombatCalc.isAmmoless(ItemID.WILD_CAVE_WEBWEAVER_CHARGED));
-		assertFalse(CombatCalc.isAmmoless(ItemID.TWISTED_BOW));
+		assertTrue(ShortForms.isAmmoless(ItemID.WILD_CAVE_WEBWEAVER_CHARGED));
+		assertFalse(ShortForms.isAmmoless(ItemID.TWISTED_BOW));
 	}
 
 	/** The other variants the audit added. */
 	@Test
 	public void theAuditedVariants()
 	{
-		final Loadout br = Loadout.worn(null, null).with(EquipmentInventorySlot.HEAD, ItemID.BR_INQUISITORS_HELM)
+		final Loadout br = ShortForms.worn(null, null).with(EquipmentInventorySlot.HEAD, ItemID.BR_INQUISITORS_HELM)
 			.with(EquipmentInventorySlot.BODY, ItemID.BR_INQUISITORS_BODY)
 			.with(EquipmentInventorySlot.LEGS, ItemID.BR_INQUISITORS_SKIRT);
 		assertEquals(1.025, GearBonusCalc.inquisitorsBonus(AttackType.CRUSH, br).getAccuracy(), 1e-9);
-		final Loadout ornament = Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, ItemID.TZHAAR_MAUL)
+		final Loadout ornament = ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, ItemID.TZHAAR_MAUL)
 			.with(EquipmentInventorySlot.AMULET, ItemID.JEWL_BESERKER_NECKLACE_ORNAMENT);
 		assertEquals(1.2, GearBonusCalc.obsidianBonus(AttackType.CRUSH, ornament).getDamage(), 1e-9);
 		assertEquals(1.6, GearBonusCalc.demonbaneWeapon(AttackType.SLASH, ItemID.AGRITH_SILVERLIGHT_DYED).getDamage(),

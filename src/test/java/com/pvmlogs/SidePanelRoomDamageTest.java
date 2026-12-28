@@ -36,10 +36,9 @@ public class SidePanelRoomDamageTest
 			}
 			for (int k = 0; k < 4; k++)
 			{
-				f.recordTickSpent();
+				ShortForms.recordTickSpent(f);
 			}
 		}
-		f.recordRoomDamage(room);
 		f.end(true, start + 30 * 3000L);
 		f.closeRoom();
 		final Encounter e = new Encounter("Araxxor", null, start);

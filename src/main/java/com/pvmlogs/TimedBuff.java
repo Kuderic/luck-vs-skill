@@ -19,17 +19,12 @@ final class TimedBuff
 	/** How long past its expected end a buff with no fade message is still believed. */
 	static final int GRACE_TICKS = 3;
 
-	private boolean up;
-	private int endTick = -1;
+	boolean up;
+	int endTick = -1;
 
 	boolean isUp()
 	{
 		return up;
-	}
-
-	int endTick()
-	{
-		return up ? endTick : -1;
 	}
 
 	/** Cast (or recast) on this tick, lasting this many ticks. */

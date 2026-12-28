@@ -120,11 +120,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return shown;
 	}
 
-	int builds()
-	{
-		return builds;
-	}
-
 	void build(FightTab t)
 	{
 		builds++;
@@ -235,37 +230,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		{
 			apply(last);
 		}
-	}
-
-	static int target()
-	{
-		return target;
-	}
-
-	/** T-099: the switch's view before any tab is shown, for tests and renders. */
-	static void useTarget(int view)
-	{
-		target = view;
-	}
-
-	Head head()
-	{
-		return head;
-	}
-
-	Rows rows()
-	{
-		return rows;
-	}
-
-	SidePanelFold damage()
-	{
-		return damage;
-	}
-
-	Switch targets()
-	{
-		return targets;
 	}
 
 	// ---- the room/raid switch ----
@@ -602,11 +566,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 				}
 			}
 			repaint();
-		}
-
-		List<Source> rows()
-		{
-			return list;
 		}
 
 		/** For tests: the sub-lines the last paint drew, in its form. */

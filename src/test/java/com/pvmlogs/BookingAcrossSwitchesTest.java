@@ -54,17 +54,17 @@ public class BookingAcrossSwitchesTest
 	public void anUnseenShotIsBookedFromItsDropWhenTheWeaponWasFree()
 	{
 		// 78's 34 on a respiratory system: paid on 74, the weapon due on 72 after the shot thrown on 68.
-		assertEquals(74, PvmPerformancePlugin.shotThrownOn(78, 74, 72));
+		assertEquals(74, ShortForms.shotThrownOn(78, 74, 72));
 		// A tick of slack against the due tick.
-		assertEquals(71, PvmPerformancePlugin.shotThrownOn(75, 71, 72));
+		assertEquals(71, ShortForms.shotThrownOn(75, 71, 72));
 		// No drop for it (a miss pays nothing): not booked.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.shotThrownOn(78, Integer.MIN_VALUE, 72));
+		assertEquals(Integer.MIN_VALUE, ShortForms.shotThrownOn(78, Integer.MIN_VALUE, 72));
 		// Paid while the weapon was busy: an attack already booked, its splat landing late.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.shotThrownOn(80, 74, 78));
+		assertEquals(Integer.MIN_VALUE, ShortForms.shotThrownOn(80, 74, 78));
 		// Nothing lands on the tick it is thrown.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.shotThrownOn(78, 78, 72));
+		assertEquals(Integer.MIN_VALUE, ShortForms.shotThrownOn(78, 78, 72));
 		// The first attack of all.
-		assertEquals(74, PvmPerformancePlugin.shotThrownOn(78, 74, Integer.MIN_VALUE));
+		assertEquals(74, ShortForms.shotThrownOn(78, 74, Integer.MIN_VALUE));
 	}
 
 	@Test
@@ -80,7 +80,7 @@ public class BookingAcrossSwitchesTest
 		assertEquals(Integer.MIN_VALUE, ledger.attackTickFor(0, 78));
 		// Read-only: still there after asking.
 		assertEquals(74, ledger.attackTickFor(34, 78));
-		ledger.spend(34, 78, true);
+		ShortForms.spend(ledger, 34, 78, true);
 		assertEquals(Integer.MIN_VALUE, ledger.attackTickFor(34, 79));
 	}
 

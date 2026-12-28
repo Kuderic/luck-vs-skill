@@ -63,21 +63,21 @@ public class TitansFallAndElementalsTest
 	{
 		// What closeTargetHealth reads at her kill, with the counts kept: every splat on her index since the room opened.
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(BRANDA, NpcID.RT_FIRE_QUEEN, 600, 7168);
-		health.setTableMaxHp(ELDRIC, NpcID.RT_ICE_KING, 600, 7208);
+		ShortForms.setTableMaxHp(health, BRANDA, NpcID.RT_FIRE_QUEEN, 600, 7168);
+		ShortForms.setTableMaxHp(health, ELDRIC, NpcID.RT_ICE_KING, 600, 7208);
 		// Her five fights to [7340]: 215, 69, 90, 107, 62.
 		for (int dealt : new int[]{215, 69, 90, 107, 62})
 		{
 			health.damage(BRANDA, NpcID.RT_FIRE_QUEEN, dealt, 7340);
 		}
 		health.damage(ELDRIC, NpcID.RT_ICE_KING, 600, 7427);
-		assertEquals(543, health.damageCounted(BRANDA));
+		assertEquals(543, ShortForms.damageCounted(health, BRANDA));
 		// Eldric's fall: only his own count goes (finalizeFight's keepCounts with died).
 		health.forget(ELDRIC);
 		// [7432] and [7436]: 26 and 31.
 		health.damage(BRANDA, NpcID.RT_FIRE_QUEEN, 26, 7432);
 		health.damage(BRANDA, NpcID.RT_FIRE_QUEEN, 31, 7436);
-		assertEquals(600, health.damageCounted(BRANDA));
+		assertEquals(600, ShortForms.damageCounted(health, BRANDA));
 		assertEquals(0, health.countedRemaining(BRANDA));
 	}
 
@@ -109,19 +109,19 @@ public class TitansFallAndElementalsTest
 		r.eldric.end(true, 10_000L);
 		final Fight brandaLast = new Fight("Branda the Fire Queen", NpcID.RT_FIRE_QUEEN, BRANDA, 600, 10_100L, null, 7429);
 		brandaLast.recordAttackMade();
-		assertSame(brandaLast, PvmPerformancePlugin.killMessageFight(r.eldric, brandaLast, 15_400L));
+		assertSame(brandaLast, ShortForms.killMessageFight(r.eldric, brandaLast, 15_400L));
 		// Once hers has closed the room, it's hers.
 		brandaLast.end(true, 15_400L);
 		brandaLast.closeRoom();
-		assertSame(brandaLast, PvmPerformancePlugin.killMessageFight(brandaLast, null, 15_500L));
+		assertSame(brandaLast, ShortForms.killMessageFight(brandaLast, null, 15_500L));
 		// A boss that stands alone still takes it on its death.
 		final Fight vard = new Fight("Vardorvis", NpcID.VARDORVIS, 1, 700, 0L, null, 0);
 		vard.recordAttackMade();
 		vard.end(true, 1_000L);
-		assertSame(vard, PvmPerformancePlugin.killMessageFight(vard, null, 2_000L));
+		assertSame(vard, ShortForms.killMessageFight(vard, null, 2_000L));
 		// With nothing open, the last fight to end on its target's death takes it, grouped or not.
-		assertSame(r.eldric, PvmPerformancePlugin.killMessageFight(r.eldric, null, 15_400L));
-		assertNull(PvmPerformancePlugin.killMessageFight(r.eldric, null, 10_000L + PvmPerformancePlugin.KILL_MESSAGE_MILLIS
+		assertSame(r.eldric, ShortForms.killMessageFight(r.eldric, null, 15_400L));
+		assertNull(ShortForms.killMessageFight(r.eldric, null, 10_000L + PvmPerformancePlugin.KILL_MESSAGE_MILLIS
 			+ 1));
 	}
 
@@ -138,16 +138,16 @@ public class TitansFallAndElementalsTest
 		sire.end(true, 20_000L);
 		assertTrue(sire.getGroupName() != null);
 		assertFalse(sire.isClosedRoom());
-		assertSame(sire, PvmPerformancePlugin.killMessageFight(sire, null, 21_200L));
+		assertSame(sire, ShortForms.killMessageFight(sire, null, 21_200L));
 		// A fight on a spawn opened after the death and still open takes it instead: the death was an add's for all we know.
 		final Fight spawn = new Fight("Spawn", NpcID.ABYSSALSIRE_SPAWN, 8, 10, 20_500L, null, 0);
 		spawn.recordAttackMade();
-		assertSame(spawn, PvmPerformancePlugin.killMessageFight(sire, spawn, 21_200L));
+		assertSame(spawn, ShortForms.killMessageFight(sire, spawn, 21_200L));
 		// A fight that ended without its target dying never takes it.
 		final Fight left = new Fight("Abyssal Sire", NpcID.ABYSSALSIRE_SIRE_APOCALYPSE, 7, 400, 0L, null, 0);
 		left.recordAttackMade();
 		left.end(false, 20_000L);
-		assertNull(PvmPerformancePlugin.killMessageFight(left, null, 21_200L));
+		assertNull(ShortForms.killMessageFight(left, null, 21_200L));
 	}
 
 	@Test

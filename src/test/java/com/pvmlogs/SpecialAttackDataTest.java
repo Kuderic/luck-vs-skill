@@ -17,9 +17,9 @@ public class SpecialAttackDataTest
 		{
 			final SpecialAttack now = SpecialAttack.valueOf(old.name());
 			final String at = old.name();
-			assertArrayEquals(at, old.getItemIds(), now.getItemIds());
+			assertArrayEquals(at, old.getItemIds(), now.itemIds);
 			assertEquals(at, old.getDisplayName(), now.getDisplayName());
-			assertEquals(at, old.getAttackRollMultiplier(), now.getAttackRollMultiplier(), 0);
+			assertEquals(at, old.getAttackRollMultiplier(), ShortForms.getAttackRollMultiplier(now), 0);
 			assertEquals(at, old.hits(), now.hits());
 			assertEquals(at, old.hasDamageMultipliers(), now.hasDamageMultipliers());
 			for (int roll = 0; roll < 50000; roll += 997)

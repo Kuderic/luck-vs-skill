@@ -21,7 +21,7 @@ public class LoadoutTest
 	@Test
 	public void anEmptyLoadoutHasNothingInAnySlot()
 	{
-		final Loadout empty = Loadout.worn(null, null);
+		final Loadout empty = ShortForms.worn(null, null);
 		assertEquals(-1, empty.id(EquipmentInventorySlot.WEAPON));
 		assertEquals(-1, empty.id(EquipmentInventorySlot.HEAD));
 	}
@@ -29,7 +29,7 @@ public class LoadoutTest
 	@Test
 	public void swappingASlotLeavesTheOriginalAlone()
 	{
-		final Loadout worn = Loadout.worn(null, null);
+		final Loadout worn = ShortForms.worn(null, null);
 		final Loadout swapped = worn.with(EquipmentInventorySlot.WEAPON, WHIP);
 		assertEquals(WHIP, swapped.id(EquipmentInventorySlot.WEAPON));
 		assertEquals(-1, worn.id(EquipmentInventorySlot.WEAPON));
@@ -38,7 +38,7 @@ public class LoadoutTest
 	@Test
 	public void swapsCompoundWithoutTreadingOnEachOther()
 	{
-		final Loadout both = Loadout.worn(null, null)
+		final Loadout both = ShortForms.worn(null, null)
 			.with(EquipmentInventorySlot.WEAPON, WHIP)
 			.with(EquipmentInventorySlot.HEAD, SCYTHE);
 		assertEquals(WHIP, both.id(EquipmentInventorySlot.WEAPON));
@@ -48,7 +48,7 @@ public class LoadoutTest
 	@Test
 	public void swappingForWhatIsAlreadyThereCostsNothing()
 	{
-		final Loadout worn = Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
+		final Loadout worn = ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
 		assertSame(worn, worn.with(EquipmentInventorySlot.WEAPON, WHIP));
 		assertNotSame(worn, worn.with(EquipmentInventorySlot.WEAPON, SCYTHE));
 	}
@@ -61,8 +61,8 @@ public class LoadoutTest
 	@Test
 	public void twoLoadoutsHoldingTheSameGearAreTheSameGear()
 	{
-		final Loadout one = Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
-		final Loadout other = Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
+		final Loadout one = ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
+		final Loadout other = ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
 		assertNotSame(one, other);
 		assertTrue(one.sameItems(other));
 	}
@@ -70,7 +70,7 @@ public class LoadoutTest
 	@Test
 	public void oneSlotApartIsNotTheSameGear()
 	{
-		final Loadout worn = Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
+		final Loadout worn = ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, WHIP);
 		assertFalse(worn.sameItems(worn.with(EquipmentInventorySlot.HEAD, SCYTHE)));
 		assertFalse(worn.sameItems(null));
 	}

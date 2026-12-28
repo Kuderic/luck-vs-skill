@@ -92,21 +92,14 @@ class Count(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
-    def test_a_rise_fails(self):
-        self.assertEqual(1, len(gate.check(1001, 1000, None)))
+    def test_up_to_the_budget_passes(self):
+        self.assertEqual([], gate.check(999, 1000))
+        self.assertEqual([], gate.check(1000, 1000))
 
-    def test_the_same_or_lower_passes(self):
-        self.assertEqual([], gate.check(1000, 1000, 2000))
-        self.assertEqual([], gate.check(999, 1000, 2000))
-
-    def test_over_the_budget_fails_even_when_it_fell(self):
-        failures = gate.check(1500, 1600, 1400)
+    def test_over_the_budget_fails(self):
+        failures = gate.check(1001, 1000)
         self.assertEqual(1, len(failures))
         self.assertIn('budget', failures[0])
-
-    def test_no_base_only_the_budget(self):
-        self.assertEqual([], gate.check(1000, None, 1000))
-        self.assertEqual(1, len(gate.check(1001, None, 1000)))
 
     def test_the_budget_file_reads_its_number(self):
         with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
@@ -127,12 +120,17 @@ class Gate(unittest.TestCase):
         self.assertIn('| -40 | `C.java` |', text)
         self.assertIn('room +600', text)
 
-    def test_the_cli_fails_on_a_rise(self):
+    def test_the_cli_fails_only_over_the_budget(self):
         with tempfile.TemporaryDirectory() as head, tempfile.TemporaryDirectory() as base:
             write_repo(head, {'A.java': 'class A { int a, b, c; }'})
             write_repo(base, {'A.java': 'class A {}'})
-            self.assertEqual(1, gate.main(['check', '--repo', head, '--base', base]))
-            self.assertEqual(0, gate.main(['check', '--repo', base, '--base', head]))
+            total = sum(counter.count(head).values())
+            budget = os.path.join(base, 'budget.txt')
+            for limit, code in ((total, 0), (total - 1, 1)):
+                with open(budget, 'w') as f:
+                    f.write(str(limit))
+                # Above its base: that alone doesn't fail it.
+                self.assertEqual(code, gate.main(['check', '--repo', head, '--base', base, '--budget', budget]))
 
 
 if __name__ == '__main__':

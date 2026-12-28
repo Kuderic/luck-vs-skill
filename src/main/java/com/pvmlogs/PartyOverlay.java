@@ -102,9 +102,10 @@ class PartyOverlay extends OverlayPanel
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
 		fill(g, ground.getRGB(), 0, width, image.getHeight());
-		// The title stays dark whatever that is (Eric, 2026-12-28), so every one of BossColours reads on it: the standard
-		// Overlay color at 0.55 of its brightness.
-		fill(g, 0xFF26211B, 0, width, height + STRIP);
+		// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel color
+		// but a darkened shade").
+		fill(g, ground.getRGB() | 0xE0000000, 0, width, height + STRIP);
+		fill(g, 0x73000000, 0, width, height + STRIP);
 		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
 		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
 		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no

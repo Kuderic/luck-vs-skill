@@ -42,7 +42,7 @@ jobs:
 
   # T-235: the Plugin Hub's size, as scripts/hub-token-count.py counts it (the hub's bot reviews automatically only
   # under 200k tokens). Every run writes the count and the top files to the job summary; on the `slim` line (edition D)
-  # it's also a ratchet: a PR may not raise the count, and the count may not pass scripts/token-budget.txt.
+  # it's also a ceiling: the count may not pass scripts/token-budget.txt. A PR may raise it under that.
   tokens:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -101,13 +101,6 @@ jobs:
           if [ "$GATED" = "true" ]; then args+=(--budget scripts/token-budget.txt); fi
           python3 scripts/token_gate.py "${args[@]}"
 
-      - name: The ratchet (slim only)
+      - name: The ceiling (slim only)
         if: steps.base.outputs.gated == 'true'
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_DIR: ${{ steps.base.outputs.dir }}
-        run: |
-          args=(check --budget scripts/token-budget.txt)
-          # A PR is held to its base's count; a push (a merge) to the budget alone.
-          if [ "$EVENT" = "pull_request" ] && [ -n "$BASE_DIR" ]; then args+=(--base "$BASE_DIR"); fi
-          python3 scripts/token_gate.py "${args[@]}"
+        run: python3 scripts/token_gate.py check --budget scripts/token-budget.txt

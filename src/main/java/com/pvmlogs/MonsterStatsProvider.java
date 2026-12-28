@@ -117,7 +117,7 @@ class MonsterStatsProvider
 	 * versions agree, the name fallback is already right and a line here is only
 	 * noise.
 	 */
-	private static final Map<Integer, Integer> ALIASES = buildAliases();
+	static final Map<Integer, Integer> ALIASES = buildAliases();
 
 	private static Map<Integer, Integer> buildAliases()
 	{
@@ -128,13 +128,6 @@ class MonsterStatsProvider
 			aliases.put(GameData.id(e.getAsJsonObject(), "npc"), GameData.id(e.getAsJsonObject(), "as"));
 		}
 		return Collections.unmodifiableMap(aliases);
-	}
-
-	/** The id whose entry stands in for this one, or -1 where none does. */
-	static int aliasFor(int npcId)
-	{
-		Integer alias = ALIASES.get(npcId);
-		return alias == null ? -1 : alias;
 	}
 
 	/**
@@ -338,22 +331,8 @@ class MonsterStatsProvider
 	}
 
 	/**
-	 * Which of the versions listed under one id is being fought.
-	 *
-	 * <ol>
-	 * <li>One version: that one.</li>
-	 * <li>A boss rule with versions: the one whose full hitpoints the boss health bar
-	 * has shown, else the rule's default.</li>
-	 * <li>Otherwise {@link #chooseVersion}.</li>
-	 * </ol>
-	 */
-	static Choice choose(List<MonsterStats> versions, Boss boss, int observedMaxHp, int hintHp)
-	{
-		return choose(versions, boss, observedMaxHp, hintHp, false);
-	}
-
-	/**
-	 * As above; {@code byName} where the versions are every monster of the npc's name (and combat level) rather than the
+	 * Which of the versions listed under one id is being fought: the only one; with a boss rule, the one whose full hitpoints
+	 * the boss health bar has shown, else the rule's default; otherwise {@link #chooseVersion}. {@code byName} where the versions are every monster of the npc's name (and combat level) rather than the
 	 * entries under its id. T-157: where a boss rule switches to the other version itself (a damage modifier naming it:
 	 * the Wardens' Enraged, Yama's Phase 3, the Maggot King's Nearby), the version is tracked, so nothing is left to note.
 	 */
@@ -392,28 +371,6 @@ class MonsterStatsProvider
 			}
 		}
 		return chooseVersion(versions, observedMaxHp, hintHp, byName);
-	}
-
-	/**
-	 * Which of several versions under one id is being fought, without a rule.
-	 *
-	 * <p>With the boss health bar's full hitpoints, the version that has them. That
-	 * alone settles every DT2 boss (Awakened or not), Doom of Mokhaiotl's delves, and
-	 * the Deadman variants. Without it, the one whose hitpoints RuneLite's own table
-	 * gives for the id, where exactly one does. Failing both, the version with the
-	 * fewest hitpoints, which is the ordinary one in every boss case the data holds
-	 * today.
-	 *
-	 * <p>Where versions share hitpoints but not defences (the wardens' Damaged and
-	 * Enraged, the Maggot King's Roaring, Yama's third phase) no reading can tell them
-	 * apart: under one id, those are phases. The first is used and the result carries
-	 * the other with a note saying so (T-157: shown as a warning only once the
-	 * expected figures say the difference matters, {@link CombatCalc#checkVersions}).
-	 * Found by name, they are different monsters sharing it, and the note says that.
-	 */
-	static Choice chooseVersion(List<MonsterStats> versions, int observedMaxHp, int hintHp)
-	{
-		return chooseVersion(versions, observedMaxHp, hintHp, false);
 	}
 
 	static Choice chooseVersion(List<MonsterStats> versions, int observedMaxHp, int hintHp, boolean byName)

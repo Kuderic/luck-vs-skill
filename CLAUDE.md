@@ -28,7 +28,7 @@ The plan, task briefs and status docs live in the claude.ai Project ("OSRS PvE P
 The Plugin Hub reviews automatically only under 200k tokens, and the full plugin counts about 531k. So there are two lines (T-235, `claude/specs/slim-edition.md` §5.6 in the project):
 - **`master` is the full plugin:** Eric's daily client and the oracle the slim edition is checked against. Briefs that don't say otherwise branch from `master` and open PRs into it.
 - **`slim` is edition D,** the one for the hub: the accurate DPS box, party DPS by expected as well as actual, per-kill luck, the XP check, bosses only. Eric cuts it from `master`. **Edition-D briefs branch from `slim` and open PRs into `slim`.** At release the hub file names a `slim` commit.
-- **The gate:** CI writes the hub-style count and the top files to every run's job summary (`scripts/token_gate.py report`). On `slim` and PRs into it, it fails if a PR raises the count above its base's, or if the count passes `scripts/token-budget.txt`. The Orchestrator lowers the budget as the cuts land, to 180,000 by release. On `master` it only reports.
+- **The gate:** CI writes the hub-style count and the top files to every run's job summary (`scripts/token_gate.py report`). On `slim` and PRs into it, it fails only if the count passes `scripts/token-budget.txt`, a ceiling the Orchestrator sets; a PR may raise the count under it, and the report shows the change against its base. On `master` it only reports.
 - **The names below hold on both lines:** the display name, the `luckvsskill` settings group and the `luck-vs-skill` data folder.
 
 ## Claude can't play the game

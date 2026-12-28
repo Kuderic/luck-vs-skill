@@ -16,7 +16,7 @@ public class StatsCheckTest
 		final Fight f = new Fight("Vardorvis", 12223, 1, 700, 0L, null, 0);
 		for (int i = 0; i < attacks; i++)
 		{
-			f.recordExpected(maxHit, accuracy, accuracy * maxHit / 2.0);
+			ShortForms.recordExpected(f, maxHit, accuracy, accuracy * maxHit / 2.0);
 			f.recordDamageDealt(i < landed ? 20 : 0, i, i < landed);
 		}
 		return f;
@@ -86,7 +86,7 @@ public class StatsCheckTest
 		final Fight f = new Fight("Goblin", NpcIds.GOBLIN, 1, 5, 0L, null, 0);
 		for (int i = 0; i < 400; i++)
 		{
-			f.recordExpected(3, 0.8, 1.2);
+			ShortForms.recordExpected(f, 3, 0.8, 1.2);
 			final int damage = random.nextDouble() < 0.8 ? Math.max(1, random.nextInt(4)) : 0;
 			f.recordDamageDealt(damage, i, damage > 0);
 		}
@@ -112,7 +112,7 @@ public class StatsCheckTest
 			final Fight f = new Fight("x", NpcIds.GOBLIN, 1, 5, 0L, null, 0);
 			for (int i = 0; i < attacks; i++)
 			{
-				f.recordExpected(maxHit, accuracy, accuracy * maxHit / 2.0);
+				ShortForms.recordExpected(f, maxHit, accuracy, accuracy * maxHit / 2.0);
 				final int damage = random.nextDouble() < accuracy ? Math.max(1, random.nextInt(maxHit + 1)) : 0;
 				f.recordDamageDealt(damage, i, damage > 0);
 			}

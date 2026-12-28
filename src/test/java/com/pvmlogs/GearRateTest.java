@@ -17,7 +17,7 @@ public class GearRateTest
 
 	private static double average(int hpLeft, boolean gearRate)
 	{
-		return CombatCalc.shapeMoments(OrdinaryShape.ONE, 21, 0.99, 1, CombatCalc.capFor(NONE, hpLeft, gearRate)).mean;
+		return ShortForms.shapeMoments(OrdinaryShape.ONE, 21, 0.99, 1, CombatCalc.capFor(NONE, hpLeft, gearRate)).mean;
 	}
 
 	@Test
@@ -52,7 +52,7 @@ public class GearRateTest
 		assertEquals(10, CombatCalc.capFor(10, 2000, true));
 		assertEquals(10, CombatCalc.capFor(10, 4, true));
 		assertEquals(4, CombatCalc.capFor(10, 4, false));
-		final double gear = CombatCalc.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, CombatCalc.capFor(10, 4, true)).mean;
+		final double gear = ShortForms.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, CombatCalc.capFor(10, 4, true)).mean;
 		assertEquals(0.8 * (CombatCalc.cappedAverage(40, 10) + 1.0 / 41), gear, 1e-12);
 	}
 
@@ -60,9 +60,9 @@ public class GearRateTest
 	public void aBossModifiersWalkTakesTheSameCap()
 	{
 		// A boss with modifiers (its own walk) is held the same way: the gear's rate to its cap, scoring to the hp left too.
-		final double gear = ModifierTracker.moments(Collections.emptyList(), new int[]{21}, 0.99,
+		final double gear = ShortForms.moments(Collections.emptyList(), new int[]{21}, 0.99,
 			CombatCalc.capFor(NONE, 2, true), true).mean;
-		final double scored = ModifierTracker.moments(Collections.emptyList(), new int[]{21}, 0.99,
+		final double scored = ShortForms.moments(Collections.emptyList(), new int[]{21}, 0.99,
 			CombatCalc.capFor(NONE, 2, false), true).mean;
 		assertEquals(average(2, true), gear, 1e-12);
 		assertTrue(scored < gear);

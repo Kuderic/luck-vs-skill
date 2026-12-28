@@ -63,7 +63,7 @@ public class DoomCertainTest
 			assertEquals(1.0, calc.hitChance(certain), 0);
 			assertEquals(max, calc.maxHit(certain));
 			// Each roll from 0 to the max at chance 1, a landed 0 pushed up to 1: the ordinary roll's mean over the chance.
-			final DamageMoments ordinary = CombatCalc.ordinaryMoments(max, 1.0, 1, 10_000, true);
+			final DamageMoments ordinary = ShortForms.ordinaryMoments(max, 1.0, 1, 10_000, true);
 			assertEquals(ordinary.mean, calc.averageHit(certain), 1e-9);
 			assertEquals(1.0, calc.shownLandChance(calc.hitChance(certain), certain), 0);
 		}

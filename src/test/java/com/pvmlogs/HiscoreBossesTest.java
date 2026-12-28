@@ -128,7 +128,7 @@ public class HiscoreBossesTest
 				assertTrue(EncounterGroup.isBossForm(form));
 			}
 			// The enraged form reads the Moon's stats: the monster data has none of its own.
-			assertEquals(moons[m][0], MonsterStatsProvider.aliasFor(moons[m][2]));
+			assertEquals(moons[m][0], ShortForms.aliasFor(moons[m][2]));
 			// Three fights, not one.
 			assertFalse(EncounterGroup.sameGroup(moons[m][0], moons[(m + 1) % 3][0]));
 		}

@@ -55,22 +55,18 @@ final class UnlistedAdds
 	/** Where and when an NPC spawned during the fight. */
 	static final class Spawn
 	{
-		final int tick;
 		final int distance;
 
-		Spawn(int tick, int distance)
+		Spawn(int distance)
 		{
-			this.tick = tick;
 			this.distance = distance;
 		}
 	}
 
-	private final Map<Integer, Spawn> spawns = new HashMap<>();
-	private final Set<Integer> logged = new HashSet<>();
+	final Map<Integer, Spawn> spawns = new HashMap<>();
 	private final Set<Integer> accepted = new HashSet<>();
 	private int bossAttackTick = Integer.MIN_VALUE;
 	private long switchMillis = -1;
-	private int switchTick = Integer.MIN_VALUE;
 
 	/**
 	 * The verdict on an NPC the player attacks while a fight is open.
@@ -127,11 +123,11 @@ final class UnlistedAdds
 	}
 
 	/** An NPC spawned during the open boss fight, {@code distance} tiles from the boss (negative: unknown). */
-	void spawned(int npcIndex, int tick, int distance)
+	void spawned(int npcIndex, int distance)
 	{
 		if (spawns.size() < MAX_SPAWNS || spawns.containsKey(npcIndex))
 		{
-			spawns.put(npcIndex, new Spawn(tick, distance));
+			spawns.put(npcIndex, new Spawn(distance));
 		}
 	}
 
@@ -140,17 +136,11 @@ final class UnlistedAdds
 		return spawns.get(npcIndex);
 	}
 
-	int spawnsKept()
-	{
-		return spawns.size();
-	}
-
 	/** The player attacked the boss: what the release counts from. */
 	void bossAttacked(int tick)
 	{
 		bossAttackTick = Math.max(bossAttackTick, tick);
 		switchMillis = -1;
-		switchTick = Integer.MIN_VALUE;
 	}
 
 	int bossAttackTick()
@@ -163,24 +153,21 @@ final class UnlistedAdds
 	 * last attack is the switch, where a release ends the boss's fight. Whether
 	 * this add's line is still to be written, once a fight per add id.
 	 */
-	boolean addAttacked(int npcIndex, int npcId, int tick, long millis)
+	void addAttacked(int npcIndex, long millis)
 	{
 		accepted.add(npcIndex);
 		if (switchMillis < 0)
 		{
 			switchMillis = millis;
-			switchTick = tick;
 		}
-		return logged.add(npcId);
 	}
 
 	/** The attack an add released at was the switch, if no accepted one came first: then it is the switch. */
-	void releasedAt(int tick, long millis)
+	void releasedAt(long millis)
 	{
 		if (switchMillis < 0)
 		{
 			switchMillis = millis;
-			switchTick = tick;
 		}
 	}
 
@@ -196,38 +183,12 @@ final class UnlistedAdds
 		return switchMillis;
 	}
 
-	int switchTick()
-	{
-		return switchTick;
-	}
-
 	/** A fight opened or ended: nothing carries to the next. */
 	void reset(int openTick)
 	{
 		spawns.clear();
-		logged.clear();
 		accepted.clear();
 		bossAttackTick = openTick;
 		switchMillis = -1;
-		switchTick = Integer.MIN_VALUE;
-	}
-
-	/** The log line, once a fight per add id. */
-	static String line(String addName, int addId, String bossName, boolean byName, Spawn spawn, int addHp, int bossHp)
-	{
-		StringBuilder b = new StringBuilder(String.format("UNLISTED ADD %s (npc %d) of %s: ", addName, addId, bossName));
-		if (byName)
-		{
-			b.append("name");
-			if (nearSpawn(spawn))
-			{
-				b.append(", ");
-			}
-		}
-		if (nearSpawn(spawn))
-		{
-			b.append(String.format("spawned on %d, %d tiles away", spawn.tick, spawn.distance));
-		}
-		return b.append(String.format(", hp %d of %d", addHp, bossHp)).toString();
 	}
 }

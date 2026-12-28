@@ -20,13 +20,13 @@ public class SidePanelPanelWorkTest
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		h.run(212);
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
-		final int builds = p.fightTab().builds();
+		final int builds = p.fightTab.builds;
 		h.kill();
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, true)));
-		assertEquals(builds + 1, p.fightTab().builds());
+		assertEquals(builds + 1, p.fightTab.builds);
 		// The record's refresh, when it comes after, finds nothing new: no rebuild.
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, true)));
-		assertEquals(builds + 1, p.fightTab().builds());
+		assertEquals(builds + 1, p.fightTab.builds);
 	}
 
 	@Test
@@ -37,9 +37,9 @@ public class SidePanelPanelWorkTest
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		h.run(6);
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
-		final SidePanelFight tab = p.fightTab();
-		final int builds = tab.builds();
-		final int first = tab.rows().rows().size();
+		final SidePanelFight tab = p.fightTab;
+		final int builds = tab.builds;
+		final int first = tab.rows.list.size();
 		while (h.tick < 212)
 		{
 			h.run(PvmPerformancePanel.UPDATE_TICKS);
@@ -47,8 +47,8 @@ public class SidePanelPanelWorkTest
 		}
 		// Eric's three: the first hit taken (no Damage taken section in edition D), the weapon switched and the missed
 		// switch: a row more, painted in place.
-		assertEquals("no whole rebuild in the fight", builds, tab.builds());
-		assertEquals(first + 1, tab.rows().rows().size());
+		assertEquals("no whole rebuild in the fight", builds, tab.builds);
+		assertEquals(first + 1, tab.rows.list.size());
 	}
 
 	@Test

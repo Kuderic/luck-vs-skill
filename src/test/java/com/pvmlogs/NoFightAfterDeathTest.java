@@ -38,7 +38,7 @@ public class NoFightAfterDeathTest
 		assertTrue(death.opensFights(DEATH + PlayerDeath.STUCK_TICKS + 1));
 		// The second signal on a later tick acts no more.
 		assertFalse(death.hitpoints(0, DEATH + 1));
-		assertEquals(DEATH, death.tick());
+		assertEquals(DEATH, death.tick);
 	}
 
 	@Test
@@ -90,6 +90,6 @@ public class NoFightAfterDeathTest
 		final Fight fight = new Fight("Vardorvis", NpcID.VARDORVIS, 44015, 700, 0L, null, 0);
 		fight.recordAttackMade();
 		room.add(fight);
-		assertEquals(PlayerDeath.outcome(false, room, false), PlayerDeath.outcome(false, room));
+		assertEquals(PlayerDeath.outcome(false, room, false), ShortForms.outcome(false, room));
 	}
 }

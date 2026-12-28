@@ -153,7 +153,7 @@ public class SpecialAttackDamageTest
 	{
 		for (SpecialAttack spec : SpecialAttack.values())
 		{
-			assertTrue(spec.name(), spec.getAttackRollMultiplier() > 0);
+			assertTrue(spec.name(), ShortForms.getAttackRollMultiplier(spec) > 0);
 			assertTrue(spec.name(), spec.hits() >= 1);
 			assertTrue(spec.name(), spec.minFraction() >= 0 && spec.minFraction() < 1);
 		}
@@ -184,7 +184,7 @@ public class SpecialAttackDamageTest
 	@Test
 	public void aDoubledAttackRollIsNotADoubledHitChance()
 	{
-		assertEquals(2.0, SpecialAttack.ARMADYL_GODSWORD.getAttackRollMultiplier(), EPSILON);
+		assertEquals(2.0, ShortForms.getAttackRollMultiplier(SpecialAttack.ARMADYL_GODSWORD), EPSILON);
 		final int roll = CombatCalc.attackRoll(100, 100, 1.0);
 		assertEquals(2 * roll, SpecialAttack.ARMADYL_GODSWORD.scaleAttackRoll(roll));
 	}
@@ -199,7 +199,7 @@ public class SpecialAttackDamageTest
 	public void theAttackRollIsScaledAsAnExactRational()
 	{
 		final SpecialAttack dagger = SpecialAttack.DRAGON_DAGGER;
-		assertEquals(1.15, dagger.getAttackRollMultiplier(), EPSILON);
+		assertEquals(1.15, ShortForms.getAttackRollMultiplier(dagger), EPSILON);
 		// 23/20 exactly, against every roll rather than at a few sample points.
 		for (int roll = 0; roll <= 40000; roll += 7)
 		{

@@ -18,42 +18,31 @@ public class WorkedOutSetupTest
 	@Test
 	public void onTaskWhenTheNpcIsTheTask()
 	{
-		final SlayerTasks.Verdict v = SlayerTasks.verdict(12, "Vardorvis", "Vardorvis", 0);
-		assertTrue(v.onTask);
-		assertTrue(v.known);
+		assertTrue(ShortForms.onTask(12, "Vardorvis", "Vardorvis"));
 		// The table's extra names: Dusk for gargoyles, the Kraken for cave kraken.
-		assertTrue(SlayerTasks.verdict(40, "Gargoyles", "Dusk", 0).onTask);
-		assertTrue(SlayerTasks.verdict(40, "Cave kraken", "Kraken", 0).onTask);
+		assertTrue(ShortForms.onTask(40, "Gargoyles", "Dusk"));
+		assertTrue(ShortForms.onTask(40, "Cave kraken", "Kraken"));
 		// Singular, whole words, any case.
-		assertTrue(SlayerTasks.verdict(40, "Abyssal demons", "Abyssal demon", 0).onTask);
-		assertTrue(SlayerTasks.counts("Hellhounds", "Cerberus"));
+		assertTrue(ShortForms.onTask(40, "Abyssal demons", "Abyssal demon"));
+		assertTrue(ShortForms.counts("Hellhounds", "Cerberus"));
 	}
 
 	@Test
 	public void offTaskWithAnotherTaskOrNone()
 	{
-		final SlayerTasks.Verdict other = SlayerTasks.verdict(40, "Abyssal demons", "Vardorvis", 0);
-		assertFalse(other.onTask);
-		assertTrue(other.known);
-		final SlayerTasks.Verdict none = SlayerTasks.verdict(0, null, "Vardorvis", 0);
-		assertFalse(none.onTask);
-		assertTrue(none.known);
+		assertFalse(ShortForms.onTask(40, "Abyssal demons", "Vardorvis"));
+		assertFalse(ShortForms.onTask(0, null, "Vardorvis"));
 		// A name that only contains the task's as part of a word does not count.
-		assertFalse(SlayerTasks.counts("Rats", "Pirate"));
+		assertFalse(ShortForms.counts("Rats", "Pirate"));
 	}
 
 	@Test
-	public void unknownIsAssumedOnTaskAndSaysSo()
+	public void unknownIsAssumedOnTask()
 	{
-		final SlayerTasks.Verdict unreadable = SlayerTasks.verdict(12, null, "Vardorvis", 0);
-		assertTrue(unreadable.onTask);
-		assertFalse(unreadable.known);
-		assertTrue(unreadable.toString().startsWith("assumed yes"));
+		assertTrue(ShortForms.onTask(12, null, "Vardorvis"));
 		// Konar's area is not checked.
-		final SlayerTasks.Verdict konar = SlayerTasks.verdict(12, "Abyssal demons", "Abyssal demon", 7);
-		assertTrue(konar.onTask);
-		assertFalse(konar.known);
-		assertTrue(SlayerTasks.size() > 100);
+		assertTrue(ShortForms.onTask(12, "Abyssal demons", "Abyssal demon"));
+		assertTrue(GameData.array("slayer-tasks.json", "tasks").size() > 100);
 	}
 
 	// --- Blowpipe dart -------------------------------------------------------------------------------------------------

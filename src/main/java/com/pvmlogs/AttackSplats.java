@@ -68,7 +68,7 @@ final class AttackSplats
 	static final class Delayed
 	{
 		// Per npc index: {due tick, amount, thrown tick} for each delayed splat still to come.
-		private final Map<Integer, List<int[]>> due = new HashMap<>();
+		final Map<Integer, List<int[]>> due = new HashMap<>();
 
 		void expect(int npcIndex, int dueTick, int amount, int thrownTick)
 		{
@@ -104,21 +104,6 @@ final class AttackSplats
 		{
 			due.values().forEach(list -> list.removeIf(d -> tick - d[0] > DELAYED_WINDOW_TICKS));
 			due.values().removeIf(List::isEmpty);
-		}
-
-		int size()
-		{
-			int n = 0;
-			for (List<int[]> list : due.values())
-			{
-				n += list.size();
-			}
-			return n;
-		}
-
-		void clear()
-		{
-			due.clear();
 		}
 	}
 
@@ -164,12 +149,6 @@ final class AttackSplats
 	static boolean splitsMaxInTwo(int weaponId)
 	{
 		return TWO_ON_ONE_TICK.contains(weaponId) || weaponId == ItemID.INFERNAL_TECPATL;
-	}
-
-	/** The splats one attack puts on its target, counting Dinh's bulwark's special at its multicombat most. */
-	static AttackSplats of(int weaponId, boolean special, int targetSize, Spell spell)
-	{
-		return of(weaponId, special, targetSize, spell, true);
 	}
 
 	/**

@@ -263,7 +263,7 @@ public class SidePanelBossIconsTest
 		}
 		// T-236: the groups are data/encounter-groups.json's.
 		int groups = 0;
-		for (String group : EncounterGroup.groupNames())
+		for (String group : new java.util.HashSet<>(EncounterGroup.GROUPS.values()))
 		{
 			groups++;
 			assertTrue("group: " + group, known.containsKey(group));
@@ -308,11 +308,11 @@ public class SidePanelBossIconsTest
 		assertEquals(1, arrived[0]);
 		assertEquals(1, arrived[1]);
 		// Here now: no more asking.
-		final int requests = SidePanelBossIcons.requests();
+		final int requests = SidePanelBossIcons.requests;
 		final int[] now = new int[1];
 		SidePanelBossIcons.load(sire, () -> now[0]++);
 		assertEquals(1, now[0]);
-		assertEquals(requests, SidePanelBossIcons.requests());
+		assertEquals(requests, SidePanelBossIcons.requests);
 		assertEquals(1, sprites.asked.get(sire).size());
 		// No icon asks for nothing.
 		SidePanelBossIcons.load(SidePanelBossIcons.NONE, () -> now[0]++);
@@ -397,10 +397,10 @@ public class SidePanelBossIconsTest
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
 		assertTrue(raidSprite() != SidePanelBossIcons.NONE);
-		assertEquals(raidSprite(), panel.shown().fight.header.icon);
+		assertEquals(raidSprite(), panel.shown.fight.header.icon);
 		// T-248: painted by the title, in its box before the name, once the sprite has come.
 		sprites.deliver(raidSprite(), sprite(21, 25));
-		final BufferedImage img = SidePanelProbe.draw(panel.fightTab(), 1);
+		final BufferedImage img = SidePanelProbe.draw(panel.fightTab, 1);
 		final int top = SidePanelStyle.BLOCK_GAP;
 		int lit = 0;
 		for (int y = top; y < top + SidePanelBossIcons.HEADER_BOX; y++)
@@ -420,11 +420,11 @@ public class SidePanelBossIconsTest
 		{
 			final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
-			final SidePanelFight tab = panel.fightTab();
+			final SidePanelFight tab = panel.fightTab;
 			paint(tab, 1);
 			final SidePanelFight.Head icon = head(tab);
 			final Dimension before = icon.getPreferredSize();
-			final int builds = tab.builds();
+			final int builds = tab.builds;
 			final List<JComponent> dirty = new ArrayList<>();
 			final List<JComponent> invalid = new ArrayList<>();
 			final RepaintManager was = RepaintManager.currentManager((JComponent) null);
@@ -452,7 +452,7 @@ public class SidePanelBossIconsTest
 			}
 			assertEquals(Arrays.asList(icon), dirty);
 			assertTrue(invalid.isEmpty());
-			assertEquals(builds, tab.builds());
+			assertEquals(builds, tab.builds);
 			assertEquals(before, icon.getPreferredSize());
 		});
 	}
@@ -503,7 +503,7 @@ public class SidePanelBossIconsTest
 		demon.name = "Abyssal demon";
 		final PvmPerformancePanel fight = new PvmPerformancePanel(null, null, null);
 		fight.apply(new PanelSnapshot(SidePanelModel.fight(demon)));
-		assertEquals(SidePanelBossIcons.NONE, fight.shown().fight.card.icon);
+		assertEquals(SidePanelBossIcons.NONE, fight.shown.fight.card.icon);
 	}
 
 	@Test
@@ -512,33 +512,33 @@ public class SidePanelBossIconsTest
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
 		sprites.deliver(raidSprite(), sprite(21, 25));
-		final SidePanelFight tab = panel.fightTab();
+		final SidePanelFight tab = panel.fightTab;
 		final SidePanelFight.Head icon = head(tab);
-		final int builds = tab.builds();
-		final int requests = SidePanelBossIcons.requests();
+		final int builds = tab.builds;
+		final int requests = SidePanelBossIcons.requests;
 		for (int i = 0; i < 20; i++)
 		{
 			final SidePanelModel.Input later = titled();
 			later.maxHp += i;
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(later)));
 		}
-		assertEquals(builds, tab.builds());
-		assertEquals(requests, SidePanelBossIcons.requests());
+		assertEquals(builds, tab.builds);
+		assertEquals(requests, SidePanelBossIcons.requests);
 		assertSame(icon, head(tab));
 		assertNotNull(SidePanelBossIcons.image(raidSprite()));
 		// A room's kill card, live, the same: its icon asked for once, nothing built per tick.
 		final PvmPerformancePanel room = new PvmPerformancePanel(null, null, null);
 		room.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.live())));
 		sprites.deliver(HiscoreSkill.VARDORVIS.getSpriteId(), sprite(21, 25));
-		final int roomBuilds = room.fightTab().builds();
-		final int roomRequests = SidePanelBossIcons.requests();
+		final int roomBuilds = room.fightTab.builds;
+		final int roomRequests = SidePanelBossIcons.requests;
 		for (int i = 0; i < 20; i++)
 		{
 			final SidePanelModel.Input later = SidePanelExamples.live();
 			((LedgerExamples.FakeScope) later.scope).combatTicks += 5 * i;
 			room.apply(new PanelSnapshot(SidePanelModel.fight(later)));
 		}
-		assertEquals(roomBuilds, room.fightTab().builds());
-		assertEquals(roomRequests, SidePanelBossIcons.requests());
+		assertEquals(roomBuilds, room.fightTab.builds);
+		assertEquals(roomRequests, SidePanelBossIcons.requests);
 	}
 }

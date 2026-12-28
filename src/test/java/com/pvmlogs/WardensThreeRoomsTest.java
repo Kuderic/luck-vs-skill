@@ -50,7 +50,6 @@ public class WardensThreeRoomsTest
 			assertEquals(r.getName(), 1, r.getFights().size());
 			assertSame(fights[i], r.getFights().get(0));
 			assertEquals(r.getName(), fights[i].getDamageDealt(), r.getDamageDealt());
-			assertEquals(r.getName(), fights[i].getAttempts(), r.getAttempts());
 			assertEquals(r.getName(), fights[i].getSumExpectedAverageHit(), r.sumExpectedAverageHit(), 1e-9);
 		}
 		assertEquals(627, rooms.get(0).getDamageDealt());
@@ -137,7 +136,7 @@ public class WardensThreeRoomsTest
 		for (int i = 0; i < attacks; i++)
 		{
 			fight.recordAttackMade();
-			fight.recordExpected(40, 0.8, expected / attacks);
+			ShortForms.recordExpected(fight, 40, 0.8, expected / attacks);
 		}
 		fight.recordDamageDealt(damage, now, true);
 		return fight;

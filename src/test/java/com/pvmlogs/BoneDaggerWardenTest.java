@@ -176,7 +176,7 @@ public class BoneDaggerWardenTest
 		spec(1000);
 		tick = 1001;
 		drain.onMyHitsplat(warden, 2);
-		drain.onThrallSplat(warden, 2);
+		ShortForms.onThrallSplat(drain, warden, tick, 2);
 		drain.onMyHitsplat(warden, 35);
 		drain.onGameTick();
 		tickTo(1002);
@@ -226,12 +226,12 @@ public class BoneDaggerWardenTest
 
 	private int defence()
 	{
-		return drain.tracked(WARDEN).state.defence;
+		return ShortForms.tracked(drain, WARDEN).state.defence;
 	}
 
 	private int defenceOrBase()
 	{
-		final DrainTracker.Tracked t = drain.tracked(WARDEN);
+		final DrainTracker.Tracked t = ShortForms.tracked(drain, WARDEN);
 		return t == null ? 150 : t.state.defence;
 	}
 

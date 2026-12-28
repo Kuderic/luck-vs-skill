@@ -62,7 +62,7 @@ public final class SidePanelPictures
 			{
 				SidePanelFight.target = e.getKey().startsWith("u-") ? 1 : SidePanelModel.DEFAULT_TARGET;
 				final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get());
-				ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "@"
+				ImageIO.write(SidePanelProbe.draw(p.fightTab, scale), "png", out.resolve(e.getKey() + "@"
 					+ (int) scale + "x.png").toFile());
 			}
 		}

@@ -169,16 +169,6 @@ class SidePanelFold extends JPanel
 			repaint();
 		}
 
-		String text()
-		{
-			return text;
-		}
-
-		void tip(String t)
-		{
-			setToolTipText(SidePanelStyle.tip(t));
-		}
-
 		int widthNow()
 		{
 			return getWidth() > 0 ? getWidth() : CONTENT_WIDTH - 2 * CARD_PAD_H;
@@ -363,21 +353,6 @@ class SidePanelFold extends JPanel
 				setCursor(i >= 0 && i != picked ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
 				repaint();
 			}
-		}
-
-		List<String> words()
-		{
-			return java.util.Arrays.asList(words);
-		}
-
-		int picked()
-		{
-			return picked;
-		}
-
-		String tip(int i)
-		{
-			return tips[i];
 		}
 	}
 }

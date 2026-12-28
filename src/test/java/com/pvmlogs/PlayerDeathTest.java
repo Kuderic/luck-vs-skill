@@ -97,7 +97,7 @@ public class PlayerDeathTest
 			{
 				return this;
 			}
-			switch (PlayerDeath.outcome(raid != null, room))
+			switch (ShortForms.outcome(raid != null, room))
 			{
 				case RAID_GOES_ON:
 					return this;
@@ -134,7 +134,7 @@ public class PlayerDeathTest
 		assertFalse(death.hitpoints(65 - 16, 2268));
 		assertFalse(death.hitpoints(49 - 5, 2271));
 		assertTrue(death.hitpoints(44 - 44, 2272));
-		assertEquals(2272, death.tick());
+		assertEquals(2272, death.tick);
 		// RuneLite's ActorDeath on the same death acts nothing more.
 		assertFalse(death.died(2273));
 		assertTrue(death.isDead());
@@ -223,7 +223,7 @@ public class PlayerDeathTest
 		final Replay r = new Replay();
 		r.raid = RaidType.TOMBS_OF_AMASCUT;
 		r.attack(NpcID.TOA_WARDEN_TUMEKEN_PHASE3, 100).die();
-		assertEquals(PlayerDeath.Outcome.RAID_GOES_ON, PlayerDeath.outcome(true, r.room));
+		assertEquals(PlayerDeath.Outcome.RAID_GOES_ON, ShortForms.outcome(true, r.room));
 		assertFalse(r.room.isEnded());
 		assertFalse(r.open.isEnded());
 		assertNull(r.open.getRoomEnd());
@@ -235,10 +235,10 @@ public class PlayerDeathTest
 	@Test
 	public void nothingOpenIsOnlyTheLine()
 	{
-		assertEquals(PlayerDeath.Outcome.NO_ROOM, PlayerDeath.outcome(false, null));
+		assertEquals(PlayerDeath.Outcome.NO_ROOM, ShortForms.outcome(false, null));
 		final Encounter ended = new Encounter("Araxxor", null, 0);
 		ended.end(1);
-		assertEquals(PlayerDeath.Outcome.NO_ROOM, PlayerDeath.outcome(false, ended));
+		assertEquals(PlayerDeath.Outcome.NO_ROOM, ShortForms.outcome(false, ended));
 	}
 
 	@Test

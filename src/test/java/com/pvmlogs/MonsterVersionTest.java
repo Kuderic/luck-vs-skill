@@ -37,7 +37,7 @@ public class MonsterVersionTest
 
 	private static MonsterStatsProvider.Choice choose(int id, int observed, int hint)
 	{
-		return MonsterStatsProvider.choose(versions(id), rules.forNpc(id), observed, hint);
+		return ShortForms.choose(versions(id), rules.forNpc(id), observed, hint);
 	}
 
 	@Test
@@ -98,7 +98,7 @@ public class MonsterVersionTest
 	{
 		// T-157: the choice carries the other version and a note on it; the warning shows only once the expected figures say
 		// the difference matters (CombatCalc.checkVersions, SuccessfulVersionsTest). Without a rule that switches to it:
-		final MonsterStatsProvider.Choice wardens = MonsterStatsProvider.choose(versions(11761), null, 880, -1);
+		final MonsterStatsProvider.Choice wardens = ShortForms.choose(versions(11761), null, 880, -1);
 		assertEquals("Damaged", wardens.stats.getVersion());
 		assertNull(wardens.stats.getWarning());
 		assertEquals("Enraged", wardens.stats.getAlternative().getVersion());

@@ -199,7 +199,7 @@ public class QuiverAmmoTest
 			mean += p / (max + 1) * (d + c * extra);
 			second += p / (max + 1) * ((1 - c) * d * d + c * (d + extra) * (d + extra));
 		}
-		final DamageMoments ordinary = CombatCalc.ordinaryMoments(max, p, 1, Integer.MAX_VALUE);
+		final DamageMoments ordinary = ShortForms.ordinaryMoments(max, p, 1, Integer.MAX_VALUE);
 		final DamageMoments got = CombatCalc.dragonstoneMoments(c, extra, p, ordinary);
 		assertEquals(mean, got.mean, 1e-9);
 		assertEquals(second, got.second, 1e-9);

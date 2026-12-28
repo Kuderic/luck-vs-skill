@@ -20,7 +20,7 @@ public class OpeningSplatTest
 	private static TargetHealth araxxorAt944()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, ARAXXOR, 1020, 2000);
+		ShortForms.setTableMaxHp(health, INDEX, ARAXXOR, 1020, 2000);
 		health.damage(INDEX, ARAXXOR, 76, 2100);
 		assertEquals(944, health.countedRemaining(INDEX));
 		return health;
@@ -50,7 +50,7 @@ public class OpeningSplatTest
 		// T-146's Scavenger beast, [5570] of the 11-01 log: its fight opened on a target switch, its bar at 1 of 30.
 		final int beast = NpcID.RAIDS_SCAVENGER_BEAST_A;
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(43277, beast, 30, 5570);
+		ShortForms.setTableMaxHp(health, 43277, beast, 30, 5570);
 		assertEquals(29, health.boundByRatio(43277, beast, 1, 30, 0, 5570));
 		assertEquals(1, health.remaining(43277, 5570));
 	}
@@ -59,10 +59,10 @@ public class OpeningSplatTest
 	public void aBossWhoseBarHasBeenReadGetsNone()
 	{
 		final TargetHealth health = araxxorAt944();
-		health.hud(INDEX, ARAXXOR, 944, 1020, 2200);
+		ShortForms.hud(health, INDEX, ARAXXOR, 944, 1020, 2200);
 		// Long after that reading, out of date: still nothing from the overhead bar.
 		assertEquals(0, health.boundByRatio(INDEX, ARAXXOR, 100, 120, 0, 2400));
-		assertEquals(0, health.unseenDamage(INDEX));
+		assertEquals(0, ShortForms.unseenDamage(health, INDEX));
 	}
 
 	@Test
@@ -72,12 +72,12 @@ public class OpeningSplatTest
 		// both as the first is handled (17 of 30 left: 17/30).
 		final int beast = NpcID.RAIDS_SCAVENGER_BEAST_A;
 		final TargetHealth mid = new TargetHealth();
-		mid.setTableMaxHp(1, beast, 30, 0);
+		ShortForms.setTableMaxHp(mid, 1, beast, 30, 0);
 		// Read as the player's splat lands, allowing only for it: the thrall's 3 reads as unseen.
 		assertEquals(3, mid.boundByRatio(1, beast, 17, 30, 10, 5));
 		// At the tick's end, both counted: nothing.
 		final TargetHealth end = new TargetHealth();
-		end.setTableMaxHp(1, beast, 30, 0);
+		ShortForms.setTableMaxHp(end, 1, beast, 30, 0);
 		end.damage(1, beast, 10, 5);
 		end.damage(1, beast, 3, 5);
 		assertEquals(0, end.boundByRatio(1, beast, 17, 30, 0, 5));
