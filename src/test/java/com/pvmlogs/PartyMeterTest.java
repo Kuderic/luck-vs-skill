@@ -121,7 +121,7 @@ public class PartyMeterTest
 		}
 		assertEquals("Vardorvis", panel.table.where);
 		assertEquals("20", yours(panel));
-		assertEquals("680 hp · 97%   ", panel.hitpoints);
+		assertEquals("680 hp (97%)   ", panel.hitpoints);
 		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null, GROUND, PartyOverlay.PAD).getHeight()
 			== 3 * HEIGHT + PartyOverlay.STRIP + 2 + 2 * PartyOverlay.EDGE);
 		// Until the party has been looked for at the fight, nobody of it is taken as there.
@@ -333,7 +333,7 @@ public class PartyMeterTest
 	{
 		for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaAlone(), PartyMeterExamples.maidenFive()})
 		{
-			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(in, 0x00FF00), "1,645 hp · 66%   ", 0.66, null,
+			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(in, 0x00FF00), "1,645 hp (66%)   ", 0.66, null,
 				GROUND, PartyOverlay.PAD);
 			final int w = img.getWidth();
 			final int h = img.getHeight();
@@ -445,6 +445,8 @@ public class PartyMeterTest
 		{
 			this.room = room;
 			health = new TargetHealth();
+			final net.runelite.api.Player me = PartyMeterExamples.proxy(net.runelite.api.Player.class, "getName", () -> name);
+			client = PartyMeterExamples.proxy(net.runelite.api.Client.class, "getLocalPlayer", () -> name == null ? null : me);
 			fight = room.getFights().get(room.getFights().size() - 1);
 		}
 
@@ -465,6 +467,9 @@ public class PartyMeterTest
 		{
 			return board;
 		}
+
+		/** Your name in the game; null until it's known. */
+		String name;
 
 		// No boss rules here, for the side panel's own read (T-329).
 		@Override
@@ -610,6 +615,58 @@ public class PartyMeterTest
 			assertNull(panel.table);
 			on[1] = true;
 		}
+	}
+
+	/**
+	 * T-331 (Eric, 2026-12-28: "Maybe in solo we change "you" to the player's username"): alone, your name in the game, on
+	 * the empty table too, and "you" until it's known; with anyone else there, "you" again.
+	 */
+	@Test
+	public void aloneTheRowHasYourName()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
+		{
+			@Override
+			public boolean overlayPartyAlways()
+			{
+				return true;
+			}
+		}, null);
+		panel.onTick();
+		assertEquals("[you]", names(panel.table).toString());
+		plugin.name = "Tamsin Vale";
+		panel.onTick();
+		assertEquals("DPS meter", panel.table.where);
+		assertEquals("[Tamsin Vale]", names(panel.table).toString());
+		hit(fight);
+		panel.onTick();
+		assertEquals("Vardorvis", panel.table.where);
+		assertEquals("[Tamsin Vale]", names(panel.table).toString());
+		plugin.board.accept(11, dealt(300, now), "Brindle", now + 1);
+		panel.onTick();
+		assertEquals("[you, Brindle]", names(panel.table).toString());
+	}
+
+	/** T-331 (Eric's pick, B): in RuneLite's regular font the rows are in the DPS box's detail font, the title as it was. */
+	@Test
+	public void theRowsAreInTheDpsBoxsDetailFont()
+	{
+		final Graphics2D g = (Graphics2D) G.create();
+		g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
+		final int title = g.getFontMetrics().getHeight() + PartyOverlay.PAD + PartyOverlay.STRIP;
+		final int row = g.getFontMetrics(net.runelite.client.ui.FontManager.getRunescapeSmallFont()).getHeight()
+			+ PartyOverlay.PAD;
+		assertTrue(row + PartyOverlay.STRIP < title);
+		final BufferedImage img = PartyOverlay.paint(g, PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1), "", 0,
+			null, GROUND, PartyOverlay.PAD);
+		assertEquals(title + 6 * row + 3 * PartyOverlay.EDGE, img.getHeight());
+		// Brindle, first by DPS: the bar starts a title and the heads down.
+		assertEquals(0xFF4A4A4A, img.getRGB(PartyOverlay.EDGE + row + 2, PartyOverlay.EDGE + title + row));
 	}
 
 	/** One attack of yours landing: 20 damage of 25 expected, and its four ticks. */
@@ -991,7 +1048,7 @@ public class PartyMeterTest
 		ShortForms.setTableMaxHp(plugin.health, 1, 14176, 2500, 100);
 		plugin.health.damage(1, 14176, 855, 100);
 		panel.onTick();
-		assertEquals("1,645 hp · 66%   ", panel.hitpoints);
+		assertEquals("1,645 hp (66%)   ", panel.hitpoints);
 		assertEquals(0.658, panel.left, 1e-9);
 		// On a Judge: still his, falling to the partner's hits.
 		final Fight judge = new Fight("Judge of Yama", 14180, 2, 200, now, null, 0);
@@ -1001,7 +1058,7 @@ public class PartyMeterTest
 		ShortForms.setTableMaxHp(plugin.health, 2, 14180, 200, 100);
 		plugin.health.damage(1, 14176, 45, 100);
 		panel.onTick();
-		assertEquals("1,600 hp · 64%   ", panel.hitpoints);
+		assertEquals("1,600 hp (64%)   ", panel.hitpoints);
 		assertEquals(0.64, panel.left, 1e-9);
 		// Over: none.
 		judge.end(true, now);

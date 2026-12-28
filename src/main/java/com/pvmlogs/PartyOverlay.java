@@ -83,9 +83,12 @@ class PartyOverlay extends OverlayPanel
 		List<String[]> lines = new ArrayList<>();
 		lines.add(new String[]{rows.size() < 2 ? "" : "Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));
-		FontMetrics metrics = screen.getFontMetrics();
+		// The rows in the DPS box's detail font; the title in the player's own.
+		FontMetrics big = screen.getFontMetrics();
+		FontMetrics metrics = screen.getFontMetrics(LoadoutOverlay.FontRoles.of(screen.getFont()).detail);
 		int gap = Math.max(4, pad);
 		int height = metrics.getHeight() + gap;
+		int title = big.getHeight() + gap + STRIP;
 		int[] columns = new int[5];
 		// Alone with no picture (out of a party): no square, as there's nobody to tell you from.
 		int icon = rows.size() < 2 && rows.get(0).avatar == null ? 0 : height;
@@ -101,10 +104,10 @@ class PartyOverlay extends OverlayPanel
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
 		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - 2 * EDGE - width) : Math.max(0,
-			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
+			big.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
 		width += names;
-		// Two pixels more under the last row.
-		Rectangle box = new Rectangle(-EDGE, -EDGE, width + 2 * EDGE, height * (lines.size() + 1) + STRIP + 2 + 2 * EDGE);
+		// As much again as the edge under the last row.
+		Rectangle box = new Rectangle(-EDGE, -EDGE, width + 2 * EDGE, height * lines.size() + title + 3 * EDGE);
 		BufferedImage image = new BufferedImage(box.width, box.height, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = pad < PAD ? screen : image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
@@ -113,21 +116,23 @@ class PartyOverlay extends OverlayPanel
 		new BackgroundComponent(ground, box, true).render(g);
 		// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel color
 		// but a darkened shade").
-		fill(g, ground.getRGB() | 0xE0000000, 0, width, height + STRIP);
-		fill(g, 0x73000000, 0, width, height + STRIP);
-		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
-		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
+		fill(g, ground.getRGB() | 0xE0000000, 0, width, title);
+		fill(g, 0x73000000, 0, width, title);
+		fill(g, 0xFF5A2226, title - STRIP, left > 0 ? width : 0, STRIP);
+		fill(g, 0xFFF04848, title - STRIP, (int) Math.ceil(width * left), STRIP);
 		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no
 		// mark doesn't count, so in a fight that isn't random the longest bar is full (Eric, 2026-12-28).
 		double scale = width / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
-		int y = metrics.getAscent() + gap / 2;
-		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * pad - metrics.stringWidth(tab.side + clock));
+		int y = big.getAscent() + gap / 2;
+		String where = LedgerRows.cut(tab.where, big::stringWidth, width - 4 * pad - big.stringWidth(tab.side + clock));
 		text(g, where, pad, y, tab.tint);
-		text(g, tab.side, pad + metrics.stringWidth(where), y, -1);
-		text(g, clock, width - pad - metrics.stringWidth(clock), y, -1);
+		text(g, tab.side, pad + big.stringWidth(where), y, -1);
+		text(g, clock, width - pad - big.stringWidth(clock), y, -1);
+		g.setFont(metrics.getFont());
+		y = metrics.getAscent() + gap / 2;
 		for (int i = 0; i < lines.size(); i++)
 		{
-			int top = (i + 1) * height + STRIP;
+			int top = i * height + title;
 			if (i > 0)
 			{
 				PartyRow row = rows.get(i - 1);

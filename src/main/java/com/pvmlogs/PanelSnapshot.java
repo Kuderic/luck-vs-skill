@@ -54,7 +54,7 @@ final class PanelSnapshot
 	 */
 	static final class PartyRow
 	{
-		final String name;
+		String name;
 		final Color colour;
 		/** T-128: their Discord picture; null for none, when their colour stands in. */
 		final BufferedImage avatar;

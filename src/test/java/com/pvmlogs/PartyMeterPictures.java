@@ -46,12 +46,17 @@ public final class PartyMeterPictures
 	{
 		in.scope = fight.getTargetName();
 		scene(out, name, fight, attack, PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight)),
-			LedgerRows.number(hitpoints) + " hp · " + Math.round(100 * left) + "%   ", left);
+			LedgerRows.number(hitpoints) + " hp (" + Math.round(100 * left) + "%)   ", left);
 	}
 
 	private static void scene(Path out, String name, Fight fight, String attack, PanelSnapshot.PartyTab tab, String hp,
 		double left) throws Exception
 	{
+		// T-331: alone the row has the player's name; this one is made up.
+		if (tab.rows.size() < 2)
+		{
+			tab.rows.get(0).name = "Tamsin Vale";
+		}
 		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = attack;
 		l.versus = fight.getTargetName();
