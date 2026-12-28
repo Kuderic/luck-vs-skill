@@ -351,7 +351,7 @@ public class PvmPerformancePlugin extends Plugin
 	// T-088: the fought target out of view, alive, its fight held open for it; the last tick the client loaded an area
 	// (a teleport); and, after a trip, whether the overhead bar is still to be checked for a fresh one, with the tick the
 	// target was last seen before it.
-	private BossAway away;
+	BossAway away;
 	// T-164: the held fight's count was parked at a logout (which clears every count), to be put back on the return.
 	private boolean heldCountParked;
 	// T-174: the tick the game's kill message came for the open fight's boss, and the npc it was on: a boss leaving view on
@@ -531,7 +531,7 @@ public class PvmPerformancePlugin extends Plugin
 	// The last room with something in it, kept so a finished kill stays readable while the next room is still empty. See
 	// getDisplayEncounter.
 	private Encounter lastFinishedEncounter;
-	private RaidType raidType;
+	RaidType raidType;
 	private int raidCounter;
 
 	// The id the target wears now, which is not the id the fight opened on once a boss transforms. Kept from the change

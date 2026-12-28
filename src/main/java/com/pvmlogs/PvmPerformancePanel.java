@@ -330,7 +330,9 @@ class PvmPerformancePanel extends PluginPanel
 
 	/**
 	 * T-320, T-326: the DPS meter on the screen, on the switch's side, whether the side panel is open or not, in a party or
-	 * alone: from your first attack to 10 seconds after the fight. T-329: the side panel's copy is read
+	 * alone: from your first attack to 10 seconds after the fight. T-335: outside a raid, leaving the boss (a trip, a death,
+	 * a logout, an idle pause) starts the 10 seconds as the fight's end does; the meter is then down until your next attack,
+	 * while the side panel's copy is read on, its card being still this fight's. T-329: the side panel's copy is read
 	 * whether it's open or the meter is on, and kept as it was at those 10 seconds, so a member's next kill of the same
 	 * boss doesn't change it. Asked each tick, read again only when a member's update
 	 * came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
@@ -345,28 +347,30 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			partySlots.clear();
 		}
-		boolean late = over && System.currentTimeMillis() - fight.getEndMillis() > 10_000;
 		hitpoints = "";
 		left = 0;
 		if (fight == null || room == null || LoadoutOverlay.isBeforeFirstAttack(fight, room))
 		{
 			return null;
 		}
-		for (Fight f : over ? Collections.<Fight>emptyList() : room.getFights())
+		long at = fight.getStartMillis() + fight.getAttempts() + samples(room);
+		leftAt = System.currentTimeMillis() - (over ? fight.getEndMillis() : plugin.away != null && plugin.away.playerLeft
+			&& plugin.raidType == null ? plugin.away.millis : Long.MAX_VALUE) > 10_000 ? at : leftAt;
+		for (Fight f : room.getFights())
 		{
-			if (EncounterGroup.lootIsTheKill(f.getTargetId()))
+			if (!over && at != leftAt && EncounterGroup.lootIsTheKill(f.getTargetId()))
 			{
 				int hp = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
-				left = hp < 0 ? 0 : (double) hp / plugin.health.maxHp(f.getTargetIndex());
+				left = Math.max(0d, hp) / plugin.health.maxHp(f.getTargetIndex());
 				hitpoints = hp < 0 ? "" : number(hp) + " hp (" + Math.round(100 * left) + "%)   ";
 			}
 		}
-		if (!late || room != seenRoom)
+		if (!over || at != leftAt || room != seenRoom)
 		{
 			party = tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
 				SidePanelFight.target), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
 		}
-		return late || !config.overlayParty() ? null : party;
+		return config.overlayParty() && at != leftAt ? party : null;
 	}
 
 	/**
@@ -391,6 +395,11 @@ class PvmPerformancePanel extends PluginPanel
 	/** T-320: others' damage in the room on show (boss, adds, all) at two reads 10 ticks or more apart, the older first. */
 	int[][] stood;
 	Encounter seenRoom;
+	/**
+	 * T-335: the fight's start plus its attacks made and hits booked (one number for all), ten seconds after its end or
+	 * your leaving. Both counts, since a hold in place ends only when your hit lands.
+	 */
+	long leftAt;
 	long seenTick;
 
 	/**
