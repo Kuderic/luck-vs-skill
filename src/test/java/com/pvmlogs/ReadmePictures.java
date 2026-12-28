@@ -47,8 +47,8 @@ import net.runelite.client.ui.overlay.components.PanelComponent;
  * <li>The kill card after that kill, cut above Tools.</li>
  * </ul>
  * T-280: the panels at {@link #SCALE} with a new install's text (Larger text, Smooth font), shown at half size. T-281:
- * the README shows only the DPS overlay, drawn at {@link #OVERLAY_SCALE}; {@code main} writes only that one, and
- * T-330's candidate for it.
+ * the README shows only the DPS overlay, drawn at {@link #OVERLAY_SCALE}; {@code main} writes that one and
+ * T-330's DPS meter.
  */
 public final class ReadmePictures
 {
@@ -71,9 +71,7 @@ public final class ReadmePictures
 		// whole pixels. The panel pictures (fightTab, party) are no longer on the page; their code stays for a later one.
 		final Graardor g = new Graardor();
 		png(out, "overlay-loadout", overlays(OVERLAY_SCALE, null, LoadoutOverlay.loadout(g.versus(hammer()), false)));
-		// T-330: a candidate for its place, with the DPS meter under it. Eric picks one.
-		png(out, "overlay-loadout-and-meter", overlays(OVERLAY_SCALE, g.meter(), LoadoutOverlay.loadout(g.versus(hammer()),
-			false)));
+		png(out, "dps-meter", overlays(OVERLAY_SCALE, g.meter()));
 	}
 
 	/** T-280: the panel pictures are drawn at this scale and shown at 1 / SCALE of their pixels. */
@@ -138,14 +136,15 @@ public final class ReadmePictures
 			return l;
 		}
 
-		/** T-330: the DPS meter in a duo at him, 21 seconds in. An invented name; figures that fit his 255 hitpoints. */
+		/** T-330: the DPS meter in a trio at him, 21 seconds in. Invented names; figures that fit his 255 hitpoints. */
 		PanelSnapshot.PartyTab meter()
 		{
 			final SidePanelParty.Input in = new SidePanelParty.Input();
 			in.scope = fight.getTargetName();
 			in.seconds = 35 * 0.6;
-			in.members.add(member(SidePanelParty.YOU_ID, "you", 83, 97, 0.27, 'Y', 1));
-			in.members.add(member(21, "Brindle", 104, 93, 0.70, 'B', 6));
+			in.members.add(member(SidePanelParty.YOU_ID, "you", 73, 64, 0.70, 'Y', 1));
+			in.members.add(member(21, "Brindle", 61, 71, 0.27, 'B', 6));
+			in.members.add(member(22, "Moss Pike", 53, 52, 0.52, 'M', 3));
 			return PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight));
 		}
 
@@ -175,7 +174,7 @@ public final class ReadmePictures
 		return l;
 	}
 
-	/** One or more overlay boxes stacked top-left over the scene, as RuneLite stacks them, the DPS meter under them if given. */
+	/** One or more overlay boxes stacked top-left over the scene, as RuneLite stacks them, the DPS meter under them or alone if given. */
 	static BufferedImage overlays(double scale, PanelSnapshot.PartyTab meter, List<?>... boxes)
 	{
 		final Font font = FontManager.getRunescapeFont();
@@ -201,13 +200,13 @@ public final class ReadmePictures
 			width = Math.max(width, size.width);
 			height += size.height + (height == 0 ? 0 : STACK_GAP);
 		}
-		// His 68 hitpoints left of 255 are what the two have dealt.
+		// His 68 hitpoints left of 255 are what the three haven't dealt.
 		final PartyOverlay table = new PartyOverlay(null);
 		if (meter != null)
 		{
 			final Dimension size = table.draw(probe, meter, METER_HITPOINTS, METER_LEFT);
 			width = Math.max(width, size.width);
-			height += STACK_GAP + size.height;
+			height += size.height + (height == 0 ? 0 : STACK_GAP);
 		}
 		probe.dispose();
 

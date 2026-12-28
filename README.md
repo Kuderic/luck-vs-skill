@@ -3,17 +3,22 @@
 An accurate DPS box and party DPS meter for bossing, with the luck of every kill. It works out what each attack should do from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and keeps up with the fight. Over 136 solo Araxxor kills, the damage dealt came within 1% of what the plugin expected, and lucky and unlucky kills came as often as it predicted.
 
 ## What it shows
-- **The DPS overlay:** your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
-- **Party DPS:** a meter on the screen at every boss: damage, DPS, expected DPS and how far you are ahead of or behind it (+/-). In a RuneLite party each member has a row, most DPS first, under the kill card too. Members without the plugin are listed with an estimate.
-- **Luck for every kill:** after a boss kill, where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), the seconds that saved or cost, and each weapon's DPS against expected.
+### The DPS meter
+A table on the screen at every boss: damage, DPS, expected DPS and how far you are ahead of or behind it (+/-). In a RuneLite party each member has a row, most DPS first. Members without the plugin are listed with an estimate.
 
-<table>
-<tr>
-<td valign="top"><img src="docs/images/recorded-party-kill.png" alt="The side panel after a duo Yama kill: luck bottom 17%, 18 seconds lost, Boss DPS 6.6 against 7.4 expected, the DPS table with your partner's estimates and your own row, and the damage by weapon" width="264"></td>
-<td valign="top"><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246"></td>
-</tr>
-<tr><td valign="top">The side panel after a duo kill<br>(the partner's name and picture are covered)</td><td valign="top">The DPS overlay</td></tr>
-</table>
+<img src="docs/images/dps-meter.png" alt="The DPS meter in a trio at General Graardor, 21 seconds in: his hitpoints and health bar, and a row for each player with damage, DPS, expected DPS and the difference. Your bar is past its expected mark, a partner's is short of it" width="384">
+
+### The DPS overlay
+Your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
+
+<img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246">
+
+### Luck for every kill
+After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), the seconds that saved or cost, and each weapon's DPS against expected. In a party the meter's table is there too.
+
+<img src="docs/images/recorded-party-kill.webp" alt="The side panel through the end of a duo Yama kill: the clock, your luck and DPS, the party's table and the damage by weapon change as hits land, then the finished kill card reads luck bottom 17%, 18 seconds lost" width="292">
+
+The end of a duo Yama kill, at four times the speed. The partner's name and picture are covered.
 
 The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
