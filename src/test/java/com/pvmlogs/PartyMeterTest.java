@@ -28,6 +28,15 @@ public class PartyMeterTest
 	}
 
 	@Test
+	public void mostDpsFirst()
+	{
+		// Moss Pike's whole-room damage is more than yours on the boss alone, but his DPS is less.
+		final List<String> lines = text(SidePanelParty.party(PartyMeterExamples.maidenFive()).view(0));
+		assertTrue(lines.toString(), lines.get(1).startsWith("Brindle") && lines.get(2).startsWith("you")
+			&& lines.get(3).startsWith("Moss Pike") && lines.get(4).startsWith("Corvane Ashe"));
+	}
+
+	@Test
 	public void nothingWithNoOneSharing()
 	{
 		final SidePanelParty.Input in = PartyMeterExamples.maidenFive();

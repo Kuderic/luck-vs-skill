@@ -9,6 +9,7 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -779,7 +780,7 @@ class LoadoutOverlay extends OverlayPanel
 	}
 
 	/**
-	 * T-318: a line for you and each sharing member of the party, most damage first: name, DPS, expected DPS. None with
+	 * T-318: a line for you and each sharing member of the party, most DPS first: name, DPS, expected DPS. None with
 	 * no one else sharing on this fight. A member not running Luck vs Skill has no figures of their own, so no line.
 	 */
 	static List<Row> party(PanelSnapshot.PartyTab tab)
@@ -787,7 +788,9 @@ class LoadoutOverlay extends OverlayPanel
 		List<Row> rows = new ArrayList<>();
 		if (tab != null && tab.sharing)
 		{
-			for (PanelSnapshot.PartyRow r : tab.rows)
+			List<PanelSnapshot.PartyRow> members = new ArrayList<>(tab.rows);
+			members.sort(Comparator.comparingDouble(r -> -r.rate));
+			for (PanelSnapshot.PartyRow r : members)
 			{
 				if (!r.others && !r.estimate)
 				{
