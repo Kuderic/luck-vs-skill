@@ -532,7 +532,6 @@ public class PvmPerformancePlugin extends Plugin
 	// The last room with something in it, kept so a finished kill stays readable while the next room is still empty. See
 	// getDisplayEncounter.
 	private Encounter lastFinishedEncounter;
-	private Raid currentRaid;
 	private RaidType raidType;
 	private int raidCounter;
 
@@ -1125,24 +1124,9 @@ public class PvmPerformancePlugin extends Plugin
 	 * T-177: the attacks scored against the core still in the air at this warden, nulled as an attack whose target died in
 	 * the air is ({@link #dropPendingSamples}): nothing expected and out of the accuracy's count, its tick still spent.
 	 */
-	private int nullCoreAttacksInTheAir(int npcIndex)
+	private void nullCoreAttacksInTheAir(int npcIndex)
 	{
-		int nulled = 0;
-		for (Iterator<PendingSample> it = pendingSamples.iterator(); it.hasNext(); )
-		{
-			final PendingSample sample = it.next();
-			if (!landsNowhere(sample.npcIndex, sample.scoredNpcId, npcIndex))
-			{
-				continue;
-			}
-			it.remove();
-			nulled++;
-			if (sample.fight != null)
-			{
-				sample.fight.recordAttackNulled();
-			}
-		}
-		return nulled;
+		pendingSamples.removeIf(s -> landsNowhere(s.npcIndex, s.scoredNpcId, npcIndex));
 	}
 
 	/** T-177: whether an attack scored against {@code scoredNpcId} lands on a warden wearing {@code liveId}, core closed. */
@@ -1201,7 +1185,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		final long millis = System.currentTimeMillis();
-		fight.recordExtraTarget(core, millis, false, false);
+		fight.recordExtraTarget(core, millis, false);
 	}
 
 	/** T-177: the core hit a passed-on total was, five times over (wiki, Core). */
@@ -1274,9 +1258,8 @@ public class PvmPerformancePlugin extends Plugin
 		final int leftBefore = health.remaining(index, tick);
 		// T-219: a mechanic's damage is the room's even with other players there (the P3 Warden's skull, a 200 as she comes
 		// back): a boss rule says so.
-		final BossRules.RoomDamageRule mechanic = hitsplat.isOthers() && others > 0 ? mechanicRuleFor(npc, amount, leftBefore)
-			: null;
-		final HitsplatKind kind = mechanic != null ? HitsplatKind.ROOM
+		final boolean mechanic = hitsplat.isOthers() && others > 0 && mechanicRuleFor(npc, amount, leftBefore) != null;
+		final HitsplatKind kind = mechanic ? HitsplatKind.ROOM
 			: RoomDamage.kindOf(HitsplatKind.of(false, hitsplat.isOthers(), type), others);
 		switch (kind)
 		{
@@ -1299,10 +1282,6 @@ public class PvmPerformancePlugin extends Plugin
 					break;
 				}
 				fight.recordOthersDamage(amount);
-				break;
-			case ROOM:
-				// T-131: under the rule that names it.
-				fight.recordRoomDamage(amount, mechanic != null ? mechanic.name : roomSourceName(npc, amount, leftBefore));
 				break;
 			default:
 				if (othersShield(kind, others))
@@ -1382,16 +1361,6 @@ public class PvmPerformancePlugin extends Plugin
 			}
 		}
 		return null;
-	}
-
-	/** T-131: the name of the roomDamage rule a room splat on this npc fits, as RoomDamage.ruleFor picks it; null for none. */
-	private String roomSourceName(NPC npc, int amount, int leftBefore)
-	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
-		final BossRules.RoomDamageRule rule = boss == null ? null
-			: RoomDamage.ruleFor(boss.roomDamage, amount, leftBefore, state -> damageModifiers.isOpen(npc, state));
-		return rule == null ? null : rule.name;
 	}
 
 	/** T-219: the boss rule that makes another's splat on this npc the room's even with others there, or null. */
@@ -3156,10 +3125,6 @@ public class PvmPerformancePlugin extends Plugin
 			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable
 				|| WardensPhase2.poise(liveId) && health.capRemaining(npcIndex, tick()) == 0)
 			{
-				if (sample.fight != null)
-				{
-					sample.fight.recordAttackNulled();
-				}
 				i--;
 				continue;
 			}
@@ -3201,15 +3166,8 @@ public class PvmPerformancePlugin extends Plugin
 	 * attacks erased. The expectation is still dropped, since nothing resolved
 	 * it, but the attempt stays.
 	 */
-	private void dropPendingSamples(boolean died)
+	private void dropPendingSamples()
 	{
-		if (current != null && died)
-		{
-			for (int i = 0; i < pendingSamples.size(); i++)
-			{
-				current.recordAttackNulled();
-			}
-		}
 		pendingSamples.clear();
 	}
 
@@ -3333,7 +3291,7 @@ public class PvmPerformancePlugin extends Plugin
 			final WorldArea boss = targetNpc.getWorldArea();
 			final WorldArea area = npc.getWorldArea();
 			final int distance = boss == null || area == null ? -1 : boss.distanceTo(area);
-			unlistedAdds.spawned(npc.getIndex(), tick(), distance == Integer.MAX_VALUE ? -1 : distance);
+			unlistedAdds.spawned(npc.getIndex(), distance == Integer.MAX_VALUE ? -1 : distance);
 		}
 	}
 
@@ -4133,7 +4091,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
 			: current.getDamageDealt() > 0;
-		return BossAway.resumable(raidType != null, false, EncounterGroup.isUnscored(current.getTargetId()),
+		return BossAway.resumable(raidType != null, EncounterGroup.isUnscored(current.getTargetId()),
 			targetDead, hurt);
 	}
 
@@ -4189,7 +4147,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		if (away.playerLeft)
 		{
-			current.resumeAfterTrip(to, gone);
+			current.resumeAfterTrip(to);
 			// The first overhead bar after the return says whether she is still the one left part-way down.
 			barCheckOnReturn = true;
 			returnLastSeenMillis = away.millis;
@@ -4237,12 +4195,12 @@ public class PvmPerformancePlugin extends Plugin
 			spawn, tick, unlistedAdds.bossAttackTick());
 		if (verdict == UnlistedAdds.Verdict.ADD)
 		{
-			unlistedAdds.addAttacked(npc.getIndex(), npc.getId(), tick, now);
+			unlistedAdds.addAttacked(npc.getIndex(), now);
 			return true;
 		}
 		if (verdict == UnlistedAdds.Verdict.RELEASED)
 		{
-			unlistedAdds.releasedAt(tick, now);
+			unlistedAdds.releasedAt(now);
 			finalizeFight(false, Math.max(current.getStartMillis(), unlistedAdds.switchMillis()),
 				"a different target was attacked: an add no list knows, " + UnlistedAdds.RELEASE_TICKS
 					+ " ticks with the boss unattacked");
@@ -6164,7 +6122,7 @@ public class PvmPerformancePlugin extends Plugin
 		damageByIndex.merge(npc.getIndex(), damage, Integer::sum);
 		health.damage(npc.getIndex(), npc.getId(), damage, tick);
 		noteElementalKill(npc, tick);
-		current.recordExtraTarget(damage, now, newTarget, landed);
+		current.recordExtraTarget(damage, now, landed);
 		if (WardensPhase2.isCore(npc.getId()))
 		{
 			coreSplatTick = tick;
@@ -6231,10 +6189,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			endRoom(currentEncounter, now);
 			currentEncounter = new Encounter(name, raidType, now);
-			if (currentRaid != null)
-			{
-				currentRaid.add(currentEncounter);
-			}
 		}
 		currentEncounter.add(fight);
 	}
@@ -6261,11 +6215,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		if (currentRaid != null)
-		{
-			currentRaid.end(now);
-			currentRaid = null;
-		}
 		// A room does not span two raids, nor a raid and the world outside it.
 		endRoom(currentEncounter, now);
 		currentEncounter = null;
@@ -6274,7 +6223,7 @@ public class PvmPerformancePlugin extends Plugin
 		deadInRaid = false;
 		if (raidType != null)
 		{
-			currentRaid = new Raid(raidType, ++raidCounter, now);
+			raidCounter++;
 		}
 	}
 
@@ -6632,7 +6581,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			// Anything still in the air never landed. Counting what it was expected to deal against the nought it dealt made a
 			// group kill read as underperformance.
-			dropPendingSamples(died);
+			dropPendingSamples();
 			// A cast still in the air when the target died is not a splash, and the fight is over either way. The charge goes
 			// with it because the server reuses NPC indices, so a respawn can wear the one it was held against.
 			castsAwaiting.clear();
@@ -6652,14 +6601,7 @@ public class PvmPerformancePlugin extends Plugin
 			// One of the room's adds died and the room goes on: only what was its own goes, and its attacks still in the air
 			// never landed, as dropPendingSamples has it for a target that died.
 			final int index = current.getTargetIndex();
-			for (Iterator<PendingSample> it = pendingSamples.iterator(); it.hasNext(); )
-			{
-				if (it.next().fight == current)
-				{
-					it.remove();
-					current.recordAttackNulled();
-				}
-			}
+			pendingSamples.removeIf(s -> s.fight == current);
 			pendingMineHits.remove(index);
 			damageByIndex.remove(index);
 			health.forget(index);
@@ -6898,9 +6840,9 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** The raid in progress, or null outside one. */
-	Raid getCurrentRaid()
+	RaidType getCurrentRaid()
 	{
-		return currentRaid;
+		return raidType;
 	}
 
 	/** Expected max hit for the current loadout/style (0 if unknown). */

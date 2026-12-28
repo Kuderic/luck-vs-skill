@@ -131,9 +131,9 @@ final class BossAway
 	 * (T-089) or an add (the boss's room, not the add's, is what's resumed), and only with the boss alive and hurt:
 	 * nothing counted on it is nothing to carry on.
 	 */
-	static boolean resumable(boolean inRaid, boolean monsterRoom, boolean add, boolean targetDead, boolean hurt)
+	static boolean resumable(boolean inRaid, boolean add, boolean targetDead, boolean hurt)
 	{
-		return !inRaid && !monsterRoom && !add && !targetDead && hurt;
+		return !inRaid && !add && !targetDead && hurt;
 	}
 
 	/**

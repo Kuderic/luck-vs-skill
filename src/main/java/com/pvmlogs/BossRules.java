@@ -130,7 +130,6 @@ class BossRules
 		boolean reroll;
 		/** What a missed hitsplat shows (the tail: 1, measured); 0 for the usual 0. */
 		int missDeals;
-		String source;
 
 		/** Whether it holds on {@code npcId} of a boss whose ids these are. */
 		boolean holdsOn(int npcId)
@@ -241,7 +240,6 @@ class BossRules
 	{
 		int[] percents;
 		int[] invulnerableWhileNpcs;
-		String source;
 
 		/**
 		 * The most an attack can deal with {@code left} of {@code full}: what is left above the highest threshold below it
@@ -295,7 +293,6 @@ class BossRules
 		int[] hudNpcIds;
 		/** Its hitpoints on the HUD as a share of its full, at most. */
 		double hudHpAtMost;
-		String source;
 	}
 
 	/** T-106: one source of the room's damage on a boss, as its splats show it. */
@@ -306,10 +303,7 @@ class BossRules
 		int[] amounts;
 		/** A damage-modifier state that must be open on the boss (T-087's states: Araxxor's "enraged"); any when left out. */
 		String state;
-		String source;
 		/** T-131: its row's short name in Details ({@code hit himself}), and the row's tooltip. */
-		String label;
-		String tip;
 		/**
 		 * T-219: a mechanic's damage, the room's even with other players there: a splat the game shows as another's that
 		 * fits this rule is never a player's hit. Without it a rule only names the splat, and whether it's the room's is
@@ -325,7 +319,6 @@ class BossRules
 		int onBossAnim;
 		/** Ticks from the animation's start to the tick the punish is thrown on. */
 		int afterTicks;
-		String source;
 	}
 
 
@@ -357,7 +350,6 @@ class BossRules
 		int max;
 		/** Ticks after the last such splat that the count still stands. */
 		int lapseTicks;
-		String source;
 	}
 
 	/** A window of the boss's: what opens it, what closes it, how long it can last. Every field optional. */
@@ -455,7 +447,6 @@ class BossRules
 		 * T-211: what the state's open time is called where the time went ("shield"): kept per fight, shown, not charged
 		 * to anything. Null for a state that isn't shown.
 		 */
-		String source;
 	}
 
 	/**
@@ -585,7 +576,6 @@ class BossRules
 		 * {@link ModifierTracker#highestAccuracy}.
 		 */
 		String highestAccuracy;
-		String source;
 	}
 
 	/** Levels added to a boss's own (T-091). */
@@ -643,7 +633,6 @@ class BossRules
 		/** Ticks between each drained level it gets back; {@link #DEFAULT_REGEN_TICKS} when left out, 0 for never. */
 		Integer regenTicks;
 		/** Where each fact came from. */
-		String source;
 
 		/** Whether nothing drains it in this version of the monster data. */
 		boolean immuneIn(String version)

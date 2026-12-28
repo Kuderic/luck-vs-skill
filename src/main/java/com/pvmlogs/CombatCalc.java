@@ -242,12 +242,12 @@ class CombatCalc
 	void onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
 	{
 		NPCComposition def = npc.getTransformedComposition();
-		slayerWatch.onDeath(npc.getId(), def != null ? def.getName() : npc.getName(), mine, tick);
+		slayerWatch.onDeath(def != null ? def.getName() : npc.getName(), mine, tick);
 	}
 
 	void onSlayerTick(int tick)
 	{
-		slayerWatch.onTick(tick);
+		slayerWatch.check(tick);
 	}
 
 	// The name of Konar's area from the game's tables, as RuneLite's Slayer plugin reads it. Null when they cannot be

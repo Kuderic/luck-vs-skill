@@ -369,13 +369,6 @@ class TargetHealth
 		e.nextRegenTick = tick + REGEN_TICKS;
 	}
 
-	/** T-161: of {@link #healed}, what the count gave back for regeneration. */
-	int regenerated(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.regenerated;
-	}
-
 	/**
 	 * T-146: the npc's overhead bar read {@code ratio} of {@code scale}: where the count has more left than that can
 	 * be, plus {@code extra} (a splat of the player's landing as it was read, which the reading may or may not show
@@ -405,13 +398,6 @@ class TargetHealth
 		e.damage += added;
 		e.unseen += added;
 		return added;
-	}
-
-	/** T-146: what only its overhead bar showed this npc had taken ({@link #boundByRatio}). */
-	int unseenDamage(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.unseen;
 	}
 
 	void damage(int index, int npcId, int amount, int tick)
@@ -681,18 +667,6 @@ class TargetHealth
 	{
 		int index = latestIndexFor(npcId);
 		return index < 0 ? -1 : remaining(index, tick);
-	}
-
-	int damageCounted(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.damage;
-	}
-
-	int healed(int index)
-	{
-		Entry e = byIndex.get(index);
-		return e == null ? 0 : e.healed;
 	}
 
 	/** The full hitpoints the bar last showed for this npc, or -1 if it has never named it. */

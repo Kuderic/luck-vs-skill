@@ -220,12 +220,6 @@ class DefenceDrain
 		tracker.othersSplat(npc.getIndex(), client.getTickCount(), amount);
 	}
 
-	/** T-160: one of those splats turned out to be the thrall's: no special of the player's landed with it. */
-	void onThrallSplat(NPC npc, int amount)
-	{
-		tracker.notOwnSplat(npc.getIndex(), client.getTickCount(), amount);
-	}
-
 	/** T-160: the player's special thrown on {@code thrownTick} at this npc splashed (T-145): it drains nothing. */
 	void onSplashedSpecial(int npcIndex, int thrownTick)
 	{
@@ -356,12 +350,6 @@ class DefenceDrain
 			stats.getStrengthLevel(), stats.getRangedLevel(), defenceFloor, magicFloor, immune,
 			stats.hasAttribute("demon"), rules != null && rules.tekton, rules != null && rules.godswordDoubled,
 			rules == null ? BossRules.DrainRules.DEFAULT_REGEN_TICKS : rules.regenTicks());
-	}
-
-	/** The target's tracked stats for the live readout and the fight's record, or null where nothing is tracked. */
-	DrainTracker.Tracked tracked(int npcIndex)
-	{
-		return tracker.tracked(npcIndex);
 	}
 
 	/** Levels of Defence taken off this npc, 0 where nothing is tracked. */

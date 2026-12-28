@@ -1094,7 +1094,6 @@ final class ModifierTracker
 			d.accuracy = 1.0;
 			d.rollMinPercent = percent;
 			d.rollMaxPercent = percent + 20;
-			d.source = m.source;
 			out.set(i, d);
 		}
 		return out == null ? mods : out;

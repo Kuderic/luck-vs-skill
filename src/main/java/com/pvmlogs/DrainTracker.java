@@ -488,12 +488,6 @@ final class DrainTracker
 		return targets.get(npcIndex);
 	}
 
-	/** The npc died or left: its stats go with it, as the game's do, and anything still due on it is dropped. */
-	void forget(int npcIndex)
-	{
-		forget(npcIndex, null, 0);
-	}
-
 	/**
 	 * As {@link #forget(int)}, but a boss whose actor the game replaces mid-fight
 	 * ({@code carryKey} not null) keeps its drained stats for {@link #CARRY_TICKS}
@@ -556,5 +550,4 @@ final class DrainTracker
 		}
 		return null;
 	}
-
 }

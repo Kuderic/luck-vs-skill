@@ -20,45 +20,8 @@ import java.util.function.Predicate;
  */
 final class RoomDamage
 {
-	/** T-131: the source of room damage no rule names, in {@code Fight.roomDamageBySource}. */
-	static final String OTHER = "other";
-
 	private RoomDamage()
 	{
-	}
-
-	/**
-	 * T-131: the rule a room splat is booked under, for Details' rows: of the rules whose state (if any) is open, the one
-	 * whose amounts hold it; with none holding it, of those it fits as a killing splat capped at what the boss had left,
-	 * the one with the smallest least (the smallest hit that could have been capped). In Eric's 10:35 log
-	 * ({@code pvm-debug-20261031-103506}, [2170]) a 6 with 6 left, enraged, fits the explosion and his cleave; it came
-	 * on his cleave's 4 ticks ([2158], [2162], [2166]) just after its animation, so the cleave. Null for none.
-	 */
-	static BossRules.RoomDamageRule ruleFor(List<BossRules.RoomDamageRule> rules, int amount, int left,
-		Predicate<String> open)
-	{
-		if (rules == null)
-		{
-			return null;
-		}
-		BossRules.RoomDamageRule capped = null;
-		for (BossRules.RoomDamageRule r : rules)
-		{
-			if (r.amounts == null || r.amounts.length != 2 || r.state != null && !open.test(r.state))
-			{
-				continue;
-			}
-			if (amount >= r.amounts[0] && amount <= r.amounts[1])
-			{
-				return r;
-			}
-			if (amount < r.amounts[0] && amount > 0 && amount == left
-				&& (capped == null || r.amounts[0] < capped.amounts[0]))
-			{
-				capped = r;
-			}
-		}
-		return capped;
 	}
 
 	/**
@@ -94,5 +57,4 @@ final class RoomDamage
 	{
 		return kind == HitsplatKind.OTHER_PLAYER && otherPlayers <= 0 ? HitsplatKind.ROOM : kind;
 	}
-
 }

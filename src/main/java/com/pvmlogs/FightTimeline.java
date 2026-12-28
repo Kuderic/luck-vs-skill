@@ -81,12 +81,6 @@ final class FightTimeline
 			this.thrownTick = tick;
 		}
 
-		/** The key the panel groups rows by: the attack's name, and whether it was the special. */
-		String rowKey()
-		{
-			return special ? key + " (special)" : key;
-		}
-
 		@Override
 		public String toString()
 		{
@@ -359,34 +353,6 @@ final class FightTimeline
 		attack.biggest = Math.max(attack.biggest, amount);
 	}
 
-	/**
-	 * Weapon damage in the sums that no attack holds yet: splats waiting for an
-	 * attack's booking, or with no attack to give them to. With it, the attacks'
-	 * damage adds up to {@link #totalDamage()}.
-	 */
-	/**
-	 * The splats still waiting, as {thrown tick, damage} ({@code Integer.MIN_VALUE}
-	 * for none): logged at the fight's end as {@code TIMELINE UNMATCHED} (T-059),
-	 * so damage the Damage card can only show as "Not matched to an attack" says
-	 * where it came from.
-	 */
-	List<int[]> unmatched()
-	{
-		final List<int[]> out = new ArrayList<>();
-		for (Map.Entry<Integer, int[]> e : new TreeMap<>(waiting).entrySet())
-		{
-			if (e.getValue()[0] != 0)
-			{
-				out.add(new int[]{e.getKey(), e.getValue()[0]});
-			}
-		}
-		if (pending && pendingAmount != 0)
-		{
-			out.add(new int[]{Integer.MIN_VALUE, pendingAmount});
-		}
-		return out;
-	}
-
 	int unattributedDamage()
 	{
 		int total = pending ? pendingAmount : 0;
@@ -457,12 +423,6 @@ final class FightTimeline
 	byte stateAt(int i)
 	{
 		return i >= 0 && i < length ? states[i] : NONE;
-	}
-
-	/** Copies of the series from index {@code from}: what the panel sends a tick at a time. */
-	byte[] states(int from)
-	{
-		return Arrays.copyOfRange(states, Math.min(from, length), length);
 	}
 
 	List<Attack> attacks()

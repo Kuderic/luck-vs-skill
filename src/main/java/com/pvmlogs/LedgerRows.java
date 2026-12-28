@@ -213,12 +213,10 @@ final class LedgerRows
 		 * T-134 (Eric, 2026-10-31: "DPS should include thralls as part of your dps", and "All your damage"): the weapon's
 		 * damage and the player's other damage (damage over time) over the scored clock.
 		 */
-		final double dps;
 		/**
 		 * T-134: what {@link #dps} is compared with: the expected damage and the same other damage (luck-neutral, so on
 		 * both sides, as Luck treats it) over the scored clock; NaN without an expectation.
 		 */
-		final double expectedDps;
 
 		Numbers(Scope s)
 		{
@@ -237,8 +235,6 @@ final class LedgerRows
 			flat = v >= 0 && v < 0.0004 * expected * expected;
 			luck = flat || expected <= 0 || expected + other <= 0 || scoredClock <= 0
 				? Double.NaN : scoredClock * (damage - expected) / (expected + other);
-			dps = scoredClock <= 0 ? Double.NaN : (damage + other) / scoredClock;
-			expectedDps = scoredClock <= 0 || expected <= 0 ? Double.NaN : (expected + other) / scoredClock;
 			double p = expected > 0 && !flat ? DamageMoments.percentile(damage, expected, v) : -1;
 			percentile = p < 0 ? Double.NaN : p;
 		}
@@ -332,21 +328,6 @@ final class LedgerRows
 		return Math.abs(r) + " s " + (r > 0 ? "faster" : "slower");
 	}
 
-	/**
-	 * T-117: seconds as whole ticks of {@link #SECONDS_PER_TICK}, rounded half
-	 * away from zero: 0.3 s is a tick, 0.29 s none. NaN is none.
-	 */
-	static long ticks(double seconds)
-	{
-		if (Double.isNaN(seconds))
-		{
-			return 0;
-		}
-		// The nearest of a millionth of a tick first, so 3.6 / 0.6 (5.999…) is 6 and 0.3 / 0.6 (0.4999…) is a half.
-		double t = Math.round(seconds / SECONDS_PER_TICK * 1e6) / 1e6;
-		return roundHalfAway(t);
-	}
-
 	static long roundHalfAway(double v)
 	{
 		return v < 0 ? -Math.round(-v) : Math.round(v);
@@ -393,5 +374,4 @@ final class LedgerRows
 	}
 
 	// ---- row shapes ----
-
 }

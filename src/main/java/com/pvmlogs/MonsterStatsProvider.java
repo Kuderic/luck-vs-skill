@@ -130,13 +130,6 @@ class MonsterStatsProvider
 		return Collections.unmodifiableMap(aliases);
 	}
 
-	/** The id whose entry stands in for this one, or -1 where none does. */
-	static int aliasFor(int npcId)
-	{
-		Integer alias = ALIASES.get(npcId);
-		return alias == null ? -1 : alias;
-	}
-
 	/**
 	 * The stats to judge an attack on this npc by, as they stand now: the right
 	 * version of it, with any stat that moves with its hitpoints moved.

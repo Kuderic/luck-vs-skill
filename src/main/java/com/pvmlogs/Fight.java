@@ -55,8 +55,6 @@ class Fight
 	// T-106, T-131: the room's damage on the target, a mechanic's or its own (Araxxor's Ruptura explosions and enraged
 	// cleave), and the same by the roomDamage rule that named each splat (RoomDamage.ruleFor), "other" for none. Takes
 	// its health down like others' damage and isn't the player's; not another player's either, so the solo tests stay solo.
-	private int roomDamage;
-	private Map<String, Integer> roomDamageBySource;
 	// T-132: the player was in a RuneLite party at some tick of this fight, so the side panel's label reads "party"
 	// rather than "solo" or "group". Being in a party isn't fighting together. False on a fight saved before.
 	private boolean inParty;
@@ -76,9 +74,6 @@ class Fight
 	// One attempt per attack thrown, and a hit for each attack that landed anything. accuracy = hits / attempts.
 	private int attempts;
 	private int hits;
-	// Attacks that went out and never resolved, because the target died or changed form while they were still in the air.
-	// See recordAttackNulled.
-	private int nulled;
 	private boolean ended;
 	private boolean targetDied;
 	// Whether this fight is the last of its room: the one the boss's loot dropped on. Not targetDied, which a Hueycoatl
@@ -92,14 +87,9 @@ class Fight
 	// in an older history file, and on a fight that never got to its first attack.
 	private FightContext context;
 	private long endMillis;
-	// T-088: the time away from this target on trips the player came back from, which the kill's time leaves out.
-	private long awayMillis;
 
 	// Sampled once per attack rather than snapshotted once for the fight: with a spec weapon swapped in partway the mean
 	// is the actual blend wielded, which no single snapshot could represent.
-	private double sumExpectedMaxHit;
-	private int expectedMaxHitSamples;
-	private double sumExpectedAccuracy;
 	// The chance each attack lands a NON-ZERO splat, summed over the same attacks, with the sum of p(1-p) beside it: the
 	// mean and variance of the landed count, which StatsCheck tests the actual hits against. Since T-151 it is the
 	// accuracy itself: a player's successful 0 is pushed up to 1 (landedChance).
@@ -116,10 +106,6 @@ class Fight
 	private int expectedVarianceSamples;
 
 	private int attacksMade;
-
-	// Npcs reached, not attacks thrown: one per attack for the one it was aimed at, plus one for each other npc it
-	// caught. The two are the same number until an AoE weapon comes out.
-	private int targets;
 
 	private int combatTicks;
 	private boolean attacking;
@@ -241,28 +227,6 @@ class Fight
 		othersDamage += Math.max(0, amount);
 	}
 
-	/** The room's damage on the target (T-106). See roomDamage. */
-	void recordRoomDamage(int amount)
-	{
-		recordRoomDamage(amount, null);
-	}
-
-	/** T-131: under the roomDamage rule that named it, by its name; null for none ({@link RoomDamage#OTHER}). */
-	void recordRoomDamage(int amount, String source)
-	{
-		final int d = Math.max(0, amount);
-		if (d == 0)
-		{
-			return;
-		}
-		roomDamage += d;
-		if (roomDamageBySource == null)
-		{
-			roomDamageBySource = new LinkedHashMap<>();
-		}
-		roomDamageBySource.merge(source == null ? RoomDamage.OTHER : source, d, Integer::sum);
-	}
-
 	/**
 	 * T-219: another player's core damage, passed on to the Warden five times over (wiki, Core), as their splat on her shows
 	 * it (Eric's 11-11 duo: 25 of 25 such splats multiples of 5, only while her core was out). Their hit on the core, a
@@ -362,39 +326,14 @@ class Fight
 		endMillis = now;
 	}
 
-	long durationMillis()
-	{
-		final long stop = ended ? endMillis : lastActivityMillis;
-		// Less the time the player was away on trips (T-088), which is no part of the kill.
-		return Math.max(0, stop - startMillis - awayMillis);
-	}
-
 	/**
 	 * The player came back from a trip to the same target (T-088), now at {@code
 	 * index}: its index can change on the way. The time away is kept, so the
 	 * kill's time leaves it out and its record can say it was resumed.
 	 */
-	void resumeAfterTrip(int index, long away)
+	void resumeAfterTrip(int index)
 	{
 		targetIndex = index;
-		awayMillis += Math.max(0, away);
-	}
-
-	/**
-	 * Mean damage per attack, counting misses as zero. This is what the expected
-	 * side is compared against, depending only on the loadout and the target.
-	 */
-	double averageHit()
-	{
-		final int resolved = resolvedAttempts();
-		return resolved == 0 ? 0 : (double) damageDealt / resolved;
-	}
-
-	/** 0..1; share of the npcs my attacks reached that took damage. */
-	double accuracy()
-	{
-		final int resolved = resolvedTargets();
-		return resolved == 0 ? 0 : (double) hits / resolved;
 	}
 
 	/**
@@ -421,14 +360,8 @@ class Fight
 	 */
 	void recordExpected(int maxHit, double accuracy, double averageHit, double damageVariance, double shown)
 	{
-		if (maxHit > 0)
-		{
-			sumExpectedMaxHit += maxHit;
-			expectedMaxHitSamples++;
-		}
 		if (accuracy >= 0 && averageHit >= 0)
 		{
-			sumExpectedAccuracy += accuracy;
 			final double landed = shown >= 0 ? Math.min(1, shown) : landedChance(accuracy, maxHit);
 			sumExpectedLanded += landed;
 			sumExpectedLandedVariance += landed * (1 - landed);
@@ -468,33 +401,6 @@ class Fight
 		return sumExpectedAverageHit;
 	}
 
-	/** Mean expected max hit over the attacks made, or -1 if never sampled. */
-	double expectedMaxHit()
-	{
-		return expectedMaxHitSamples == 0 ? -1 : sumExpectedMaxHit / expectedMaxHitSamples;
-	}
-
-	/** Mean expected hit chance (0..1) over the attacks made, or -1 if never sampled. */
-	double expectedAccuracy()
-	{
-		return expectedTargetSamples == 0 ? -1 : sumExpectedAccuracy / expectedTargetSamples;
-	}
-
-	/**
-	 * An attack that went out and never got an answer: the target died or
-	 * changed form while it was in the air, so the damage was nulled.
-	 */
-	void recordAttackNulled()
-	{
-		nulled++;
-	}
-
-	/** Attacks that actually got an answer, which is what the damage divides by. */
-	int resolvedAttempts()
-	{
-		return Math.max(0, attempts - nulled);
-	}
-
 	/**
 	 * Another npc caught by the attack already booked - chinchompas, a barrage,
 	 * a scythe's arc. One throw stays one attack: this adds its damage and one
@@ -504,13 +410,9 @@ class Fight
 	 *                  this attack, so a burst on one npc counts as one target
 	 * @param landed    whether this is the splat that makes the npc a hit
 	 */
-	void recordExtraTarget(int damage, long now, boolean newTarget, boolean landed)
+	void recordExtraTarget(int damage, long now, boolean landed)
 	{
 		damageDealt += damage;
-		if (newTarget)
-		{
-			targets++;
-		}
 		if (landed)
 		{
 			hits++;
@@ -520,24 +422,6 @@ class Fight
 		{
 			timeline.damage(damage, landed);
 		}
-	}
-
-	/**
-	 * The npcs this fight's attacks were aimed at, which stops being the number
-	 * of attacks the moment one throw can hit several. Accuracy divides by this:
-	 * a chinchompa that catches five and connects with three is three of five,
-	 * not three of one.
-	 */
-	int resolvedTargets()
-	{
-		// NOT reduced by the nulled attacks, unlike the attempts the damage divides by. An attack that was thrown was
-		// thrown, and striking it from the accuracy left the Hits line reading 13 of 17 while prayed, potted and switches
-		// on the same panel all read out of 18. One denominator, and it is the one you can count yourself.
-		//
-		// A fight read back from an older history file has no targets at all: deserialisation fills fields without running
-		// initialisers, so the count is zero where it should be one per attack. Falling back to the attempts keeps every
-		// kill already on disk reading as it did, instead of reporting 0% accuracy for all of them.
-		return targets == 0 ? attempts : targets;
 	}
 
 	/**
@@ -579,7 +463,6 @@ class Fight
 		combatTicks++;
 		attacksMade++;
 		// The npc it was aimed at. Anything else it catches adds itself as the hitsplats arrive.
-		targets++;
 		// One attack, one attempt. Counted here rather than where the damage arrives, so a spec landing four hitsplats is the
 		// single attack it was and both sides are denominated per attack thrown.
 		attempts++;

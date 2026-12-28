@@ -314,18 +314,6 @@ final class EncounterGroup
 		return SCAVENGERS.contains(npcId);
 	}
 
-	/** Every group's name, for the audit test. */
-	static Set<String> groupNames()
-	{
-		return new HashSet<>(GROUPS.values());
-	}
-
-	/** A group's fall rule by its name, or null; for the audit test. */
-	static Falls fallsOf(String group)
-	{
-		return FALLS.get(group);
-	}
-
 	/** The death rule of this NPC's group, or null if its room closes on loot or not at all. */
 	static DeathClose deathClose(int npcId)
 	{
@@ -455,5 +443,4 @@ final class EncounterGroup
 		}
 		return Collections.unmodifiableMap(rules);
 	}
-
 }
