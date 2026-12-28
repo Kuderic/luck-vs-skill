@@ -16,15 +16,26 @@ import net.runelite.client.util.Text;
  * the fight with me?" after a duo Yama kill in a party of three, whose meter split "others" between both members not
  * running Luck vs Skill, though only one was there.
  *
- * <p>Two kinds of proof, either enough:
- * <ul>
- * <li><b>Seen:</b> while a fight is open, every {@link PartyShare#INTERVAL_TICKS} ticks (with the party update, never
- * a tick), the scene's players are matched to the party's members by name. In an instance anywhere in it (whoever is
- * in it is in the fight's instance); in the open world within {@link #OPEN_WORLD_TILES} of the fight's target.</li>
- * <li><b>Sharing:</b> a member running the plugin sent an update for a room of the same name since this room began:
- * the stronger proof, since it's their own fight.</li>
- * </ul>
- * Names are matched as RuneLite's party and the scene both give them, through {@link Text#toJagexName} (tags off; a
+ * <p><b>One proof: seen.</b> While a fight is open, at its room's first tick and then every
+ * {@link PartyShare#INTERVAL_TICKS} ticks (with the party update), the scene's players are matched to the party's
+ * members by name. In an instance anywhere in it (whoever is in it is in the fight's instance); in the open world
+ * within {@link #OPEN_WORLD_TILES} of the fight's target.
+ *
+ * <p>T-327: a member's own update for a room of the same name was a second proof, "the stronger" one, and it was no
+ * proof: a room's name is its boss's, so two members each on their own Doom of Mokhaiotl, or on any boss in separate
+ * instances or worlds, were each shown in the other's fight. A sharing member now needs to be seen like any other
+ * ({@link #hasRow}). Their updates are still matched to the room, only to be counted in the log: a member who shared
+ * for a room of this name and was never seen ({@link #elsewhere}).
+ *
+ * <p>A third proof was weighed and left out (other players' damage on your targets covering what a member reports,
+ * for one who stays out of the scene a whole fight): in master's logs of 2026-12-09 to 12-27, of the 1,141 fights
+ * tagged as a raid's with another member in the party, 472 had a member seen and another player's damage on the
+ * target. The 36 with that damage and nobody seen: 33 at Araxxor and the Doom of Mokhaiotl (his own instances, with
+ * the raid's tag left on; no player in the scene at any of their splats, which were not players') and three of five
+ * ticks or fewer, over before the first look. Hence the look at a room's first tick. The log's count of members
+ * elsewhere is what would show such a fight.
+ *
+ * <p>Names are matched as RuneLite's party and the scene both give them, through {@link Text#toJagexName} (tags off; a
  * non-breaking space, underscore or hyphen read as a space; trimmed) and lower case, as Jagex names are. A member's
  * name as the party has it is read again at each scan, so a name change shows at the next one.
  *
@@ -85,6 +96,15 @@ final class PartySeen
 		return instance || plane == targetPlane && Math.max(Math.abs(dx), Math.abs(dy)) <= OPEN_WORLD_TILES;
 	}
 
+	/**
+	 * T-327: whether a member who shares has a row in the room's fight: one seen at it, and the dev loopback's echo of
+	 * your own figures, which has no player in the scene. {@code inFight} is null for a room not looked at.
+	 */
+	static boolean hasRow(boolean echo, Set<Long> inFight, long memberId)
+	{
+		return echo || inFight != null && inFight.contains(memberId);
+	}
+
 	/** A member was seen at the room's fight. */
 	synchronized void seen(Encounter room, long memberId)
 	{
@@ -105,7 +125,8 @@ final class PartySeen
 
 	/**
 	 * Matches the updates waiting to {@code room}: one naming it, sent from its start to a minute after its end (or now,
-	 * while it runs), proves that member was in it. The rest wait no longer than {@link #LATE_MILLIS}.
+	 * while it runs). T-327: no proof the member was in it; kept for the log's count ({@link #elsewhere}). The rest wait
+	 * no longer than {@link #LATE_MILLIS}.
 	 */
 	synchronized void matchShared(Encounter room, long now)
 	{
@@ -126,17 +147,11 @@ final class PartySeen
 		});
 	}
 
-	/** The members in the room's fight, seen or sharing; null when none was looked for (not in a party). */
+	/** The members seen at the room's fight; null when none was looked for (not in a party). */
 	synchronized Set<Long> inFight(Encounter room)
 	{
 		final Seen s = room == null ? null : rooms.get(room);
-		if (s == null)
-		{
-			return null;
-		}
-		final Set<Long> all = new HashSet<>(s.byScene);
-		all.addAll(s.bySharing);
-		return Collections.unmodifiableSet(all);
+		return s == null ? null : Collections.unmodifiableSet(new HashSet<>(s.byScene));
 	}
 
 	/** Marks the room as looked at, so a fight in a party where no member was seen reads "0 of N", not unknown. */
@@ -148,18 +163,27 @@ final class PartySeen
 		}
 	}
 
-	/** How many were proved by their own updates (for the log). */
-	synchronized int sharing(Encounter room)
+	/**
+	 * T-327: how many members sent updates for a room of this name since it began and were never seen at it: on the
+	 * same boss somewhere else, or (not seen in any log) in the fight and out of the scene throughout. For the log.
+	 */
+	synchronized int elsewhere(Encounter room)
 	{
 		final Seen s = room == null ? null : rooms.get(room);
-		return s == null ? 0 : s.bySharing.size();
+		if (s == null)
+		{
+			return 0;
+		}
+		final Set<Long> unseen = new HashSet<>(s.bySharing);
+		unseen.removeAll(s.byScene);
+		return unseen.size();
 	}
 
 	/** The log line at the fight's end: counts only, never a name. */
-	static String line(String room, int inFight, int members, int sharing)
+	static String line(String room, int inFight, int members, int elsewhere)
 	{
-		return String.format(Locale.ENGLISH, "PARTY SEEN %s: %d of %d members in the fight (%d of them by their own "
-			+ "updates)", room, inFight, members, sharing);
+		return String.format(Locale.ENGLISH, "PARTY SEEN %s: %d of %d members seen at the fight; %d more shared for a room "
+			+ "of this name and were not seen: not in it", room, inFight, members, elsewhere);
 	}
 
 	synchronized void clear()
