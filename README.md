@@ -10,3 +10,5 @@ Drawn offline with the real panel classes. Fights, names and pictures are made u
 
 ## Added 2026-12-28: room under the last row
 ![Padding](t-319-4-bottom-padding.png)
+
+![Over Boss healed](t-319-5-over-boss-healed.png)
