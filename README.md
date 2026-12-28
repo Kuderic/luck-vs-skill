@@ -7,3 +7,6 @@ Drawn offline with the real panel classes. Fights, names and pictures are made u
 ![Party, raid and weapons](t-319-2-party-raid-weapons.png)
 
 ![Text settings](t-319-3-text-settings.png)
+
+## Added 2026-12-28: room under the last row
+![Padding](t-319-4-bottom-padding.png)
