@@ -14,7 +14,7 @@ public class NpcAliasesDataTest
 		for (int id : GameIds.all(NpcID.class))
 		{
 			final Integer old = NpcAliasesOld.ALIASES.get(id);
-			assertEquals("npc " + id, old == null ? -1 : old, MonsterStatsProvider.aliasFor(id));
+			assertEquals("npc " + id, old == null ? -1 : old, ShortForms.aliasFor(id));
 		}
 	}
 }

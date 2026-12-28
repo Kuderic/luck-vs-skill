@@ -75,12 +75,12 @@ public class PathfinderRefitTest
 		assertEquals(1, ranged.size());
 		assertEquals(2, ModifierTracker.rolls(ranged));
 		assertEquals(1.0, ModifierTracker.accuracy(ranged, 0.6), 1e-12);
-		assertEquals(8, ModifierTracker.damage(ranged, 0, 44, true));
+		assertEquals(8, ShortForms.damage(ranged, 0, 44, true));
 		// The max is the weapon's: two rolls cannot go above it (T-056's MAX EXCEEDED check stays as it was).
-		assertEquals(44, ModifierTracker.max(ranged, 44));
+		assertEquals(44, ShortForms.max(ranged, 44));
 		// Magic keeps the wiki's doubling and one roll.
 		assertEquals(1, ModifierTracker.rolls(pathfinder("MAGIC")));
-		assertEquals(88, ModifierTracker.max(pathfinder("MAGIC"), 44));
+		assertEquals(88, ShortForms.max(pathfinder("MAGIC"), 44));
 	}
 
 	/** The moments against every pair of rolls, enumerated. */
@@ -97,19 +97,19 @@ public class PathfinderRefitTest
 			{
 				for (int b = 0; b <= max; b++)
 				{
-					final double v = ModifierTracker.damage(ranged, Math.max(a, b), max, true);
+					final double v = ShortForms.damage(ranged, Math.max(a, b), max, true);
 					mean += each * v;
 					second += each * v * v;
 				}
 			}
-			final DamageMoments m = ModifierTracker.moments(ranged, new int[]{max}, 1.0, Integer.MAX_VALUE);
+			final DamageMoments m = ShortForms.moments(ranged, new int[]{max}, 1.0, Integer.MAX_VALUE);
 			assertEquals("mean at " + max, mean, m.mean, 1e-9);
 			assertEquals("variance at " + max, second - mean * mean, m.variance(), 1e-9);
 		}
 		// 44: the better of two rolls, a fifth at least, averages 29.60 where the minimum alone gave 22.80.
-		assertEquals(29.60, ModifierTracker.moments(pathfinder("RANGED"), new int[]{44}, 1.0, Integer.MAX_VALUE).mean,
+		assertEquals(29.60, ShortForms.moments(pathfinder("RANGED"), new int[]{44}, 1.0, Integer.MAX_VALUE).mean,
 			0.01);
-		assertEquals(22.80, ModifierTracker.moments(withoutRolls(pathfinder("RANGED")), new int[]{44}, 1.0,
+		assertEquals(22.80, ShortForms.moments(withoutRolls(pathfinder("RANGED")), new int[]{44}, 1.0,
 			Integer.MAX_VALUE).mean, 0.01);
 	}
 
@@ -173,7 +173,7 @@ public class PathfinderRefitTest
 		int shots = 0;
 		for (int[] row : rows)
 		{
-			final DamageMoments m = ModifierTracker.moments(mods, new int[]{row[0]}, ModifierTracker.accuracy(mods, 0.7),
+			final DamageMoments m = ShortForms.moments(mods, new int[]{row[0]}, ModifierTracker.accuracy(mods, 0.7),
 				Integer.MAX_VALUE);
 			for (int i = 1; i < row.length; i += 2)
 			{

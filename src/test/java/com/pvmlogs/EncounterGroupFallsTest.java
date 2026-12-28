@@ -19,9 +19,9 @@ public class EncounterGroupFallsTest
 	@Test
 	public void everyGroupIsAudited()
 	{
-		for (String group : EncounterGroup.groupNames())
+		for (String group : new java.util.HashSet<>(EncounterGroup.GROUPS.values()))
 		{
-			final EncounterGroup.Falls rule = EncounterGroup.fallsOf(group);
+			final EncounterGroup.Falls rule = EncounterGroup.FALLS.get(group);
 			assertNotNull("no fall rule for " + group, rule);
 			if (rule.kind == EncounterGroup.FallKind.ONE_BOSS)
 			{

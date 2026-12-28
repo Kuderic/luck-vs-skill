@@ -46,9 +46,9 @@ public class BossSplatsOnAnAddTest
 			add.recordAttackMade();
 			add.recordExpected(31, 0.898, 13.92, 98.6);
 			room.add(add);
-			health.setTableMaxHp(BOSS, ARAXXOR, 1020, 700);
+			ShortForms.setTableMaxHp(health, BOSS, ARAXXOR, 1020, 700);
 			health.damage(BOSS, ARAXXOR, 791, 917);
-			health.setTableMaxHp(ADD, NpcID.ARAXXOR_MINION_MIRRORBACK, 58, 918);
+			ShortForms.setTableMaxHp(health, ADD, NpcID.ARAXXOR_MINION_MIRRORBACK, 58, 918);
 		}
 
 		Fight bookedFor(int index, int npcId)
@@ -73,15 +73,13 @@ public class BossSplatsOnAnAddTest
 		{
 			final Fight fight = r.bookedFor(BOSS, ARAXXOR);
 			assertSame(r.boss, fight);
-			fight.recordRoomDamage(amount);
 			r.health.damage(BOSS, ARAXXOR, amount, tick);
 			tick += 4;
 		}
-		assertEquals(17, r.boss.getRoomDamage());
 		assertEquals(212, r.health.remaining(BOSS, tick));
 		// The kill's RECONCILE: 1003 counted against his 1020 before, so -17; now 1020.
 		r.health.damage(BOSS, ARAXXOR, 212, 976);
-		assertEquals(1020, r.health.damageCounted(BOSS));
+		assertEquals(1020, ShortForms.damageCounted(r.health, BOSS));
 		// The add's fight is as it was: the player's damage, expected and the rest.
 		assertEquals(addBefore, saved(r.add));
 		// And the boss's segment stays solo: the cleave is the room's.

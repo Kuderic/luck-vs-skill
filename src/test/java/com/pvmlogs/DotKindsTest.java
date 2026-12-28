@@ -65,24 +65,6 @@ public class DotKindsTest
 	// ---- sums ----
 
 	@Test
-	public void roomAndRaidSumTheKinds()
-	{
-		final Encounter room = new Encounter("Zulrah", null, 0L);
-		room.add(zulrah());
-		room.add(zulrah());
-		assertEquals(map("venom", 28, "burn", 20), room.getDotDamageByKind());
-		final Encounter other = new Encounter("Zebak", RaidType.TOMBS_OF_AMASCUT, 0L);
-		final Fight zebak = new Fight("Zebak", NpcIds.GOBLIN, 2, 700, 0L, RaidType.TOMBS_OF_AMASCUT, 1);
-		zebak.recordDotDamage(12, HitsplatID.POISON);
-		zebak.keepOpen(1L);
-		other.add(zebak);
-		final Raid raid = new Raid(RaidType.TOMBS_OF_AMASCUT, 1, 0L);
-		raid.add(room);
-		raid.add(other);
-		assertEquals(60, raid.getDotDamage());
-	}
-
-	@Test
 	public void theScoredSumsLeaveOutUnscoredFights()
 	{
 		final Encounter room = new Encounter("Abyssal Sire", null, 0L);
@@ -94,7 +76,8 @@ public class DotKindsTest
 		assertFalse(system.isScored());
 		room.add(sire);
 		room.add(system);
-		assertEquals(map("burn", 16, "poison", 4), room.getDotDamageByKind());
+		assertEquals(20, room.getDotDamage());
+		assertEquals(10, room.getScoredDotDamage());
 	}
 
 	// ---- saving, and old kills ----

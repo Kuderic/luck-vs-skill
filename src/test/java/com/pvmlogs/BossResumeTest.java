@@ -23,14 +23,13 @@ public class BossResumeTest
 	}
 
 	@Test
-	public void aBossLeftHurtIsHeldNeverAnAddARunOrARaid()
+	public void aBossLeftHurtIsHeldNeverAnAddOrARaid()
 	{
-		assertTrue(BossAway.resumable(false, false, false, false, true));
-		assertFalse("in a raid the room goes on by itself", BossAway.resumable(true, false, false, false, true));
-		assertFalse("a run of monsters", BossAway.resumable(false, true, false, false, true));
-		assertFalse("an add: its boss's room is what's resumed", BossAway.resumable(false, false, true, false, true));
-		assertFalse("dead", BossAway.resumable(false, false, false, true, true));
-		assertFalse("never hurt: nothing to carry on", BossAway.resumable(false, false, false, false, false));
+		assertTrue(BossAway.resumable(false, false, false, true));
+		assertFalse("in a raid the room goes on by itself", BossAway.resumable(true, false, false, true));
+		assertFalse("an add: its boss's room is what's resumed", BossAway.resumable(false, true, false, true));
+		assertFalse("dead", BossAway.resumable(false, false, true, true));
+		assertFalse("never hurt: nothing to carry on", BossAway.resumable(false, false, false, false));
 	}
 
 	@Test
@@ -82,7 +81,7 @@ public class BossResumeTest
 	public void aCountParkedAtALogoutComesBackOnTheSameNpcAndWorld()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(34772, VEN, 850, 18756);
+		ShortForms.setTableMaxHp(h, 34772, VEN, 850, 18756);
 		h.damage(34772, VEN, 688, 18950);
 		h.park(34772, 557, PvmPerformancePlugin.HELD_OUTSIDE_RAID, 641);
 		h.clear();
@@ -102,21 +101,21 @@ public class BossResumeTest
 		// Her bar rose by 1 every 20 ticks; [22359] 418 at the death, [22699] 405 on the return with 17 steps due: 30 taken
 		// by someone else meanwhile.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(39812, VEN, 850, 22203);
+		ShortForms.setTableMaxHp(h, 39812, VEN, 850, 22203);
 		h.damage(39812, VEN, 431, 22355);
 		h.hud(39812, VEN, 419, 850, 22355, true);
 		h.regenerate(39812, 22355);
 		// The bar seen rising on its own: the phase.
 		h.hud(39812, VEN, 420, 850, 22359, true);
-		assertTrue(h.regenerated(39812) >= 1);
-		final int before = h.regenerated(39812);
-		final int damageBefore = h.damageCounted(39812);
+		assertTrue(ShortForms.regenerated(h, 39812) >= 1);
+		final int before = ShortForms.regenerated(h, 39812);
+		final int damageBefore = ShortForms.damageCounted(h, 39812);
 		// Held: no ticks asked about. The return's reading, settled at that tick's end.
 		h.hud(39812, VEN, 405, 850, 22699, true);
 		h.regenerate(39812, 22699);
-		assertEquals("its 20-tick steps through the gap", 17, h.regenerated(39812) - before);
-		assertEquals("the rest taken by someone else", 32, h.damageCounted(39812) - damageBefore);
-		assertEquals(32, h.unseenDamage(39812));
+		assertEquals("its 20-tick steps through the gap", 17, ShortForms.regenerated(h, 39812) - before);
+		assertEquals("the rest taken by someone else", 32, ShortForms.damageCounted(h, 39812) - damageBefore);
+		assertEquals(32, ShortForms.unseenDamage(h, 39812));
 		assertEquals(405, h.countedRemaining(39812));
 	}
 
@@ -125,13 +124,13 @@ public class BossResumeTest
 	{
 		// [18978] 173 to [19319] 195 across a logout: 22 regained over 341 ticks the game counted as fewer.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(34772, VEN, 850, 18756);
+		ShortForms.setTableMaxHp(h, 34772, VEN, 850, 18756);
 		h.damage(34772, VEN, 677, 18970);
 		h.hud(34772, VEN, 173, 850, 18970, true);
 		h.regenerate(34772, 18970);
 		h.hud(34772, VEN, 195, 850, 19319, true);
 		h.regenerate(34772, 19319);
-		assertEquals(22, h.regenerated(34772));
+		assertEquals(22, ShortForms.regenerated(h, 34772));
 		assertEquals(195, h.countedRemaining(34772));
 	}
 }

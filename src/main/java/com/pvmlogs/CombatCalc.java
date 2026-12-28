@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.pvmlogs.BossRules.ModifierRule;
 import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
@@ -16,7 +15,6 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 import javax.inject.Inject;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.NPC;
@@ -45,7 +43,6 @@ import net.runelite.client.util.Text;
  * known. Formulae and prayer multipliers follow the LlemonDuck dps-calculator
  * (BSD-2), (c) Paul Norton.
  */
-@Slf4j
 class CombatCalc
 {
 	enum Style
@@ -175,20 +172,20 @@ class CombatCalc
 	private GearBonus computeGearBonus(int npcId)
 	{
 		return gearBonuses.compute(gear(), attackStyle(), monsters.get(npcId), npcId, castSpell(),
-			slayerVerdict(npcId).onTask);
+			slayerVerdict(npcId));
 	}
 
 	// What the on-task verdict was worked out from: the slayer varps, the boss id and the npc. Recomputed only when one of
 	// them moves, since the task name comes from the game's tables.
 	private String slayerKey;
-	private SlayerTasks.Verdict slayerVerdictMemo;
+	private boolean slayerVerdictMemo;
 
 	/**
 	 * Whether this npc is the player's slayer task, for the slayer helmet and
 	 * black mask (T-015). Read from the game as RuneLite's Slayer plugin does;
 	 * when it cannot be told, assumed on task, as the old setting's default was.
 	 */
-	SlayerTasks.Verdict slayerVerdict(int npcId)
+	boolean slayerVerdict(int npcId)
 	{
 		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
 		int taskId = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
@@ -199,14 +196,14 @@ class CombatCalc
 		final int master = client.getVarbitValue(VarbitID.SLAYER_MASTER);
 		String key = count + "/" + taskId + "/" + bossId + "/" + area + "/" + master + "/" + npcId + "/"
 			+ slayerWatch.learned().size();
-		if (!key.equals(slayerKey) || slayerVerdictMemo == null)
+		if (!key.equals(slayerKey))
 		{
 			slayerKey = key;
 			NPCComposition npc = npcId < 0 ? null : client.getNpcDefinition(npcId);
 			String taskName = count > 0 ? slayerTaskName(taskId, bossId) : null;
 			String areaName = count > 0 && area > 0 ? slayerAreaName(area) : null;
 			slayerWatch.noteTask(taskName, SlayerTasks.inWilderness(master, areaName), count);
-			slayerVerdictMemo = SlayerTasks.verdict(count, taskName, npc == null ? null : npc.getName(), area, master,
+			slayerVerdictMemo = SlayerTasks.onTask(count, taskName, npc == null ? null : npc.getName(), master,
 				areaName, slayerWatch.learned());
 		}
 		return slayerVerdictMemo;
@@ -245,12 +242,12 @@ class CombatCalc
 	void onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
 	{
 		NPCComposition def = npc.getTransformedComposition();
-		slayerWatch.onDeath(npc.getId(), def != null ? def.getName() : npc.getName(), mine, tick);
+		slayerWatch.onDeath(def != null ? def.getName() : npc.getName(), mine, tick);
 	}
 
 	void onSlayerTick(int tick)
 	{
-		slayerWatch.onTick(tick);
+		slayerWatch.check(tick);
 	}
 
 	// The name of Konar's area from the game's tables, as RuneLite's Slayer plugin reads it. Null when they cannot be
@@ -1282,44 +1279,14 @@ class CombatCalc
 	}
 
 	/**
-	 * One ordinary attack's damage as moments, by its shape. The max may carry a
-	 * fraction (a chance-based bonus folded in as its average), kept wherever the
-	 * roll is uncapped as {@link #ordinaryMoments} keeps it; each hitsplat is held
-	 * to the cap on its own, as the scythe's always have been.
+	 * One ordinary attack's damage as moments, by its shape. The max may carry a fraction (a chance-based bonus folded in as
+	 * its average), kept wherever the roll is uncapped. Each hitsplat rolls its own accuracy and damage and is on its own for:
+	 * the cap; a successful 0 pushed up to 1 where {@code push} (T-156); the target's flat armour, {@code shift} (T-203); a
+	 * boss cap that re-rolls ({@code reroll}, Integer.MAX_VALUE for none, T-226), lowering its max to it; and a miss showing
+	 * {@code missDeals} (the Hueycoatl's tail: 1). The dual macuahuitl's second hitsplat comes only after a first that landed;
+	 * a first that missed shows both as misses (Eric's tail: XP 2 for a 1 and a 1).
 	 *
 	 * @param scytheHits the scythe's hits on this target; read by {@link OrdinaryShape#SCYTHE} alone
-	 */
-	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap)
-	{
-		return shapeMoments(shape, averageMax, accuracy, scytheHits, cap, true);
-	}
-
-	/**
-	 * As above, each hitsplat's successful 0 pushed up to 1 where {@code push} (T-156): every hitsplat rolls its own
-	 * accuracy and damage, so each has its own 0 to push.
-	 */
-	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
-		boolean push)
-	{
-		return shapeMoments(shape, averageMax, accuracy, scytheHits, cap, push, 0);
-	}
-
-	/**
-	 * As above, with the target's flat armour as {@code shift} on every hitsplat that lands (T-203; OSRS Wiki, Flat armour:
-	 * "applied to each hitsplat separately"): each of a scythe's three, both halves of a split, both of the dual
-	 * macuahuitl's, each arrow and throw.
-	 */
-	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
-		boolean push, int shift)
-	{
-		return shapeMoments(shape, averageMax, accuracy, scytheHits, cap, push, shift, Integer.MAX_VALUE, 0);
-	}
-
-	/**
-	 * As above, T-226: with a boss cap that re-rolls ({@code reroll}, Integer.MAX_VALUE for none) lowering each hitsplat's
-	 * max to it, and a missed hitsplat showing {@code missDeals} (the Hueycoatl's tail: 1). The dual macuahuitl's second
-	 * hitsplat comes only after a first that landed; a first that missed shows both as misses (Eric's tail: XP 2 for a
-	 * 1 and a 1).
 	 */
 	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
 		boolean push, int shift, int reroll, int missDeals)
@@ -1372,15 +1339,6 @@ class CombatCalc
 			lowered[i] = Math.min(maxima[i], reroll);
 		}
 		return lowered;
-	}
-
-	/**
-	 * One successful hitsplat's damage roll from 0 to this max: keeping its fraction uncapped, whole under a cap; its 0
-	 * pushed up to 1 where {@code push} (T-156).
-	 */
-	private static DamageMoments roll(double max, int cap, boolean push)
-	{
-		return roll(max, cap, push, 0);
 	}
 
 	/**
@@ -1478,29 +1436,9 @@ class CombatCalc
 	}
 
 	/**
-	 * Ordinary hits, each with its own accuracy and damage roll, the max halving
-	 * (rounded down) from one to the next: one hit for most weapons, a scythe's
-	 * two or three. Uncapped, the roll keeps the max's fraction, as the average
-	 * always has.
+	 * Ordinary hits, each with its own accuracy and damage roll, the max halving (rounded down) from one to the next: one hit
+	 * for most weapons, a scythe's two or three. Uncapped, the roll keeps the max's fraction. The rest as {@link #shapeMoments}.
 	 */
-	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap)
-	{
-		return ordinaryMoments(averageMax, accuracy, hits, cap, true);
-	}
-
-	/** As above, each hit's successful 0 pushed up to 1 where {@code push} (T-156). */
-	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push)
-	{
-		return ordinaryMoments(averageMax, accuracy, hits, cap, push, 0);
-	}
-
-	/** As above, the target's flat armour as {@code shift} on each hit that lands (T-203). */
-	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift)
-	{
-		return ordinaryMoments(averageMax, accuracy, hits, cap, push, shift, Integer.MAX_VALUE, 0);
-	}
-
-	/** As above, T-226: each hit's max lowered to a re-rolling cap, and a missed hit showing {@code missDeals}. */
 	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift,
 		int reroll, int missDeals)
 	{
@@ -1957,12 +1895,6 @@ class CombatCalc
 	Spell recentManualCast()
 	{
 		return activeManualCast();
-	}
-
-	/** The tick the manual cast in hand was clicked, for its trace line (T-066); meaningless while there is none. */
-	int recentManualCastTick()
-	{
-		return manualCast.tick;
 	}
 
 	/**
@@ -2636,21 +2568,6 @@ class CombatCalc
 	static int nextScytheMax(int max)
 	{
 		return max / 2;
-	}
-
-	/**
-	 * The chance an attack lands at all, which is not its accuracy once one
-	 * attack is several hits: the measured side counts the swing once however
-	 * many connect, so this has to be the chance that any did.
-	 */
-	double landChance(int npcId)
-	{
-		double accuracy = hitChance(npcId);
-		if (accuracy < 0)
-		{
-			return accuracy;
-		}
-		return attackLandChance(accuracy, npcId);
 	}
 
 	/** {@link #landChance(int)} at a given accuracy: the weapon's ordinary shape decides how its rolls combine (T-032). */
@@ -3365,31 +3282,17 @@ class CombatCalc
 	static final int LIGHTNING_MAX = 16;
 
 	/**
-	 * A special whose hit brings a second splat of the player's own when it
-	 * lands (T-037; wiki, read 2026-10-27), with the hit's damage roll and that
-	 * splat both behind the one accuracy roll:
+	 * A special whose hit brings a second splat of the player's own when it lands (T-037; wiki, read 2026-10-27), with the
+	 * hit's damage roll and that splat both behind the one accuracy roll:
 	 * <ul>
-	 * <li>Blood Sacrifice (ancient godsword): 25, eight ticks later, "unless the
-	 * target has moved 5 or more tiles away", which is assumed not to happen;</li>
-	 * <li>Saradomin's Lightning (Saradomin sword): 1 to 16 Magic damage on the
-	 * same attack; "If the melee attack misses, then the Magic attack will also
-	 * fail". The wiki doesn't say whether it rolls its own accuracy, so it is
-	 * taken to land whenever the melee hit does.</li>
+	 * <li>Blood Sacrifice (ancient godsword): 25, eight ticks later, "unless the target has moved 5 or more tiles away", which
+	 * is assumed not to happen;</li>
+	 * <li>Saradomin's Lightning (Saradomin sword): 1 to 16 Magic damage on the same attack; "If the melee attack misses, then
+	 * the Magic attack will also fail". The wiki doesn't say whether it rolls its own accuracy, so it is taken to land
+	 * whenever the melee hit does.</li>
 	 * </ul>
-	 * Each splat is held to the per-hitsplat cap on its own.
+	 * Each splat is held to the per-hitsplat cap on its own. The push (T-156) and the flat armour (T-203) are the melee hit's.
 	 */
-	static DamageMoments withExtraSplat(int meleeMax, double accuracy, int cap, SpecialAttack spec)
-	{
-		return withExtraSplat(meleeMax, accuracy, cap, spec, true);
-	}
-
-	/** As above, the melee hit's successful 0 pushed up to 1 where {@code push} (T-156); the extra splat has none. */
-	static DamageMoments withExtraSplat(int meleeMax, double accuracy, int cap, SpecialAttack spec, boolean push)
-	{
-		return withExtraSplat(meleeMax, accuracy, cap, spec, push, 0);
-	}
-
-	/** As above, the target's flat armour on the melee hit (T-203); the extra splat isn't the weapon's hit. */
 	static DamageMoments withExtraSplat(int meleeMax, double accuracy, int cap, SpecialAttack spec, boolean push,
 		int shift)
 	{
@@ -3461,30 +3364,15 @@ class CombatCalc
 	static double specAverage(int[] hitMaxima, double accuracy, double minFraction,
 		int flatMinimum, int cap)
 	{
-		return specMoments(hitMaxima, accuracy, minFraction, flatMinimum, cap, false).mean;
+		return specMoments(hitMaxima, accuracy, minFraction, flatMinimum, cap, false, true, 0).mean;
 	}
 
 	/**
-	 * {@link #specAverage}'s special as moments. The average is the same either
-	 * way; the spread is not: with {@code sharedRoll} (the abyssal dagger) one
-	 * accuracy roll lands every hitsplat or none, otherwise each hitsplat rolls
-	 * its own, as {@link #specialAttackLandChance} counts them. Each hitsplat's
-	 * damage is its own roll.
+	 * A special's damage as moments: with {@code sharedRoll} (the abyssal dagger) one accuracy roll lands every hitsplat or
+	 * none, otherwise each rolls its own, as {@link #specialAttackLandChance} counts them. Each hitsplat's damage is its own
+	 * roll, its successful 0 pushed up to 1 where {@code push} (T-156; a floor above 0 has none), the target's flat armour as
+	 * {@code shift} on each that lands (T-203).
 	 */
-	static DamageMoments specMoments(int[] hitMaxima, double accuracy, double minFraction,
-		int flatMinimum, int cap, boolean sharedRoll)
-	{
-		return specMoments(hitMaxima, accuracy, minFraction, flatMinimum, cap, sharedRoll, true);
-	}
-
-	/** As above, each hitsplat's successful 0 pushed up to 1 where {@code push} (T-156): a floor above 0 has none. */
-	static DamageMoments specMoments(int[] hitMaxima, double accuracy, double minFraction,
-		int flatMinimum, int cap, boolean sharedRoll, boolean push)
-	{
-		return specMoments(hitMaxima, accuracy, minFraction, flatMinimum, cap, sharedRoll, push, 0);
-	}
-
-	/** As above, the target's flat armour as {@code shift} on each hitsplat that lands (T-203). */
 	static DamageMoments specMoments(int[] hitMaxima, double accuracy, double minFraction,
 		int flatMinimum, int cap, boolean sharedRoll, boolean push, int shift)
 	{
@@ -3979,7 +3867,7 @@ class CombatCalc
 		{
 			MagicDamage m = new MagicDamage();
 			Spell spell = castSpell();
-			boolean onTask = slayerVerdict(npcId).onTask;
+			boolean onTask = slayerVerdict(npcId);
 			m.base = magicBase(spell, onTask);
 			m.percent = magicDamagePercent(spell);
 			m.weaknessPercent = elementalWeakness(npcId);
@@ -4204,7 +4092,7 @@ class CombatCalc
 	 * The bows and crossbows that make their own ammunition, so the ammo slot is
 	 * only being carried rather than drawn from.
 	 */
-	private static final Set<Integer> AMMOLESS_BOWS = ammolessBows();
+	static final Set<Integer> AMMOLESS_BOWS = ammolessBows();
 
 	// The crystal bow and every bow of faerdhinen, colours included (T-056: the Crwys, Meilyr, Amlodd, Deadman and BR bows
 	// were missing, so their ammo slot was summed into the max), and the charged webweaver bow.
@@ -4213,12 +4101,6 @@ class CombatCalc
 		Set<Integer> bows = new HashSet<>(GearBonusCalc.CRYSTAL_BOWS);
 		bows.add(ItemID.WILD_CAVE_WEBWEAVER_CHARGED);
 		return Collections.unmodifiableSet(bows);
-	}
-
-	/** Whether this weapon makes its own ammunition, so the ammo slot is only carried. */
-	static boolean isAmmoless(int weapon)
-	{
-		return AMMOLESS_BOWS.contains(weapon);
 	}
 
 	/**

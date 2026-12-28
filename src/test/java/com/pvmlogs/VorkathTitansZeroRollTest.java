@@ -15,7 +15,7 @@ public class VorkathTitansZeroRollTest
 	private static DrainRule.Target vorkath(int defence)
 	{
 		// Defence, Magic, magic defence bonus, Attack, Strength, Ranged.
-		return new DrainRule.Target(defence, 150, 240, 560, 308, 308, 0, 0, false, false, false, false);
+		return ShortForms.target(defence, 150, 240, 560, 308, 308, 0, 0, false, false, false, false);
 	}
 
 	@Test

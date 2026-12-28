@@ -13,7 +13,7 @@ public class SlayerTasksDataTest
 	@Test
 	public void everyTaskMatchesAsTheOldTable()
 	{
-		assertEquals(SlayerTasksOld.size(), SlayerTasks.size());
+		assertEquals(SlayerTasksOld.size(), GameData.array("slayer-tasks.json", "tasks").size());
 		final List<String> tasks = new ArrayList<>();
 		final List<String> npcs = new ArrayList<>();
 		for (JsonElement e : GameData.array("slayer-tasks.json", "tasks"))

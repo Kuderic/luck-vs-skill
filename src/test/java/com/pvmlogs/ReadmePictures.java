@@ -86,7 +86,7 @@ public final class ReadmePictures
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
 		// T-280: the card and Damage, cut above Tools, so it sits beside the party picture at about its height.
-		return upTo(panel.fightTab(), 1);
+		return upTo(panel.fightTab, 1);
 	}
 
 	// ---- Overlays ----
@@ -316,13 +316,13 @@ public final class ReadmePictures
 				// Short idle stretches, and a bite to eat in each.
 				if (tick % 61 >= 57)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					cooldown = 0;
 					continue;
 				}
 				if (cooldown > 0)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					cooldown--;
 					continue;
 				}
@@ -335,11 +335,11 @@ public final class ReadmePictures
 				}
 				final boolean special = hammers == null && attacks % 15 == 0;
 				fight.recordAttackMade();
-				line.describeLatest(special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
+				ShortForms.describeLatest(line, special ? "Burning claws" : "Abyssal tentacle", special ? ItemID.BONE_CLAWS
 					: ItemID.ABYSSAL_TENTACLE, null, FightTimeline.Style.MELEE, tick);
 				if (special)
 				{
-					line.markLatestSpecial();
+					ShortForms.markLatestSpecial(line);
 				}
 				// Vardorvis at full HP blocks about half of a tentacle's swings (08-boss-stats.md: 54% at full HP).
 				final int maxHit = special ? 48 : TENTACLE_MAX;
@@ -360,8 +360,8 @@ public final class ReadmePictures
 		private void hammer(boolean lands, long now)
 		{
 			fight.recordAttackMade();
-			line.describeLatest("Dragon warhammer", ItemID.DRAGON_WARHAMMER, null, FightTimeline.Style.MELEE, tick);
-			line.markLatestSpecial();
+			ShortForms.describeLatest(line, "Dragon warhammer", ItemID.DRAGON_WARHAMMER, null, FightTimeline.Style.MELEE, tick);
+			ShortForms.markLatestSpecial(line);
 			fight.recordExpected(HAMMER_MAX, HAMMER_ACCURACY, HAMMER_ACCURACY * HAMMER_MAX / 2.0,
 				HAMMER_MAX * HAMMER_MAX / 12.0);
 			if (lands)

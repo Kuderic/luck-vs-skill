@@ -26,7 +26,7 @@ public class DrainTrackerTest
 
 	private static DrainRule.Target boss()
 	{
-		return new DrainRule.Target(200, 150, 100, 200, 200, 100, 0, 0, false, false, false, false);
+		return ShortForms.target(200, 150, 100, 200, 200, 100, 0, 0, false, false, false, false);
 	}
 
 	private DrainTracker.Tracked bossState()
@@ -83,9 +83,9 @@ public class DrainTrackerTest
 		tracker.ownThrow(100, SpecialWeapon.BANDOS_GODSWORD, BOSS, BOSS_ID, "Boss", 101, boss(), false);
 		tracker.ownSplat(OTHER, 101, 60);
 		tracker.tick(101);
-		assertEquals(1, tracker.pendingCount());
+		assertEquals(1, tracker.pending.size());
 		tracker.tick(102);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		assertEquals(200, bossState().state.defence);
 	}
 
@@ -100,9 +100,9 @@ public class DrainTrackerTest
 			100);
 		tracker.ownThrow(1572, SpecialWeapon.EYE_OF_AYAK, BOSS, BOSS_ID, "Yama", 1577, yama, false);
 		tracker.tick(1577);
-		assertEquals(1, tracker.pendingCount());
+		assertEquals(1, tracker.pending.size());
 		tracker.tick(1578);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		assertEquals(0, DrainRule.magicDefenceReduction(bossState().state, yama));
 	}
 
@@ -113,7 +113,7 @@ public class DrainTrackerTest
 		tracker.ownThrow(100, SpecialWeapon.EYE_OF_AYAK, BOSS, BOSS_ID, "Boss", 105, boss(), true);
 		tracker.tick(105);
 		tracker.tick(106);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		assertFalse(bossState().drained());
 		// And one whose splat came is matched as before, its damage the reduction.
 		tracker.ownThrow(200, SpecialWeapon.EYE_OF_AYAK, BOSS, BOSS_ID, "Boss", 205, boss(), true);
@@ -154,7 +154,7 @@ public class DrainTrackerTest
 		tracker.ownThrow(100, SpecialWeapon.TONALZTICS_OF_RALOS, BOSS, BOSS_ID, "Boss", 102, boss(), false);
 		tracker.ownSplat(BOSS, 102, 12);
 		tracker.tick(102);
-		assertEquals("waits for the second glaive", 1, tracker.pendingCount());
+		assertEquals("waits for the second glaive", 1, tracker.pending.size());
 		tracker.ownSplat(BOSS, 102, 0);
 		tracker.ownSplat(BOSS, 102, 3);
 		tracker.tick(102);
@@ -175,7 +175,7 @@ public class DrainTrackerTest
 	public void specialsThatDrainNothingAreLoggedAndLeft()
 	{
 		tracker.ownThrow(100, SpecialWeapon.BULWARK, BOSS, BOSS_ID, "Boss", 101, boss(), false);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, -1, -1, null, 101, null, false);
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, BOSS, BOSS_ID, "Boss", 101, null, false);
 		assertNull(bossState());
@@ -185,12 +185,10 @@ public class DrainTrackerTest
 	@Test
 	public void immuneAndFloorSkips()
 	{
-		final DrainRule.Target verzik = new DrainRule.Target(150, 300, 100, 400, 400, 1, 0, 0, true, false, false,
-			false);
+		final DrainRule.Target verzik = ShortForms.target(150, 300, 100, 400, 400, 1, 0, 0, true, false, false, false);
 		tracker.partyDrain(100, SpecialWeapon.DRAGON_WARHAMMER, 30, BOSS, BOSS_ID, "Verzik Vitur", verzik);
 		assertEquals(150, bossState().state.defence);
-		final DrainRule.Target nex = new DrainRule.Target(260, 230, 300, 315, 200, 100, 250, 0, false, false, false,
-			false);
+		final DrainRule.Target nex = ShortForms.target(260, 230, 300, 315, 200, 100, 250, 0, false, false, false, false);
 		tracker.partyDrain(100, SpecialWeapon.BANDOS_GODSWORD, 40, OTHER, 11278, "Nex", nex);
 		tracker.partyDrain(101, SpecialWeapon.BANDOS_GODSWORD, 40, OTHER, 11278, "Nex", nex);
 		final DrainTracker.Tracked n = tracker.tracked(OTHER);
@@ -235,9 +233,9 @@ public class DrainTrackerTest
 	{
 		tracker.partyDrain(100, SpecialWeapon.DRAGON_WARHAMMER, 25, BOSS, BOSS_ID, "Boss", boss());
 		tracker.ownThrow(103, SpecialWeapon.SEERCULL, BOSS, BOSS_ID, "Boss", 106, boss(), false);
-		tracker.forget(BOSS);
+		ShortForms.forget(tracker, BOSS);
 		assertNull(bossState());
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 	}
 
 	/** A party hammer, the player's missed and landed ones, and a party godsword, in order. */
@@ -263,10 +261,10 @@ public class DrainTrackerTest
 	{
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, BOSS, BOSS_ID, "Boss", 101, boss(), false);
 		tracker.tick(101);
-		assertEquals(1, tracker.pendingCount());
+		assertEquals(1, tracker.pending.size());
 		tracker.ownSplat(BOSS, 102, 40);
 		tracker.tick(102);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		assertEquals(200, bossState().state.defence);
 	}
 
@@ -316,8 +314,7 @@ public class DrainTrackerTest
 		tracker.ownThrow(100, SpecialWeapon.DRAGON_WARHAMMER, BOSS, BOSS_ID, "Boss", 101, boss(), false);
 		tracker.ownSplat(BOSS, 101, 34);
 		tracker.tick(101);
-		final DrainRule.Target enraged = new DrainRule.Target(235, 178, 100, 200, 200, 100, 0, 0, false, false, false,
-			false);
+		final DrainRule.Target enraged = ShortForms.target(235, 178, 100, 200, 200, 100, 0, 0, false, false, false, false);
 		tracker.changed(BOSS, BOSS_ID + 1, "Boss", enraged, false);
 		// T-228: what was taken off carries (200 - 140 = 60), not the level left: 235 - 60.
 		assertEquals(175, bossState().state.defence);
@@ -381,8 +378,8 @@ public class DrainTrackerTest
 	@Test
 	public void aFormChangeCarriesTheReduction()
 	{
-		final DrainRule.Target serpentine = new DrainRule.Target(300, 300, 0, 1, 1, 1, 0, 0, false, false, false, false);
-		final DrainRule.Target tanzanite = new DrainRule.Target(300, 300, 50, 1, 1, 1, 0, 0, false, false, false, false);
+		final DrainRule.Target serpentine = ShortForms.target(300, 300, 0, 1, 1, 1, 0, 0, false, false, false, false);
+		final DrainRule.Target tanzanite = ShortForms.target(300, 300, 50, 1, 1, 1, 0, 0, false, false, false, false);
 		final DrainRule.State hit = DrainRule.apply(DrainRule.State.of(serpentine), SpecialWeapon.EYE_OF_AYAK, 30, true,
 			serpentine).after;
 		final DrainRule.State onto = DrainTracker.within(hit, serpentine, tanzanite);

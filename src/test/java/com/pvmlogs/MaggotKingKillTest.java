@@ -94,7 +94,7 @@ public class MaggotKingKillTest
 			if (shots < between.length - 1)
 			{
 				final int attempts = king.getAttempts();
-				king.recordTickSpent();
+				ShortForms.recordTickSpent(king);
 				assertEquals(attempts, king.getAttempts());
 				shots++;
 			}
@@ -178,10 +178,10 @@ public class MaggotKingKillTest
 		final List<BossRules.ModifierRule> atSplat = tracker.applying(KING_INDEX, rules, KING, "MELEE", 1432, 1433, false,
 			nowhere);
 		// The axe's 53 (the log's [458]) is 79 in the punish, and the crush defence roll is cut to 15%.
-		assertEquals(79, ModifierTracker.max(atThrow, 53));
+		assertEquals(79, ShortForms.max(atThrow, 53));
 		final int defenceRoll = (200 + 9) * (45 + 64);
 		assertEquals(defenceRoll * 15 / 100, ModifierTracker.defenceRoll(atThrow, "CRUSH", defenceRoll));
-		assertEquals(53, ModifierTracker.max(atSplat, 53));
+		assertEquals(53, ShortForms.max(atSplat, 53));
 		assertEquals(defenceRoll, ModifierTracker.defenceRoll(atSplat, "CRUSH", defenceRoll));
 
 		// recordAttackObserved marks it a punish; sampleExpected then scores it from the throw's row, not the splat's figures.
@@ -190,7 +190,7 @@ public class MaggotKingKillTest
 			RULES.forNpc(KING).meleePunish.afterTicks));
 		assertEquals(1431, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, false, true, true, 1431, 1432));
 		final double[] row = new double[PvmPerformancePlugin.EXP_WIDTH];
-		row[PvmPerformancePlugin.EXP_MAX] = ModifierTracker.max(atThrow, 53);
+		row[PvmPerformancePlugin.EXP_MAX] = ShortForms.max(atThrow, 53);
 		row[PvmPerformancePlugin.EXP_ACCURACY] = 0.9;
 		row[PvmPerformancePlugin.EXP_NPC_ID] = KING;
 		assertTrue(PvmPerformancePlugin.scoresFromRow(false, false, true, false, row, KING));
@@ -247,7 +247,7 @@ public class MaggotKingKillTest
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(axe, 470));
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(null, 469));
 		final AttackSplats.Burst special = new AttackSplats.Burst(467, 468, AttackSplats.ONE, AttackSplats.ONE, true);
-		final AttackSplats scythe = AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
+		final AttackSplats scythe = ShortForms.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
 		assertTrue(scythe.count > 1);
 		final AttackSplats.Burst threeSplats = new AttackSplats.Burst(467, 468, scythe, scythe, false);
 		assertFalse(PvmPerformancePlugin.secondSplatIsOwnAttack(special, 469));

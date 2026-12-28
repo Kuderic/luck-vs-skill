@@ -72,10 +72,10 @@ public class VorkathAcidTest
 		final List<BossRules.ModifierRule> acid = landing(spat(), SPIT + 10);
 		assertEquals("acid halves it", acid.get(0).name);
 		assertTrue(acid.get(0).hiddenLive);
-		assertEquals(31, ModifierTracker.max(acid, 63));
+		assertEquals(31, ShortForms.max(acid, 63));
 		// Ruby procs seen in the window: 40 where the proc was 81, 44 where it was 89.
-		assertEquals(40, ModifierTracker.max(acid, 81));
-		assertEquals(44, ModifierTracker.max(acid, 89));
+		assertEquals(40, ShortForms.max(acid, 81));
+		assertEquals(44, ShortForms.max(acid, 89));
 		// The ordinary average: each roll 0 to 63 (a landed 0 pushed to 1) halved, rounded down, at the accuracy.
 		double sum = 0;
 		for (int roll = 0; roll <= 63; roll++)

@@ -197,8 +197,8 @@ public class GearBonusRewriteTest
 			final String[] buffs = old.describeBuffs().split("; charge ");
 			assertEquals(at, buffs[0].startsWith("mark of darkness UP"), now.mark.isUp());
 			assertEquals(at, buffs[1].startsWith("UP"), now.charge.isUp());
-			assertTrue(at, !now.mark.isUp() || buffs[0].endsWith("ends tick " + now.mark.endTick() + ")"));
-			assertTrue(at, !now.charge.isUp() || buffs[1].endsWith("ends tick " + now.charge.endTick() + ")"));
+			assertTrue(at, !now.mark.isUp() || buffs[0].endsWith("ends tick " + ShortForms.endTick(now.mark) + ")"));
+			assertTrue(at, !now.charge.isUp() || buffs[1].endsWith("ends tick " + ShortForms.endTick(now.charge) + ")"));
 			assertEquals(at, GearBonusCalcOld.voidTier(style.getAttackType(), gear),
 				GearBonusCalc.voidTier(style.getAttackType(), gear));
 			assertEquals(at, Arrays.toString(GearBonusCalcOld.golembane(style.getAttackType(), npc,

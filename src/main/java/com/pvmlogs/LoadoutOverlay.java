@@ -316,12 +316,6 @@ class LoadoutOverlay extends OverlayPanel
 			}
 			return value;
 		}
-
-		/** How many times it has built, for tests. */
-		int builds()
-		{
-			return builds;
-		}
 	}
 
 	/** The width the player saved for the panel, or {@link #MAX_WIDTH} when they haven't resized it. */

@@ -1,11 +1,13 @@
 # The token gate's budget for the `slim` line (T-235): scripts/token_gate.py check fails above this number.
 # It counts as scripts/hub-token-count.py does (cl100k, src/main/java, comments removed).
-# Set to the line's count when `slim` is cut from master; the Orchestrator lowers it as the cuts land,
-# to 180,000 by release (about 171k by the hub's bot, whose automatic review stops at 200k).
+# Set to the line's count when `slim` is cut from master; the Orchestrator sets it
+# (the hub's bot reads about 5% lower, and its automatic review stops at 200k).
 # On master it is only shown, never enforced: master's count on 5d1123b was 531,397.
 # T-242 (end of wave 2): slim's count 353,231, rounded up to the next 1,000.
 # T-249 part 1: slim's count 258,960 at e0a557c, rounded up to the next 1,000.
 # T-249 part 2: slim's count 231,287 at a423840, rounded up to the next 1,000.
 # T-259 (the 21:55 note): slim's count 206,066 at 0663470 (after T-258), rounded up to the next 1,000.
 # T-264: raised by the Orchestrator for a raid partner's draining special (Eric, 2026-12-11), from 207,000.
-208,000
+# T-324: slim's count 187,610 with the unused code out, set to 190,000 by the Orchestrator. A ceiling only since then:
+# a PR may raise the count under it (Eric, 2026-12-28).
+190,000

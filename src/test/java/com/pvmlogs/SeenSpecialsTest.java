@@ -40,13 +40,13 @@ public class SeenSpecialsTest
 	/** Olm's left claw as a party of 3 leaves it: Defence 178, no floor (master's test). */
 	private static DrainRule.Target claw()
 	{
-		return new DrainRule.Target(178, 178, 200, 250, 250, 250, 0, 0, false, false, false, false);
+		return ShortForms.target(178, 178, 200, 250, 250, 250, 0, 0, false, false, false, false);
 	}
 
 	/** Tekton (209 for a party of 3): a missed warhammer still takes 5% (master's test). */
 	private static DrainRule.Target tekton()
 	{
-		return new DrainRule.Target(209, 209, 0, 1, 1, 1, 0, 0, false, false, true, false);
+		return ShortForms.target(209, 209, 0, 1, 1, 1, 0, 0, false, false, true, false);
 	}
 
 	private void ticks(int from, int to)
@@ -278,12 +278,12 @@ public class SeenSpecialsTest
 			tick = 27325;
 			drain.onOthersHitsplat(zebak, 7);
 			drain.onGameTick();
-			assertEquals(50, drain.tracked(52536).state.defence);
+			assertEquals(50, ShortForms.tracked(drain, 52536).state.defence);
 			for (tick = 27326; tick <= 27581; tick++)
 			{
 				drain.onGameTick();
 			}
-			assertEquals(52, drain.tracked(52536).state.defence);
+			assertEquals(52, ShortForms.tracked(drain, 52536).state.defence);
 		}
 		finally
 		{
@@ -374,7 +374,7 @@ public class SeenSpecialsTest
 		{
 			drain.onGameTick();
 		}
-		assertEquals(60, drain.tracked(48797).state.defence);
+		assertEquals(60, ShortForms.tracked(drain, 48797).state.defence);
 	}
 
 	// ---- T-298: through the plugin's own animation hook, with no fight open ----
@@ -432,7 +432,7 @@ public class SeenSpecialsTest
 			{
 				drain.onGameTick();
 			}
-			assertEquals(50, drain.tracked(52536).state.defence);
+			assertEquals(50, ShortForms.tracked(drain, 52536).state.defence);
 			assertEquals(20, drain.drainedFrom(52536));
 		}
 		finally
@@ -458,14 +458,14 @@ public class SeenSpecialsTest
 		drain.onOthersHitsplat(zebak, 43);
 		drain.onOthersHitsplat(other, 0);
 		drain.onGameTick();
-		assertEquals(50, drain.tracked(52536).state.defence);
-		assertEquals(70, drain.tracked(52600).state.defence);
+		assertEquals(50, ShortForms.tracked(drain, 52536).state.defence);
+		assertEquals(70, ShortForms.tracked(drain, 52600).state.defence);
 		// Someone aimed at nothing, or not specialling: nothing waits.
 		animation(plugin, player("Partner", ItemID.DRAGON_WARHAMMER, AnimationID.DRAGON_WARHAMMER_SA_PLAYER, null));
 		animation(plugin, player("Partner", ItemID.DRAGON_WARHAMMER, AnimationID.HUMAN_ELDER_MAUL_ATTACK, zebak));
 		Field tracker = DefenceDrain.class.getDeclaredField("tracker");
 		tracker.setAccessible(true);
-		assertEquals(0, ((DrainTracker) tracker.get(drain)).pendingCount());
+		assertEquals(0, ((DrainTracker) tracker.get(drain)).pending.size());
 	}
 
 	/** A member's opener whose counter does send it: once (T-291), with no fight open. */
@@ -486,16 +486,16 @@ public class SeenSpecialsTest
 		drain.onOthersHitsplat(zebak, 31);
 		drain.onGameTick();
 		tick = 26272;
-		DrainRule.Target zebakTarget = new DrainRule.Target(70, 100, 0, 1, 1, 1, 50, 0, false, false, false, false);
-		assertEquals(1, tracker.pendingCount());
+		DrainRule.Target zebakTarget = ShortForms.target(70, 100, 0, 1, 1, 1, 50, 0, false, false, false, false);
+		assertEquals(1, tracker.pending.size());
 		tracker.partyDrain(tick, SpecialWeapon.DRAGON_WARHAMMER, 31, 52536, NpcID.TOA_ZEBAK, "Zebak", zebakTarget);
 		// The seen throw was still waiting out its grace (due 26271 + 3): the message took it, so it can't drain again.
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		for (; tick <= 26280; tick++)
 		{
 			drain.onGameTick();
 		}
-		assertEquals(50, drain.tracked(52536).state.defence);
+		assertEquals(50, ShortForms.tracked(drain, 52536).state.defence);
 	}
 
 	/** At an npc nobody then fights: its despawn leaves nothing, a throw still waiting included. */
@@ -514,6 +514,6 @@ public class SeenSpecialsTest
 			drain.onOthersHitsplat(zebak, 31);
 			drain.onGameTick();
 		}
-		assertNull(drain.tracked(52536));
+		assertNull(ShortForms.tracked(drain, 52536));
 	}
 }

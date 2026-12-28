@@ -67,10 +67,10 @@ final class SidePanelTargetExamples
 				{
 					clock[0] = t;
 					f.recordAttackMade();
-					line.describeLatest(st.name, st.itemId, null, st.style, t);
+					ShortForms.describeLatest(line, st.name, st.itemId, null, st.style, t);
 					if (st.special)
 					{
-						line.markLatestSpecial();
+						ShortForms.markLatestSpecial(line);
 					}
 					// T-309: a hit that can't miss at Yama's adds is a max hit every time: no spread (Eric's logs: sd 0.0).
 					f.recordExpected(st.maxHit, st.accuracy, st.expected, st.accuracy == 1 && name.equals("Yama") ? 0
@@ -83,7 +83,7 @@ final class SidePanelTargetExamples
 					for (int k = 1; k < st.speed; k++)
 					{
 						clock[0] = ++t;
-						f.recordTickSpent();
+						ShortForms.recordTickSpent(f);
 					}
 					t++;
 				}

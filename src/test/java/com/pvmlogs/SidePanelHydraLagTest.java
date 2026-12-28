@@ -61,7 +61,7 @@ public class SidePanelHydraLagTest
 				}
 				if (tick == 111 || tick == 116)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					continue;
 				}
 				// The shield phases: the Hydra can't be hurt, the ticks the rules excuse.
@@ -71,14 +71,14 @@ public class SidePanelHydraLagTest
 				}
 				if (cooldown > 0)
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 					cooldown--;
 					continue;
 				}
 				final boolean fast = tick >= 155;
 				attacks++;
 				fight.recordAttackMade();
-				line.describeLatest(fast ? "Toxic blowpipe" : "Dragon hunter crossbow", fast ? ItemID.TOXIC_BLOWPIPE
+				ShortForms.describeLatest(line, fast ? "Toxic blowpipe" : "Dragon hunter crossbow", fast ? ItemID.TOXIC_BLOWPIPE
 					: ItemID.DRAGON_HUNTER_CROSSBOW, null, FightTimeline.Style.RANGED, tick);
 				fight.recordExpected(fast ? 24 : 49, 0.79, fast ? 9.6 : 21.4, fast ? 64 : 230);
 				if (attacks % 6 != 0)
@@ -149,8 +149,8 @@ public class SidePanelHydraLagTest
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		h.run(6);
 		final PvmPerformancePanel p = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(h.input(rows, 0, false))));
-		final JComponent tab = p.fightTab();
-		final int builds = p.fightTab().builds();
+		final JComponent tab = p.fightTab;
+		final int builds = p.fightTab.builds;
 		// The client thread's read and copy of each update first; then Swing's side, the build, apply and paint, alone.
 		final List<SidePanelModel.Input> ins = new ArrayList<>();
 		while (h.tick < 212)
@@ -184,7 +184,7 @@ public class SidePanelHydraLagTest
 			f.both.add(a1 - a0 + paint);
 			f.updates++;
 		}
-		f.rebuilds += p.fightTab().builds() - builds;
+		f.rebuilds += p.fightTab.builds - builds;
 		h.kill();
 		final long b0 = System.nanoTime();
 		final PanelSnapshot dead = snapshot(h.input(rows, 0, true));

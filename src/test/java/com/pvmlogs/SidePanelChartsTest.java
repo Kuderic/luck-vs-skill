@@ -87,8 +87,7 @@ public class SidePanelChartsTest
 					current.recordAttackMade();
 					// Two weapons, by turns, so there's more than one row to add up.
 					attacks++;
-					r.store.of(current).describeLatest(attacks % 3 == 0 ? "Second weapon" : "First weapon", -1, null,
-						FightTimeline.Style.MELEE, Integer.parseInt(m.group(1)));
+					ShortForms.describeLatest(r.store.of(current), attacks % 3 == 0 ? "Second weapon" : "First weapon", -1, null, FightTimeline.Style.MELEE, Integer.parseInt(m.group(1)));
 				}
 				else if ((m = SCORED.matcher(body.trim())).find())
 				{
@@ -96,7 +95,7 @@ public class SidePanelChartsTest
 					final double variance = m.group(5) != null ? Double.parseDouble(m.group(5)) : average * average / 3;
 					if (m.group(1).equals("a SPECIAL"))
 					{
-						r.store.of(current).markLatestSpecial();
+						ShortForms.markLatestSpecial(r.store.of(current));
 					}
 					current.recordExpected(Integer.parseInt(m.group(2)), Double.parseDouble(m.group(3)), average, variance);
 				}
@@ -107,8 +106,7 @@ public class SidePanelChartsTest
 				}
 				else if ((m = AOE.matcher(body)).find())
 				{
-					current.recordExtraTarget(Integer.parseInt(m.group(1)), 0L, Boolean.parseBoolean(m.group(2)),
-						Boolean.parseBoolean(m.group(3)));
+					current.recordExtraTarget(Integer.parseInt(m.group(1)), 0L, Boolean.parseBoolean(m.group(3)));
 				}
 				else if ((m = SPENT.matcher(body)).find())
 				{
@@ -131,11 +129,11 @@ public class SidePanelChartsTest
 		for (Fight fight : r.fights)
 		{
 			final FightTimeline line = r.store.of(fight);
-			if (line == null || line.length() == 0 || fight.getAttacksMade() == 0)
+			if (line == null || line.length == 0 || fight.getAttacksMade() == 0)
 			{
 				continue;
 			}
-			final String what = log + ": " + fight.getTargetName() + " at " + line.startTick();
+			final String what = log + ": " + fight.getTargetName() + " at " + line.startTick;
 			final Encounter room = new Encounter(fight.encounterName(), null, 0L);
 			room.add(fight);
 			final FightTimeline.View view = FightTimeline.room(room, r.store);
@@ -156,7 +154,7 @@ public class SidePanelChartsTest
 				expected += w.expected;
 				attacks += w.attacks;
 			}
-			assertEquals(what + " row damage", fight.getDamageDealt(), rows + line.unattributedDamage());
+			assertEquals(what + " row damage", fight.getDamageDealt(), rows + ShortForms.unattributedDamage(line));
 			// Expectations that came before any attack of the fight was booked aren't any row's: the "not matched" row's.
 			final double unheld = fight.getSumExpectedAverageHit() - expected;
 			assertTrue(what + " row expected " + unheld, unheld > -1e-6);
@@ -171,7 +169,7 @@ public class SidePanelChartsTest
 			// The rows as shown: weapon rows, plus "not matched" exactly when damage is (T-258: expected alone shows none).
 			final PanelSnapshot.Sources sources = SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false, null);
 			final boolean unmatched = sources.rows.stream().anyMatch(s -> s.name.equals("Not matched to an attack"));
-			assertEquals(what + " unmatched row", line.unattributedDamage() != 0, unmatched);
+			assertEquals(what + " unmatched row", ShortForms.unattributedDamage(line) != 0, unmatched);
 			// So the rows, the unmatched one included, add up to the fight's damage and expected damage.
 			int shownDamage = 0;
 			for (PanelSnapshot.Source src : sources.rows)

@@ -163,7 +163,7 @@ public class MaxHitProcTest
 	{
 		// The ruby's branch is weighed in as it always was, the proc's 100 at its chance and the crossbow's roll otherwise:
 		// about the Hydra's expected 29.40 per attack at full health (Eric's log, max 54, acc 0.903, the diary's 6.6%).
-		final DamageMoments ordinary = CombatCalc.ordinaryMoments(54, 0.903, 1, Integer.MAX_VALUE, true);
+		final DamageMoments ordinary = ShortForms.ordinaryMoments(54, 0.903, 1, Integer.MAX_VALUE, true);
 		final DamageMoments scored = CombatCalc.rubyMoments(DIARY, EnchantedBolt.rubyDamage(1100), ordinary);
 		assertEquals(DIARY * 100 + (1 - DIARY) * ordinary.mean, scored.mean, 1e-12);
 		assertEquals(DIARY * 100 * 100 + (1 - DIARY) * ordinary.second, scored.second, 1e-9);

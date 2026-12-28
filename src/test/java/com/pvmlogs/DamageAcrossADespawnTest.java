@@ -23,7 +23,7 @@ public class DamageAcrossADespawnTest
 	public void aTargetFoughtAgainAfterThePlayersDeathKeepsItsCount()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, PORTAL, 242, 41160);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 41160);
 		health.damage(INDEX, PORTAL, 94, 41205);
 		// [41206]: despawned 8 ticks after his death; the fight ends with it alive, and every count is cleared.
 		health.park(INDEX, WORLD, RAID, 94);
@@ -32,7 +32,7 @@ public class DamageAcrossADespawnTest
 		final TargetHealth.Parked kept = health.unpark(INDEX, PORTAL, WORLD, RAID);
 		assertNotNull(kept);
 		assertEquals(94, kept.extra);
-		health.setTableMaxHp(INDEX, PORTAL, 242, 41253);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 41253);
 		health.damage(INDEX, PORTAL, 119, 41299);
 		health.park(INDEX, WORLD, RAID, 213);
 		health.clear();
@@ -43,33 +43,33 @@ public class DamageAcrossADespawnTest
 		health.unpark(INDEX, PORTAL, WORLD, RAID);
 		health.damage(INDEX, PORTAL, 3, 41446);
 		// RECONCILE at the kill sums the four pieces: 248 (the bar's 242 and T-154's opening splats), where it read 3.
-		assertEquals(248, health.damageCounted(INDEX));
+		assertEquals(248, ShortForms.damageCounted(health, INDEX));
 	}
 
 	@Test
 	public void anotherIndexAnotherWorldOrAnotherRaidStartsAfresh()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, PORTAL, 242, 0);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 0);
 		health.damage(INDEX, PORTAL, 94, 1);
 		health.park(INDEX, WORLD, RAID, 94);
 		health.clear();
 		assertNull(health.unpark(INDEX + 1, PORTAL, WORLD, RAID));
 		health.park(INDEX, WORLD, RAID, 94);
 		assertNull(health.unpark(INDEX, PORTAL, WORLD + 1, RAID));
-		health.setTableMaxHp(INDEX, PORTAL, 242, 0);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 0);
 		health.damage(INDEX, PORTAL, 94, 1);
 		health.park(INDEX, WORLD, RAID, 94);
 		health.clear();
 		assertNull(health.unpark(INDEX, PORTAL, WORLD, RAID + 1));
 		// Another npc on the index (an index reused).
-		health.setTableMaxHp(INDEX, PORTAL, 242, 0);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 0);
 		health.damage(INDEX, PORTAL, 94, 1);
 		health.park(INDEX, WORLD, RAID, 94);
 		health.clear();
 		assertNull(health.unpark(INDEX, NpcID.RAIDS_SCAVENGER_BEAST_A, WORLD, RAID));
 		// Gone for good (died, or found fresh on return): nothing parked is kept.
-		health.setTableMaxHp(INDEX, PORTAL, 242, 0);
+		ShortForms.setTableMaxHp(health, INDEX, PORTAL, 242, 0);
 		health.damage(INDEX, PORTAL, 94, 1);
 		health.park(INDEX, WORLD, RAID, 94);
 		health.forget(INDEX);
@@ -83,7 +83,7 @@ public class DamageAcrossADespawnTest
 		// cleared), then [44805] in the room labelled "· acid", 575 to its death. 604 against 600.
 		final int claw = NpcID.OLM_HAND_LEFT;
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(54443, claw, 600, 44555);
+		ShortForms.setTableMaxHp(health, 54443, claw, 600, 44555);
 		health.damage(54443, claw, 29, 44564);
 		health.park(54443, WORLD, RAID, 29);
 		health.clear();
@@ -91,6 +91,6 @@ public class DamageAcrossADespawnTest
 		health.damage(54443, claw, 2, 44700);
 		assertNotNull(health.unpark(54443, claw, WORLD, RAID));
 		health.damage(54443, claw, 575, 45030);
-		assertEquals(606, health.damageCounted(54443));
+		assertEquals(606, ShortForms.damageCounted(health, 54443));
 	}
 }

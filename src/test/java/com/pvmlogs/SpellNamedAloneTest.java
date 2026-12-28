@@ -83,7 +83,7 @@ public class SpellNamedAloneTest
 		final Map<String, SidePanelModel.WeaponRow> rows = new LinkedHashMap<>();
 		for (FightTimeline.Attack a : attacks)
 		{
-			SidePanelWeaponRows.add(rows, a);
+			SidePanelWeaponRows.add(rows, a, 0);
 		}
 		return new ArrayList<>(rows.values());
 	}

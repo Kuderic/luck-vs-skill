@@ -158,7 +158,7 @@ public class SidePanelDpsTest
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 			p.apply(new PanelSnapshot(t));
 			// T-248: the DPS line's figures drawn whole.
-			final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
+			final List<String> drawn = SidePanelProbe.drawn(p.fightTab);
 			assertTrue(scale + ": " + drawn, drawn.contains(t.card.dps)
 				&& drawn.contains(t.card.expDps));
 		}

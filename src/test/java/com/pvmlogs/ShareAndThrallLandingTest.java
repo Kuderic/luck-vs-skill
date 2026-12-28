@@ -34,10 +34,9 @@ public class ShareAndThrallLandingTest
 		fight.recordExpected(61, 0.84, 25.69, 393.4);
 		fight.recordDamageDealt(32, 1, true);
 		// The share, as recordExtraTarget books it with no roll of its own: no target, no hit, no expectation.
-		fight.recordExtraTarget(7, 2, false, false);
+		fight.recordExtraTarget(7, 2, false);
 		assertEquals(39, fight.getDamageDealt());
 		assertEquals(25.69, fight.getSumExpectedAverageHit(), 1e-9);
-		assertEquals(1, fight.resolvedTargets());
 		assertEquals(1, fight.getHits());
 	}
 
@@ -57,11 +56,10 @@ public class ShareAndThrallLandingTest
 		fight.recordDamageDealt(20, 1, true);
 		for (int i = 0; i < 2; i++)
 		{
-			fight.recordExtraTarget(15, 2, true, true);
+			fight.recordExtraTarget(15, 2, true);
 			fight.recordExpected(30, 0.9, 13.5, 80);
 		}
 		assertEquals(40.5, fight.getSumExpectedAverageHit(), 1e-9);
-		assertEquals(3, fight.resolvedTargets());
 	}
 
 	@Test

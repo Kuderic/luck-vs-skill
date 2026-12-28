@@ -21,11 +21,11 @@ public class HpLeftUnseenTest
 	public void aKillingBlowOnATargetHurtBeforeTheFightIsCapped()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, BEAST, 30, 5570);
+		ShortForms.setTableMaxHp(health, INDEX, BEAST, 30, 5570);
 		// [5570]: the fight opens with the beast's overhead bar at one step of 30: at most 1 left. The count had 30.
 		assertEquals(29, health.boundByRatio(INDEX, BEAST, 1, 30, 0, 5570));
 		assertEquals(1, health.remaining(INDEX, 5570));
-		assertEquals(29, health.unseenDamage(INDEX));
+		assertEquals(29, ShortForms.unseenDamage(health, INDEX));
 		// [5571]: his Zombie axe's 1 lands, the bar then empty: at most 0 left, and the 1 itself, which the count had.
 		assertEquals(0, health.boundByRatio(INDEX, BEAST, 0, 30, 1, 5571));
 		// Its expected, read at 30 left (max 45, 0.93, 18.59), capped at the 1 it had: at most 1.
@@ -55,7 +55,7 @@ public class HpLeftUnseenTest
 	public void theBarOnlyEverLowersTheCountAndAllowsForTheLandingSplat()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, BEAST, 30, 0);
+		ShortForms.setTableMaxHp(health, INDEX, BEAST, 30, 0);
 		health.damage(INDEX, BEAST, 20, 1);
 		// The bar at most 15 while the count says 10: the count stands.
 		assertEquals(0, health.boundByRatio(INDEX, BEAST, 15, 30, 0, 2));
@@ -68,8 +68,8 @@ public class HpLeftUnseenTest
 	public void aTargetWhoseBossBarIsReadIsUnchanged()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, NpcID.RAIDS_TEKTON_WAITING, 600, 5190, true);
-		health.hud(INDEX, NpcID.RAIDS_TEKTON_WAITING, 551, 590, 5191);
+		ShortForms.setTableMaxHp(health, INDEX, NpcID.RAIDS_TEKTON_WAITING, 600, 5190, true);
+		ShortForms.hud(health, INDEX, NpcID.RAIDS_TEKTON_WAITING, 551, 590, 5191);
 		// The boss bar is read: the overhead one changes nothing, and the bar's figures stand.
 		assertEquals(0, health.boundByRatio(INDEX, NpcID.RAIDS_TEKTON_WAITING, 1, 30, 0, 5192));
 		assertEquals(551, health.remaining(INDEX, 5192));
@@ -137,9 +137,9 @@ public class HpLeftUnseenTest
 	public void reconcileNamesAScaledFigure()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, NpcID.RAIDS_TEKTON_WAITING, 600, 0, true);
+		ShortForms.setTableMaxHp(health, INDEX, NpcID.RAIDS_TEKTON_WAITING, 600, 0, true);
 		assertEquals("raid-scaled", health.maxSource(INDEX));
-		health.setTableMaxHp(INDEX + 1, BEAST, 30, 0);
+		ShortForms.setTableMaxHp(health, INDEX + 1, BEAST, 30, 0);
 		assertEquals("table", health.maxSource(INDEX + 1));
 	}
 }

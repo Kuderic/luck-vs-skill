@@ -46,16 +46,16 @@ final class SidePanelHistoryExamples
 			}
 			else
 			{
-				f.recordExpected(40, 0.55, 12);
+				ShortForms.recordExpected(f, 40, 0.55, 12);
 			}
 		}
 		for (int i = 0; i < lost; i++)
 		{
-			f.recordTickSpent();
+			ShortForms.recordTickSpent(f);
 		}
 		for (int i = attacks + lost; i < ticks; i++)
 		{
-			f.recordTickSpent();
+			ShortForms.recordTickSpent(f);
 		}
 		// About 55% of attacks land, the damage spread over them, the luck on the last.
 		final int landed = Math.max(1, (int) Math.round(attacks * 0.55));
@@ -109,7 +109,7 @@ final class SidePanelHistoryExamples
 			f.recordExpected(45, 0.6, 14, 180);
 			for (int k = 0; k < 3; k++)
 			{
-				f.recordTickSpent();
+				ShortForms.recordTickSpent(f);
 			}
 		}
 		f.recordDamageDealt(damage > 0 ? damage : attacks * 14, start + attacks * 2400L, true);

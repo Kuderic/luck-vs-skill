@@ -184,8 +184,8 @@ public class SireAddLootReplayTest
 			assertTrue(fights.get(fights.size() - 1).isTargetDied());
 		}
 		// The time: 177 and 213 ticks, where the second kill read as its last 34 combat ticks of phase 3.
-		assertEquals(millis(8373 - 8196), first.encounter.durationMillis());
-		assertEquals(millis(399 - 186), second.encounter.durationMillis());
+		assertEquals(millis(8373 - 8196), ShortForms.durationMillis(first.encounter));
+		assertEquals(millis(399 - 186), ShortForms.durationMillis(second.encounter));
 		assertEquals(7, first.encounter.getFights().size());
 		assertEquals(10, second.encounter.getFights().size());
 	}

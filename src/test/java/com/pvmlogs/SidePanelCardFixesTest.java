@@ -30,7 +30,7 @@ public class SidePanelCardFixesTest
 	{
 		// Every tip on the tab, the card's (luck, DPS, the clock) with Damage's.
 		int tips = 0;
-		for (String tip : SidePanelProbe.tips(SidePanelProbe.panel(SidePanelKillCardExamples.allBadges()).fightTab()))
+		for (String tip : SidePanelProbe.tips(SidePanelProbe.panel(SidePanelKillCardExamples.allBadges()).fightTab))
 		{
 			tips++;
 			assertTrue(tip, tip.startsWith("<html>"));
@@ -46,8 +46,8 @@ public class SidePanelCardFixesTest
 	@Test
 	public void theHeaderHasItsHoverAndNothingToClick()
 	{
-		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab();
-		final SidePanelFold damage = tab.damage();
+		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab;
+		final SidePanelFold damage = tab.damage;
 		SidePanelProbe.draw(tab, 1);
 		assertEquals(SidePanelStyle.tip(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).damage.tooltip),
 			damage.getToolTipText(at(damage, 5)));

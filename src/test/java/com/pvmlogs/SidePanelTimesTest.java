@@ -71,11 +71,11 @@ public class SidePanelTimesTest
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		SidePanelProbe.draw(panel.fightTab(), 1);
+		SidePanelProbe.draw(panel.fightTab, 1);
 		// T-132 review: where "700 HP · solo · 3:31 pm" doesn't fit beside the clock, the time of day goes first, so
 		// the label stays. T-202: a room's header is its kill card, which may have the room for it.
 		String shown = null;
-		for (String x : SidePanelProbe.drawn(panel.fightTab()))
+		for (String x : SidePanelProbe.drawn(panel.fightTab))
 		{
 			shown = x.startsWith("700 HP") ? x : shown;
 		}

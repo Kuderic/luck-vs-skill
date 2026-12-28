@@ -37,11 +37,11 @@ public class MonsterStatsAliasTest
 	public void theOlmIsReadFromTheFormHeRisesIn()
 	{
 		// The three parts disagree on every defence they have, so each points at its OWN entry and never at a sibling.
-		assertEquals(NpcID.OLM_HAND_LEFT_SPAWNING, MonsterStatsProvider.aliasFor(NpcID.OLM_HAND_LEFT));
-		assertEquals(NpcID.OLM_HAND_RIGHT_SPAWNING, MonsterStatsProvider.aliasFor(NpcID.OLM_HAND_RIGHT));
-		assertEquals(NpcID.OLM_HEAD_SPAWNING, MonsterStatsProvider.aliasFor(NpcID.OLM_HEAD));
-		assertNotEquals(MonsterStatsProvider.aliasFor(NpcID.OLM_HAND_LEFT),
-			MonsterStatsProvider.aliasFor(NpcID.OLM_HAND_RIGHT));
+		assertEquals(NpcID.OLM_HAND_LEFT_SPAWNING, ShortForms.aliasFor(NpcID.OLM_HAND_LEFT));
+		assertEquals(NpcID.OLM_HAND_RIGHT_SPAWNING, ShortForms.aliasFor(NpcID.OLM_HAND_RIGHT));
+		assertEquals(NpcID.OLM_HEAD_SPAWNING, ShortForms.aliasFor(NpcID.OLM_HEAD));
+		assertNotEquals(ShortForms.aliasFor(NpcID.OLM_HAND_LEFT),
+			ShortForms.aliasFor(NpcID.OLM_HAND_RIGHT));
 	}
 
 	@Test
@@ -49,19 +49,19 @@ public class MonsterStatsAliasTest
 	{
 		// The data's "Phase 1" is the id she sits in before the fight; the fought form is the next one along. Her phases
 		// differ by an order of magnitude in defence, so this is the mapping least survivable if it drifts.
-		assertEquals(NpcID.VERZIK_INITIAL, MonsterStatsProvider.aliasFor(NpcID.VERZIK_PHASE1));
-		assertEquals(NpcID.VERZIK_INITIAL_HARD, MonsterStatsProvider.aliasFor(NpcID.VERZIK_PHASE1_HARD));
-		assertEquals(NpcID.VERZIK_INITIAL_STORY, MonsterStatsProvider.aliasFor(NpcID.VERZIK_PHASE1_STORY));
+		assertEquals(NpcID.VERZIK_INITIAL, ShortForms.aliasFor(NpcID.VERZIK_PHASE1));
+		assertEquals(NpcID.VERZIK_INITIAL_HARD, ShortForms.aliasFor(NpcID.VERZIK_PHASE1_HARD));
+		assertEquals(NpcID.VERZIK_INITIAL_STORY, ShortForms.aliasFor(NpcID.VERZIK_PHASE1_STORY));
 	}
 
 	@Test
 	public void tektonKeepsHisEnragedBonusesApartFromHisStandardOnes()
 	{
-		assertEquals(NpcID.RAIDS_TEKTON_WAITING, MonsterStatsProvider.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_STANDARD));
+		assertEquals(NpcID.RAIDS_TEKTON_WAITING, ShortForms.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_STANDARD));
 		assertEquals(NpcID.RAIDS_TEKTON_WALKING_ENRAGED,
-			MonsterStatsProvider.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED));
-		assertNotEquals(MonsterStatsProvider.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_STANDARD),
-			MonsterStatsProvider.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED));
+			ShortForms.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED));
+		assertNotEquals(ShortForms.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_STANDARD),
+			ShortForms.aliasFor(NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED));
 	}
 
 	@Test
@@ -69,28 +69,28 @@ public class MonsterStatsAliasTest
 	{
 		// Colour decides which defences apply and size decides how many times a scythe hits, so a settled nylocas must
 		// point at its own colour AND its own size, never at the other one.
-		assertEquals(NpcID.TOB_NYLOCAS_INCOMING_MELEE, MonsterStatsProvider.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MELEE));
+		assertEquals(NpcID.TOB_NYLOCAS_INCOMING_MELEE, ShortForms.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MELEE));
 		assertEquals(NpcID.TOB_NYLOCAS_BIG_INCOMING_MELEE,
-			MonsterStatsProvider.aliasFor(NpcID.TOB_NYLOCAS_BIG_FIGHTING_MELEE));
-		assertEquals(NpcID.TOB_NYLOCAS_INCOMING_MAGIC, MonsterStatsProvider.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MAGIC));
-		assertNotEquals(MonsterStatsProvider.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MELEE),
-			MonsterStatsProvider.aliasFor(NpcID.TOB_NYLOCAS_BIG_FIGHTING_MELEE));
+			ShortForms.aliasFor(NpcID.TOB_NYLOCAS_BIG_FIGHTING_MELEE));
+		assertEquals(NpcID.TOB_NYLOCAS_INCOMING_MAGIC, ShortForms.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MAGIC));
+		assertNotEquals(ShortForms.aliasFor(NpcID.TOB_NYLOCAS_FIGHTING_MELEE),
+			ShortForms.aliasFor(NpcID.TOB_NYLOCAS_BIG_FIGHTING_MELEE));
 	}
 
 	@Test
 	public void bothGuardiansReadFromTheOneThatIsListed()
 	{
 		assertEquals(NpcID.RAIDS_STONEGUARDIANS_LEFT,
-			MonsterStatsProvider.aliasFor(NpcID.RAIDS_STONEGUARDIANS_RIGHT));
+			ShortForms.aliasFor(NpcID.RAIDS_STONEGUARDIANS_RIGHT));
 		// The one that IS listed must not be aliased: it would send the lookup somewhere it never needed to go.
-		assertEquals(-1, MonsterStatsProvider.aliasFor(NpcID.RAIDS_STONEGUARDIANS_LEFT));
+		assertEquals(-1, ShortForms.aliasFor(NpcID.RAIDS_STONEGUARDIANS_LEFT));
 	}
 
 	@Test
 	public void nothingUnlistedIsAliased()
 	{
-		assertEquals(-1, MonsterStatsProvider.aliasFor(NpcIds.GOBLIN));
-		assertEquals(-1, MonsterStatsProvider.aliasFor(-1));
+		assertEquals(-1, ShortForms.aliasFor(NpcIds.GOBLIN));
+		assertEquals(-1, ShortForms.aliasFor(-1));
 	}
 
 	@Test
@@ -99,10 +99,10 @@ public class MonsterStatsAliasTest
 		// A chain would resolve to nothing: the lookup follows exactly one hop by design.
 		for (int npcId : ALIASED)
 		{
-			final int target = MonsterStatsProvider.aliasFor(npcId);
+			final int target = ShortForms.aliasFor(npcId);
 			assertTrue("id " + npcId + " has no alias", target > 0);
 			assertEquals("alias for " + npcId + " points at another alias", -1,
-				MonsterStatsProvider.aliasFor(target));
+				ShortForms.aliasFor(target));
 		}
 	}
 }

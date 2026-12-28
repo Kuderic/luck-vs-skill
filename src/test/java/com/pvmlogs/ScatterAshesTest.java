@@ -35,13 +35,13 @@ public class ScatterAshesTest
 		assertEquals(1, mods.size());
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.91), 0);
 		// 71 left of a flare's 140: the 71 it dealt, every time, no variance.
-		final DamageMoments at71 = ModifierTracker.moments(mods, new int[]{77}, ModifierTracker.accuracy(mods, 0.91), 71);
+		final DamageMoments at71 = ShortForms.moments(mods, new int[]{77}, ModifierTracker.accuracy(mods, 0.91), 71);
 		assertEquals(71, at71.mean, 1e-12);
 		assertEquals(0, at71.variance(), 1e-9);
 		// The one with 60 left: 60.
-		assertEquals(60, ModifierTracker.moments(mods, new int[]{77}, 1.0, 60).mean, 1e-12);
+		assertEquals(60, ShortForms.moments(mods, new int[]{77}, 1.0, 60).mean, 1e-12);
 		// Uncapped, the max: 77.
-		assertEquals(77, ModifierTracker.moments(mods, new int[]{77}, 1.0, Integer.MAX_VALUE).mean, 1e-12);
+		assertEquals(77, ShortForms.moments(mods, new int[]{77}, 1.0, Integer.MAX_VALUE).mean, 1e-12);
 		// Not for a melee special at the flare: its magic rule is magic only.
 		assertTrue(specialMods(VOID_FLARE, "MELEE").isEmpty());
 	}
@@ -52,7 +52,7 @@ public class ScatterAshesTest
 		final List<BossRules.ModifierRule> mods = specialMods(JUDGE, "MAGIC");
 		assertEquals(1, mods.size());
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.5), 0);
-		assertEquals(41, ModifierTracker.moments(mods, new int[]{41}, 1.0, 400).mean, 1e-12);
+		assertEquals(41, ShortForms.moments(mods, new int[]{41}, 1.0, 400).mean, 1e-12);
 		assertEquals(1, specialMods(JUDGE, "MELEE").size());
 	}
 
@@ -65,7 +65,7 @@ public class ScatterAshesTest
 			assertTrue(style, specialMods(YAMA, style).isEmpty());
 		}
 		// The rolled special's figures (the log's max 77 at 0.91) are the roll's, about 35.
-		final DamageMoments rolled = CombatCalc.specMoments(new int[]{77}, 0.91, 0, 0, Integer.MAX_VALUE, false);
+		final DamageMoments rolled = ShortForms.specMoments(new int[]{77}, 0.91, 0, 0, Integer.MAX_VALUE, false);
 		assertEquals(35.1, rolled.mean, 0.1);
 		assertTrue(rolled.variance() > 500);
 	}

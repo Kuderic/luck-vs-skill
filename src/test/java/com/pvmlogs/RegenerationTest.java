@@ -26,7 +26,7 @@ public class RegenerationTest
 	public void herKillReconcilesWithWhatSheRegained()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, CERBERUS, 600, 9724);
+		ShortForms.setTableMaxHp(h, INDEX, CERBERUS, 600, 9724);
 		int splat = 0;
 		int leftBeforeLast = -1;
 		for (int tick = 9724; tick <= 9799; tick++)
@@ -46,11 +46,11 @@ public class RegenerationTest
 				h.regenerate(INDEX, tick);
 			}
 		}
-		assertEquals(604, h.damageCounted(INDEX));
+		assertEquals(604, ShortForms.damageCounted(h, INDEX));
 		// 10 ticks after her first damage, then every 20: 9734, 9754, 9774, 9794.
-		assertEquals(4, h.regenerated(INDEX));
-		assertEquals(4, h.healed(INDEX));
-		assertEquals("the count matches her full hitpoints", 600, h.damageCounted(INDEX) - h.healed(INDEX));
+		assertEquals(4, ShortForms.regenerated(h, INDEX));
+		assertEquals(4, ShortForms.healed(h, INDEX));
+		assertEquals("the count matches her full hitpoints", 600, ShortForms.damageCounted(h, INDEX) - ShortForms.healed(h, INDEX));
 		// And the last blow, a 13, dealt exactly what she had left: before, the count had 9.
 		assertEquals(13, leftBeforeLast);
 		assertEquals(0, h.countedRemaining(INDEX));
@@ -60,7 +60,7 @@ public class RegenerationTest
 	public void onlyBelowFullAndTheTimerStopsAtFull()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, CERBERUS, 600, 0);
+		ShortForms.setTableMaxHp(h, INDEX, CERBERUS, 600, 0);
 		assertEquals("full: nothing", 0, h.regenerate(INDEX, 5));
 		h.damage(INDEX, CERBERUS, 2, 100);
 		assertEquals("the timer starts", 0, h.regenerate(INDEX, 100));
@@ -72,7 +72,7 @@ public class RegenerationTest
 		assertEquals(600, h.remaining(INDEX, 130));
 		// Back at full: nothing more, and the next damage starts the timer again.
 		assertEquals(0, h.regenerate(INDEX, 200));
-		assertEquals(2, h.regenerated(INDEX));
+		assertEquals(2, ShortForms.regenerated(h, INDEX));
 		h.damage(INDEX, CERBERUS, 10, 300);
 		assertEquals(0, h.regenerate(INDEX, 300));
 		assertEquals(0, h.regenerate(INDEX, 309));
@@ -83,7 +83,7 @@ public class RegenerationTest
 	public void ticksNotAskedAboutAreCaughtUpNeverPastFull()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, CERBERUS, 600, 0);
+		ShortForms.setTableMaxHp(h, INDEX, CERBERUS, 600, 0);
 		h.damage(INDEX, CERBERUS, 3, 100);
 		h.regenerate(INDEX, 100);
 		// Not her fight for a while (a trip to an add's own fight): what she regained meanwhile, up to full.
@@ -96,14 +96,14 @@ public class RegenerationTest
 	{
 		// T-164: the Leviathan's bar never rose (its kills took exactly 900): nothing given back.
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, 12214, 900, 0);
+		ShortForms.setTableMaxHp(h, INDEX, 12214, 900, 0);
 		h.damage(INDEX, 12214, 50, 1);
 		h.hud(INDEX, 12214, 850, 900, 1, true);
 		for (int tick = 1; tick <= 200; tick++)
 		{
 			h.regenerate(INDEX, tick);
 		}
-		assertEquals(0, h.regenerated(INDEX));
+		assertEquals(0, ShortForms.regenerated(h, INDEX));
 	}
 
 	@Test
@@ -113,7 +113,7 @@ public class RegenerationTest
 		// of Eric's log of 2026-11-03 15:32).
 		final int ven = 6610;
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, ven, 850, 100);
+		ShortForms.setTableMaxHp(h, INDEX, ven, 850, 100);
 		h.damage(INDEX, ven, 30, 100);
 		h.hud(INDEX, ven, 820, 850, 100, true);
 		h.regenerate(INDEX, 100);
@@ -124,34 +124,34 @@ public class RegenerationTest
 		{
 			h.regenerate(INDEX, tick);
 		}
-		assertEquals("the bar not yet seen rising: nothing", 0, h.regenerated(INDEX));
+		assertEquals("the bar not yet seen rising: nothing", 0, ShortForms.regenerated(h, INDEX));
 		// [124]: up by 1, nothing counted since: that, and the step at 104 the splat hid.
 		h.hud(INDEX, ven, 812, 850, 124, true);
-		assertEquals(2, h.regenerated(INDEX));
+		assertEquals(2, ShortForms.regenerated(h, INDEX));
 		h.regenerate(INDEX, 124);
-		assertEquals("not twice on the bar's tick", 2, h.regenerated(INDEX));
+		assertEquals("not twice on the bar's tick", 2, ShortForms.regenerated(h, INDEX));
 		// From then on at her ticks, splats or not: 144, 164.
 		h.damage(INDEX, ven, 20, 144);
 		for (int tick = 125; tick <= 170; tick++)
 		{
 			h.regenerate(INDEX, tick);
 		}
-		assertEquals(4, h.regenerated(INDEX));
+		assertEquals(4, ShortForms.regenerated(h, INDEX));
 		// The bar read after the count gave one back shows it: not taken twice.
 		h.hud(INDEX, ven, 794, 850, 171, true);
-		assertEquals(4, h.regenerated(INDEX));
-		assertEquals(56, h.damageCounted(INDEX) - h.healed(INDEX));
+		assertEquals(4, ShortForms.regenerated(h, INDEX));
+		assertEquals(56, ShortForms.damageCounted(h, INDEX) - ShortForms.healed(h, INDEX));
 	}
 
 	@Test
 	public void inARaidARisingBarIsNotRegeneration()
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, 6610, 850, 0);
+		ShortForms.setTableMaxHp(h, INDEX, 6610, 850, 0);
 		h.damage(INDEX, 6610, 30, 0);
 		h.hud(INDEX, 6610, 820, 850, 0, false);
 		h.hud(INDEX, 6610, 821, 850, 20, false);
-		assertEquals(0, h.regenerated(INDEX));
+		assertEquals(0, ShortForms.regenerated(h, INDEX));
 	}
 
 	@Test

@@ -147,20 +147,13 @@ public class BossDrainRulesTest
 	@Test
 	public void everyRuleHasASource()
 	{
-		final BossRules.RulesFile file = BossRules.read(GSON, new java.io.InputStreamReader(
-			BossRules.class.getResourceAsStream("boss-rules.json"), java.nio.charset.StandardCharsets.UTF_8));
-		assertNotNull(file);
-		int ruled = 0;
-		for (BossRules.Boss b : file.bosses)
+		final java.util.Map<String, java.util.List<String>> ruled = ShortForms.sources("defenceDrain");
+		ruled.forEach((boss, sources) ->
 		{
-			if (b.defenceDrain != null)
-			{
-				ruled++;
-				assertNotNull(b.name, b.defenceDrain.source);
-				assertTrue(b.name, b.defenceDrain.source.contains("wiki") || b.defenceDrain.source.contains("Wiki"));
-			}
-		}
-		assertTrue(ruled >= 40);
+			assertNotNull(boss, sources.get(0));
+			assertTrue(boss, sources.get(0).contains("wiki") || sources.get(0).contains("Wiki"));
+		});
+		assertTrue(ruled.size() >= 40);
 	}
 
 	/** No rule at all: drains to 0. */

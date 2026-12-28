@@ -68,11 +68,6 @@ final class SidePanelWeaponRows
 		return new ArrayList<>(rows.values());
 	}
 
-	int added()
-	{
-		return added;
-	}
-
 	void reset(Object scopeKey)
 	{
 		scope = scopeKey;
@@ -198,12 +193,6 @@ final class SidePanelWeaponRows
 			}
 		}
 		return n;
-	}
-
-	/** One attack into its row with no ticks: for rows read without their view. */
-	static void add(Map<String, WeaponRow> rows, Attack a)
-	{
-		add(rows, a, 0);
 	}
 
 	/** One attack into its row, as {@link SidePanelModel#weaponRows} adds it, with the ticks spent on it (T-085). */

@@ -190,10 +190,6 @@ public class LedgerRowsTest
 		assertEquals(136.8, kill.clock, 1e-9);
 		// 136.8 x (688 - 778) / 778
 		assertEquals(-15.83, kill.luck, 0.01);
-		// T-134: DPS is all your damage over the scored clock, 688 / 136.8.
-		assertEquals(5.03, kill.dps, 0.01);
-		// Against the expected: 778 / 136.8.
-		assertEquals(5.69, kill.expectedDps, 0.01);
 
 		assertEquals(-8.41, new LedgerRows.Numbers(LedgerExamples.midFight()).luck, 0.01);
 		assertEquals(-15.0, new LedgerRows.Numbers(LedgerExamples.ended()).luck, 0.01);
@@ -208,7 +204,6 @@ public class LedgerRowsTest
 		final FakeScope s = LedgerExamples.kill();
 		s.combatTicks = 0;
 		assertTrue(Double.isNaN(new LedgerRows.Numbers(s).luck));
-		assertTrue(Double.isNaN(new LedgerRows.Numbers(s).dps));
 		final FakeScope t = LedgerExamples.kill();
 		t.expectedDamage = 0;
 		assertTrue(Double.isNaN(new LedgerRows.Numbers(t).luck));
@@ -328,7 +323,7 @@ public class LedgerRowsTest
 		for (int i = 0; i < 10; i++)
 		{
 			scored.recordAttackMade();
-			scored.recordExpected(40, 0.5, 10);
+			ShortForms.recordExpected(scored, 40, 0.5, 10);
 		}
 		scored.recordDamageDealt(80, 1L, true);
 		// Any id on EncounterGroup's unscored list: here a Hespori flower.
@@ -337,7 +332,7 @@ public class LedgerRowsTest
 		unscored.recordAttackMade();
 		for (int i = 0; i < 4; i++)
 		{
-			unscored.recordTickSpent();
+			ShortForms.recordTickSpent(unscored);
 		}
 		room.add(scored);
 		room.add(unscored);

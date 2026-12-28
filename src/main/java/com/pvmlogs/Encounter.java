@@ -201,12 +201,10 @@ class Encounter
 	 */
 	private boolean engaged;
 	// When the room's last attack was booked (T-089). 0 before the first.
-	private long lastAttackMillis;
 
 	void noteAttack(long now)
 	{
 		engaged = true;
-		lastAttackMillis = Math.max(lastAttackMillis, now);
 	}
 
 	boolean isEngaged()
@@ -385,17 +383,6 @@ class Encounter
 		return total;
 	}
 
-	/** {@link #getDotDamage()} by kind (T-062); a kind-less part (old kills) is {@code DotKinds.remainder}. */
-	Map<String, Integer> getDotDamageByKind()
-	{
-		final Map<String, Integer> total = new LinkedHashMap<>();
-		for (Fight fight : fights)
-		{
-			DotKinds.addAll(total, fight.getDotDamageByKind());
-		}
-		return total;
-	}
-
 	/** DoT on the scored fights only (T-025), for luck's other damage, as damage dealt is scored-only. */
 	int getScoredDotDamage()
 	{
@@ -448,63 +435,6 @@ class Encounter
 	}
 
 	/**
-	 * Attacks that got an answer. One nulled by the kill has no outcome to be
-	 * right or wrong about, and left in here it reads as a miss that dealt
-	 * nothing.
-	 */
-	int getAttempts()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.resolvedAttempts();
-			}
-		}
-		return total;
-	}
-
-	int getHits()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.getHits();
-			}
-		}
-		return total;
-	}
-
-	/** Npcs this room's attacks reached, which accuracy divides by. */
-	int getTargets()
-	{
-		int total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.resolvedTargets();
-			}
-		}
-		return total;
-	}
-
-	double accuracy()
-	{
-		final int targets = getTargets();
-		return targets == 0 ? 0 : (double) getHits() / targets;
-	}
-
-	double averageHit()
-	{
-		final int attempts = getAttempts();
-		return attempts == 0 ? 0 : (double) getDamageDealt() / attempts;
-	}
-
-	/**
 	 * The scored fights' damage variance, summed (T-028); -1 when any scored fight
 	 * that was attacked has none (saved before T-028), or nothing was.
 	 */
@@ -538,19 +468,6 @@ class Encounter
 			if (fight.isScored())
 			{
 				total += fight.getSumExpectedAverageHit();
-			}
-		}
-		return total;
-	}
-
-	double sumExpectedAccuracy()
-	{
-		double total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.getSumExpectedAccuracy();
 			}
 		}
 		return total;
@@ -594,15 +511,5 @@ class Encounter
 			}
 		}
 		return total;
-	}
-
-	long durationMillis()
-	{
-		long last = startMillis;
-		for (Fight fight : fights)
-		{
-			last = Math.max(last, fight.getLastActivityMillis());
-		}
-		return Math.max(0, (isEnded() ? endMillis : last) - startMillis);
 	}
 }

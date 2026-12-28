@@ -24,7 +24,7 @@ public class DeadAddCapTest
 	public void aSwingLandingOnAnAddDeadBeforeItIsExpectedAtNothing()
 	{
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(INDEX, ACIDIC, 58, 4220);
+		ShortForms.setTableMaxHp(health, INDEX, ACIDIC, 58, 4220);
 		health.damage(INDEX, ACIDIC, 24, 4220);
 		health.damage(INDEX, ACIDIC, 29, 4227);
 		health.damage(INDEX, ACIDIC, 3, 4227);
