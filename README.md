@@ -9,10 +9,10 @@ An accurate DPS box and party DPS meter for bossing, with the luck of every kill
 
 <table>
 <tr>
-<td valign="top"><img src="docs/images/recorded-party-live.png" alt="The side panel 44 seconds into a duo Yama fight: luck so far bottom 18%, Kill DPS 10.2 against 11.5 expected, the party meter with your row and your partner's estimate, and the damage by weapon" width="264"></td>
+<td valign="top"><img src="docs/images/recorded-party-kill.png" alt="The side panel after a duo Yama kill: luck bottom 17%, 18 seconds lost, Boss DPS 6.6 against 7.4 expected, the DPS table with your partner's estimates and your own row, and the damage by weapon" width="264"></td>
 <td valign="top"><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246"></td>
 </tr>
-<tr><td valign="top">The side panel in a live duo fight<br>(the partner's name is covered)</td><td valign="top">The DPS overlay</td></tr>
+<tr><td valign="top">The side panel after a duo kill<br>(the partner's name and picture are covered)</td><td valign="top">The DPS overlay</td></tr>
 </table>
 
 The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
