@@ -236,26 +236,24 @@ public class PartyMeterTest
 		return false;
 	}
 
-	/**
-	 * Every boss's colour against the title's ground: WCAG's 4.5 to 1 for text. T-328: that's RuneLite's Overlay color made
-	 * darker, so it holds at the default, over any scenery; a light colour set there can fail it.
-	 */
+	/** Every boss's colour against the title: WCAG's 4.5 to 1 for text. T-328: whatever RuneLite's Overlay color is. */
 	@Test
-	public void everyBosssColourReadsOnTheTitleAtTheDefaultGround()
+	public void everyBosssColourReadsOnTheTitle()
 	{
-		final BufferedImage scene = new BufferedImage(200, 60, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D g = scene.createGraphics();
-		g.setColor(java.awt.Color.WHITE);
-		g.fillRect(0, 0, 200, 60);
-		g.drawImage(PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "", 0, null, GROUND), 0, 0,
-			null);
-		final double title = light(scene.getRGB(3, 3)) + 0.05;
-		for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
+		for (java.awt.Color ground : new java.awt.Color[]{GROUND, new java.awt.Color(20, 34, 64, 200),
+			new java.awt.Color(200, 200, 200, 110), java.awt.Color.WHITE})
 		{
-			final double ratio = (light(e.getValue()) + 0.05) / title;
-			assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
+			final int argb = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "", 0, null, ground)
+				.getRGB(3, 3);
+			assertEquals(0xFF, argb >>> 24);
+			final double title = light(argb) + 0.05;
+			for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
+			{
+				final double ratio = (light(e.getValue()) + 0.05) / title;
+				assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
+			}
+			assertTrue((light(BossColours.ACCENT) + 0.05) / title >= 4.5);
 		}
-		assertTrue((light(BossColours.ACCENT) + 0.05) / title >= 4.5);
 	}
 
 	/**
@@ -277,14 +275,20 @@ public class PartyMeterTest
 		above.members.get(0).figures.d += 330;
 		final SidePanelParty.Input flat = PartyMeterExamples.yamaDuo();
 		flat.split = null;
-		flat.members.forEach(m -> m.figures.p = -1);
+		flat.members.forEach(m ->
+		{
+			m.figures.p = -1;
+			// Expected over everyone's DPS, and no mark for it: the longest bar is still full.
+			m.figures.e = 2 * m.figures.d;
+		});
 		for (SidePanelParty.Input in : new SidePanelParty.Input[]{below, above, PartyMeterExamples.yamaDuo(),
 			PartyMeterExamples.maidenFive(), flat})
 		{
 			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(in, -1);
 			final List<PanelSnapshot.PartyRow> rows = t.rows.stream().sorted(java.util.Comparator.comparingDouble(r -> -r.rate))
 				.collect(Collectors.toList());
-			final double most = rows.stream().mapToDouble(r -> Math.max(r.rate, r.expRate)).max().getAsDouble();
+			final double most = rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate))
+				.max().getAsDouble();
 			// On a black ground, along each row's top line, which no figure reaches.
 			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK);
 			final int full = img.getWidth() - 2;
@@ -340,9 +344,6 @@ public class PartyMeterTest
 			{
 				assertEquals(box.getRGB(x, height + 10), img.getRGB(x, height + 10));
 			}
-			// The title: darker than the ground, and nearly opaque however see-through that is.
-			assertTrue(light(img.getRGB(3, 3)) < light(ground.getRGB()));
-			assertTrue(img.getRGB(3, 3) >>> 24 > 240);
 		}
 	}
 

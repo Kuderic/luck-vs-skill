@@ -101,13 +101,14 @@ class PartyOverlay extends OverlayPanel
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
 		fill(g, ground.getRGB(), 0, width, image.getHeight());
-		// The title: the same colour, nearly opaque, at 0.55 of its brightness, so the boss's name reads.
-		fill(g, ground.getRGB() | 0xE0000000, 0, width, height + STRIP);
-		fill(g, 0x73000000, 0, width, height + STRIP);
+		// The title stays dark whatever that is (Eric, 2026-12-28), so every one of BossColours reads on it: the standard
+		// Overlay color at 0.55 of its brightness.
+		fill(g, 0xFF26211B, 0, width, height + STRIP);
 		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
 		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
-		// One scale for every row's bar and its mark at expected: the largest of them all is the full width.
-		double scale = (width - 2) / rows.stream().mapToDouble(r -> Math.max(r.rate, r.expRate)).max().getAsDouble();
+		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no
+		// mark doesn't count, so in a fight that isn't random the longest bar is full (Eric, 2026-12-28).
+		double scale = (width - 2) / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
 		int y = metrics.getAscent() + 2;
 		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
 		text(g, where, PAD, y, tab.tint);
