@@ -8,8 +8,7 @@ import java.awt.LayoutManager;
 
 /**
  * The panel's one layout: children top to bottom, each its preferred height
- * and the container's full width, a fixed gap between them. Hidden children
- * take no room. Widths come from the container, never the children, so a long
+ * and the container's full width, a fixed gap between them. Widths come from the container, never the children, so a long
  * text can't widen the panel: it's cut instead.
  */
 final class SidePanelStack implements LayoutManager
@@ -40,10 +39,6 @@ final class SidePanelStack implements LayoutManager
 		boolean first = true;
 		for (Component c : parent.getComponents())
 		{
-			if (!c.isVisible())
-			{
-				continue;
-			}
 			Dimension d = c.getPreferredSize();
 			h += (first ? 0 : gap) + d.height;
 			w = Math.max(w, d.width);
@@ -67,10 +62,6 @@ final class SidePanelStack implements LayoutManager
 		int y = in.top;
 		for (Component c : parent.getComponents())
 		{
-			if (!c.isVisible())
-			{
-				continue;
-			}
 			int h = c.getPreferredSize().height;
 			c.setBounds(in.left, y, width, h);
 			y += h + gap;

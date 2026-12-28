@@ -155,7 +155,7 @@ public class SidePanelDpsTest
 			{
 				for (double scale : new double[]{1, 2})
 				{
-					final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
+					final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 					p.setText(larger, smooth);
 					try
 					{

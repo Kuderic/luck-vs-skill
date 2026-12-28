@@ -255,7 +255,7 @@ public class PartyMeterTest
 			}
 		};
 		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room);
-		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null);
 		// Nobody has shared.
 		panel.onTick();
 		assertNull(panel.table);
@@ -327,7 +327,7 @@ public class PartyMeterTest
 		final Stub plugin = new Stub(room);
 		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
 		{
-		}, null, null);
+		}, null);
 		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(new double[]{300, 0, 280, 40, 40, -1, 0});
 		u.r = "Vardorvis";
 		u.rs = now;
@@ -432,7 +432,7 @@ public class PartyMeterTest
 	{
 		return new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
 		{
-		}, null, null);
+		}, null);
 	}
 
 	private static LuckVsSkillUpdate dealt(int damage, long start)

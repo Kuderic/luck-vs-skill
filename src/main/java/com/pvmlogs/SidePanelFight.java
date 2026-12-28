@@ -47,7 +47,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 	static final String SAVE_TIP = w("saveTip");
 
 	final Actions actions;
-	final Folds folds;
 	final SidePanelIcons icons;
 	/** T-099: Damage's switch, boss, adds or all, for the session. */
 	static volatile int target = DEFAULT_TARGET;
@@ -59,11 +58,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 	SidePanelFold damage;
 	Switch targets;
 
-	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons)
+	SidePanelFight(Actions actions, SidePanelIcons icons)
 	{
 		super(new SidePanelStack(BLOCK_GAP));
 		this.actions = actions;
-		this.folds = folds;
 		this.icons = icons == null ? SidePanelIcons.NONE : icons;
 		setBackground(PANEL);
 		setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, 10, SIDE_BORDER));
@@ -95,27 +93,11 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			if (d != null)
 			{
-				damage.setHint(d.hint.text);
-				damage.setTooltip(d.tooltip);
+				damage.setHint(d.hint.text, d.tooltip);
 			}
-			summary(d);
 		}
 		// One paint pass for the whole update (T-046): with the tab dirty, every part's repaint joins it.
 		repaint();
-	}
-
-	/** The folded Damage's line: its share bar, and the header's figure. */
-	void summary(Sources d)
-	{
-		List<Source> shown = shares(d == null ? Collections.emptyList() : d.rows);
-		double[] f = new double[shown.size()];
-		Color[] c = new Color[shown.size()];
-		for (int i = 0; i < f.length; i++)
-		{
-			f[i] = shown.get(i).shareFraction;
-			c[i] = shown.get(i).colour;
-		}
-		damage.setSummary(d == null ? "" : d.hint.text, f.length == 0 ? null : f, c);
 	}
 
 	/** The rows with a share, largest first: the share bar's order. */
@@ -175,7 +157,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		if (t.damage != null || t.byTarget != null)
 		{
 			rows = new Rows(icons);
-			damage = new SidePanelFold("damage", "Damage", rows, folds);
+			damage = new SidePanelFold("Damage", rows);
 			if (t.byTarget != null)
 			{
 				String[] words = new String[t.byTarget.size()];
@@ -205,7 +187,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		buttons.add(button("Save log", SAVE_TIP));
 		tools.add(buttons);
 		tools.add(new Words("", SECONDARY));
-		add(new SidePanelFold("tools", "Tools", tools, folds));
+		add(new SidePanelFold("Tools", tools));
 		revalidate();
 	}
 

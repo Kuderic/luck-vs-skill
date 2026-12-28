@@ -210,7 +210,7 @@ public class SidePanelWeaponDpsTest
 	private static List<String> drawn(SidePanelModel.Input in, boolean smooth, double scale, boolean larger,
 		boolean everyText)
 	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		p.apply(new PanelSnapshot(SidePanelModel.fight(in)));
 		p.setText(larger, smooth);
 		try
@@ -432,7 +432,7 @@ public class SidePanelWeaponDpsTest
 	@Test
 	public void builtOnceAndUpdatedInPlace()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
 		final SidePanelFight tab = panel.fightTab();
 		SidePanelProbe.draw(tab, 1);

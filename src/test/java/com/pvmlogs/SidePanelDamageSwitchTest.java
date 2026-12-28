@@ -141,21 +141,6 @@ public class SidePanelDamageSwitchTest
 		}
 	}
 
-	@Test
-	public void foldedTheSummaryAloneShows()
-	{
-		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFold damage = view.damage();
-		damage.toggle();
-		// T-294: the switch is the card's, so it stays when Damage folds.
-		assertTrue(view.targets().isVisible());
-		assertTrue(damage.isFolded());
-		// T-198: the chevron says it opens, no "+"; T-294: after the header figure's words, as with no switch.
-		assertTrue(Tips.plain(damage.headerTip()).endsWith(SidePanelFold.OPEN_TIP));
-		assertNotNull(damage.summary());
-		damage.toggle();
-	}
-
 	private static SidePanelFight tab(SidePanelTargetExamples.Room r)
 	{
 		return SidePanelProbe.panel(SidePanelTargetExamples.input(r)).fightTab();

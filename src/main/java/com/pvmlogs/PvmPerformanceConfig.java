@@ -132,8 +132,6 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
-	// Folded sections are remembered under hidden "panelFold.<id>" keys in this group, which the settings panel doesn't
-	// list.
 	@ConfigSection(
 		name = "Side panel",
 		description = "The kill card, the party and your damage",

@@ -29,7 +29,7 @@ public class SidePanelSkillWordTest
 	private static final List<String> USER_FACING = Arrays.asList("LedgerRows.java", "PvmPerformanceConfig.java",
 		"PanelSnapshot.java");
 
-	/** Literals that are code names (fold keys, section ids), never shown. */
+	/** Literals that are code names (setting keys), never shown. */
 	private static final List<String> CODE_NAMES = Arrays.asList("execution", "tripExecution");
 
 	@Test
@@ -100,9 +100,8 @@ public class SidePanelSkillWordTest
 		final Pattern signed = Pattern.compile("[+−±-]\\d");
 		for (SidePanelModel.Input in : inputs())
 		{
-			// T-248: the folded line left is Damage's.
 			final SidePanelFold damage = SidePanelProbe.panel(in).fightTab().damage();
-			for (String part : damage.summary().split(" · "))
+			for (String part : damage.hint.split(" · "))
 			{
 				if (signed.matcher(part).find())
 				{
@@ -112,25 +111,6 @@ public class SidePanelSkillWordTest
 		}
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertTrue(c.luckTip, c.luckTip.contains(SidePanelModel.SIGN_RULE));
-	}
-
-	@Test
-	public void damageOpensOnceAfterAProfileThatSavedItFolded()
-	{
-		// A profile from before T-188 (or with Celebrations off) saved panelFold.damage=true.
-		final SidePanelFold.Folds stored = new SidePanelFold.MemoryFolds();
-		stored.setFolded("damage", true);
-		PvmPerformancePanel.reopenOnce(stored);
-		assertFalse(stored.isFolded("damage"));
-		// After that, the player's own fold is remembered.
-		stored.setFolded("damage", true);
-		PvmPerformancePanel.reopenOnce(stored);
-		assertTrue(stored.isFolded("damage"));
-		// A new profile: open.
-		final SidePanelFold.Folds fresh = new SidePanelFold.MemoryFolds();
-		PvmPerformancePanel.reopenOnce(fresh);
-		assertFalse(fresh.isFolded("damage"));
-		assertFalse(SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab().damage().isFolded());
 	}
 
 	@Test
@@ -182,7 +162,7 @@ public class SidePanelSkillWordTest
 			{
 				clean(in.name, tip);
 			}
-			clean("damage", tab.damage().headerTip());
+			clean("damage", SidePanelStyle.tip(tab.damage().tip));
 		}
 	}
 
@@ -238,13 +218,12 @@ public class SidePanelSkillWordTest
 		assertFalse(where + ": " + tip, low.contains("<br> <br>"));
 	}
 
-	/** Every word the tab shows for this fight: drawn, Damage's folded line, and every tooltip. */
+	/** Every word the tab shows for this fight: drawn, and every tooltip. */
 	private static List<String> strings(SidePanelModel.Input in)
 	{
 		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
 		final List<String> out = new ArrayList<>(SidePanelProbe.drawn(tab));
 		out.addAll(SidePanelProbe.tips(tab));
-		out.add(tab.damage().summary());
 		return out;
 	}
 }

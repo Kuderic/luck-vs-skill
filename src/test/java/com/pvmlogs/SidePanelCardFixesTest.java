@@ -1,18 +1,14 @@
 package com.pvmlogs;
 
-import java.awt.Cursor;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
 import org.junit.After;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * T-198 (Eric played T-196's card, 2026-11-09 23:34): the card's tooltips wrap at every text size, and a folded section
- * looks clickable: a chevron, a hover state, the hand cursor, a tooltip.
+ * T-198 (Eric played T-196's card, 2026-11-09 23:34): the card's tooltips wrap at every text size.
  */
 public class SidePanelCardFixesTest
 {
@@ -58,41 +54,26 @@ public class SidePanelCardFixesTest
 		}
 	}
 
+	/** T-325: Damage's header says what its figure is on hover, over the header alone; nothing on it is clickable. */
 	@Test
-	public void aFoldedHeaderShowsTheChevronHandCursorHoverAndTooltip()
+	public void theHeaderHasItsHoverAndNothingToClick()
 	{
-		for (boolean celebrations : new boolean[]{true, false})
-		{
-			final SidePanelModel.Input in = celebrations ? SidePanelKillCardExamples.araxxorKill()
-				: SidePanelKillCardExamples.off();
-			final SidePanelFold damage = SidePanelProbe.panel(in).fightTab().damage();
-			if (!damage.isFolded())
-			{
-				damage.toggle();
-			}
-			// T-238: Damage's header keeps its own tooltip first; the fold's words end it (the chevron points right).
-			assertTrue(damage.headerTip(), Tips.plain(damage.headerTip()).endsWith(SidePanelFold.OPEN_TIP));
-			// Hover over the title strip: the hand cursor and a lighter ground, repainted, never laid out.
-			final int layouts = SidePanelProbe.layouts(() ->
-			{
-				for (MouseMotionListener l : damage.getMouseMotionListeners())
-				{
-					l.mouseMoved(new MouseEvent(damage, MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
-				}
-				assertTrue(damage.hovered());
-				assertEquals(Cursor.HAND_CURSOR, damage.getCursor().getType());
-				for (MouseListener l : damage.getMouseListeners())
-				{
-					l.mouseExited(new MouseEvent(damage, MouseEvent.MOUSE_EXITED, 0, 0, -5, -5, 0, false));
-				}
-				assertFalse(damage.hovered());
-				assertEquals(Cursor.DEFAULT_CURSOR, damage.getCursor().getType());
-			});
-			assertEquals(0, layouts);
-			// Opened, the tooltip says it folds.
-			damage.toggle();
-			assertFalse(damage.isFolded());
-			assertTrue(damage.headerTip(), Tips.plain(damage.headerTip()).endsWith(SidePanelFold.FOLD_TIP));
-		}
+		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab();
+		final SidePanelFold damage = tab.damage();
+		SidePanelProbe.draw(tab, 1);
+		assertEquals(SidePanelStyle.tip(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).damage.tooltip),
+			damage.getToolTipText(at(damage, 5)));
+		assertNull(damage.getToolTipText(at(damage, damage.getHeight() - 5)));
+		// The one listener is Swing's own, for the tooltip.
+		assertEquals(1, damage.getMouseMotionListeners().length);
+		final int height = damage.getHeight();
+		damage.dispatchEvent(new MouseEvent(damage, MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false));
+		SidePanelProbe.draw(tab, 1);
+		assertEquals(height, damage.getHeight());
+	}
+
+	private static MouseEvent at(SidePanelFold s, int y)
+	{
+		return new MouseEvent(s, MouseEvent.MOUSE_MOVED, 0, 0, 5, y, 0, false);
 	}
 }

@@ -102,7 +102,7 @@ public class SidePanelNoLagTest
 		assertTrue(SidePanelCadenceTest.due(false, true, true, true, 5));
 		// Live updates off: nothing until the fight ends, however long.
 		assertFalse(SidePanelCadenceTest.due(false, true, true, false, 1000));
-		// At once: forced (opening the panel, a fold, a tab switch), something on show changed (the fight ending), or no
+		// At once: forced (opening the panel), something on show changed (the fight ending), or no
 		// fight running.
 		assertTrue(SidePanelCadenceTest.due(true, true, true, true, 0));
 		assertTrue(SidePanelCadenceTest.due(true, true, true, false, 0));

@@ -236,7 +236,7 @@ public class SidePanelTextSettingsTest
 
 	private static PvmPerformancePanel panelWithEveryTab()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true))));
 		return panel;
 	}

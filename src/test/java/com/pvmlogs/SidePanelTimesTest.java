@@ -69,7 +69,7 @@ public class SidePanelTimesTest
 	@Test
 	public void aHeaderThatNoLongerFitsDrawsItsShortForm()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
 		try
 		{

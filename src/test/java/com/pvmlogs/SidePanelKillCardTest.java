@@ -167,7 +167,7 @@ public class SidePanelKillCardTest
 	}
 
 	@Test
-	public void noSentenceOnTheCardOrInAFoldedSummary()
+	public void noSentenceOnTheCardOrInDamagesHeader()
 	{
 		// T-198: every explanation is a tooltip; what's on the panel is numbers and a word or two, no full stops.
 		for (SidePanelModel.Input in : ALL)
@@ -176,7 +176,7 @@ public class SidePanelKillCardTest
 			final List<String> shown = new ArrayList<>(SidePanelProbe.drawn(tab.head()));
 			if (tab.damage() != null)
 			{
-				shown.add(tab.damage().summary());
+				shown.add(tab.damage().hint);
 			}
 			for (String w : shown)
 			{
@@ -283,12 +283,11 @@ public class SidePanelKillCardTest
 		{
 			if (k instanceof SidePanelFold)
 			{
-				titles.add(((SidePanelFold) k).title());
+				titles.add(((SidePanelFold) k).title);
 			}
 		}
 		// Tools under it, with Save log (#295).
 		assertEquals(Arrays.asList("Damage", "Tools"), titles);
-		assertFalse(tab.damage().isFolded());
 		// T-319: the share bar has no names under it; the rows below say them.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		assertFalse(drawn.toString(), drawn.contains("tentacle") || drawn.contains("crossbow · spec"));
@@ -340,15 +339,6 @@ public class SidePanelKillCardTest
 		final List<String> drawn = SidePanelProbe.drawn(tab(healed));
 		assertTrue(drawn.toString(), drawn.contains("Boss healed"));
 		assertTrue(drawn.toString(), drawn.contains("12"));
-	}
-
-	@Test
-	public void foldedDamageHasItsLineAndShares()
-	{
-		final SidePanelFold damage = tab(SidePanelKillCardExamples.araxxorKill()).damage();
-		damage.toggle();
-		// T-199: against expected, as the header has it.
-		assertEquals("901 · exp 804", damage.summary());
 	}
 
 	@Test

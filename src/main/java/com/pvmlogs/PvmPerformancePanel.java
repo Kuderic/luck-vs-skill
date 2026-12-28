@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static com.pvmlogs.SidePanelParty.*;
 import static com.pvmlogs.SidePanelModel.*;
-import static com.pvmlogs.SidePanelFold.*;
 import static com.pvmlogs.LedgerRows.*;
 import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.BorderLayout;
@@ -14,7 +13,6 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.PluginPanel;
 import java.util.Collections;
 import net.runelite.client.game.ItemManager;
@@ -37,8 +35,6 @@ import java.util.ConcurrentModificationException;
  */
 class PvmPerformancePanel extends PluginPanel
 {
-	/** The settings key prefix a folded section is remembered under (spec section 7). */
-	static final String FOLD_KEY = "panelFold.";
 	/**
 	 * T-046: while a fight runs, a snapshot is built and applied at most once every this many ticks (3 s); T-223: and on
 	 * the tick an attack of the player's is booked, at most every {@link SidePanelCadence#BOOKING_GAP_TICKS}.
@@ -70,32 +66,13 @@ class PvmPerformancePanel extends PluginPanel
 	PanelSnapshot shown;
 	int restyles;
 
-	/**
-	 * T-199, T-205 (Eric: "Damage tab should be open by default", "open party by default when player is in a party"):
-	 * Damage and Party open once on this build, even where an earlier one saved them folded; after that their folds are
-	 * remembered as usual.
-	 */
-	static void reopenOnce(Folds stored)
-	{
-		for (String id : new String[]{"damage"})
-		{
-			if (!stored.isFolded(id + ".reopened"))
-			{
-				stored.setFolded(id, false);
-				stored.setFolded(id + ".reopened", true);
-			}
-		}
-	}
-
 	PvmPerformancePanel(PvmPerformancePlugin plugin)
 	{
-		this(plugin, instance(plugin, PvmPerformanceConfig.class), instance(plugin, ConfigManager.class),
-			instance(plugin, ClientThread.class));
+		this(plugin, instance(plugin, PvmPerformanceConfig.class), instance(plugin, ClientThread.class));
 	}
 
 	/** With every dependency given: tests and renders pass nulls and drive {@link #apply} themselves. */
-	PvmPerformancePanel(PvmPerformancePlugin plugin, PvmPerformanceConfig config, ConfigManager configManager,
-		ClientThread clientThread)
+	PvmPerformancePanel(PvmPerformancePlugin plugin, PvmPerformanceConfig config, ClientThread clientThread)
 	{
 		super(false);
 		this.plugin = plugin;
@@ -112,26 +89,7 @@ class PvmPerformancePanel extends PluginPanel
 		setLayout(new BorderLayout());
 		// The text settings before anything is built (T-053), so nothing is built twice.
 		SidePanelStyle.setText(config != null && config.panelLargerText(), config != null && config.panelSmoothFont());
-		Folds stored = configManager == null ? new MemoryFolds()
-			: new ConfigFolds(configManager);
-		reopenOnce(stored);
-		// A fold updates at once (T-046): an opened section shows this tick's figures, not those of up to 3 s ago.
-		Folds folds = new Folds()
-		{
-			@Override
-			public boolean isFolded(String id)
-			{
-				return stored.isFolded(id);
-			}
-
-			@Override
-			public void setFolded(String id, boolean folded)
-			{
-				stored.setFolded(id, folded);
-				requestUpdate();
-			}
-		};
-		fightTab = new SidePanelFight(new Actions(), folds, icons);
+		fightTab = new SidePanelFight(new Actions(), icons);
 		JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -145,16 +103,6 @@ class PvmPerformancePanel extends PluginPanel
 	static <T> T instance(PvmPerformancePlugin plugin, Class<T> type)
 	{
 		return plugin == null || plugin.getInjector() == null ? null : plugin.getInjector().getInstance(type);
-	}
-
-	/** The next snapshot is built whatever the interval or its key says, as soon as the client thread can (T-046). */
-	void requestUpdate()
-	{
-		dirty = true;
-		if (clientThread != null && active)
-		{
-			clientThread.invokeLater(this::onTick);
-		}
 	}
 
 	// ---- open and closed ----
@@ -668,36 +616,6 @@ class PvmPerformancePanel extends PluginPanel
 			if (plugin != null)
 			{
 				plugin.saveDebugLog();
-			}
-		}
-	}
-
-	/** Folded sections, kept in the settings group under hidden keys (spec section 7). */
-	static final class ConfigFolds implements Folds
-	{
-		final ConfigManager configManager;
-
-		ConfigFolds(ConfigManager configManager)
-		{
-			this.configManager = configManager;
-		}
-
-		@Override
-		public boolean isFolded(String id)
-		{
-			return "true".equals(configManager.getConfiguration(PvmPerformanceConfig.GROUP, FOLD_KEY + id));
-		}
-
-		@Override
-		public void setFolded(String id, boolean folded)
-		{
-			if (folded)
-			{
-				configManager.setConfiguration(PvmPerformanceConfig.GROUP, FOLD_KEY + id, "true");
-			}
-			else
-			{
-				configManager.unsetConfiguration(PvmPerformanceConfig.GROUP, FOLD_KEY + id);
 			}
 		}
 	}

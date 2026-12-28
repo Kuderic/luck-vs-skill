@@ -6,8 +6,6 @@ import static org.junit.Assert.assertTrue;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Point;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseMotionListener;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,8 +16,7 @@ import org.junit.Test;
 
 /**
  * T-206 (Eric, 2026-11-10 22:12: "it should all be contained in one colored section so the user knows what goes with
- * what"): every section is one card, folded or open, its title inside; an open body sits on the same ground under its
- * title; the hover lights the title strip alone. T-248: the fold paints its own card and strip, so the checks read its
+ * what"): every section is one card, its title inside, its body on the same ground under it. T-248: the fold paints its own card and strip, so the checks read its
  * pixels and the body's bounds.
  */
 public class SidePanelOneCardTest
@@ -66,22 +63,18 @@ public class SidePanelOneCardTest
 		{
 			for (SidePanelFold s : folds(t.getValue()))
 			{
-				if (s.isFolded())
-				{
-					s.toggle();
-				}
 				final BufferedImage img = SidePanelProbe.draw(t.getValue(), 1);
-				final String at = t.getKey() + " " + s.id();
+				final String at = t.getKey() + " " + s.title;
 				checked++;
 				// The body straight under the title strip, to the card's foot.
-				assertTrue(at, s.body().getY() > 0);
-				assertEquals(at, s.getHeight(), s.body().getY() + s.body().getHeight());
+				assertTrue(at, s.getComponent(0).getY() > 0);
+				assertEquals(at, s.getHeight(), s.getComponent(0).getY() + s.getComponent(0).getHeight());
 				// One ground from the title to the last row: the card's at its top and its foot (right of the rows' share fills).
 				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, 1, 1));
 				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, s.getWidth() - 2, s.getHeight() - 1));
 				// The body's own card ground is given up to the section's.
-				assertFalse(at, cardGround(s.body()));
-				for (Component k : s.body().getComponents())
+				assertFalse(at, cardGround(s.getComponent(0)));
+				for (Component k : ((java.awt.Container) s.getComponent(0)).getComponents())
 				{
 					assertFalse(at + " " + k.getClass().getSimpleName(), cardGround(k));
 				}
@@ -89,66 +82,6 @@ public class SidePanelOneCardTest
 		}
 		// Damage and Tools on each.
 		assertTrue(String.valueOf(checked), checked == 4);
-	}
-
-	@Test
-	public void aFoldedSectionIsOnACardWithOrWithoutItsLine()
-	{
-		int lined = 0;
-		for (Map.Entry<String, SidePanelFight> t : tabs().entrySet())
-		{
-			for (SidePanelFold s : folds(t.getValue()))
-			{
-				if (!s.isFolded())
-				{
-					s.toggle();
-				}
-				final BufferedImage img = SidePanelProbe.draw(t.getValue(), 1);
-				final String at = t.getKey() + " " + s.id();
-				assertEquals(at, SidePanelStyle.CARD, at(img, t.getValue(), s, s.getWidth() - 2, s.getHeight() - 1));
-				if (s.summary().isEmpty())
-				{
-					// The title alone on the card: the strip is the whole card.
-					assertEquals(at, s.body().getY(), s.getHeight());
-				}
-				else
-				{
-					// The line under the title, on the same card.
-					assertTrue(at, s.getHeight() > s.body().getY());
-					lined++;
-				}
-			}
-		}
-		assertTrue("folded with a line: " + lined, lined >= 1);
-	}
-
-	@Test
-	public void theHoverLightsOnlyTheTitleStrip()
-	{
-		for (boolean open : new boolean[]{false, true})
-		{
-			final SidePanelFight fight = tabs().get("Fight");
-			final SidePanelFold damage = fight.damage();
-			if (damage.isFolded() == open)
-			{
-				damage.toggle();
-			}
-			final int layouts = SidePanelProbe.layouts(() ->
-			{
-				for (MouseMotionListener l : damage.getMouseMotionListeners())
-				{
-					l.mouseMoved(new MouseEvent(damage, MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
-				}
-			});
-			assertTrue(damage.hovered());
-			final BufferedImage img = SidePanelProbe.draw(fight, 1);
-			// The strip lights; under it, the card's ground as before.
-			assertEquals(SidePanelStyle.CARD_HOVER, at(img, fight, damage, 1, 1));
-			assertEquals(SidePanelStyle.CARD_HOVER, at(img, fight, damage, 1, damage.body().getY() - 1));
-			assertEquals(SidePanelStyle.CARD, at(img, fight, damage, damage.getWidth() - 2, damage.getHeight() - 1));
-			// A repaint, never a layout (T-198).
-			assertEquals(0, layouts);
-		}
 	}
 
 	@Test
