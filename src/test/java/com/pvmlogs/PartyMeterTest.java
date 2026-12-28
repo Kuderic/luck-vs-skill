@@ -239,6 +239,18 @@ public class PartyMeterTest
 		{
 			return 100;
 		}
+
+		// T-327: a sharing member has a row only when seen at the fight. In these tests every member who shares is at it.
+		@Override
+		java.util.Set<Long> partyInFight(Encounter r)
+		{
+			final java.util.Set<Long> at = new java.util.HashSet<>();
+			for (PartyBoard.View v : board.view(id -> null))
+			{
+				at.add(v.memberId);
+			}
+			return at;
+		}
 	}
 
 	/** With the side panel never opened: each tick keeps the table while the fight and its last ten seconds are on. */

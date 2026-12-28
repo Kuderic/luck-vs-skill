@@ -526,7 +526,7 @@ public class PvmPerformancePlugin extends Plugin
 	// live, whether its summary has gone, the tick the last live update went, and the dev loopback's state.
 	private final PartyBoard partyBoard = new PartyBoard();
 	// T-209: which party members were in each room's fight, seen in the scene or sharing for it.
-	private final PartySeen partySeen = new PartySeen();
+	final PartySeen partySeen = new PartySeen();
 	private Encounter partyRoom;
 	private boolean partyRoomEndSent;
 	private int partyLastSent = NEVER;
@@ -3944,11 +3944,6 @@ public class PvmPerformancePlugin extends Plugin
 			partyEchoSeen = true;
 		}
 		partyBoard.accept(update.getMemberId(), update, own ? PartyBoard.ECHO_NAME : null, System.currentTimeMillis());
-		// T-209: a member's own update for a room is the stronger proof they were in it; matched on the client thread.
-		if (!own)
-		{
-			partySeen.shared(update.getMemberId(), update.r, System.currentTimeMillis());
-		}
 	}
 
 	@Subscribe
@@ -3969,8 +3964,7 @@ public class PvmPerformancePlugin extends Plugin
 
 	/**
 	 * T-209: the party's members in the scene now, at the fight: anywhere in an instance, within {@link
-	 * PartySeen#OPEN_WORLD_TILES} of the target in the open world. Matched by name; only their ids are kept. And the
-	 * sharing members' updates for this room, waiting since the last scan.
+	 * PartySeen#OPEN_WORLD_TILES} of the target in the open world. Matched by name; only their ids are kept.
 	 */
 	private void scanPartyInFight()
 	{
@@ -3981,7 +3975,6 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		partySeen.looked(room);
-		partySeen.matchShared(room, System.currentTimeMillis());
 		final PartyMember me = partyService.getLocalMember();
 		final Map<Long, String> names = new HashMap<>();
 		for (PartyMember m : partyService.getMembers())
@@ -4014,12 +4007,21 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-209: the party members in the room's fight, by id: seen in the scene at it, or sharing for it. Null when the
-	 * room wasn't fought in a party. For the side panel's party rows (T-208).
+	 * T-209: the party members in the room's fight, by id: seen in the scene at it (T-327: sharing for a room of its
+	 * name is no proof). Null when the room wasn't fought in a party. For the party's rows.
 	 */
 	Set<Long> partyInFight(Encounter room)
 	{
 		return partySeen.inFight(room);
+	}
+
+	/**
+	 * T-327: whether a fight is fought with the party: a member seen at it, or the dev loopback on (its echo stands in
+	 * for a member and has no player in the scene).
+	 */
+	static boolean partyWith(boolean echo, Set<Long> inFight)
+	{
+		return echo || inFight != null && !inFight.isEmpty();
 	}
 
 	/** T-124: what the party has shared, for the side panel's Party card (T-125). Safe from any thread. */
@@ -5577,14 +5579,19 @@ public class PvmPerformancePlugin extends Plugin
 			}
 		}
 
-		// T-132: the fight was fought in a RuneLite party (the side panel's "party" label), kept with the kill.
 		if (inFight() && partyService != null && partyService.isInParty())
 		{
-			current.markInParty();
-			// T-209: who of the party is at it, every 5 ticks (with the party update), never a tick.
-			if (tick() % PartyShare.INTERVAL_TICKS == 0)
+			// T-209: who of the party is at it, every 5 ticks (with the party update), never a tick. T-327: and at a room's
+			// first tick, since nobody has a row before the first look.
+			if (tick() % PartyShare.INTERVAL_TICKS == 0 || partySeen.inFight(currentEncounter) == null)
 			{
 				scanPartyInFight();
+			}
+			// T-132: the fight was fought with the party (the side panel's "party" label), kept with the kill. T-327: with
+			// a member at it, not merely in a party: one on the same boss somewhere else leaves the card "solo".
+			if (partyWith(partyEcho, partySeen.inFight(currentEncounter)))
+			{
+				current.markInParty();
 			}
 		}
 
@@ -6634,11 +6641,6 @@ public class PvmPerformancePlugin extends Plugin
 			current.getDamageDealt(), 0, 0, current.getHits(),
 			0, current.getCombatTicks(), current.getSumExpectedAverageHit());
 		debug.log("%s", luckLine(current));
-		// T-209: how many of the party were at it: counts only, never a name (logs end up in fixtures).
-		if (partyService != null && partyService.isInParty() && currentEncounter != null)
-		{
-			partySeen.matchShared(currentEncounter, System.currentTimeMillis());
-		}
 		// T-059: weapon damage the timeline could give no attack, which the Damage card shows as "Not matched to an attack".
 		final FightTimeline ended = timelines.of(current);
 		if (ended != null)
