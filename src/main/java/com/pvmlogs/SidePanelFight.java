@@ -291,15 +291,14 @@ final class SidePanelFight extends JPanel implements Scrollable
 	// ---- the room/raid switch ----
 
 	/**
-	 * The kill card (T-188, T-238): the boss's icon, name and line, the clock large, Luck across the card (its band, its
-	 * seconds, the track) and the DPS line; or a raid's title, the clock on its right. Painted: its height is set by its
+	 * The kill card (T-188, T-238): the boss's icon, name and line, the clock large with luck's band and seconds on
+	 * its right, luck's track across the card and the DPS line (T-319); or a raid's title, the clock on its right. Painted: its height is set by its
 	 * kind and the text settings, so new figures repaint it and never lay it out. Each part's words on hover.
 	 */
 	static final class Head extends JComponent
 	{
 		static final int PAD_X = 7;
 		static final int ICON = 22;
-		static final int TILE_PAD = 5;
 		static final int TRACK_H = 6;
 		static final Graphics2D MEASURE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		final SidePanelIcons icons;
@@ -353,15 +352,19 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
 		}
 
-		/** T-294: the switch at the right of the clock's line. */
+		static int headH()
+		{
+			return Math.max(ICON, Type.TITLE.lineHeight() + 2 + Type.SMALL.lineHeight());
+		}
+
+		/** T-294: the switch over the figures it picks; T-319: on a line of its own, since luck is on the clock's. */
 		@Override
 		public void doLayout()
 		{
 			for (java.awt.Component s : getComponents())
 			{
 				Dimension d = s.getPreferredSize();
-				s.setBounds(getWidth() - PAD_X - d.width, TILE_EDGE + 20 + Math.max(ICON, Type.TITLE.lineHeight() + 2
-					+ Type.SMALL.lineHeight()) + (Type.CLOCK.lineHeight() - 6 - d.height) / 2, d.width, d.height);
+				s.setBounds(PAD_X, TILE_EDGE + 16 + headH(), d.width, d.height);
 			}
 		}
 
@@ -373,8 +376,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				return null;
 			}
-			return SidePanelStyle.tip(luckBox.contains(e.getPoint()) ? c.luckTip : dpsBox.contains(e.getPoint()) ? c.dpsTip
-				: clockBox.contains(e.getPoint()) && c.live ? "Fight time so far." : null);
+			return SidePanelStyle.tip(clockBox.contains(e.getPoint()) ? c.live ? "Fight time so far." : null
+				: luckBox.contains(e.getPoint()) ? c.luckTip : dpsBox.contains(e.getPoint()) ? c.dpsTip : null);
 		}
 
 		@Override
@@ -469,10 +472,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 					g.setColor(c.tint);
 					g.fillRect(0, 0, w, TILE_EDGE);
 				}
-				y = TILE_EDGE + 6;
+				y = TILE_EDGE + 7;
 				// The header: icon, name in the boss's colour, its line; "live" with its red mark, or the kill count.
 				int nameX = left + ICON + 6;
-				int headH = Math.max(ICON, title() + 2 + small());
+				int headH = headH();
 				if (owner != null && c.icon != NONE)
 				{
 					draw(g, c.icon, left, y + (headH - ICON) / 2, ICON);
@@ -491,80 +494,34 @@ final class SidePanelFight extends JPanel implements Scrollable
 				text(c.boss, Type.TITLE, c.tint, nameX, y, right - cornerW - nameX);
 				text(fitted(c.sub, c.subShort, right - nameX), Type.SMALL, SECONDARY, nameX,
 					y + title() + 2, right - nameX);
-				y += headH + 7;
-				if (owner != null)
-				{
-					g.setColor(DIVIDER_ON_CARD);
-					g.fillRect(left, y, right - left, 1);
-				}
-				y += 7;
-				// The clock, large.
-				int clockTop = y;
-				text(c.clock, Type.CLOCK, VALUE, left - 1, y - 2, right - left);
-				y += big();
-				box(owner == null ? null : owner.clockBox, 0, clockTop, w, y - clockTop);
-				y += 6;
-				luck(c);
-				dps(c);
-				return y + 7;
-			}
-
-			/**
-			 * Luck across the card (T-201, T-238): its die and name; after the kill its band in its strength with luck's
-			 * seconds on the right, the track under them with the kill marked; live its word and the marker where luck so
-			 * far sits.
-			 */
-			void luck(KillCard c)
-			{
-				int valueLine = big() + 4;
-				int h = 4 + small() + 2 + valueLine + 3 + TRACK_H + 4 + 5;
-				box(owner == null ? null : owner.luckBox, left, y, right - left, h);
-				int x = left + TILE_PAD;
-				int room = right - left - 2 * TILE_PAD;
-				if (owner != null)
-				{
-					g.setColor(PANEL);
-					g.fillRect(left, y, right - left, h);
-					die(g, right - TILE_PAD - 9, y + 4 + (small() - 11) / 2, 9, 11);
-				}
-				text("Luck", Type.SMALL, SECONDARY, x, y + 4, room);
-				int top = y + 4 + small() + 2;
-				int trackY = top + valueLine + 3 + 2;
+				y += headH + 9 + (t.byTarget == null ? 0 : small() + 13);
+				// The clock, large; T-319: luck on its right, its band (live, its word) over its seconds, both down to the line's end.
+				int lineH = Math.max(big(), title() + small());
+				int clockW = text(c.clock, Type.CLOCK, VALUE, left - 1, y + lineH - big() - 2, right - left) + 6;
+				box(owner == null ? null : owner.clockBox, 0, y, left + clockW, lineH);
 				boolean rolled = !c.live && !Double.isNaN(c.luckP);
-				if (!rolled)
-				{
-					Text word = c.luckWord.text.isEmpty() ? Text.small("rolling",
-						SECONDARY) : c.luckWord;
-					text(word.text, word.type, word.colour, x, top + (valueLine - word.type.lineHeight()) / 2, room);
-					// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
-					track(x, trackY, room, c.luckP, luckInk(c.luckP));
-				}
-				else
-				{
-					int secondsW = c.luckTime == null ? 0 : textRight(c.luckTime, Type.SMALL,
-						LUCK, x + room, top + (valueLine - small()) / 2, room / 2) + 6;
-					text(luckText(c.luckP), Type.TITLE, luckInk(c.luckP), x,
-						top + (valueLine - title()) / 2, room - secondsW);
-					track(x, trackY, room, c.luckP, VALUE);
-				}
-				y += h;
-			}
-
-			/** T-199, T-275: {@code Kill DPS 5.9 · exp 5.3}, labels muted, numbers bright; always there, so the height holds. */
-			void dps(KillCard c)
-			{
-				y += 4;
-				int x = left + TILE_PAD;
-				x += text(c.what + " DPS ", Type.SMALL, SECONDARY, x, y, right - x);
-				x += text(c.dps == null ? LedgerRows.UNKNOWN : c.dps, Type.SMALL, VALUE, x, y,
-					right - x);
+				Text word = rolled ? Text.title(luckText(c.luckP), luckInk(c.luckP)) : c.luckWord.text.isEmpty()
+					? Text.small("rolling", SECONDARY) : c.luckWord;
+				int room = right - left - clockW;
+				textRight(word.text, word.type, word.colour, right, y + lineH - small() - word.type.lineHeight(), room);
+				textRight(c.luckTime == null ? "luck" : "luck · " + c.luckTime, Type.SMALL, LUCK, right,
+					y + lineH - small(), room);
+				// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
+				track(left, y + lineH + 9, right - left, c.luckP, rolled ? VALUE : luckInk(c.luckP));
+				box(owner == null ? null : owner.luckBox, 0, y, w, lineH + 9 + TRACK_H + 4);
+				y += lineH + 9 + TRACK_H + 9;
+				// T-199, T-275, T-319: the DPS line as Damage's header, its label left and its figures right; always there, so the
+				// height holds.
+				text(c.what + " DPS", Type.SMALL, SECONDARY, left, y, right - left);
+				int r = right;
 				if (c.expDps != null)
 				{
-					x += text(" · exp ", Type.SMALL, SECONDARY, x, y, right - x);
-					text(c.expDps, Type.SMALL, BODY, x, y, right - x);
+					r -= textRight(c.expDps, Type.SMALL, BODY, r, y, r - left);
+					r -= textRight(" · exp ", Type.SMALL, SECONDARY, r, y, r - left);
 				}
+				textRight(c.dps == null ? LedgerRows.UNKNOWN : c.dps, Type.SMALL, VALUE, r, y, r - left);
 				box(owner == null ? null : owner.dpsBox, 0, y - 2, w, small() + 4);
-				y += small();
+				return y + small() + 9;
 			}
 
 			/** The track in luck's three strengths (the bottom quarter dim, the middle half, the top bright), {@code at} marked. */
@@ -613,19 +570,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 				return text;
 			}
 		}
-
-		/** A die, outlined in luck's colour: an eight-sided one. */
-		static void die(Graphics2D g, int x, int y, int w, int h)
-		{
-			g.setColor(LUCK);
-			int mx = x + w / 2;
-			int my = y + h * 7 / 18;
-			g.drawPolygon(new int[]{mx, x + w - 1, mx, x}, new int[]{y, my, y + h - 1, my}, 4);
-			int cy = y + h * 10 / 18;
-			g.drawLine(x, my, mx, cy);
-			g.drawLine(mx, cy, x + w - 1, my);
-			g.drawLine(mx, cy, mx, y + h - 1);
-		}
 	}
 
 	/** Measures text before a part is shown: the panel's fonts have fixed metrics. */
@@ -636,9 +580,9 @@ final class SidePanelFight extends JPanel implements Scrollable
 	// ---- Damage's rows ----
 
 	/**
-	 * Damage's body (spec 3.1, T-196): the share bar with the sources' short names, then a row per source, loa-logs
-	 * style: its share painted behind it in its colour at 30%, a 36 × 32 icon (an item's image or a spell's sprite, a
-	 * swatch of its colour until it comes), the name and damage, the sub-line and share. The weapon rows' sub-lines take
+	 * Damage's body (spec 3.1, T-196): the share bar, then a row per source: a 36 × 32 icon (an item's image or a spell's sprite, a
+	 * swatch of its colour until it comes), the name and damage, the sub-line and share, and its share
+	 * as a bar under them (T-319). The weapon rows' sub-lines take
 	 * one form, the longest that fits them all (T-085). T-294: no hover (its details went to pay for the one switch).
 	 */
 	static final class Rows extends JComponent
@@ -704,15 +648,15 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return Type.SMALL.lineHeight();
 		}
 
-		/** The share bar's card: its padding, the bar and the names under it. */
+		/** The share bar and its padding. */
 		static int barHeight()
 		{
-			return 2 * CARD_PAD_V + 8 + 3 + small();
+			return 2 * CARD_PAD_V + BAR;
 		}
 
 		static int rowHeight()
 		{
-			return 4 + Math.max(ICON_H, 4 + Type.BODY.lineHeight() + 3 + small());
+			return 17 + Type.BODY.lineHeight() + small();
 		}
 
 		static int noteHeight()
@@ -740,7 +684,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 			textHints(g);
 			int w = getWidth();
 			int pad = CARD_PAD_H;
-			// The share bar, its largest source's name on the left and the rest's on the right.
 			List<Source> shown = shares(list);
 			double[] f = new double[shown.size()];
 			Color[] c = new Color[shown.size()];
@@ -749,22 +692,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				f[i] = shown.get(i).shareFraction;
 				c[i] = shown.get(i).colour;
 			}
-			int barTop = CARD_PAD_V;
-			bar(g, pad, barTop, w - 2 * pad, 8, f, c);
-			if (!shown.isEmpty())
-			{
-				List<String> rest = new ArrayList<>();
-				for (int i = 1; i < shown.size(); i++)
-				{
-					rest.add(shortName(shown.get(i).name));
-				}
-				int lw = SidePanelFold.text(g, shortName(shown.get(0).name), Type.SMALL,
-					SECONDARY, pad, barTop + 11, (w - 2 * pad) / 2, false);
-				SidePanelFold.text(g, String.join(" · ", rest), Type.SMALL, SECONDARY, w - pad,
-					barTop + 11, w - 2 * pad - lw - 8, true);
-			}
-			g.setColor(DIVIDER_ON_CARD);
-			g.fillRect(pad, barHeight() + ROW_GAP / 2, w - 2 * pad, 1);
+			bar(g, pad, CARD_PAD_V, w - 2 * pad, BAR, f, c);
 			subs.clear();
 			// T-277: the rate rows' one form, the first that fits all of them (each form shorter than the last).
 			FontMetrics fm = metrics(g, Type.SMALL.font());
@@ -806,10 +734,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		void row(Graphics2D g, Source s, int y, int w)
 		{
 			int h = rowHeight();
-			g.setColor(CARD);
-			g.fillRect(0, y, w, h);
-			g.setColor(alpha(s.colour, 0.30));
-			g.fillRect(0, y, (int) Math.round(w * Math.max(0, Math.min(1, s.shareFraction))), h);
 			BufferedImage img = images.get(s.itemId >= 0 ? s.itemId : s.spriteId >= 0 ? -2 - s.spriteId
 				: Integer.MIN_VALUE);
 			int iconX = 2;
@@ -823,8 +747,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 				g.setColor(s.colour);
 				g.fillRect(iconX + ICON_W / 2 - 4, iconY + ICON_H / 2 - 4, 8, 8);
 			}
-			int x = iconX + ICON_W + 6;
-			int r = w - 6;
+			int x = iconX + ICON_W + 5;
+			int r = w - CARD_PAD_H;
 			int top = y + 2 + 2;
 			int body = Type.BODY.lineHeight();
 			int dw = SidePanelFold.text(g, s.damage, Type.TITLE, VALUE, r, top, w / 2,
@@ -846,6 +770,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 			subs.add(sub);
 			SidePanelFold.text(g, sub, Type.SMALL, SECONDARY, x, top + body + 3,
 				r - sw - 6 - x, false);
+			g.setColor(TRACK);
+			g.fillRect(x, y + h - 6, r - x, 2);
+			g.setColor(s.colour);
+			g.fillRect(x, y + h - 6, (int) Math.round((r - x) * Math.min(1, s.shareFraction)), 2);
 		}
 	}
 

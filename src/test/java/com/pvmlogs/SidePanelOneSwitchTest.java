@@ -88,7 +88,7 @@ public class SidePanelOneSwitchTest
 				.fightTab();
 			SidePanelProbe.draw(view, 1);
 			final List<String> drawn = SidePanelProbe.drawn(view);
-			assertTrue(drawn.toString(), drawn.contains(new String[]{"Boss DPS ", "Adds DPS ", "Kill DPS "}[v]));
+			assertTrue(drawn.toString(), drawn.contains(new String[]{"Boss DPS", "Adds DPS", "Kill DPS"}[v]));
 		}
 	}
 

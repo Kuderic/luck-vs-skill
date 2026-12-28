@@ -57,12 +57,66 @@ public class SidePanelAlignmentTest
 			assertEquals("bottom 25%", LedgerRows.band(t.card.luckP));
 			final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t), larger, false)
 				.fightTab().head());
-			assertTrue(drawn.toString(), drawn.contains("-999 s"));
+			assertTrue(drawn.toString(), drawn.contains("luck · -999 s"));
 			for (String s : drawn)
 			{
 				assertFalse(larger + " " + s, s.contains(LedgerRows.CUT));
 			}
 		}
+	}
+
+	/** T-319: luck is on the clock's line: its widest band, word and seconds are whole beside a two-hour clock. */
+	@Test
+	public void luckIsWholeBesideTheLongestClock()
+	{
+		for (boolean larger : new boolean[]{false, true})
+		{
+			for (boolean smooth : new boolean[]{false, true})
+			{
+				SidePanelStyle.setText(larger, smooth);
+				final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+				final PanelSnapshot.KillCard c = new PanelSnapshot.KillCard(false, "Araxxor", t.card.tint, t.card.icon, "", null,
+					"", "2:00:00");
+				t.card = c;
+				c.luckTime = "-999 s";
+				for (double p : new double[]{0.20, 0.245, Double.NaN})
+				{
+					c.luckP = p;
+					c.luckWord = PanelSnapshot.Text.small("not random", SidePanelStyle.MUTED);
+					final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t), larger, smooth)
+						.fightTab().head());
+					final String at = "larger " + larger + " smooth " + smooth + " " + drawn;
+					assertTrue(at, drawn.contains("2:00:00") && drawn.contains("luck · -999 s"));
+					assertTrue(at, drawn.contains(Double.isNaN(p) ? "not random" : LedgerRows.band(p)));
+				}
+			}
+		}
+	}
+
+	/** T-319: the clock keeps its own hover; the rest of its line and the track under both are luck's; then the DPS line. */
+	@Test
+	public void eachPartOfTheCardAnswersItsOwnHover()
+	{
+		for (boolean live : new boolean[]{false, true})
+		{
+			SidePanelStyle.setText(false, false);
+			final SidePanelFight.Head h = head(live ? SidePanelKillCardExamples.araxxorLive()
+				: SidePanelKillCardExamples.araxxorKill());
+			final PanelSnapshot.KillCard c = h.tab.card(SidePanelFight.target());
+			final int y = h.clockBox.y + h.clockBox.height / 2;
+			assertEquals(live ? "Fight time so far." : null, Tips.plain(tip(h, h.clockBox.width / 2, y)));
+			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, h.getWidth() - 20, y));
+			// The track runs under the clock too, and its marker is in luck's box.
+			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, 20, h.luckBox.y + h.luckBox.height - 6));
+			assertTrue(h.luckBox.contains(h.markerX, h.luckBox.y + h.luckBox.height - 6));
+			assertEquals(SidePanelStyle.tip(c.dpsTip), tip(h, 20, (int) h.dpsBox.getCenterY()));
+			assertFalse(h.luckBox.intersects(h.dpsBox));
+		}
+	}
+
+	private static String tip(SidePanelFight.Head h, int x, int y)
+	{
+		return h.getToolTipText(new MouseEvent(h, MouseEvent.MOUSE_MOVED, 0L, 0, x, y, 0, false));
 	}
 
 	private static void hoverAndCheck(SidePanelFold.Switch s, String[] tips)
