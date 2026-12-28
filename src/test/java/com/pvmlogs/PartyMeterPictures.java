@@ -46,12 +46,17 @@ public final class PartyMeterPictures
 	{
 		in.scope = fight.getTargetName();
 		scene(out, name, fight, attack, PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight)),
-			LedgerRows.number(hitpoints) + " hp · " + Math.round(100 * left) + "%   ", left);
+			LedgerRows.number(hitpoints) + " hp (" + Math.round(100 * left) + "%)   ", left);
 	}
 
 	private static void scene(Path out, String name, Fight fight, String attack, PanelSnapshot.PartyTab tab, String hp,
 		double left) throws Exception
 	{
+		// T-331: alone the row has the player's name; this one is made up.
+		if (tab.rows.size() < 2)
+		{
+			tab.rows.get(0).name = "Tamsin Vale";
+		}
 		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = attack;
 		l.versus = fight.getTargetName();
@@ -117,8 +122,9 @@ public final class PartyMeterPictures
 			final Graphics2D at = (Graphics2D) g.create();
 			at.translate(x, y);
 			at.setFont(FontManager.getRunescapeFont());
-			final Dimension size = PartyMeterExamples.at(x, y, 260, true).draw(at, PvmPerformancePanel.table(in,
-				BossColours.of(in.scope)), "", 0);
+			final PanelSnapshot.PartyTab tab = PvmPerformancePanel.table(in, BossColours.of(in.scope));
+			tab.rows.get(0).name = tab.rows.size() < 2 ? "Tamsin Vale" : tab.rows.get(0).name;
+			final Dimension size = PartyMeterExamples.at(x, y, 260, true).draw(at, tab, "", 0);
 			at.setColor(Color.YELLOW);
 			at.drawRect(-1, -1, size.width + 1, size.height + 1);
 			at.fillRect(-4, -4, 7, 7);

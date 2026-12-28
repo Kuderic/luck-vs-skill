@@ -13,6 +13,7 @@ import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import net.runelite.api.Player;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.PluginPanel;
 import java.util.Collections;
@@ -144,6 +145,12 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			// T-331: between fights the last one's, on the switch's side, until your next fight's first attack.
 			table = party.view(SidePanelFight.target);
+		}
+		if (table != null && table.rows.size() < 2)
+		{
+			// T-331 (Eric, 2026-12-28): alone the row has your name in the game, "you" until it's known.
+			Player me = plugin.client.getLocalPlayer();
+			table.rows.get(0).name = me == null || me.getName() == null ? YOU_NAME : me.getName();
 		}
 		if (!active)
 		{
@@ -351,7 +358,7 @@ class PvmPerformancePanel extends PluginPanel
 			{
 				int hp = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
 				left = hp < 0 ? 0 : (double) hp / plugin.health.maxHp(f.getTargetIndex());
-				hitpoints = hp < 0 ? "" : number(hp) + " hp · " + Math.round(100 * left) + "%   ";
+				hitpoints = hp < 0 ? "" : number(hp) + " hp (" + Math.round(100 * left) + "%)   ";
 			}
 		}
 		if (!late || room != seenRoom)
@@ -400,25 +407,23 @@ class PvmPerformancePanel extends PluginPanel
 			return m == null ? null : m.getDisplayName();
 		});
 		PartyMember me = member(party, Long.MIN_VALUE);
+		long self = me == null ? Long.MIN_VALUE : me.getMemberId();
 		List<PartyMember> members = party == null || !party.isInParty() ? null : copy(party.getMembers());
+		Set<Long> onBoard = new HashSet<>();
+		for (PartyBoard.View v : views)
+		{
+			onBoard.add(v.memberId);
+			partySlots.computeIfAbsent(v.memberId, k -> partySlots.size());
+		}
 		if (members != null)
 		{
 			// T-167: the members who haven't shared.
-			Set<Long> onBoard = new HashSet<>();
-			for (PartyBoard.View v : views)
-			{
-				onBoard.add(v.memberId);
-			}
 			List<Unshared> all = new ArrayList<>();
 			for (PartyMember m : members)
 			{
 				all.add(new Unshared(m.getMemberId(), m.getDisplayName(), m.getAvatar()));
 			}
-			in.unshared.addAll(unshared(all, me == null ? Long.MIN_VALUE : me.getMemberId(), onBoard));
-		}
-		for (PartyBoard.View v : views)
-		{
-			partySlots.computeIfAbsent(v.memberId, k -> partySlots.size());
+			in.unshared.addAll(unshared(all, self, onBoard));
 		}
 		in.seconds = new Numbers(of(room)).clock;
 		boolean live = !roomEnded(room, fight);
@@ -472,7 +477,6 @@ class PvmPerformancePanel extends PluginPanel
 			partySeen.clear();
 			partySeenScope = scopeKey;
 		}
-		Set<Long> present = new HashSet<>();
 		for (PartyBoard.View v : views)
 		{
 			Member m = member(v, in.scope, since);
@@ -482,7 +486,7 @@ class PvmPerformancePanel extends PluginPanel
 			}
 			m.slot = partySlots.getOrDefault(v.memberId, 0);
 			// T-169: the loopback's echo of your own figures: shown, never counted.
-			m.echo = echo(v.memberId, v.name, me == null ? Long.MIN_VALUE : me.getMemberId());
+			m.echo = echo(v.memberId, v.name, self);
 			// T-327: a member on a boss of this name somewhere else has no row: only one seen at this fight.
 			if (!PartySeen.hasRow(m.echo, in.inFight, v.memberId))
 			{
@@ -491,13 +495,12 @@ class PvmPerformancePanel extends PluginPanel
 			PartyMember pm = member(party, v.memberId);
 			m.avatar = pm == null ? null : pm.getAvatar();
 			in.members.add(m);
-			present.add(v.memberId);
 			partySeen.put(v.memberId, m);
 		}
 		// One who left the party with the scope still on show stays, with their last figures.
 		for (Member gone : partySeen.values())
 		{
-			if (!present.contains(gone.id))
+			if (!in.members.contains(gone))
 			{
 				in.members.add(gone);
 			}

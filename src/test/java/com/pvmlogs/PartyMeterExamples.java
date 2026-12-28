@@ -14,14 +14,19 @@ final class PartyMeterExamples
 	static PartyOverlay at(int x, int y, int canvas, boolean own)
 	{
 		final PvmPerformancePlugin plugin = new PvmPerformancePlugin();
-		plugin.client = (net.runelite.api.Client) java.lang.reflect.Proxy.newProxyInstance(PartyMeterExamples.class.getClassLoader(),
-			new Class<?>[]{net.runelite.api.Client.class}, (p, m, args) -> m.getName().equals("getRealDimensions")
-			? new java.awt.Dimension(800, canvas) : null);
+		plugin.client = proxy(net.runelite.api.Client.class, "getRealDimensions", () -> new java.awt.Dimension(800, canvas));
 		final PartyOverlay o = new PartyOverlay(plugin);
 		o.setPreferredLocation(own ? new java.awt.Point(x, y) : null);
 		// As OverlayRenderer does before it draws.
 		o.getBounds().setLocation(x, y);
 		return o;
+	}
+
+	/** One of the game's interfaces, answering one question. */
+	static <T> T proxy(Class<T> type, String method, java.util.function.Supplier<Object> answer)
+	{
+		return type.cast(java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+			(p, m, args) -> m.getName().equals(method) ? answer.get() : null));
 	}
 
 	/** The table's row by its name; null for none. */
