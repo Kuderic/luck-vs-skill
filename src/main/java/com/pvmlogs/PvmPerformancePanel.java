@@ -444,6 +444,15 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			return null;
 		}
+		hitpoints = "";
+		for (Fight f : over ? Collections.<Fight>emptyList() : room.getFights())
+		{
+			if (EncounterGroup.lootIsTheKill(f.getTargetId()))
+			{
+				int left = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
+				hitpoints = left < 0 ? "" : number(left) + " hp   ";
+			}
+		}
 		return tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
 			SidePanelFight.target), () ->
 		{
@@ -451,6 +460,12 @@ class PvmPerformancePanel extends PluginPanel
 			return table(readParty(fight, room, false), LoadoutOverlay.versusColour(fight));
 		});
 	}
+
+	/**
+	 * T-320 (Eric, 2026-12-27): what the boss the title names has left, for the title; empty where not known, and after the
+	 * fight. The newest fight on a part of the boss, whichever side of the switch is on show, so it stays through an add.
+	 */
+	String hitpoints;
 
 	/** The table for this party: none with no one else sharing on the fight. */
 	static PanelSnapshot.PartyTab table(SidePanelParty.Input in, int tint)
@@ -463,6 +478,11 @@ class PvmPerformancePanel extends PluginPanel
 		t.tint = tint;
 		return t;
 	}
+
+	/** T-320: others' damage in the room on show (boss, adds, all) at two reads 10 ticks or more apart, the older first. */
+	int[][] stood;
+	Encounter seenRoom;
+	long seenTick;
 
 	/**
 	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
@@ -527,6 +547,7 @@ class PvmPerformancePanel extends PluginPanel
 			in.othersDamage += f.getOthersDamage();
 		}
 		// T-294: others' damage and the clock on each side of the switch, split by the fights' targets.
+		int[] seen = {0, 0, in.othersDamage};
 		Encounter[] parts = SidePanelModel.parts(room);
 		if (parts != null)
 		{
@@ -538,8 +559,18 @@ class PvmPerformancePanel extends PluginPanel
 					in.split[2 * v] += f.getOthersDamage();
 				}
 				in.split[2 * v + 1] = new Numbers(of(parts[v])).clock;
+				seen[v] = (int) in.split[2 * v];
 			}
 		}
+		// T-320: others' damage as it was 10 ticks or more ago, so a member's hit not in their figures yet is no one else's. A
+		// room first read once it's over has every member's last figures.
+		if (room != seenRoom || ticks - seenTick >= 10)
+		{
+			stood = new int[][]{room == seenRoom ? stood[1] : in.live ? new int[3] : seen, seen};
+			seenRoom = room;
+			seenTick = ticks;
+		}
+		in.stood = stood[0];
 		// The player's own row, as they send it; it has an id of its own: the dev loopback's echo is a member with the
 		// player's party id.
 		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(in.live ? LuckVsSkillUpdate.LIVE

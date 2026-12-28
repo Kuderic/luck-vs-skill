@@ -59,7 +59,7 @@ public class PartyMeterTest
 		assertNotNull(t.rows.stream().filter(r -> r.estimate).findFirst().get().avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t).getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "").getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	@Test
@@ -73,7 +73,7 @@ public class PartyMeterTest
 		// No room on show.
 		in.members.clear();
 		assertNull(PvmPerformancePanel.table(in, -1));
-		assertNull(new PartyOverlay(null).draw(G, null));
+		assertNull(new PartyOverlay(null).draw(G, null, ""));
 	}
 
 	@Test
@@ -114,14 +114,17 @@ public class PartyMeterTest
 	{
 		final PartyOverlay o = new PartyOverlay(null);
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		final java.awt.Dimension size = o.draw(G, t);
+		final java.awt.Dimension size = o.draw(G, t, "1,645 hp   ");
 		final BufferedImage first = o.picture.value;
 		assertEquals(new java.awt.Dimension(first.getWidth(), first.getHeight()), size);
-		o.draw(G, t);
+		o.draw(G, t, "1,645 hp   ");
 		assertSame(first, o.picture.value);
 		assertEquals(1, o.picture.builds());
-		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1));
+		// The boss's hitpoints moved: painted again, from the same rows.
+		o.draw(G, t, "1,602 hp   ");
 		assertNotSame(first, o.picture.value);
+		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "1,602 hp   ");
+		assertEquals(3, o.picture.builds());
 	}
 
 	/** Eric, 2026-12-27: "make sure the party table boss color matches the boss color in the dps overlay". */
@@ -139,7 +142,8 @@ public class PartyMeterTest
 		for (int i = 0; i < fights.length; i++)
 		{
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
-			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]));
+			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
+				"1,645 hp   ");
 			final int height = G.getFontMetrics().getHeight() + 4;
 			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
@@ -202,6 +206,7 @@ public class PartyMeterTest
 		Stub(Encounter room)
 		{
 			this.room = room;
+			health = new TargetHealth();
 			fight = room.getFights().get(room.getFights().size() - 1);
 		}
 
@@ -221,6 +226,12 @@ public class PartyMeterTest
 		PartyBoard getPartyBoard()
 		{
 			return board;
+		}
+
+		@Override
+		int tick()
+		{
+			return 100;
 		}
 	}
 
@@ -370,5 +381,142 @@ public class PartyMeterTest
 		plugin.board.part(12);
 		panel.onTick();
 		assertNull(panel.table);
+	}
+
+	private static PvmPerformancePanel panel(Stub plugin)
+	{
+		return new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
+		{
+		}, null, null);
+	}
+
+	private static LuckVsSkillUpdate dealt(int damage, long start)
+	{
+		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(new double[]{damage, 0, damage, 40, 40, -1, 0});
+		u.r = "Vardorvis";
+		u.rs = start;
+		return u;
+	}
+
+	/**
+	 * Eric, 2026-12-27: "Others keeps randomly popping up in the dps meter". A duo, both sharing: the partner hits every 4
+	 * ticks, and their figures come every 5, two ticks late. No tick of it has an others row, on the table or in the side
+	 * panel's Party.
+	 */
+	@Test
+	public void aPartnersHitsNotReportedYetAreNoOthersRow()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		hit(fight);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = panel(plugin);
+		int seen = 0;
+		int sent = 0;
+		int ahead = 0;
+		for (int t = 0; t < 200; t++)
+		{
+			if (t % 4 == 0)
+			{
+				seen += 35;
+				fight.recordOthersDamage(35);
+			}
+			if (t % 5 == 0)
+			{
+				sent = seen;
+			}
+			if (t % 5 == 2)
+			{
+				plugin.board.accept(11, dealt(sent, now), null, now + t);
+			}
+			panel.onTick();
+			if (panel.table != null)
+			{
+				ahead += seen > Integer.parseInt(panel.table.row(11).dmg[0].replace(",", "")) ? 1 : 0;
+				assertEquals(t + ": " + names(panel.table), 2, panel.table.rows.size());
+				assertEquals(2, SidePanelParty.party(panel.readParty(fight, room, false)).rows.size());
+			}
+		}
+		// It isn't that nothing was ever ahead: most ticks something was.
+		assertTrue(String.valueOf(ahead), ahead > 100);
+
+		// A stranger joins in, and nobody accounts for their hits: others comes within 20 ticks and stays.
+		for (int t = 200; t < 260; t++)
+		{
+			fight.recordOthersDamage(10);
+			if (t % 5 == 2)
+			{
+				plugin.board.accept(11, dealt(seen, now), null, now + t);
+			}
+			panel.onTick();
+			assertTrue(t + ": " + names(panel.table), t < 222 || panel.table.rows.size() == 3);
+		}
+	}
+
+	/** Who isn't sharing keeps their estimate from the first read: only a row with nobody to put it on waits. */
+	@Test
+	public void aMemberNotSharingIsEstimatedAtOnce()
+	{
+		final SidePanelParty.Input in = PartyMeterExamples.maidenFive();
+		in.stood = new int[3];
+		assertTrue(names(PvmPerformancePanel.table(in, -1)).contains("Wren"));
+		in.unshared.clear();
+		assertEquals(4, PvmPerformancePanel.table(in, -1).rows.size());
+		in.stood = null;
+		assertEquals(5, PvmPerformancePanel.table(in, -1).rows.size());
+	}
+
+	/** Eric, 2026-12-27: "Can we have boss hp at the top bar": the boss's, through an add, and none once it's over. */
+	@Test
+	public void theTitleHasTheBosssHitpoints()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight yama = new Fight("Yama", 14176, 1, 2500, now, null, 0);
+		hit(yama);
+		final Encounter room = new Encounter("Yama", null, now);
+		room.add(yama);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = panel(plugin);
+		final LuckVsSkillUpdate u = dealt(300, now);
+		u.r = "Yama";
+		plugin.board.accept(11, u, null, now + 1);
+		// Nothing known of him yet.
+		panel.onTick();
+		assertEquals("", panel.hitpoints);
+		plugin.health.setTableMaxHp(1, 14176, 2500, 100);
+		plugin.health.damage(1, 14176, 855, 100);
+		panel.onTick();
+		assertEquals("1,645 hp   ", panel.hitpoints);
+		// On a Judge: still his, falling to the partner's hits.
+		final Fight judge = new Fight("Judge of Yama", 14180, 2, 200, now, null, 0);
+		hit(judge);
+		room.add(judge);
+		plugin.fight = judge;
+		plugin.health.setTableMaxHp(2, 14180, 200, 100);
+		plugin.health.damage(1, 14176, 45, 100);
+		panel.onTick();
+		assertEquals("1,600 hp   ", panel.hitpoints);
+		// Over: none.
+		judge.end(true, now);
+		yama.end(true, now);
+		room.end(now);
+		plugin.fight = yama;
+		panel.onTick();
+		assertNotNull(panel.table);
+		assertEquals("", panel.hitpoints);
+	}
+
+	/** The width holds while the hitpoints and the clock change: their digits are measured as noughts. */
+	@Test
+	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()
+	{
+		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
+		final int width = PartyOverlay.paint(G, t, "3,000 hp   ").getWidth();
+		for (String hp : new String[]{"1,111 hp   ", "2,745 hp   ", "3,488 hp   "})
+		{
+			assertEquals(width, PartyOverlay.paint(G, t, hp).getWidth());
+		}
 	}
 }

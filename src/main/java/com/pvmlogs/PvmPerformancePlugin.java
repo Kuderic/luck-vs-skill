@@ -190,7 +190,7 @@ public class PvmPerformancePlugin extends Plugin
 	// What the target has left, from the boss health bar or from every splat on it. Shared with CombatCalc's overkill cap
 	// and MonsterStatsProvider's choice of version and hitpoints-scaled defence. See TargetHealth.
 	@Inject
-	private TargetHealth health;
+	TargetHealth health;
 
 	// T-124: the RuneLite party, for sharing the player's own figures with it and reading the others'.
 	@Inject
@@ -1508,7 +1508,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
-	private int tick()
+	int tick()
 	{
 		return client.getTickCount();
 	}

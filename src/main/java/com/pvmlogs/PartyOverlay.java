@@ -40,16 +40,17 @@ class PartyOverlay extends Overlay
 	{
 		// Read once: the plugin's stop clears it on another thread.
 		PvmPerformancePanel panel = plugin.panel;
-		return panel == null ? null : draw(graphics, panel.table);
+		return panel == null ? null : draw(graphics, panel.table, panel.hitpoints);
 	}
 
-	Dimension draw(Graphics2D graphics, PartyTab tab)
+	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints)
 	{
 		if (tab == null)
 		{
 			return null;
 		}
-		BufferedImage image = picture.get(Arrays.asList(tab, graphics.getFont()), () -> paint(graphics, tab));
+		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, graphics.getFont()),
+			() -> paint(graphics, tab, hitpoints));
 		graphics.drawImage(image, 0, 0, null);
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
@@ -61,7 +62,7 @@ class PartyOverlay extends Overlay
 			r.expRate > 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
-	static BufferedImage paint(Graphics2D screen, PartyTab tab)
+	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
@@ -80,8 +81,9 @@ class PartyOverlay extends Overlay
 			}
 			width += columns[c];
 		}
-		// The names' column takes what a long title needs.
-		int names = Math.max(0, metrics.stringWidth(tab.where + tab.side + tab.clock) + 4 * PAD - width);
+		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
+		String clock = hitpoints + tab.clock;
+		int names = Math.max(0, metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
 		width += names;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
@@ -92,7 +94,7 @@ class PartyOverlay extends Overlay
 		int y = metrics.getAscent() + 2;
 		text(g, tab.where, PAD, y, tab.tint);
 		text(g, tab.side, PAD + metrics.stringWidth(tab.where), y, -1);
-		text(g, tab.clock, width - PAD - metrics.stringWidth(tab.clock), y, -1);
+		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
 		for (int i = 0; i < lines.size(); i++)
 		{
 			int top = (i + 1) * height;
@@ -116,6 +118,9 @@ class PartyOverlay extends Overlay
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
 			}
 		}
+		// The tone of the line round RuneLite's own boxes.
+		g.setColor(new Color(0x54493C));
+		g.drawRect(0, 0, width - 1, image.getHeight() - 1);
 		g.dispose();
 		return image;
 	}

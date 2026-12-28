@@ -36,7 +36,8 @@ public final class PartyMeterPictures
 		}
 	}
 
-	private static void scene(Path out, String name, Fight fight, String attack, SidePanelParty.Input in) throws Exception
+	private static void scene(Path out, String name, Fight fight, String attack, SidePanelParty.Input in,
+		String hp) throws Exception
 	{
 		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = attack;
@@ -67,7 +68,7 @@ public final class PartyMeterPictures
 					final Dimension dps = box.draw(g, l);
 					g.translate(0, dps.height + 2);
 					g.setFont(font);
-					final Dimension table = new PartyOverlay(null).draw(g, tab);
+					final Dimension table = new PartyOverlay(null).draw(g, tab, hp);
 					w = Math.max(dps.width, table.width) + 12;
 					h = dps.height + 2 + table.height + 12;
 					g.dispose();
@@ -82,10 +83,11 @@ public final class PartyMeterPictures
 	{
 		final Path out = Paths.get(args[0]);
 		Files.createDirectories(out);
-		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo());
+		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo(),
+			"1,645 hp   ");
 		scene(out, "araxxor", new Fight("Araxxor", 13668, 1, 1020, 1_000L, null, 0), "Abyssal tentacle",
-			PartyMeterExamples.yamaDuo());
+			PartyMeterExamples.yamaDuo(), "512 hp   ");
 		scene(out, "maiden", new Fight("The Maiden of Sugadinti", 8360, 1, 3500, 1_000L, RaidType.THEATRE_OF_BLOOD, 1),
-			"Scythe of vitur", PartyMeterExamples.maidenFive());
+			"Scythe of vitur", PartyMeterExamples.maidenFive(), "2,745 hp   ");
 	}
 }
