@@ -12,7 +12,13 @@ final class PartyMeterExamples
 
 	private static double[] part(int damage, int other, double expected, int ticks)
 	{
-		return new double[]{damage, other, expected, ticks, ticks, -1, 0};
+		return new double[]{damage, other, expected, ticks, ticks, luck(damage, expected), 0};
+	}
+
+	/** Luck's percentile with a spread of 8% of the expected, about a boss kill's. */
+	private static double luck(double damage, double expected)
+	{
+		return DamageMoments.percentile(damage, expected, Math.pow(0.08 * expected, 2));
 	}
 
 	private static SidePanelParty.Member member(long id, String name, int slot, String room, double[] boss, double[] adds,
@@ -23,7 +29,7 @@ final class PartyMeterExamples
 		{
 			all[i] = boss[i] + adds[i];
 		}
-		all[5] = -1;
+		all[5] = luck(all[0], all[2]);
 		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(all);
 		u.r = room;
 		u.b = split ? boss : null;
