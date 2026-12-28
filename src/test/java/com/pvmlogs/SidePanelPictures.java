@@ -13,8 +13,7 @@ import net.runelite.client.ui.laf.RuneLiteLAF;
 
 /**
  * Not a test: draws the side panel with the real panel classes, RuneLite's own look and feel and fonts, for the PRs
- * (T-033 item 7). T-238 (edition D): one tab; T-248: each state at 1× and 2×, Normal and Larger text, plain and Smooth
- * font, through {@link SidePanelProbe}.
+ * (T-033 item 7). T-238 (edition D): one tab; T-248: each state at 1× and 2×, through {@link SidePanelProbe}.
  * <pre>
  *   java -Djava.awt.headless=true -cp &lt;test classpath&gt; com.pvmlogs.SidePanelPictures &lt;out dir&gt;
  * </pre>
@@ -52,21 +51,13 @@ public final class SidePanelPictures
 		states.put("q-live-duo-with-adds", SidePanelPictures::duo);
 		for (double scale : new double[]{1, 2})
 		{
-			for (boolean larger : new boolean[]{false, true})
+			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
 			{
-				for (boolean smooth : new boolean[]{false, true})
-				{
-					final String t = (larger ? "larger" : "normal") + "-" + (smooth ? "smooth" : "plain");
-					for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
-					{
-						final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get(), larger, smooth);
-						ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "-" + t + "@"
-							+ (int) scale + "x.png").toFile());
-					}
-				}
+				final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get());
+				ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "@"
+					+ (int) scale + "x.png").toFile());
 			}
 		}
-		SidePanelStyle.setText(false, false);
 	}
 
 	/** The Vardorvis example with this many attacks and this luck. */

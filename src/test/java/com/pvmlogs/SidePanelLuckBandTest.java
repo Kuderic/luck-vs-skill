@@ -78,7 +78,7 @@ public class SidePanelLuckBandTest
 		final List<String> tips = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s, false, false).fightTab()));
+			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s).fightTab()));
 		}
 		assertTrue(tips.size() > 20);
 		for (String t : tips)
@@ -132,20 +132,12 @@ public class SidePanelLuckBandTest
 	}
 
 	@Test
-	public void theSmoothFontHasThemToo()
+	public void thePanelsFontHasThemToo()
 	{
-		SidePanelStyle.setText(false, true);
-		try
+		final Font f = SidePanelStyle.Type.SMALL.font;
+		for (String s : everything())
 		{
-			final Font f = SidePanelStyle.Type.SMALL.font();
-			for (String s : everything())
-			{
-				assertEquals(f.getFontName() + ": " + s, -1, f.canDisplayUpTo(Tips.plain(s)));
-			}
-		}
-		finally
-		{
-			SidePanelStyle.setText(false, false);
+			assertEquals(f.getFontName() + ": " + s, -1, f.canDisplayUpTo(Tips.plain(s)));
 		}
 	}
 
@@ -187,7 +179,7 @@ public class SidePanelLuckBandTest
 		final List<String> out = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			final PvmPerformancePanel p = SidePanelProbe.panel(s, false, false);
+			final PvmPerformancePanel p = SidePanelProbe.panel(s);
 			out.addAll(SidePanelProbe.drawn(p.fightTab()));
 			out.addAll(SidePanelProbe.tips(p.fightTab()));
 		}

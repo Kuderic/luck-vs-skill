@@ -30,11 +30,10 @@ final class SidePanelProbe
 	{
 	}
 
-	/** A panel showing this snapshot, laid out at the sidebar's width, in these text settings. */
-	static PvmPerformancePanel panel(PanelSnapshot s, boolean larger, boolean smooth)
+	/** A panel showing this snapshot, laid out at the sidebar's width. */
+	static PvmPerformancePanel panel(PanelSnapshot s)
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
-		panel.setText(larger, smooth);
 		panel.apply(s);
 		layout(panel.fightTab());
 		return panel;
@@ -42,7 +41,7 @@ final class SidePanelProbe
 
 	static PvmPerformancePanel panel(SidePanelModel.Input in)
 	{
-		return panel(new PanelSnapshot(SidePanelModel.fight(in)), false, false);
+		return panel(new PanelSnapshot(SidePanelModel.fight(in)));
 	}
 
 	/** Lays the tab out at the sidebar's content width and its own height. */

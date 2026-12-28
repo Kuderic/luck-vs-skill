@@ -147,34 +147,20 @@ public class SidePanelDpsTest
 	// ---- Fit ----
 
 	@Test
-	public void theTileFitsAtEverySize()
+	public void theTileFitsAtEveryScale()
 	{
-		for (boolean larger : new boolean[]{false, true})
+		for (double scale : new double[]{1, 2})
 		{
-			for (boolean smooth : new boolean[]{false, true})
-			{
-				for (double scale : new double[]{1, 2})
-				{
-					final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
-					p.setText(larger, smooth);
-					try
-					{
-						final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 1_480);
-						final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
-						s.damage = 12_880;
-						final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-						p.apply(new PanelSnapshot(t));
-						// T-248: the DPS line's figures drawn whole.
-						final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
-						assertTrue(larger + " " + smooth + " " + scale + ": " + drawn, drawn.contains(t.card.dps)
-							&& drawn.contains(t.card.expDps));
-					}
-					finally
-					{
-						SidePanelStyle.setText(false, false);
-					}
-				}
-			}
+			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
+			final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 1_480);
+			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
+			s.damage = 12_880;
+			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+			p.apply(new PanelSnapshot(t));
+			// T-248: the DPS line's figures drawn whole.
+			final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
+			assertTrue(scale + ": " + drawn, drawn.contains(t.card.dps)
+				&& drawn.contains(t.card.expDps));
 		}
 	}
 

@@ -123,7 +123,7 @@ public class SettingsLayoutTest
 		assertEquals(Arrays.asList(
 			"overlayShowLoadout", "overlayParty", "shareWithParty",
 			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
-			"panelLive", "panelLargerText", "panelSmoothFont",
+			"panelLive",
 			"debugLogging"), keys());
 	}
 
@@ -154,9 +154,6 @@ public class SettingsLayoutTest
 		assertEquals("Idle after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
 		assertEquals("Update during fights", names.get("panelLive"));
-		// T-053.
-		assertEquals("Larger text", names.get("panelLargerText"));
-		assertEquals("Smooth font", names.get("panelSmoothFont"));
 		assertEquals("Debug logging", names.get("debugLogging"));
 		// T-124.
 		assertEquals("Share with my RuneLite party", names.get("shareWithParty"));
@@ -180,9 +177,6 @@ public class SettingsLayoutTest
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
 		assertTrue(d.panelLive());
-		// T-231 (Eric, 2026-12-07): both on for new installs (T-053 had them off).
-		assertTrue(d.panelLargerText());
-		assertTrue(d.panelSmoothFont());
 		assertFalse(d.debugLogging());
 		// T-124: on, as RuneLite's DPS Counter shares when it's on (flagged for Eric).
 		assertTrue(d.shareWithParty());
@@ -221,7 +215,9 @@ public class SettingsLayoutTest
 			// T-253 (Eric, 2026-12-09): the panel shows the fight only; the room/raid switch went with it.
 			"overlayCovers",
 			// T-284 (Eric, 2026-12-19): "Keep last fight up (s)" is "DPS overlay idle after (s)" now.
-			"overlayHoldSeconds");
+			"overlayHoldSeconds",
+			// T-325 (Eric, 2026-12-28): the side panel has one look, a new install's.
+			"panelLargerText", "panelSmoothFont");
 		for (String key : removed)
 		{
 			assertFalse(key, keys().contains(key));

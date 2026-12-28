@@ -64,7 +64,6 @@ class PvmPerformancePanel extends PluginPanel
 
 	// Swing's thread only.
 	PanelSnapshot shown;
-	int restyles;
 
 	PvmPerformancePanel(PvmPerformancePlugin plugin)
 	{
@@ -87,8 +86,6 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		setBackground(PANEL);
 		setLayout(new BorderLayout());
-		// The text settings before anything is built (T-053), so nothing is built twice.
-		SidePanelStyle.setText(config != null && config.panelLargerText(), config != null && config.panelSmoothFont());
 		fightTab = new SidePanelFight(new Actions(), icons);
 		JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -110,11 +107,6 @@ class PvmPerformancePanel extends PluginPanel
 	@Override
 	public void onActivate()
 	{
-		// The settings are a panel of their own in RuneLite's sidebar, so a change there is seen when this one opens again.
-		if (config != null)
-		{
-			setText(config.panelLargerText(), config.panelSmoothFont());
-		}
 		active = true;
 		dirty = true;
 		// One full snapshot now rather than at the next tick, which never comes on the login screen.
@@ -566,29 +558,6 @@ class PvmPerformancePanel extends PluginPanel
 	}
 
 	// ---- Swing's thread ----
-
-	/**
-	 * The "Larger text" and "Smooth font" settings (T-053), Swing's thread. When they changed: the fonts and line heights
-	 * are made once, each tab is built again once from its last snapshot in them, every cached image holding text is
-	 * dropped, and the panel is laid out and repainted once. Nothing happens when they're as they were.
-	 */
-	boolean setText(boolean larger, boolean smooth)
-	{
-		if (!SidePanelStyle.setText(larger, smooth))
-		{
-			return false;
-		}
-		restyles++;
-		fightTab.restyle();
-		revalidate();
-		repaint();
-		return true;
-	}
-
-	int restyles()
-	{
-		return restyles;
-	}
 
 	/** Shows a snapshot (spec 5.1 step 2). Swing's thread only. */
 	void apply(PanelSnapshot snapshot)

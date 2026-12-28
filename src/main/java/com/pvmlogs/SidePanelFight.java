@@ -115,16 +115,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return shown;
 	}
 
-	/** The text settings changed (T-053): everything built again, once, in the new fonts. */
-	void restyle()
-	{
-		shape = null;
-		if (last != null)
-		{
-			apply(last);
-		}
-	}
-
 	int builds()
 	{
 		return builds;
@@ -207,7 +197,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 	JButton button(String text, String tip)
 	{
 		JButton b = new JButton(text);
-		b.setFont(Type.SMALL.font());
+		b.setFont(Type.SMALL.font);
 		b.setForeground(VALUE);
 		b.setFocusPainted(false);
 		b.setMargin(new Insets(4, 4, 3, 4));
@@ -323,7 +313,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		static int headH()
 		{
-			return Math.max(ICON, Type.TITLE.lineHeight() + 2 + Type.SMALL.lineHeight());
+			return Math.max(ICON, Type.TITLE.lineHeight + 2 + Type.SMALL.lineHeight);
 		}
 
 		/** T-294: the switch over the figures it picks; T-319: on a line of its own, since luck is on the clock's. */
@@ -382,28 +372,28 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 			int small()
 			{
-				return Type.SMALL.lineHeight();
+				return Type.SMALL.lineHeight;
 			}
 
 			int title()
 			{
-				return Type.TITLE.lineHeight();
+				return Type.TITLE.lineHeight;
 			}
 
 			int big()
 			{
-				return Type.CLOCK.lineHeight() - 4;
+				return Type.CLOCK.lineHeight;
 			}
 
 			int text(String s, Type type, Color c, int x, int top, int room)
 			{
-				return owner == null ? Math.min(room, width(MEASURE_C, type, s))
+				return owner == null ? Math.min(room, width(type, s))
 					: SidePanelFold.text(g, s, type, c, x, top, room, false);
 			}
 
 			int textRight(String s, Type type, Color c, int r, int top, int room)
 			{
-				int tw = Math.min(room, width(MEASURE_C, type, s));
+				int tw = Math.min(room, width(type, s));
 				text(s, type, c, r - tw, top, tw);
 				return tw;
 			}
@@ -472,7 +462,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				Text word = rolled ? Text.title(luckText(c.luckP), luckInk(c.luckP)) : c.luckWord.text.isEmpty()
 					? Text.small("rolling", SECONDARY) : c.luckWord;
 				int room = right - left - clockW;
-				textRight(word.text, word.type, word.colour, right, y + lineH - small() - word.type.lineHeight(), room);
+				textRight(word.text, word.type, word.colour, right, y + lineH - small() - word.type.lineHeight, room);
 				textRight(c.luckTime == null ? "luck" : "luck · " + c.luckTime, Type.SMALL, LUCK, right,
 					y + lineH - small(), room);
 				// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
@@ -530,7 +520,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				for (String s : shorter)
 				{
-					if (width(MEASURE_C, Type.SMALL, text) <= room)
+					if (width(Type.SMALL, text) <= room)
 					{
 						break;
 					}
@@ -540,11 +530,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 		}
 	}
-
-	/** Measures text before a part is shown: the panel's fonts have fixed metrics. */
-	static final JComponent MEASURE_C = new JComponent()
-	{
-	};
 
 	// ---- Damage's rows ----
 
@@ -614,7 +599,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		static int small()
 		{
-			return Type.SMALL.lineHeight();
+			return Type.SMALL.lineHeight;
 		}
 
 		/** The share bar and its padding. */
@@ -625,7 +610,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		static int rowHeight()
 		{
-			return 17 + Type.BODY.lineHeight() + small();
+			return 17 + Type.BODY.lineHeight + small();
 		}
 
 		static int noteHeight()
@@ -665,7 +650,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			bar(g, pad, CARD_PAD_V, w - 2 * pad, BAR, f, c);
 			subs.clear();
 			// T-277: the rate rows' one form, the first that fits all of them (each form shorter than the last).
-			FontMetrics fm = metrics(g, Type.SMALL.font());
+			FontMetrics fm = Type.SMALL.metrics;
 			form = 0;
 			for (Source s : list)
 			{
@@ -721,18 +706,18 @@ final class SidePanelFight extends JPanel implements Scrollable
 			int x = iconX + ICON_W + 5;
 			int r = w - CARD_PAD_H;
 			int top = y + 2 + 2;
-			int body = Type.BODY.lineHeight();
+			int body = Type.BODY.lineHeight;
 			int dw = SidePanelFold.text(g, s.damage, Type.TITLE, VALUE, r, top, w / 2,
 				true);
 			// T-276: a special's "(spec)" stays whole; the weapon's name gives way.
 			String tail = s.name.endsWith(SPEC) ? SPEC : "";
 			int room = r - dw - 6 - x;
-			int tw = metrics(g, Type.BODY.font()).stringWidth(tail);
+			int tw = Type.BODY.metrics.stringWidth(tail);
 			SidePanelFold.text(g, tail, Type.BODY, VALUE, x + SidePanelFold.text(g, s.name.substring(0, s.name.length()
 				- tail.length()), Type.BODY, VALUE, x, top, room - tw, false), top, tw, false);
 			int sw = SidePanelFold.text(g, s.share, Type.SMALL, SECONDARY, r,
 				top + body + 3, w / 2, true);
-			FontMetrics fm = metrics(g, Type.SMALL.font());
+			FontMetrics fm = Type.SMALL.metrics;
 			String sub = s.rate && form > 0 ? s.subShort.get(Math.min(form, s.subShort.size()) - 1) : s.sub;
 			for (int k = 0; k < s.subShort.size() && fm.stringWidth(sub) > r - sw - 6 - x; k++)
 			{

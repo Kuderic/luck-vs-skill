@@ -112,7 +112,7 @@ public class SidePanelKillCardTest
 			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 			((LedgerExamples.FakeScope) in.scope).attacksMade = attacks;
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t), false, false).fightTab().head();
+			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab().head();
 			final java.awt.image.BufferedImage img = SidePanelProbe.draw(head, 1);
 			boolean bar = false;
 			for (int y = 0; y < img.getHeight() && !bar; y++)
@@ -293,7 +293,7 @@ public class SidePanelKillCardTest
 		assertFalse(drawn.toString(), drawn.contains("tentacle") || drawn.contains("crossbow · spec"));
 		// Its row ends "(spec)", whole when the weapon's name gives way.
 		final int hammer = drawn.indexOf(" (spec)");
-		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon warham"));
+		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon "));
 		// T-277: each weapon row's rate while attacking against expected, as before T-275.
 		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));

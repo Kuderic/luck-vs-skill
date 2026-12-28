@@ -27,7 +27,6 @@ public class SidePanelOneSwitchTest
 	public void reset()
 	{
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
-		SidePanelStyle.setText(false, false);
 	}
 
 	private static PanelSnapshot.FightTab tab(SidePanelTargetExamples.Room r)

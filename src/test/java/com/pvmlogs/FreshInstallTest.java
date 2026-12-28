@@ -36,8 +36,6 @@ public class FreshInstallTest
 		d.put("overlayParty", "true"); // T-318
 		// Side panel: live on.
 		d.put("panelLive", "true");
-		d.put("panelLargerText", "true"); // T-231 (Eric, 2026-12-07): on for new installs
-		d.put("panelSmoothFont", "true"); // T-231 (Eric, 2026-12-07): on for new installs
 		// T-124: on by default, as RuneLite's DPS Counter shares when enabled (Eric, T-197: stays on).
 		d.put("shareWithParty", "true");
 		// Data & debugging: no debug file is written until the player turns it on.

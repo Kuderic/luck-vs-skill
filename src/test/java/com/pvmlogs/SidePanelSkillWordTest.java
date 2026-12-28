@@ -122,7 +122,7 @@ public class SidePanelSkillWordTest
 		assertFalse(Double.isNaN(c.luckP));
 		assertNull(c.luckTime);
 		assertFalse(c.luckWord.text.isEmpty());
-		final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t), false, false).fightTab().head();
+		final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab().head();
 		final BufferedImage img = SidePanelProbe.draw(head, 1);
 		assertTrue("marker painted", head.markerX >= 0);
 		// The marker in its strength's ink, somewhere down its column.
@@ -141,7 +141,7 @@ public class SidePanelSkillWordTest
 		// No luck yet: no marker.
 		final PanelSnapshot.FightTab none = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
 		none.card.luckP = Double.NaN;
-		final SidePanelFight.Head empty = SidePanelProbe.panel(new PanelSnapshot(none), false, false).fightTab().head();
+		final SidePanelFight.Head empty = SidePanelProbe.panel(new PanelSnapshot(none)).fightTab().head();
 		SidePanelProbe.draw(empty, 1);
 		assertEquals(-1, empty.markerX);
 	}

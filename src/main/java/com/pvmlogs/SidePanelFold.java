@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -36,7 +35,7 @@ class SidePanelFold extends JPanel
 		super(new SidePanelStack(0));
 		this.title = title;
 		setBackground(CARD);
-		setBorder(new EmptyBorder(STRIP_TOP + Type.TITLE.lineHeight() + 2, 0, 0, 0));
+		setBorder(new EmptyBorder(STRIP_TOP + Type.TITLE.lineHeight + 2, 0, 0, 0));
 		add(body);
 		setToolTipText("");
 	}
@@ -62,8 +61,8 @@ class SidePanelFold extends JPanel
 		Graphics2D g = (Graphics2D) g0.create();
 		textHints(g);
 		int right = getWidth() - CARD_PAD_H;
-		right -= text(g, hint, Type.SMALL, SECONDARY, right, STRIP_TOP + Type.TITLE.lineHeight()
-			- Type.SMALL.lineHeight(), getWidth() / 2, true) + 6;
+		right -= text(g, hint, Type.SMALL, SECONDARY, right, STRIP_TOP + Type.TITLE.lineHeight
+			- Type.SMALL.lineHeight, getWidth() / 2, true) + 6;
 		text(g, title, Type.TITLE, VALUE, CARD_PAD_H, STRIP_TOP, right - CARD_PAD_H, false);
 		g.dispose();
 	}
@@ -109,25 +108,24 @@ class SidePanelFold extends JPanel
 		{
 			return 0;
 		}
-		FontMetrics fm = metrics(g, type.font());
+		FontMetrics fm = type.metrics;
 		String shown = LedgerRows.cut(drawable(s), fm::stringWidth, room);
 		if (drawn != null)
 		{
 			drawn.add(shown);
 		}
 		int w = fm.stringWidth(shown);
-		g.setFont(type.font());
+		g.setFont(type.font);
 		g.setColor(colour);
-		int line = type == Type.CLOCK ? type.lineHeight() - 4 : type.lineHeight();
-		g.drawString(shown, fromRight ? x - w : x, top + line - fm.getDescent() + (type == Type.CLOCK ? 2
+		g.drawString(shown, fromRight ? x - w : x, top + type.lineHeight - fm.getDescent() + (type == Type.CLOCK ? 2
 			: 0));
 		return w;
 	}
 
 	/** The width {@code s} takes in {@code type}, as {@link #text} measures it. */
-	static int width(Component c, Type type, String s)
+	static int width(Type type, String s)
 	{
-		return metrics(c, type.font()).stringWidth(drawable(s));
+		return type.metrics.stringWidth(drawable(s));
 	}
 
 	/** A card: the card's ground, 6 px top and bottom, 7 px left and right, its parts stacked {@code gap} apart. */
@@ -193,7 +191,7 @@ class SidePanelFold extends JPanel
 
 		List<String> lines(int w, String t)
 		{
-			FontMetrics fm = metrics(this, type.font());
+			FontMetrics fm = type.metrics;
 			List<String> out = new java.util.ArrayList<>();
 			String line = "";
 			for (String word : drawable(t == null ? "" : t).split(" "))
@@ -216,7 +214,7 @@ class SidePanelFold extends JPanel
 		@Override
 		public Dimension getPreferredSize()
 		{
-			return new Dimension(widthNow(), lines(widthNow()).size() * (type.lineHeight() + leading()) - leading());
+			return new Dimension(widthNow(), lines(widthNow()).size() * (type.lineHeight + leading()) - leading());
 		}
 
 		@Override
@@ -240,7 +238,7 @@ class SidePanelFold extends JPanel
 			for (String l : lines(getWidth()))
 			{
 				SidePanelFold.text(g, l, type, colour, 0, y, getWidth(), false);
-				y += type.lineHeight() + leading();
+				y += type.lineHeight + leading();
 			}
 			g.dispose();
 		}
@@ -302,9 +300,9 @@ class SidePanelFold extends JPanel
 			int x = 1;
 			for (int k = 0; k < i; k++)
 			{
-				x += width(this, Type.SMALL, words[k]) + 2 * PAD_X + 1;
+				x += width(Type.SMALL, words[k]) + 2 * PAD_X + 1;
 			}
-			return new Rectangle(x, 1, width(this, Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
+			return new Rectangle(x, 1, width(Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
 		}
 
 		int at(int x)
@@ -324,7 +322,7 @@ class SidePanelFold extends JPanel
 		public Dimension getPreferredSize()
 		{
 			Rectangle last = pill(words.length - 1);
-			return new Dimension(last.x + last.width + 1, Type.SMALL.lineHeight() + 4);
+			return new Dimension(last.x + last.width + 1, Type.SMALL.lineHeight + 4);
 		}
 
 		@Override
@@ -343,7 +341,7 @@ class SidePanelFold extends JPanel
 					g.fillRect(r.x, r.y, r.width, r.height);
 				}
 				text(g, words[i], Type.SMALL, i == picked ? VALUE : SECONDARY,
-					r.x + PAD_X, r.y + (r.height - Type.SMALL.lineHeight()) / 2, r.width, false);
+					r.x + PAD_X, r.y + (r.height - Type.SMALL.lineHeight) / 2, r.width, false);
 			}
 			g.dispose();
 		}

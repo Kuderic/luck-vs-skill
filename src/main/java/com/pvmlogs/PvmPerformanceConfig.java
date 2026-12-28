@@ -151,31 +151,6 @@ public interface PvmPerformanceConfig extends Config
 		return true;
 	}
 
-	// T-053: read when the panel opens.
-	@ConfigItem(
-		keyName = "panelLargerText",
-		name = "Larger text",
-		description = "Bigger text, sharp at 100% and 200% scaling.",
-		position = 1,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelLargerText()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "panelSmoothFont",
-		name = "Smooth font",
-		description = "Your system's font, sharp at 125% and 150% scaling too.",
-		position = 2,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelSmoothFont()
-	{
-		return true;
-	}
-
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",

@@ -21,7 +21,6 @@ public class SidePanelNotRandomTest
 	public void reset()
 	{
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
-		SidePanelStyle.setText(false, false);
 	}
 
 	/** A room of one fight: {@code dealt} over {@code attacks} attacks expected {@code expected} with {@code sd} in all. */

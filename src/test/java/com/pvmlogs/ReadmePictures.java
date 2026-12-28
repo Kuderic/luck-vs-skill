@@ -84,7 +84,6 @@ public final class ReadmePictures
 	static BufferedImage fightTab(SidePanelModel.Input in)
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
-		panel.setText(true, true);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
 		// T-280: the card and Damage, cut above Tools, so it sits beside the party picture at about its height.
 		return upTo(panel.fightTab(), 1);

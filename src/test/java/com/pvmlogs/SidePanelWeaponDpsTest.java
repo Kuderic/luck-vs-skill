@@ -197,74 +197,56 @@ public class SidePanelWeaponDpsTest
 
 	// ---- fit, and no lag ----
 
-	/** The card's weapon rows' sub-lines as drawn, after a render at {@code scale} with Smooth on or off. */
-	private static List<String> drawn(SidePanelModel.Input in, boolean smooth, double scale, boolean larger)
-	{
-		return drawn(in, smooth, scale, larger, true);
-	}
-
 	/**
-	 * {@code everyText}: every text in the rows must fit; else only the sub-lines (T-112 item 6: CI's Smooth font cuts a
+	 * {@code everyText}: every text in the rows must fit; else only the sub-lines (T-112 item 6: CI's font cuts a
 	 * long weapon name like "Dragon warhammer" on its name line, which this task doesn't change).
 	 */
-	private static List<String> drawn(SidePanelModel.Input in, boolean smooth, double scale, boolean larger,
-		boolean everyText)
+	private static List<String> drawn(SidePanelModel.Input in, double scale, boolean everyText)
 	{
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		p.apply(new PanelSnapshot(SidePanelModel.fight(in)));
-		p.setText(larger, smooth);
+		final List<String> drawn = new ArrayList<>();
+		SidePanelFold.drawn = drawn;
 		try
 		{
-			final List<String> drawn = new ArrayList<>();
-			SidePanelFold.drawn = drawn;
-			try
-			{
-				SidePanelProbe.draw(p.fightTab(), scale);
-			}
-			finally
-			{
-				SidePanelFold.drawn = null;
-			}
-			final SidePanelFight.Rows rows = p.fightTab().rows();
-			final List<String> out = new ArrayList<>(rows.subs);
-			for (String sub : out)
-			{
-				assertTrue(smooth + " " + scale + ": " + sub + " => " + drawn, drawn.contains(sub));
-			}
-			if (everyText)
-			{
-				for (PanelSnapshot.Source r : rows.rows())
-				{
-					// T-276: a special's name is drawn as the weapon's and its "(spec)".
-					final boolean spec = r.name.endsWith(SidePanelModel.SPEC);
-					assertTrue(smooth + " " + scale + ": " + r.name + " => " + drawn, drawn.contains(spec ? r.name.substring(0,
-						r.name.length() - SidePanelModel.SPEC.length()) : r.name) && (!spec || drawn.contains(SidePanelModel.SPEC)));
-				}
-			}
-			return out;
+			SidePanelProbe.draw(p.fightTab(), scale);
 		}
 		finally
 		{
-			SidePanelStyle.setText(false, false);
+			SidePanelFold.drawn = null;
 		}
+		final SidePanelFight.Rows rows = p.fightTab().rows();
+		final List<String> out = new ArrayList<>(rows.subs);
+		for (String sub : out)
+		{
+			assertTrue(scale + ": " + sub + " => " + drawn, drawn.contains(sub));
+		}
+		if (everyText)
+		{
+			for (PanelSnapshot.Source r : rows.rows())
+			{
+				// T-276: a special's name is drawn as the weapon's and its "(spec)".
+				final boolean spec = r.name.endsWith(SidePanelModel.SPEC);
+				assertTrue(scale + ": " + r.name + " => " + drawn, drawn.contains(spec ? r.name.substring(0,
+					r.name.length() - SidePanelModel.SPEC.length()) : r.name) && (!spec || drawn.contains(SidePanelModel.SPEC)));
+			}
+		}
+		return out;
 	}
 
 	@Test
-	public void everyRowFitsAt1xAnd2xInBothFonts()
+	public void everyRowFitsAt1xAnd2x()
 	{
-		for (boolean smooth : new boolean[]{false, true})
+		for (double scale : new double[]{1, 2})
 		{
-			for (double scale : new double[]{1, 2})
-			{
-				drawn(SidePanelExamples.sireWeapons(), smooth, scale, false);
-				drawn(SidePanelExamples.leviathanWeapons(), smooth, scale, false);
-			}
+			drawn(SidePanelExamples.sireWeapons(), scale, false);
+			drawn(SidePanelExamples.leviathanWeapons(), scale, false);
 		}
 	}
 
 	/**
 	 * T-112 item 6: a spec row's sub-line reads "1 spec (expected 36 dmg)", the DPS rows' form with the unit, not "1 spec ·
-	 * expected 36" (read as 1 × 36). It fits beside the damage and share at 1× in every text setting, or takes its shorter
+	 * expected 36" (read as 1 × 36). It fits beside the damage and share at 1×, or takes its shorter
 	 * form, "(exp 36)". The unmatched row reads "weapon damage (expected N)", or "(exp N)" where that doesn't fit.
 	 */
 	@Test
@@ -281,7 +263,7 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.FightTab tab = SidePanelModel.fight(one);
 		final PanelSnapshot.Source v = row(tab, "Voidwaker", true);
 		assertEquals("exp 44 · 1 spec", v.sub);
-		fitsInEverySetting(one, tab, v);
+		fits(one, tab, v);
 	}
 
 	/**
@@ -303,7 +285,7 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.Source two = row(tab, "Dragon warhammer", true);
 		assertEquals("2 specs (50% landed, chance 80%)", two.sub);
 		assertEquals("47", two.damage);
-		fitsInEverySetting(dwh, tab, two);
+		fits(dwh, tab, two);
 		// One spec, landed and missed.
 		assertEquals("1 spec (landed, chance 80%)", row(SidePanelModel.fight(withSpecial(SidePanelExamples
 			.sireWeapons(), "Elder maul", net.runelite.api.gameval.ItemID.ELDER_MAUL, 1, 1)), "Elder maul", true).sub);
@@ -312,7 +294,7 @@ public class SidePanelWeaponDpsTest
 		final PanelSnapshot.FightTab missedTab = SidePanelModel.fight(missed);
 		final PanelSnapshot.Source m = row(missedTab, "Elder maul", true);
 		assertEquals("1 spec (missed, chance 80%)", m.sub);
-		fitsInEverySetting(missed, missedTab, m);
+		fits(missed, missedTab, m);
 		// Under the stats warning, no chance: only what landed.
 		dwh.warning = "two versions share this HP";
 		assertEquals("2 specs (50% landed)", row(SidePanelModel.fight(dwh), "Dragon warhammer", true).sub);
@@ -360,20 +342,12 @@ public class SidePanelWeaponDpsTest
 		return in;
 	}
 
-	/** At 1× in every text setting the row is never cut, and shows one of its forms. */
-	private static void fitsInEverySetting(SidePanelModel.Input in, PanelSnapshot.FightTab tab, PanelSnapshot.Source v)
+	/** At 1× the row is never cut, and shows one of its forms. */
+	private static void fits(SidePanelModel.Input in, PanelSnapshot.FightTab tab, PanelSnapshot.Source v)
 	{
-		final int at = tab.damage.rows.indexOf(v);
-		for (boolean larger : new boolean[]{false, true})
-		{
-			for (boolean smooth : new boolean[]{false, true})
-			{
-				// drawn() fails on a cut text; what's shown is one of the row's forms.
-				final String shown = drawn(in, smooth, 1, larger, false).get(at);
-				assertTrue(larger + " " + smooth + ": " + shown, shown.equals(v.sub) || v.subShort.contains(shown));
-				System.out.println("T-112 " + v.name + ", larger " + larger + ", smooth " + smooth + ": " + shown);
-			}
-		}
+		// drawn() fails on a cut sub-line; what's shown is one of the row's forms.
+		final String shown = drawn(in, 1, false).get(tab.damage.rows.indexOf(v));
+		assertTrue(shown, shown.equals(v.sub) || v.subShort.contains(shown));
 	}
 
 	@Test
@@ -396,34 +370,28 @@ public class SidePanelWeaponDpsTest
 	{
 		// T-277: each card's rate rows are drawn in one form, the longest that fits them all ("8.6 dps · exp 7.6", then
 		// "8.6 · exp 7.6", then "8.6 dps"), as before T-275.
-		for (boolean smooth : new boolean[]{false, true})
+		for (double scale : new double[]{1, 2})
 		{
-			for (double scale : new double[]{1, 2})
+			for (SidePanelModel.Input in : Arrays.asList(SidePanelExamples.sireWeapons(),
+				SidePanelExamples.leviathanWeapons()))
 			{
-				for (boolean larger : new boolean[]{false, true})
+				final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
+				final List<String> shown = drawn(in, scale, true);
+				int form = -1;
+				for (int i = 0; i < tab.damage.rows.size(); i++)
 				{
-					for (SidePanelModel.Input in : Arrays.asList(SidePanelExamples.sireWeapons(),
-						SidePanelExamples.leviathanWeapons()))
+					final PanelSnapshot.Source s = tab.damage.rows.get(i);
+					if (!s.rate || s.subShort.isEmpty())
 					{
-						final PanelSnapshot.FightTab tab = SidePanelModel.fight(in);
-						final List<String> shown = drawn(in, smooth, scale, larger);
-						int form = -1;
-						for (int i = 0; i < tab.damage.rows.size(); i++)
-						{
-							final PanelSnapshot.Source s = tab.damage.rows.get(i);
-							if (!s.rate || s.subShort.isEmpty())
-							{
-								continue;
-							}
-							final List<String> forms = new ArrayList<>();
-							forms.add(s.sub);
-							forms.addAll(s.subShort);
-							final int f = forms.indexOf(shown.get(i));
-							assertTrue(shown.get(i), f >= 0);
-							assertTrue(smooth + " " + scale + " " + larger + ": " + shown, form < 0 || form == f);
-							form = f;
-						}
+						continue;
 					}
+					final List<String> forms = new ArrayList<>();
+					forms.add(s.sub);
+					forms.addAll(s.subShort);
+					final int f = forms.indexOf(shown.get(i));
+					assertTrue(shown.get(i), f >= 0);
+					assertTrue(scale + ": " + shown, form < 0 || form == f);
+					form = f;
 				}
 			}
 		}

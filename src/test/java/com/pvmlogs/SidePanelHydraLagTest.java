@@ -148,8 +148,7 @@ public class SidePanelHydraLagTest
 		final Hydra h = new Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
 		h.run(6);
-		final PvmPerformancePanel p = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(h.input(rows, 0, false))),
-			false, false);
+		final PvmPerformancePanel p = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(h.input(rows, 0, false))));
 		final JComponent tab = p.fightTab();
 		final int builds = p.fightTab().builds();
 		// The client thread's read and copy of each update first; then Swing's side, the build, apply and paint, alone.

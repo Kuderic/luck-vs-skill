@@ -1,23 +1,16 @@
 package com.pvmlogs;
 
 import java.awt.event.MouseEvent;
-import org.junit.After;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * T-198 (Eric played T-196's card, 2026-11-09 23:34): the card's tooltips wrap at every text size.
+ * T-198 (Eric played T-196's card, 2026-11-09 23:34): the card's tooltips wrap.
  */
 public class SidePanelCardFixesTest
 {
-	@After
-	public void plainText()
-	{
-		SidePanelStyle.setText(false, false);
-	}
-
 	@Test
 	public void aTooltipWrapsIntoShortLines()
 	{
@@ -33,25 +26,20 @@ public class SidePanelCardFixesTest
 	}
 
 	@Test
-	public void theCardsTooltipsWrapAtEveryTextSize()
+	public void theCardsTooltipsWrap()
 	{
-		for (int mode = 0; mode < 3; mode++)
+		// Every tip on the tab, the card's (luck, DPS, the clock) with Damage's.
+		int tips = 0;
+		for (String tip : SidePanelProbe.tips(SidePanelProbe.panel(SidePanelKillCardExamples.allBadges()).fightTab()))
 		{
-			SidePanelStyle.setText(mode == 1, mode == 2);
-			// Every tip on the tab, the card's (luck, DPS, the clock) with Damage's.
-			final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.allBadges()).fightTab();
-			int tips = 0;
-			for (String tip : SidePanelProbe.tips(tab))
+			tips++;
+			assertTrue(tip, tip.startsWith("<html>"));
+			for (String line : tip.replaceAll("</?html>", "").split("<br>"))
 			{
-				tips++;
-				assertTrue(tip, tip.startsWith("<html>"));
-				for (String line : tip.replaceAll("</?html>", "").split("<br>"))
-				{
-					assertTrue(mode + ": " + line, line.replaceAll("<[^>]*>", "").length() <= SidePanelStyle.TIP_LINE);
-				}
+				assertTrue(line, line.replaceAll("<[^>]*>", "").length() <= SidePanelStyle.TIP_LINE);
 			}
-			assertTrue(tips >= 3);
 		}
+		assertTrue(tips >= 3);
 	}
 
 	/** T-325: Damage's header says what its figure is on hover, over the header alone; nothing on it is clickable. */
