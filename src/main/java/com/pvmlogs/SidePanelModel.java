@@ -312,12 +312,13 @@ final class SidePanelModel
 			? LUCK_BRIGHT : LUCK;
 	}
 
-	/** T-201: the band explained once: {@code Top 19%: of 100 fights with these attacks, 81 dealt less damage.} */
+	/** T-201: the band explained once: {@code Top 19%: 81 in 100 rolls of these attacks dealt less.} T-332: under 1%, in 1000. */
 	static String luckSentence(double percentile)
 	{
 		String band = luckText(percentile);
-		return w("luckSentence", Character.toUpperCase(band.charAt(0)) + band.substring(1), Math.max(1, Math.min(99,
-			Math.round(100 * percentile))));
+		int of = band.contains(".") ? 1000 : 100;
+		return w("luckSentence", Character.toUpperCase(band.charAt(0)) + band.substring(1), Math.max(1, Math.min(of - 1,
+			Math.round(of * percentile))), of);
 	}
 
 	/** T-194, T-201: luck's tooltip lines: the band explained, then {@code Dealt 112% of expected, 9 s faster.} */

@@ -395,10 +395,30 @@ public class LedgerRowsTest
 	@Test
 	public void neverTopOrBottomZero()
 	{
-		assertEquals("bottom 1%", LedgerRows.band(0.003));
-		assertEquals("bottom 1%", LedgerRows.band(0.0));
-		assertEquals("top 1%", LedgerRows.band(0.999));
-		assertEquals("top 1%", LedgerRows.band(1.0));
+		assertEquals("bottom 0.3%", LedgerRows.band(0.003));
+		assertEquals("bottom 0.1%", LedgerRows.band(0.0));
+		assertEquals("top 0.1%", LedgerRows.band(0.999));
+		assertEquals("top 0.1%", LedgerRows.band(1.0));
+	}
+
+	/** T-332: whole percents from 1% up; under that a tenth, never 1.0% nor 0.0%, and no further than 0.1%. */
+	@Test
+	public void underOnePercentItSaysATenth()
+	{
+		final double[] share = {0.02, 0.0149, 0.01, 0.0095, 0.0094, 0.004, 0.001, 0.0005, 0.0004, 0.00001,
+			DamageMoments.percentile(0, 600, 100 * 100)};
+		final String[] words = {"2%", "1%", "1%", "1%", "0.9%", "0.4%", "0.1%", "0.1%", "0.1%", "0.1%", "0.1%"};
+		for (int i = 0; i < share.length; i++)
+		{
+			assertEquals("bottom " + words[i], LedgerRows.band(share[i]));
+			// 0.95% itself, taken from 1, falls a hair short of its double.
+			assertEquals("top " + words[i], LedgerRows.band(1 - share[i] - (share[i] == 0.0095 ? 1e-12 : 0)));
+		}
+		// Every share there is: a tenth only under 1%, and never a 1.0 or a 0.0.
+		for (int i = 0; i <= 100_000; i++)
+		{
+			assertTrue(LedgerRows.band(i / 100_000.0).matches("average|(top|bottom) (0\\.[1-9]|[1-9]|1\\d|2[0-5])%"));
+		}
 	}
 
 	@Test
