@@ -11,7 +11,7 @@
 - **In a party the side panel has the same table** under the kill card, and it stays there after the fight. It takes the place of the panel's Party section, with its ranking, luck marks and hovers.
 
 **The side panel and settings**
-- **One switch:** boss · adds · all on the kill card sets what the card, the DPS meter and the damage rows cover, so their numbers always count the same hits. It opens on the boss.
+- **One switch:** boss · adds · all on the kill card sets what the card, the DPS meter and the damage rows cover, so their numbers always count the same hits. On the boss or on the adds, the card's clock is the time spent on that side, as the meter's is. It opens on the boss.
 - **Simpler:** luck sits beside the clock, sections no longer fold, the text is one size and font, and the panel always updates during fights. **Larger text**, **Smooth font** and **Update during fights** are gone.
 - **Settings:** the switches for the DPS overlay, the DPS meter and party sharing are at the top.
 - **Weapon rows:** weapons of the same style get different shades. A row no longer has a hover; its DPS is on the row.

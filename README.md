@@ -6,7 +6,9 @@ An accurate DPS box and party DPS meter for bossing, with the luck of every kill
 ### The DPS meter
 A table on the screen at every boss: damage, DPS, expected DPS and how far you are ahead of or behind it (+/-). In a RuneLite party each member has a row, most DPS first. Members without the plugin are listed with an estimate.
 
-<img src="docs/images/dps-meter.png" alt="The DPS meter in a trio at General Graardor, 21 seconds in: his hitpoints and health bar, and a row for each player with damage, DPS, expected DPS and the difference. Your bar is past its expected mark, a partner's is short of it" width="384">
+<img src="docs/images/recorded-dps-meter.webp" alt="The DPS meter through the end of a duo Yama kill: his hitpoints and health bar fall from 30% to nothing, over a row for each player with damage, DPS, expected DPS and the difference. The partner's bar is past its expected mark, yours is short of it" width="584">
+
+The last 47 seconds of a duo Yama kill, at six times the speed. The partner's name is covered; `~` marks an estimate.
 
 ### The DPS overlay
 Your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
@@ -18,7 +20,7 @@ After a boss kill, the side panel shows where your damage fell among the ways th
 
 <img src="docs/images/recorded-party-kill.webp" alt="The side panel through the end of a duo Yama kill: the clock, your luck and DPS, the party's table and the damage by weapon change as hits land, then the finished kill card reads luck bottom 17%, 18 seconds lost" width="292">
 
-The end of a duo Yama kill, at four times the speed. The partner's name and picture are covered.
+The end of the same kill, at four times the speed. The partner's name is covered.
 
 The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
