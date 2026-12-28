@@ -98,5 +98,17 @@ public final class PartyMeterPictures
 			PartyMeterExamples.yamaDuo(), "512 hp   ", 0.502);
 		scene(out, "maiden", new Fight("The Maiden of Sugadinti", 8360, 1, 3500, 1_000L, RaidType.THEATRE_OF_BLOOD, 1),
 			"Scythe of vitur", PartyMeterExamples.maidenFive(), "175 hp   ", 0.05);
+		// The Wardens' phase 2: hits that can't miss and barely vary, so no member has a percentile.
+		final SidePanelParty.Input flat = PartyMeterExamples.yamaDuo();
+		flat.split = null;
+		flat.members.forEach(m ->
+		{
+			m.figures.p = -1;
+			m.figures.b = null;
+			m.figures.ad = null;
+			m.figures.e = m.figures.d * 1.02;
+		});
+		scene(out, "wardens", new Fight("Elidinis' Warden", 11755, 1, 2235, 1_000L, RaidType.TOMBS_OF_AMASCUT, 2),
+			"Tumeken's shadow", flat, "1,120 hp   ", 0.5);
 	}
 }

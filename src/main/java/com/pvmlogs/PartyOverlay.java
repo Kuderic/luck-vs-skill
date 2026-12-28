@@ -60,11 +60,11 @@ class PartyOverlay extends Overlay
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
 
-	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected; the last two empty where not known. */
+	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected: empty with no luck to measure. */
 	static String[] cells(PartyRow r)
 	{
 		return new String[]{r.name, r.dmg[0], r.rateText, r.expRateText,
-			r.expRate > 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
+			r.luckP >= 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
 	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved)

@@ -44,6 +44,7 @@ public class PartyMeterTest
 		// Sharing, with nothing expected yet: no figure and no colour, not a zero.
 		final SidePanelParty.Input in = PartyMeterExamples.yamaDuo();
 		in.members.get(1).figures.b[2] = 0;
+		in.members.get(1).figures.b[5] = -1;
 		final String[] cells = PartyOverlay.cells(PvmPerformancePanel.table(in, -1).row(11));
 		assertArrayEquals(new String[]{"", ""}, new String[]{cells[3], cells[4]});
 	}
@@ -381,6 +382,43 @@ public class PartyMeterTest
 		plugin.board.part(12);
 		panel.onTick();
 		assertNull(panel.table);
+	}
+
+	/**
+	 * Eric, 2026-12-28: "during warden p2, which is not random, the party dps meter still shows + and -". A fight whose hits
+	 * barely vary has no luck, so no +/-, as the side panel's row has no mark; an ordinary one's shows from the first hit.
+	 */
+	@Test
+	public void aFightThatIsNotRandomHasNoPlusOrMinus()
+	{
+		for (boolean random : new boolean[]{false, true})
+		{
+			final long now = System.currentTimeMillis();
+			final Fight fight = new Fight("Elidinis' Warden", 11755, 1, 2235, now, null, 0);
+			for (int i = 0; i < 3; i++)
+			{
+				fight.recordAttackMade();
+				fight.recordExpected(48, 1, 48, random ? 200 : 0.5);
+				fight.recordDamageDealt(i == 0 ? 42 : 48, 0L, true);
+				fight.recordTickSpent();
+			}
+			final Encounter room = new Encounter("Wardens: phase 2", null, now);
+			room.add(fight);
+			final Stub plugin = new Stub(room);
+			final PvmPerformancePanel panel = panel(plugin);
+			// The partner's, as this version sends it.
+			final LuckVsSkillUpdate u = PartyShare.build(LuckVsSkillUpdate.LIVE, room, null, 0);
+			plugin.board.accept(11, u, null, now + 1);
+			panel.onTick();
+			for (long id : new long[]{SidePanelParty.YOU_ID, 11})
+			{
+				final PanelSnapshot.PartyRow r = panel.table.row(id);
+				assertEquals(random ? "-4%" : "", PartyOverlay.cells(r)[4]);
+				// The figure it would come from is there all the same, and the side panel's row agrees on luck.
+				assertTrue(r.expRateText, r.expRate > 0);
+				assertEquals(random, !Double.isNaN(r.luckP));
+			}
+		}
 	}
 
 	private static PvmPerformancePanel panel(Stub plugin)
