@@ -146,7 +146,7 @@ public class SettingsLayoutTest
 		final Map<String, String> names = items().stream().collect(Collectors.toMap(ConfigItem::keyName, ConfigItem::name));
 		// T-073: the loadout overlay is the DPS overlay; its key stays.
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
-		assertEquals("Show party overlay", names.get("overlayParty"));
+		assertEquals("Show DPS meter", names.get("overlayParty"));
 		// T-321: the section names the overlay.
 		assertEquals("Always show", names.get("overlayAlwaysDps"));
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.

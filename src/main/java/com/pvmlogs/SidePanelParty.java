@@ -28,12 +28,13 @@ final class SidePanelParty
 	/**
 	 * One colour a member, in the order they joined the board, kept through the raid. Seven hues validated as a set on the
 	 * panel's dark card (dataviz's validator: lightness band, chroma, adjacent pairs at ΔE 8.4 under colour-blindness and
-	 * 19.3 with normal vision, 3:1 contrast), none of them the cost orange or the better cyan. The player is white, so eight
+	 * 19.3 with normal vision, 3:1 contrast), none of them the cost orange or the better cyan. The player has the row's blue, so eight
 	 * in all; an eighth other member takes the first colour again, with their name beside it.
 	 */
 	static final Color[] COLOURS = {new Color(0x3987e5), new Color(0x199e70), new Color(0xc98500), new Color(0xd55181),
 		new Color(0x008300), new Color(0x9085e9), new Color(0xe66767)};
-	static final Color YOU = SidePanelStyle.VALUE;
+	/** Your row's blue, so with no picture of you (out of a party) the row is plain. */
+	static final Color YOU = new Color(0x2E6496);
 	static final Color OTHERS = new Color(0x6A6A6A);
 
 	/** T-167: before a figure that's estimated, or a whole room's on one side of the switch: {@code ~9,870}. */

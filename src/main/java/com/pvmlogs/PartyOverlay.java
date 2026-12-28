@@ -16,7 +16,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
- * T-320: the party on the screen, a table: you and each member, most DPS first, with their Discord picture, damage, DPS,
+ * T-320, T-326: the DPS meter on the screen, a table: you, alone or with each party member, most DPS first, with their Discord picture, damage, DPS,
  * expected DPS and how far ahead of or behind expected. The rows are the party's ({@link
  * PvmPerformancePanel#table}), on its switch's side. Painted once when those change; a frame only copies the picture.
  */
@@ -111,7 +111,7 @@ class PartyOverlay extends Overlay
 			if (i > 0)
 			{
 				PartyRow row = rows.get(i - 1);
-				fill(g, row.you ? 0xFF2E6496 : 0xFF4A4A4A, top, (int) (width * row.rate / rows.get(0).rate), height - 1);
+				fill(g, row.you ? row.colour.getRGB() : 0xFF4A4A4A, top, (int) (width * row.rate / rows.get(0).rate), height - 1);
 				// Their Discord picture; their colour where RuneLite has none.
 				fill(g, row.colour.getRGB(), top, height - 1, height - 1);
 				if (row.avatar != null)

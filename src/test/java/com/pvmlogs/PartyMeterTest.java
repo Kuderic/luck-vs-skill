@@ -68,18 +68,73 @@ public class PartyMeterTest
 		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null).getRGB(height / 2, 5 * height + height / 2));
 	}
 
+	/**
+	 * T-326 (Eric, 2026-12-28: "a 1 row with just the user's dps"): with nobody else sharing on the fight, your row alone;
+	 * and with a party member seen at it who isn't sharing, their estimate under it.
+	 */
 	@Test
-	public void onlyWithSomeoneElseSharingOnThisFight()
+	public void yourRowIsThereWhoeverElseIs()
 	{
 		final SidePanelParty.Input in = PartyMeterExamples.maidenFive();
-		assertNotNull(PvmPerformancePanel.table(in, -1));
-		// You alone at it, whoever else is in the party and whether or not they share elsewhere: no table.
 		in.members.removeIf(m -> !m.you);
-		assertNull(PvmPerformancePanel.table(in, -1));
-		// No room on show.
-		in.members.clear();
-		assertNull(PvmPerformancePanel.table(in, -1));
+		in.inFight.remove(13L);
+		in.othersDamage = 0;
+		in.split[0] = 0;
+		in.split[2] = 0;
+		assertEquals(java.util.Collections.singletonList("you"), names(PvmPerformancePanel.table(in, -1)));
+		in.inFight.add(13L);
+		in.split[0] = 560;
+		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(in, -1);
+		assertEquals(java.util.Arrays.asList("you", "Wren"), names(t));
+		assertEquals("~560", row(t, "Wren").damage);
 		assertNull(new PartyOverlay(null).draw(G, null, "", 0));
+	}
+
+	/** T-326: alone at a boss, out of a party: the boss, its hitpoints and one row, from your first attack. */
+	@Test
+	public void aloneItIsOneRowWhoeverElseIsAtTheBoss()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = panel(plugin);
+		panel.onTick();
+		assertNull(panel.table);
+		plugin.health.setTableMaxHp(1, 12223, 700, 100);
+		plugin.health.damage(1, 12223, 20, 100);
+		hit(fight);
+		// Strangers at a boss anyone can hit: theirs is not in it, however long they go on.
+		for (int t = 0; t < 40; t++)
+		{
+			fight.recordOthersDamage(50);
+			panel.onTick();
+			assertEquals(java.util.Collections.singletonList("you"), names(panel.table));
+		}
+		assertEquals("Vardorvis", panel.table.where);
+		assertEquals("20", yours(panel));
+		assertEquals("680 hp   ", panel.hitpoints);
+		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null).getHeight()
+			== 3 * (G.getFontMetrics().getHeight() + 4) + PartyOverlay.STRIP);
+		// Until the party has been looked for at the fight, nobody of it is taken as there.
+		assertTrue(panel.readParty(fight, room).inFight.isEmpty());
+	}
+
+	@Test
+	public void aFightWithNoRoomOnShowHasNoTable()
+	{
+		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room)
+		{
+			@Override
+			Encounter getDisplayEncounter()
+			{
+				return null;
+			}
+		};
+		plugin.fight.end(true, System.currentTimeMillis());
+		final PvmPerformancePanel panel = panel(plugin);
+		assertNull(panel.table());
 	}
 
 	@Test
@@ -203,7 +258,7 @@ public class PartyMeterTest
 	}
 
 	/** The plugin with a room and a board of its own: what {@link PvmPerformancePanel#onTick} reads. */
-	private static final class Stub extends PvmPerformancePlugin
+	private static class Stub extends PvmPerformancePlugin
 	{
 		final Encounter room;
 		final PartyBoard board = new PartyBoard();
@@ -256,10 +311,6 @@ public class PartyMeterTest
 		};
 		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room);
 		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null);
-		// Nobody has shared.
-		panel.onTick();
-		assertNull(panel.table);
-
 		final LuckVsSkillUpdate u = PartyMeterExamples.yamaDuo().members.get(1).figures;
 		u.rs = plugin.room.getStartMillis();
 		plugin.board.accept(11, u, "Brindle", plugin.room.getStartMillis() + 5_000);
@@ -383,10 +434,10 @@ public class PartyMeterTest
 			assertSame(last, panel.table);
 		}
 
-		// The last one sharing leaves too: nobody to compare with, so no table.
+		// The last one sharing leaves too: their last figures stay for the rest of the ten seconds.
 		plugin.board.part(12);
 		panel.onTick();
-		assertNull(panel.table);
+		assertEquals("150", row(panel.table, "Moss Pike").damage);
 		// And the members' colours start again with the next party.
 		assertTrue(panel.partySlots.isEmpty());
 	}
@@ -477,7 +528,7 @@ public class PartyMeterTest
 				plugin.board.accept(11, dealt(sent, now), "Brindle", now + t);
 			}
 			panel.onTick();
-			if (panel.table != null)
+			if (!plugin.board.isEmpty())
 			{
 				ahead += seen > Integer.parseInt(row(panel.table, "Brindle").damage.replace(",", "")) ? 1 : 0;
 				assertEquals(t + ": " + names(panel.table), 2, panel.table.rows.size());
