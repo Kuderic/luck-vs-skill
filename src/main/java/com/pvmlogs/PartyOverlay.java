@@ -2,33 +2,34 @@ package com.pvmlogs;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
-import net.runelite.client.ui.overlay.OverlayPanel;
+import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
- * T-318, trial B: the party on the screen in a box of its own, dragged apart from the DPS box: you and each sharing
- * member, most DPS first, with DPS and expected DPS. The rows are the side panel's party ({@link
- * PvmPerformancePanel#meter}), on its switch's side; their text is made when those change, not each frame.
+ * T-318, trial C: the party on the screen as a table of its own: you and each member, most DPS first, with damage, DPS,
+ * expected DPS and how far ahead of or behind expected. The rows are the side panel's party ({@link
+ * PvmPerformancePanel#meter}), on its switch's side. Painted once when those change; a frame only copies the picture.
  */
-class PartyOverlay extends OverlayPanel
+class PartyOverlay extends Overlay
 {
+	static final int PAD = 5;
+
 	final PvmPerformancePlugin plugin;
-	final LoadoutOverlay.OncePerKey<LoadoutOverlay.Lines> lines = new LoadoutOverlay.OncePerKey<>();
+	final LoadoutOverlay.OncePerKey<BufferedImage> table = new LoadoutOverlay.OncePerKey<>();
 
 	@Inject
 	PartyOverlay(PvmPerformancePlugin plugin)
 	{
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
-		panelComponent.setGap(new Point(0, 4));
 	}
 
 	@Override
@@ -39,69 +40,84 @@ class PartyOverlay extends OverlayPanel
 
 	Dimension draw(Graphics2D graphics, PanelSnapshot.PartyTab tab)
 	{
-		LoadoutOverlay.Lines built = lines.get(Arrays.asList(tab, graphics.getFont(),
-			LoadoutOverlay.savedWidth(getPreferredSize())), () -> LoadoutOverlay.lines(graphics, rows(tab),
-			getPreferredSize()));
-		if (built == null)
+		if (tab == null || !tab.sharing || tab.rows.stream().filter(r -> !r.others).count() < 2)
 		{
 			return null;
 		}
-		panelComponent.getChildren().clear();
-		panelComponent.getChildren().addAll(built.components);
-		panelComponent.setPreferredSize(new Dimension(built.width, 0));
-		Dimension size = super.render(graphics);
-		double top = 0;
-		for (PanelSnapshot.PartyRow r : members(tab))
-		{
-			top = Math.max(top, Math.max(r.rate, r.expRate));
-		}
-		int i = 1;
-		for (PanelSnapshot.PartyRow r : members(tab))
-		{
-			bar(graphics, built.components.get(i++).getBounds(), r.rate / top, r.expRate / top);
-		}
-		return size;
+		BufferedImage image = table.get(Arrays.asList(tab, graphics.getFont()), () -> paint(graphics, tab));
+		graphics.drawImage(image, 0, 0, null);
+		return new Dimension(image.getWidth(), image.getHeight());
 	}
 
-	/**
-	 * Under a member's line, actual against expected, all to one scale: grey as far as both go, then blue for the DPS over
-	 * what was expected, or orange for what was expected and hasn't come.
-	 */
-	static void bar(Graphics2D graphics, Rectangle line, double actual, double expected)
+	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected; the last two empty where not known. */
+	static String[] cells(PanelSnapshot.PartyRow r)
 	{
-		int both = (int) (line.width * Math.min(actual, expected));
-		graphics.setColor(Color.LIGHT_GRAY);
-		graphics.fillRect(line.x, line.y + line.height, both, 2);
-		graphics.setColor(new Color((actual > expected ? LedgerRows.Colour.BETTER : LedgerRows.Colour.COST).rgb));
-		graphics.fillRect(line.x + both, line.y + line.height, (int) (line.width * Math.max(actual, expected)) - both, 2);
+		return new String[]{r.name, r.dmg[0], r.rateText, r.expRateText,
+			r.expRate > 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
-	/** You and the sharing members, most DPS first; none with no one else sharing on this fight. */
-	static List<PanelSnapshot.PartyRow> members(PanelSnapshot.PartyTab tab)
+	static BufferedImage paint(Graphics2D screen, PanelSnapshot.PartyTab tab)
 	{
-		List<PanelSnapshot.PartyRow> out = new ArrayList<>();
-		if (tab != null && tab.sharing)
+		List<PanelSnapshot.PartyRow> rows = new ArrayList<>(tab.rows);
+		rows.sort(Comparator.comparingDouble(r -> -r.rate));
+		List<String[]> lines = new ArrayList<>();
+		lines.add(new String[]{"Player", "Damage", "DPS", "Exp", "+/-"});
+		rows.forEach(r -> lines.add(cells(r)));
+		FontMetrics metrics = screen.getFontMetrics();
+		// Each column's right edge; the names' is as wide as the title needs.
+		int[] edge = new int[5];
+		for (int c = 0; c < 5; c++)
 		{
-			out.addAll(tab.rows);
-			out.removeIf(r -> r.others);
-			out.sort(Comparator.comparingDouble(r -> -r.rate));
+			for (String[] line : lines)
+			{
+				edge[c] = Math.max(edge[c], metrics.stringWidth(line[c]));
+			}
+			edge[c] += c == 0 ? PAD : edge[c - 1] + 2 * PAD;
 		}
-		return out.size() < 2 ? new ArrayList<>() : out;
+		String title = tab.where + tab.side;
+		int more = metrics.stringWidth(title + tab.clock) + 4 * PAD - edge[4];
+		for (int c = 0; c < 5 && more > 0; c++)
+		{
+			edge[c] += more;
+		}
+		int width = edge[4] + PAD;
+		int height = metrics.getHeight() + 4;
+		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHints(screen.getRenderingHints());
+		g.setFont(screen.getFont());
+		g.setColor(new Color(0xE0181818, true));
+		g.fillRect(0, 0, width, image.getHeight());
+		g.setColor(new Color(0x3C4654));
+		g.fillRect(0, 0, width, height);
+		int y = metrics.getAscent() + 2;
+		text(g, title, PAD, y, Color.WHITE);
+		text(g, tab.clock, width - PAD - metrics.stringWidth(tab.clock), y, Color.WHITE);
+		for (int i = 0; i < lines.size(); i++)
+		{
+			y += height;
+			PanelSnapshot.PartyRow row = i == 0 ? null : rows.get(i - 1);
+			if (row != null)
+			{
+				g.setColor(new Color(row.you ? 0x2E6496 : 0x4A4A4A));
+				g.fillRect(0, (i + 1) * height, (int) (width * row.rate / rows.get(0).rate), height - 1);
+			}
+			for (int c = 0; c < 5; c++)
+			{
+				String cell = lines.get(i)[c];
+				text(g, cell, c == 0 ? PAD : edge[c] - metrics.stringWidth(cell), y, row == null ? Color.LIGHT_GRAY : c < 4
+					? Color.WHITE : new Color((cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb));
+			}
+		}
+		g.dispose();
+		return image;
 	}
 
-	/** Each of {@link #members}'s line, under the heading. */
-	static List<LoadoutOverlay.Row> rows(PanelSnapshot.PartyTab tab)
+	static void text(Graphics2D g, String text, int x, int y, Color colour)
 	{
-		List<LoadoutOverlay.Row> rows = new ArrayList<>();
-		for (PanelSnapshot.PartyRow r : members(tab))
-		{
-			rows.add(new LoadoutOverlay.Row(r.name, r.rateText + " / " + r.expRateText, LoadoutOverlay.FontRole.DETAIL,
-				LoadoutOverlay.FontRole.DETAIL, LedgerRows.Colour.NEUTRAL, LedgerRows.Colour.NEUTRAL, r.name));
-		}
-		if (!rows.isEmpty())
-		{
-			rows.add(0, LoadoutOverlay.main("Party" + tab.side, "dps / exp"));
-		}
-		return rows;
+		g.setColor(Color.BLACK);
+		g.drawString(text, x + 1, y + 1);
+		g.setColor(colour);
+		g.drawString(text, x, y);
 	}
 }
