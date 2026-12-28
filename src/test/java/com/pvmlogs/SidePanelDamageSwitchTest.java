@@ -132,12 +132,11 @@ public class SidePanelDamageSwitchTest
 				final SidePanelFight.Head head = view.head;
 				final SidePanelFold.Switch s = view.targets();
 				final String at = "larger " + larger + " smooth " + smooth;
-				// T-294: on the card's clock line, at its right edge, clear of the clock (a long kill's 59:59).
+				// T-294: on the card; T-319: on a line of its own over the clock's, where luck is now, and inside the card.
 				final Rectangle r = s.getBounds();
-				assertEquals(at, head.getWidth() - SidePanelFight.Head.PAD_X, r.x + r.width);
-				final int clock = SidePanelFold.width(head, SidePanelStyle.Type.CLOCK, "59:59");
-				assertTrue(at + ": " + clock + " against " + r.x, SidePanelFight.Head.PAD_X + clock + 6 <= r.x);
-				assertTrue(at, r.y > head.clockBox.y && r.y + r.height < head.clockBox.y + head.clockBox.height);
+				assertEquals(at, SidePanelFight.Head.PAD_X, r.x);
+				assertTrue(at, r.x + r.width <= head.getWidth() - SidePanelFight.Head.PAD_X);
+				assertTrue(at, r.y > SidePanelStyle.TILE_EDGE + SidePanelFight.Head.headH() && r.y + r.height < head.clockBox.y);
 			}
 		}
 	}

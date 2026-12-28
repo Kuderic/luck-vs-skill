@@ -492,17 +492,6 @@ final class SidePanelModel
 		return oneDecimal((n.damage + n.other) / over) + " DPS: " + String.join(", ", parts) + ".";
 	}
 
-	/** T-188: a source's short name on the share bar: {@code tentacle} for "Abyssal tentacle (or)". */
-	static String shortName(String name)
-	{
-		if (name.endsWith(SPEC))
-		{
-			return "spec";
-		}
-		String plain = name.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
-		return plain.substring(plain.lastIndexOf(' ') + 1).toLowerCase(Locale.ROOT);
-	}
-
 	// ---- Damage ----
 
 	/**

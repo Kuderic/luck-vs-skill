@@ -57,12 +57,66 @@ public class SidePanelAlignmentTest
 			assertEquals("bottom 25%", LedgerRows.band(t.card.luckP));
 			final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t), larger, false)
 				.fightTab().head());
-			assertTrue(drawn.toString(), drawn.contains("-999 s"));
+			assertTrue(drawn.toString(), drawn.contains("luck · -999 s"));
 			for (String s : drawn)
 			{
 				assertFalse(larger + " " + s, s.contains(LedgerRows.CUT));
 			}
 		}
+	}
+
+	/** T-319: luck is on the clock's line: its widest band, word and seconds are whole beside a two-hour clock. */
+	@Test
+	public void luckIsWholeBesideTheLongestClock()
+	{
+		for (boolean larger : new boolean[]{false, true})
+		{
+			for (boolean smooth : new boolean[]{false, true})
+			{
+				SidePanelStyle.setText(larger, smooth);
+				final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
+				final PanelSnapshot.KillCard c = new PanelSnapshot.KillCard(false, "Araxxor", t.card.tint, t.card.icon, "", null,
+					"", "2:00:00");
+				t.card = c;
+				c.luckTime = "-999 s";
+				for (double p : new double[]{0.20, 0.245, Double.NaN})
+				{
+					c.luckP = p;
+					c.luckWord = PanelSnapshot.Text.small("not random", SidePanelStyle.MUTED);
+					final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t), larger, smooth)
+						.fightTab().head());
+					final String at = "larger " + larger + " smooth " + smooth + " " + drawn;
+					assertTrue(at, drawn.contains("2:00:00") && drawn.contains("luck · -999 s"));
+					assertTrue(at, drawn.contains(Double.isNaN(p) ? "not random" : LedgerRows.band(p)));
+				}
+			}
+		}
+	}
+
+	/** T-319: the clock keeps its own hover; the rest of its line and the track under both are luck's; then the DPS line. */
+	@Test
+	public void eachPartOfTheCardAnswersItsOwnHover()
+	{
+		for (boolean live : new boolean[]{false, true})
+		{
+			SidePanelStyle.setText(false, false);
+			final SidePanelFight.Head h = head(live ? SidePanelKillCardExamples.araxxorLive()
+				: SidePanelKillCardExamples.araxxorKill());
+			final PanelSnapshot.KillCard c = h.tab.card(SidePanelFight.target());
+			final int y = h.clockBox.y + h.clockBox.height / 2;
+			assertEquals(live ? "Fight time so far." : null, Tips.plain(tip(h, h.clockBox.width / 2, y)));
+			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, h.getWidth() - 20, y));
+			// The track runs under the clock too, and its marker is in luck's box.
+			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, 20, h.luckBox.y + h.luckBox.height - 6));
+			assertTrue(h.luckBox.contains(h.markerX, h.luckBox.y + h.luckBox.height - 6));
+			assertEquals(SidePanelStyle.tip(c.dpsTip), tip(h, 20, (int) h.dpsBox.getCenterY()));
+			assertFalse(h.luckBox.intersects(h.dpsBox));
+		}
+	}
+
+	private static String tip(SidePanelFight.Head h, int x, int y)
+	{
+		return h.getToolTipText(new MouseEvent(h, MouseEvent.MOUSE_MOVED, 0L, 0, x, y, 0, false));
 	}
 
 	private static void hoverAndCheck(SidePanelFold.Switch s, String[] tips)
@@ -129,5 +183,77 @@ public class SidePanelAlignmentTest
 			assertEquals(larger + "", metric.getPreferredSize().width, at.width);
 			assertTrue(larger + " " + at, at.x + at.width <= metric.getParent().getWidth() - SidePanelStyle.CARD_PAD_H);
 		}
+	}
+
+	/** Eric, 2026-12-27: "Could use some padding at the bottom of damage and party": 12 px clear, whatever each ends on. */
+	@Test
+	public void partyAndDamageEndTwelvePixelsUnderTheirLastRow()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		for (int view = 0; view < 3; view++)
+		{
+			SidePanelFight.useTarget(view);
+			// With one member away, Party ends on their line; with all there, on a row.
+			for (boolean away : new boolean[]{false, true})
+			{
+				final SidePanelParty.Input in = SidePanelOneSwitchTest.mixedParty(r);
+				if (away)
+				{
+					in.inFight.remove(13L);
+				}
+				final SidePanelFight tab = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
+					SidePanelTargetExamples.input(r)), null, SidePanelParty.party(in)), true, true).fightTab();
+				under(view + " party, away " + away, SidePanelProbe.find(tab.party.top(), SidePanelFold.class));
+				under(view + " damage", tab.damage());
+			}
+		}
+		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		// Damage ending on "Boss healed", then on a row.
+		under("healed", SidePanelProbe.panel(SidePanelKillCardExamples.vardorvisKill()).fightTab().damage());
+		under("a row", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab().damage());
+	}
+
+	/** Eric, 2026-12-28: "a bit more padding between the last weapon row and boss healed": 10 px from the bar to the line. */
+	@Test
+	public void theLineOverBossHealedIsClearOfTheLastRow()
+	{
+		for (boolean larger : new boolean[]{false, true})
+		{
+			SidePanelStyle.setText(larger, larger);
+			final SidePanelFight.Rows rows = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
+				SidePanelKillCardExamples.vardorvisKill())), larger, larger).fightTab().rows;
+			final java.awt.image.BufferedImage img = SidePanelProbe.draw(rows, 1);
+			final int bar = rows.top(rows.rows().size() - 1) + SidePanelFight.Rows.rowHeight() - 4;
+			int line = bar;
+			while (img.getRGB(60, line) != SidePanelStyle.DIVIDER_ON_CARD.getRGB())
+			{
+				line++;
+			}
+			assertEquals(10, line - bar);
+		}
+	}
+
+	private static void under(String what, SidePanelFold section)
+	{
+		final java.awt.image.BufferedImage img = SidePanelProbe.draw(section, 1);
+		int y = section.getHeight() - 1;
+		while (blank(img, y))
+		{
+			y--;
+		}
+		// A letter's tail or none moves it by a pixel or two.
+		assertEquals(what, 12, section.getHeight() - 1 - y, 2);
+	}
+
+	private static boolean blank(java.awt.image.BufferedImage img, int y)
+	{
+		for (int x = SidePanelStyle.CARD_PAD_H + 1; x < 200; x++)
+		{
+			if (img.getRGB(x, y) != SidePanelStyle.CARD.getRGB())
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 }
