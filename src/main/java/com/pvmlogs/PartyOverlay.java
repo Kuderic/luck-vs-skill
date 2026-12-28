@@ -23,9 +23,9 @@ class PartyOverlay extends Overlay
 {
 	static final int PAD = 5;
 	/** The title's ground: dark enough that every one of {@link BossColours} reads on it. */
-	static final int BAR = 0x24272D;
-	/** Its part for what the boss has left: as dark, so they read there too; the line at its end is what stands out. */
-	static final int LEFT = 0x560A0C;
+	static final int BAR = 0xFF24272D;
+	/** The boss's health bar, under the title's text. */
+	static final int STRIP = 4;
 
 	final PvmPerformancePlugin plugin;
 	final LoadoutOverlay.OncePerKey<BufferedImage> picture = new LoadoutOverlay.OncePerKey<>();
@@ -91,16 +91,14 @@ class PartyOverlay extends Overlay
 		int names = saved != null ? Math.max(40 - columns[0], saved.width - width) : Math.max(0,
 			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
 		width += names;
-		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
+		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1) + STRIP, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
 		fill(g, 0xE0181818, 0, width, image.getHeight());
-		fill(g, 0xFF000000 | BAR, 0, width, height);
-		// The boss's health bar: a bright line where it ends.
-		int end = (int) Math.ceil(width * left);
-		fill(g, 0xFFC83C3C, 0, end, height);
-		fill(g, 0xFF000000 | LEFT, 0, end - 1, height);
+		fill(g, BAR, 0, width, height + STRIP);
+		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
+		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
 		int y = metrics.getAscent() + 2;
 		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
 		text(g, where, PAD, y, tab.tint);
@@ -108,7 +106,7 @@ class PartyOverlay extends Overlay
 		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
 		for (int i = 0; i < lines.size(); i++)
 		{
-			int top = (i + 1) * height;
+			int top = (i + 1) * height + STRIP;
 			if (i > 0)
 			{
 				PartyRow row = rows.get(i - 1);
