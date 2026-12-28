@@ -12,12 +12,6 @@ import java.util.Random;
  */
 final class SidePanelPartyExamples
 {
-	/**
-	 * T-238: your own Fight panels for an example, the Fight tab's under the party, kept here now that a member's row
-	 * holds no Fight tab ({@link SidePanelPartyMemberViewTest#yours}).
-	 */
-	static final java.util.Map<SidePanelParty.Input, PanelSnapshot.FightTab> YOURS = new java.util.IdentityHashMap<>();
-
 	private SidePanelPartyExamples()
 	{
 	}
@@ -82,51 +76,13 @@ final class SidePanelPartyExamples
 		return m;
 	}
 
-	/** Cumulative damage every 5 ticks, as T-124's updates come, in steps like attacks. */
-	static int[][] series(int total, int ticks, int cooldown, long seed)
-	{
-		final Random r = new Random(seed);
-		final double[] raw = new double[ticks + 1];
-		double sum = 0;
-		for (int t = 1; t <= ticks; t++)
-		{
-			sum += t % cooldown == 0 ? 0.4 + r.nextDouble() * 1.6 : 0;
-			raw[t] = sum;
-		}
-		final List<int[]> points = new ArrayList<>();
-		for (int t = 0; t <= ticks; t += 5)
-		{
-			points.add(new int[]{t, sum == 0 ? 0 : (int) Math.round(raw[t] / sum * total)});
-		}
-		if (ticks % 5 != 0)
-		{
-			points.add(new int[]{ticks, total});
-		}
-		final int[][] out = new int[2][points.size()];
-		for (int i = 0; i < points.size(); i++)
-		{
-			out[0][i] = points.get(i)[0];
-			out[1][i] = points.get(i)[1];
-		}
-		return out;
-	}
-
 	private static SidePanelParty.Input input(String scope, double seconds, boolean live, int others)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
 		in.scope = scope;
 		in.seconds = seconds;
-		in.live = live;
 		in.othersDamage = others;
 		return in;
-	}
-
-	static String itemName(int id)
-	{
-		return id == TWISTED_BOW ? "Twisted bow" : id == ZARYTE_CROSSBOW ? "Zaryte crossbow" : id == SCYTHE
-			? "Scythe of vitur" : id == BOWFA ? "Bow of faerdhinen" : id == net.runelite.api.gameval.ItemID.ABYSSAL_TENTACLE
-			? "Abyssal tentacle" : id == net.runelite.api.gameval.ItemID.BONE_CLAWS ? "Burning claws" : "item " + id;
 	}
 
 	/** A duo at Nex, both sharing, after the kill: nobody else hit the boss. */
@@ -155,40 +111,6 @@ final class SidePanelPartyExamples
 		return in;
 	}
 
-	/** A 5-man ToB room mid-fight: Verzik, live. */
-	static SidePanelParty.Input tobLive()
-	{
-		final SidePanelParty.Input in = input("Verzik Vitur", 98, true, 1_880 + 1_290 + 1_545 + 1_120);
-		final String[] names = {"you", "Quillon", "Vey", "Old Tam", "Corvane"};
-		final int[] dmg = {1_610, 1_880, 1_290, 1_545, 1_120};
-		for (int i = 0; i < names.length; i++)
-		{
-			in.members.add(member(i == 0 ? SidePanelParty.YOU_ID : 30 + i, names[i], i == 0, i - 1, figures("Verzik Vitur",
-				false, dmg[i], dmg[i] * 0.96, 163, -1, 0, 0.9, 12, attacks(i == 2 ? SCYTHE : TWISTED_BOW, 40, 31, dmg[i],
-					dmg[i] * 0.96, false)), 163));
-		}
-		return in;
-	}
-
-	/** A 5-man ToB after three rooms, the whole raid on show; Corvane left after Bloat. */
-	static SidePanelParty.Input tobRaid()
-	{
-		final SidePanelParty.Input in = input("Theatre of Blood", 611, false, 10_310 + 8_870 + 9_050 + 2_140 + 610);
-		final String[] names = {"you", "Quillon", "Vey", "Old Tam", "Corvane"};
-		final int[] dmg = {9_420, 10_310, 8_870, 9_050, 2_140};
-		final double[] p = {0.6, 0.82, 0.5, 0.25, -1};
-		for (int i = 0; i < names.length; i++)
-		{
-			final SidePanelParty.Member m = member(i == 0 ? SidePanelParty.YOU_ID : 40 + i, names[i], i == 0, i - 1,
-				figures("Theatre of Blood", true, dmg[i], dmg[i] * 0.97, 1018, p[i], 15 - 6 * i, i == 4 ? -1 : 0.92 - 0.02 * i,
-					31, attacks(SCYTHE, 140, 121, (int) (dmg[i] * 0.7), dmg[i] * 0.68, false), attacks(TWISTED_BOW, 40, 29,
-						dmg[i] - (int) (dmg[i] * 0.7), dmg[i] * 0.29, false)), 1018);
-			m.left = i == 4;
-			in.members.add(m);
-		}
-		return in;
-	}
-
 	/** An 8-man CoX after Olm: six sharing, two not. */
 	static SidePanelParty.Input cox()
 	{
@@ -210,26 +132,7 @@ final class SidePanelPartyExamples
 		return in;
 	}
 
-	/** In a party, nobody else sharing. */
-	static SidePanelParty.Input nobody()
-	{
-		final SidePanelParty.Input in = input("Zebak", 129, false, 3_000);
-		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Zebak", true, 2_960, 2_880, 215, 0.5, -1,
-			0.91, 6), 215));
-		return in;
-	}
-
-	/** Not in a party. */
-	static SidePanelParty.Input notInParty()
-	{
-		final SidePanelParty.Input in = nobody();
-		in.inParty = false;
-		return in;
-	}
-
-	// ---- T-128 ----
-
-	/** A stand-in for a Discord picture: a 128 px square in two tones with a letter (the real ones come from RuneLite). */
+		/** A stand-in for a Discord picture: a 128 px square in two tones with a letter (the real ones come from RuneLite). */
 	static java.awt.image.BufferedImage picture(int seed, char letter)
 	{
 		final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(128, 128,
@@ -247,70 +150,10 @@ final class SidePanelPartyExamples
 		return img;
 	}
 
-	/** The ToA room with Discord pictures for you and Moss Pike; Brindle has none, so her colour stands in. */
-	static SidePanelParty.Input toaWithPictures()
-	{
-		final SidePanelParty.Input in = toa();
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.members.get(1).avatar = picture(4, 'M');
-		return in;
-	}
-
-	// ---- T-167: members not running Luck vs Skill ----
-
-	/** Eric's duo Yama (2026-11-04): you share, your partner doesn't run the plugin; their damage is others'. */
-	static SidePanelParty.Input yamaDuoNotSharing()
-	{
-		final SidePanelParty.Input in = input("Yama", 233, false, 9_870);
-		in.partySize = 2;
-		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Yama", true, 11_240, 10_960, 388, 0.62, 4,
-			0.92, 14, attacks(TWISTED_BOW, 150, 112, 11_240, 10_960, false)), 388));
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.unshared.add(new SidePanelParty.Unshared(77, "Ash Kettle", picture(6, 'A')));
-		// T-176: your own Fight panels, the Fight tab's, under the party: a kill of yours named for the room.
-		final SidePanelModel.Input yours = SidePanelExamples.dead();
-		yours.name = "Yama";
-		yours.scoredName = "Yama";
-		yours.inParty = true;
-		YOURS.put(in, SidePanelModel.fight(yours));
-		return in;
-	}
-
-	/**
-	 * T-208: a duo Yama kill in a party of four (invented names): you, Quillon sharing, Ash Kettle in the fight without
-	 * the plugin (his damage is the group's), Old Tam in the party but not at the fight. Live, or after the kill.
-	 */
-	static SidePanelParty.Input yamaDuoWithAway(boolean live)
-	{
-		final double seconds = live ? 96 : 233;
-		final double k = seconds / 233;
-		final SidePanelParty.Input in = input("Yama", seconds, live, (int) Math.round((5_420 + 4_310) * k));
-		in.partySize = 4;
-		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Yama", !live, (int) Math.round(6_240 * k),
-			6_960 * k, (int) Math.round(388 * k), live ? 0.31 : 0.02, live ? -3 : -29, live ? 0.96 : 0.98, live ? 3 : 6,
-			attacks(TWISTED_BOW, (int) Math.round(150 * k), (int) Math.round(112 * k), (int) Math.round(6_240 * k),
-				6_960 * k, false)), (int) Math.round(388 * k)));
-		in.members.add(member(51, "Quillon", false, 0, figures("Yama", !live, (int) Math.round(5_420 * k), 5_210 * k,
-			(int) Math.round(388 * k), live ? 0.7 : 0.81, live ? 4 : 12, live ? 0.9 : 0.93, live ? 6 : 14,
-			attacks(SCYTHE, (int) Math.round(140 * k), (int) Math.round(118 * k), (int) Math.round(5_420 * k), 5_210 * k,
-				false)), (int) Math.round(388 * k)));
-		in.unshared.add(new SidePanelParty.Unshared(77, "Ash Kettle", null));
-		in.unshared.add(new SidePanelParty.Unshared(78, "Old Tam", null));
-		in.inFight = new java.util.HashSet<>(java.util.Arrays.asList(51L, 77L));
-		if (live)
-		{
-			// A live update carries luck so far (PartyShare sends the percentile live too).
-			in.members.get(0).figures.p = 0.31;
-			in.members.get(1).figures.p = 0.7;
-		}
-		return in;
-	}
-
 	/** A trio where only you share: two members listed, one combined row for what they did between them. */
 	static SidePanelParty.Input trioTwoNotSharing()
 	{
 		final SidePanelParty.Input in = input("Nex", 252, false, 27_400);
-		in.partySize = 3;
 		in.members.add(member(SidePanelParty.YOU_ID, "you", true, 0, figures("Nex", true, 15_310, 14_890, 420, 0.55, 2,
 			0.91, 20, attacks(TWISTED_BOW, 168, 121, 15_310, 14_890, false)), 420));
 		in.unshared.add(new SidePanelParty.Unshared(81, "Moss Pike", picture(4, 'M')));
@@ -322,20 +165,7 @@ final class SidePanelPartyExamples
 	static SidePanelParty.Input toaOneNotSharing()
 	{
 		final SidePanelParty.Input in = toa();
-		in.partySize = 4;
 		in.unshared.add(new SidePanelParty.Unshared(23, "Old Tam", null));
-		return in;
-	}
-
-	/** In a party of 3 out of a fight: nobody has shared yet, so both members are listed by name. */
-	static SidePanelParty.Input waitingWithMembers()
-	{
-		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
-		in.partySize = 3;
-		in.partyKey = 42;
-		in.unshared.add(new SidePanelParty.Unshared(81, "Moss Pike", picture(4, 'M')));
-		in.unshared.add(new SidePanelParty.Unshared(82, "Brindle", null));
 		return in;
 	}
 
@@ -438,27 +268,6 @@ final class SidePanelPartyExamples
 	}
 
 	/**
-	 * T-132: an Araxxor kill with araxytes, you and Brindle, each played (the same plan): her panels from her room message
-	 * with the boss-only and adds-only parts, so her Damage card has the switch.
-	 */
-	static SidePanelParty.Input araxxorWithAdds()
-	{
-		final SidePanelTargetExamples.Room mine = SidePanelTargetExamples.araxxor();
-		final SidePanelTargetExamples.Room hers = SidePanelTargetExamples.araxxor();
-		final SidePanelParty.Input in = input("Araxxor", new LedgerRows.Numbers(LedgerRows.of(mine.room)).clock, false,
-			0);
-		in.members.add(row(SidePanelParty.YOU_ID, "you", true, 0, mine.room, FightTimeline.room(mine.room, mine.store),
-			false));
-		in.members.add(row(22, "Brindle", false, 1, hers.room, FightTimeline.room(hers.room, hers.store), false));
-		final SidePanelModel.Input yours = SidePanelTargetExamples.input(mine);
-		yours.inParty = true;
-		YOURS.put(in, SidePanelModel.fight(yours));
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.partyKey = 11;
-		return in;
-	}
-
-	/**
 	 * The ToA room at Zebak: you, Moss Pike and Brindle, each played over the same 215 ticks (2:09) and killed; one more
 	 * member not sharing, in others.
 	 */
@@ -476,127 +285,10 @@ final class SidePanelPartyExamples
 		return b;
 	}
 
-	private static SidePanelParty.Input zebakBoard(SidePanelTimelineExamples.Built[] b)
-	{
-		final SidePanelParty.Input in = input("Zebak", new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock, false,
-			3_420 + 1_990 + 1_830);
-		in.members.add(row(SidePanelParty.YOU_ID, "you", true, 0, b[0], false));
-		in.members.add(row(21, "Moss Pike", false, 0, b[1], false));
-		in.members.add(row(22, "Brindle", false, 1, b[2], false));
-		in.partyKey = 7;
-		return in;
-	}
-
-	/** T-130 review: the ToA board's rows alone, with pictures, as the board gives them before any panels are attached. */
-	static SidePanelParty.Input toaRows()
-	{
-		final SidePanelParty.Input in = zebakBoard(zebak());
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.members.get(1).avatar = picture(4, 'M');
-		return in;
-	}
-
 	/** Your Fight panels in that room, as the panel builds them while you're selected. */
 	static PanelSnapshot.FightTab toaYourPanels()
 	{
 		return yourPanels(zebak()[0], true);
-	}
-
-	/** The ToA room with Brindle's Fight panels from her room message, and pictures for you and Moss Pike. */
-	static SidePanelParty.Input toaBrindleAfter()
-	{
-		final SidePanelTimelineExamples.Built[] b = zebak();
-		final SidePanelParty.Input in = zebakBoard(b);
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.members.get(1).avatar = picture(4, 'M');
-		return in;
-	}
-
-	/**
-	 * T-130: the ToA room with your own Fight panels (the Fight tab's) and Brindle's from her room message; Moss Pike's
-	 * message isn't in, so his are the compact breakdown. Every row's figures, line and panels from its own fight.
-	 */
-	static SidePanelParty.Input toaYouAndBrindle()
-	{
-		final SidePanelTimelineExamples.Built[] b = zebak();
-		final SidePanelParty.Input in = zebakBoard(b);
-		in.members.get(0).avatar = picture(1, 'Y');
-		in.members.get(1).avatar = picture(4, 'M');
-		YOURS.put(in, yourPanels(b[0], true));
-		return in;
-	}
-
-	/** The ToB room mid-fight at Verzik, five sharing, each played; Quillon's panels from his live update. */
-	static SidePanelParty.Input tobQuillonLive()
-	{
-		final String[] names = {"you", "Quillon", "Vey", "Old Tam", "Corvane"};
-		final int[] dmg = {1_610, 1_880, 1_290, 1_545, 1_120};
-		final int[] items = {TWISTED_BOW, TWISTED_BOW, SCYTHE, TWISTED_BOW, BOWFA};
-		final SidePanelTimelineExamples.Built[] b = new SidePanelTimelineExamples.Built[names.length];
-		for (int i = 0; i < names.length; i++)
-		{
-			final int speed = items[i] == BOWFA ? 4 : 5;
-			// Every one 163 ticks into the room (1:38), their idle ticks what their attacks leave.
-			final int attacks = (163 - 8 - 3 * i) / speed;
-			b[i] = played("Verzik Vitur", 30 + i, items[i], itemName(items[i]), speed, attacks, dmg[i], dmg[i] * 0.96, 70,
-				0, null, 0, 0, 163 - attacks * speed);
-		}
-		final SidePanelParty.Input in = input("Verzik Vitur", new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock,
-			true, 1_880 + 1_290 + 1_545 + 1_120);
-		for (int i = 0; i < names.length; i++)
-		{
-			in.members.add(row(i == 0 ? SidePanelParty.YOU_ID : 30 + i, names[i], i == 0, i - 1, b[i], true));
-		}
-		in.members.get(1).avatar = picture(7, 'Q');
-		YOURS.put(in, yourPanels(b[0], false));
-		in.partyKey = 9;
-		return in;
-	}
-
-	/** The loopback: you and your echo, the same updates, on one axis. */
-	static SidePanelParty.Input withEcho()
-	{
-		// T-169: solo with the loopback, nobody else hit the boss: other players' hits are 0 (your own are never among
-		// them). It read 2,960 before, which only came to 0 because the echo was taken from it.
-		final SidePanelParty.Input in = input("Araxxor", 129, false, 0);
-		final SidePanelParty.Member you = member(SidePanelParty.YOU_ID, "you", true, 0, figures("Araxxor", true, 2_960,
-			2_880, 215, 0.5, -1, 0.91, 6, attacks(TWISTED_BOW, 52, 41, 2_960, 2_880, false)), 215);
-		in.members.add(you);
-		in.members.add(echoOf(you, 31));
-		return in;
-	}
-
-	/**
-	 * Your rank among the members who share, as the meter ranks them, and your share: {@code you 2nd of 5 · 38%}; null
-	 * with no one sharing. It was the Fight tab's party line before T-176 moved the meter onto the Fight tab; the tests
-	 * keep it to check the ranks never count others, a listed member or the dev echo.
-	 */
-	static String fightLine(PanelSnapshot.PartyTab t)
-	{
-		if (!t.sharing)
-		{
-			return null;
-		}
-		int members = 0;
-		int rank = 0;
-		String share = "";
-		for (PanelSnapshot.PartyRow r : t.rows)
-		{
-			if (r.others || r.echo)
-			{
-				continue;
-			}
-			members++;
-			if (r.you)
-			{
-				rank = members;
-				share = r.dmg[2];
-			}
-		}
-		final int r100 = rank % 100;
-		final String suffix = r100 >= 11 && r100 <= 13 ? "th" : rank % 10 == 1 ? "st" : rank % 10 == 2 ? "nd" : rank % 10 == 3
-			? "rd" : "th";
-		return rank == 0 ? null : "you " + rank + suffix + " of " + members + " · " + share;
 	}
 
 	/** T-169: the dev loopback's member: your own figures, under the echo's name, marked as the panel marks it. */
@@ -611,7 +303,6 @@ final class SidePanelPartyExamples
 	static SidePanelParty.Input zebakDuoWithEcho()
 	{
 		final SidePanelParty.Input in = input("Zebak", 96, false, 1_381);
-		in.partySize = 2;
 		final SidePanelParty.Member you = member(SidePanelParty.YOU_ID, "you", true, 0, figures("Zebak", true, 1_634,
 			1_590, 160, 0.55, 1, 0.92, 4, attacks(TWISTED_BOW, 30, 22, 1_634, 1_590, false)), 160);
 		in.members.add(you);

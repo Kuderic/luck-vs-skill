@@ -92,7 +92,7 @@ public class SidePanelDamageTargetTest
 		assertEquals("1,504 on the boss over 2:40. " + SidePanelModel.WHOLE_KILL, t.byTarget.get(BOSS).note);
 		assertTrue(t.byTarget.get(ADDS).note, t.byTarget.get(ADDS).note.startsWith("384 on the adds over "));
 		assertTrue(t.byTarget.get(ALL).note, t.byTarget.get(ALL).note.startsWith("1,888 on the boss and adds over 3:06."));
-		// T-199: against expected, as every Damage header (the folded line under the switch).
+		// T-199: against expected, as every Damage header.
 		assertTrue(hintText(t.byTarget.get(BOSS)), hintText(t.byTarget.get(BOSS)).matches("[\\d,]+ · exp [\\d,]+"));
 	}
 
@@ -143,7 +143,7 @@ public class SidePanelDamageTargetTest
 	@Test
 	public void theTabShowsTheBossFirstAndAClickRebuildsItOnce()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		final SidePanelFight view = panel.fightTab();
 		final PanelSnapshot.FightTab t = tab(SidePanelTargetExamples.araxxor());
 		view.apply(t);

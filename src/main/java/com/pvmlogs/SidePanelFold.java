@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import static com.pvmlogs.SidePanelStyle.*;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -18,295 +17,53 @@ import javax.swing.border.EmptyBorder;
 import java.util.List;
 
 /**
- * A section of the Fight tab (T-206: one card, folded or open): its title strip (chevron, title, a hint or a switch on
- * the right), then its body; folded, a one-line summary under the strip. A click on the strip folds it, remembered under
- * its id (spec section 7); under the mouse the strip lights. T-248: painted, with the panel's small parts beside it.
+ * A section of the Fight tab: one card, its title and a figure on the right, then its body. T-325: always open. T-248:
+ * painted, with the panel's small parts beside it.
  */
 class SidePanelFold extends JPanel
 {
-	static final String OPEN_TIP = "Click to open";
-	static final String FOLD_TIP = "Click to fold";
 	static final int STRIP_TOP = 5;
-	static final int SUMMARY_PAD_BOTTOM = 6;
-	/** T-207: a summary's bar, full width, its words under it. */
+	/** T-207: the share bar's height. */
 	static final int BAR = 6;
-	static final int BAR_TOP = 2;
 
-	/** Where folds are kept: the settings, or memory in tests. */
-	interface Folds
-	{
-		boolean isFolded(String id);
-
-		void setFolded(String id, boolean folded);
-	}
-
-	static final class MemoryFolds implements Folds
-	{
-		final java.util.Set<String> folded = new java.util.HashSet<>();
-
-		@Override
-		public boolean isFolded(String id)
-		{
-			return folded.contains(id);
-		}
-
-		@Override
-		public void setFolded(String id, boolean f)
-		{
-			if (f)
-			{
-				folded.add(id);
-			}
-			else
-			{
-				folded.remove(id);
-			}
-		}
-	}
-
-	final String id;
 	final String title;
-	final Folds folds;
-	final JComponent body;
-	JComponent hintComponent;
 	String hint = "";
 	String tip;
-	boolean hover;
-	/** Folded: the summary's words and its bar's shares and colours (null for none). */
-	String summary = "";
-	double[] shares;
-	Color[] colours;
 
-	SidePanelFold(String id, String title, JComponent body, Folds folds)
+	SidePanelFold(String title, JComponent body)
 	{
-		this.id = id;
+		super(new SidePanelStack(0));
 		this.title = title;
-		this.body = body;
-		this.folds = folds;
-		setLayout(null);
 		setBackground(CARD);
+		setBorder(new EmptyBorder(STRIP_TOP + Type.TITLE.lineHeight + 2, 0, 0, 0));
 		add(body);
-		body.setVisible(!folds.isFolded(id));
-		MouseAdapter mouse = new MouseAdapter()
-		{
-			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				if (inHead(e))
-				{
-					toggle();
-				}
-			}
-
-			@Override
-			public void mouseMoved(MouseEvent e)
-			{
-				setHover(inHead(e));
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				setHover(false);
-			}
-		};
-		addMouseListener(mouse);
-		addMouseMotionListener(mouse);
 		setToolTipText("");
 	}
 
-	String id()
+	/** The header's text on the right, and what it is, on the header's hover; a repaint. */
+	void setHint(String h, String t)
 	{
-		return id;
-	}
-
-	String title()
-	{
-		return title;
-	}
-
-	boolean isFolded()
-	{
-		return !body.isVisible();
-	}
-
-	boolean hovered()
-	{
-		return hover;
-	}
-
-	JComponent body()
-	{
-		return body;
-	}
-
-	void toggle()
-	{
-		boolean fold = body.isVisible();
-		folds.setFolded(id, fold);
-		body.setVisible(!fold);
-		if (hintComponent != null)
-		{
-			// T-105: the switch hides while folded; the chevron says it opens.
-			hintComponent.setVisible(!fold);
-		}
-		revalidate();
-		repaint();
-	}
-
-	/** The header's text on the right; a repaint. */
-	void setHint(String h)
-	{
-		hint = h == null ? "" : h;
-		repaint();
-	}
-
-	/** T-105: a control in the hint's place (Damage's boss · adds · all, the party's metric); its clicks are its own. */
-	void setHintComponent(JComponent c)
-	{
-		hintComponent = c;
-		add(c);
-		c.setVisible(!isFolded());
-	}
-
-	/** T-126: the header's own tooltip, before "Click to fold" or "Click to open"; null for that alone. */
-	void setTooltip(String t)
-	{
+		hint = h;
 		tip = t;
-	}
-
-	/** T-188, T-207: the folded line, its bar of shares above the words (null for none); a repaint unless it comes or goes. */
-	void setSummary(String text, double[] barShares, Color[] barColours)
-	{
-		boolean had = !summary.isEmpty();
-		summary = text == null ? "" : text;
-		shares = barShares;
-		colours = barColours;
-		if (had != !summary.isEmpty() && isFolded())
-		{
-			revalidate();
-		}
 		repaint();
-	}
-
-	String summary()
-	{
-		return isFolded() ? summary : "";
-	}
-
-	/** The header's tooltip as shown, for tests. */
-	String headerTip()
-	{
-		return SidePanelStyle.tip(tip == null ? (isFolded() ? OPEN_TIP : FOLD_TIP) : tip + "<br>" + (isFolded() ? OPEN_TIP
-			: FOLD_TIP));
-	}
-
-	int stripHeight()
-	{
-		boolean withSummary = isFolded() && !summary.isEmpty();
-		return STRIP_TOP + line() + (!isFolded() ? 2 : withSummary ? 3 : 6);
-	}
-
-	/** The strip's line: the title's, or the switch's where it's taller (Larger text). */
-	int line()
-	{
-		return Math.max(Type.TITLE.lineHeight(), hintComponent == null || !hintComponent.isVisible() ? 0
-			: hintComponent.getPreferredSize().height);
-	}
-
-	int summaryHeight()
-	{
-		return isFolded() && !summary.isEmpty() ? Type.SMALL.lineHeight() + (shares == null ? 0 : BAR_TOP
-			+ BAR + 4) + SUMMARY_PAD_BOTTOM : 0;
-	}
-
-	boolean inHead(MouseEvent e)
-	{
-		return e.getY() < stripHeight() + summaryHeight();
-	}
-
-	void setHover(boolean h)
-	{
-		if (h != hover)
-		{
-			hover = h;
-			setCursor(h ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
-			repaint(0, 0, getWidth(), stripHeight());
-		}
 	}
 
 	@Override
 	public String getToolTipText(MouseEvent e)
 	{
-		return inHead(e) ? headerTip() : null;
-	}
-
-	@Override
-	public Dimension getPreferredSize()
-	{
-		return new Dimension(CONTENT_WIDTH, stripHeight() + summaryHeight() + (isFolded() ? 0
-			: body.getPreferredSize().height));
-	}
-
-	@Override
-	public Dimension getMaximumSize()
-	{
-		return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-	}
-
-	@Override
-	public void doLayout()
-	{
-		int strip = stripHeight();
-		body.setBounds(0, strip, getWidth(), isFolded() ? 0 : body.getPreferredSize().height);
-		if (hintComponent != null)
-		{
-			Dimension d = hintComponent.getPreferredSize();
-			hintComponent.setBounds(getWidth() - CARD_PAD_H - d.width, STRIP_TOP + (line() - d.height) / 2,
-				d.width, d.height);
-		}
+		return e.getY() < getInsets().top ? SidePanelStyle.tip(tip) : null;
 	}
 
 	@Override
 	protected void paintComponent(Graphics g0)
 	{
+		super.paintComponent(g0);
 		Graphics2D g = (Graphics2D) g0.create();
 		textHints(g);
-		int w = getWidth();
-		int pad = CARD_PAD_H;
-		int strip = stripHeight();
-		g.setColor(CARD);
-		g.fillRect(0, 0, w, getHeight());
-		if (hover)
-		{
-			g.setColor(CARD_HOVER);
-			g.fillRect(0, 0, w, strip);
-		}
-		int line = Type.TITLE.lineHeight();
-		int top = STRIP_TOP + line() - line;
-		chevron(g, pad, STRIP_TOP, 7, line, isFolded());
-		int titleX = pad + 7 + 4;
-		int right = w - pad;
-		if (hintComponent == null && !hint.isEmpty())
-		{
-			right -= text(g, hint, Type.SMALL, SECONDARY, right, top + line
-				- Type.SMALL.lineHeight(), w / 2, true) + 6;
-		}
-		else if (hintComponent != null && hintComponent.isVisible())
-		{
-			right = hintComponent.getX() - 6;
-		}
-		text(g, title, Type.TITLE, VALUE, titleX, top, right - titleX, false);
-		if (isFolded() && !summary.isEmpty())
-		{
-			int y = strip;
-			if (shares != null)
-			{
-				bar(g, pad, y + BAR_TOP, w - 2 * pad, BAR, shares, colours);
-				y += BAR_TOP + BAR + 4;
-			}
-			text(g, summary, Type.SMALL, BODY, pad, y, w - 2 * pad, false);
-		}
+		int right = getWidth() - CARD_PAD_H;
+		right -= text(g, hint, Type.SMALL, SECONDARY, right, STRIP_TOP + Type.TITLE.lineHeight
+			- Type.SMALL.lineHeight, getWidth() / 2, true) + 6;
+		text(g, title, Type.TITLE, VALUE, CARD_PAD_H, STRIP_TOP, right - CARD_PAD_H, false);
 		g.dispose();
 	}
 
@@ -314,25 +71,6 @@ class SidePanelFold extends JPanel
 
 	/** For tests: every text {@link #text} draws while this is set, as drawn (cut where it's cut). */
 	static List<String> drawn;
-
-	/** T-198: the expand mark: a triangle pointing right while folded, down while open, centred on a line. */
-	static void chevron(Graphics2D g, int x, int top, int size, int line, boolean folded)
-	{
-		g.setColor(SECONDARY);
-		int half = (size + 1) / 2;
-		int y = top + line / 2 - half + 1;
-		for (int i = 0; i < half; i++)
-		{
-			if (folded)
-			{
-				g.fillRect(x + 1 + i, y + i, 1, size - 2 * i);
-			}
-			else
-			{
-				g.fillRect(x + i, y + 1 + i, size - 2 * i, 1);
-			}
-		}
-	}
 
 	/**
 	 * Shares across a bar, in their colours, a pixel of the card between them (T-319), the last running to its end; the
@@ -370,25 +108,24 @@ class SidePanelFold extends JPanel
 		{
 			return 0;
 		}
-		FontMetrics fm = metrics(g, type.font());
+		FontMetrics fm = type.metrics;
 		String shown = LedgerRows.cut(drawable(s), fm::stringWidth, room);
 		if (drawn != null)
 		{
 			drawn.add(shown);
 		}
 		int w = fm.stringWidth(shown);
-		g.setFont(type.font());
+		g.setFont(type.font);
 		g.setColor(colour);
-		int line = type == Type.CLOCK ? type.lineHeight() - 4 : type.lineHeight();
-		g.drawString(shown, fromRight ? x - w : x, top + line - fm.getDescent() + (type == Type.CLOCK ? 2
+		g.drawString(shown, fromRight ? x - w : x, top + type.lineHeight - fm.getDescent() + (type == Type.CLOCK ? 2
 			: 0));
 		return w;
 	}
 
 	/** The width {@code s} takes in {@code type}, as {@link #text} measures it. */
-	static int width(Component c, Type type, String s)
+	static int width(Type type, String s)
 	{
-		return metrics(c, type.font()).stringWidth(drawable(s));
+		return type.metrics.stringWidth(drawable(s));
 	}
 
 	/** A card: the card's ground, 6 px top and bottom, 7 px left and right, its parts stacked {@code gap} apart. */
@@ -454,7 +191,7 @@ class SidePanelFold extends JPanel
 
 		List<String> lines(int w, String t)
 		{
-			FontMetrics fm = metrics(this, type.font());
+			FontMetrics fm = type.metrics;
 			List<String> out = new java.util.ArrayList<>();
 			String line = "";
 			for (String word : drawable(t == null ? "" : t).split(" "))
@@ -477,7 +214,7 @@ class SidePanelFold extends JPanel
 		@Override
 		public Dimension getPreferredSize()
 		{
-			return new Dimension(widthNow(), lines(widthNow()).size() * (type.lineHeight() + leading()) - leading());
+			return new Dimension(widthNow(), lines(widthNow()).size() * (type.lineHeight + leading()) - leading());
 		}
 
 		@Override
@@ -501,7 +238,7 @@ class SidePanelFold extends JPanel
 			for (String l : lines(getWidth()))
 			{
 				SidePanelFold.text(g, l, type, colour, 0, y, getWidth(), false);
-				y += type.lineHeight() + leading();
+				y += type.lineHeight + leading();
 			}
 			g.dispose();
 		}
@@ -563,9 +300,9 @@ class SidePanelFold extends JPanel
 			int x = 1;
 			for (int k = 0; k < i; k++)
 			{
-				x += width(this, Type.SMALL, words[k]) + 2 * PAD_X + 1;
+				x += width(Type.SMALL, words[k]) + 2 * PAD_X + 1;
 			}
-			return new Rectangle(x, 1, width(this, Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
+			return new Rectangle(x, 1, width(Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
 		}
 
 		int at(int x)
@@ -585,7 +322,7 @@ class SidePanelFold extends JPanel
 		public Dimension getPreferredSize()
 		{
 			Rectangle last = pill(words.length - 1);
-			return new Dimension(last.x + last.width + 1, Type.SMALL.lineHeight() + 4);
+			return new Dimension(last.x + last.width + 1, Type.SMALL.lineHeight + 4);
 		}
 
 		@Override
@@ -604,7 +341,7 @@ class SidePanelFold extends JPanel
 					g.fillRect(r.x, r.y, r.width, r.height);
 				}
 				text(g, words[i], Type.SMALL, i == picked ? VALUE : SECONDARY,
-					r.x + PAD_X, r.y + (r.height - Type.SMALL.lineHeight()) / 2, r.width, false);
+					r.x + PAD_X, r.y + (r.height - Type.SMALL.lineHeight) / 2, r.width, false);
 			}
 			g.dispose();
 		}

@@ -4,20 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import java.awt.Component;
-import java.awt.Container;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import org.junit.After;
 import org.junit.Test;
 
-/**
- * T-132 (Eric, 2026-10-31 11:11), on the Fight tab since T-176: a member's heading is their picture and name only; their
- * part is tinted toward their colour; the room's title is the Fight tab's own, above the party, and a member's panels
- * start at the tiles; a member's Damage card has the boss · adds · all switch from their room message; the label reads
- * "party" in a RuneLite party.
- */
+/** T-132 (Eric, 2026-10-31 11:11): the card's label reads "party" in a RuneLite party, solo or group out of one. */
 public class SidePanelPartyTitleTest
 {
 	@After
@@ -25,69 +16,6 @@ public class SidePanelPartyTitleTest
 	{
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 	}
-
-	private static PvmPerformancePanel panel(SidePanelParty.Input in)
-	{
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
-		return p;
-	}
-
-	// ---- 1. The heading ----
-
-	// ---- 2. The tint ----
-
-	// ---- 3. The title on top ----
-
-	@Test
-	public void theRoomsTitleIsOnTopAndAMembersPanelsStartAtTheirSections()
-	{
-		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toaYouAndBrindle());
-		final SidePanelPartySection tab = p.partySection();
-		final SidePanelFight fight = p.fightTab();
-		// T-176: the title is the Fight tab's own, above the party.
-		final Component title = titleOf(fight);
-		assertNotNull(title);
-		assertTrue(SidePanelPartyMemberViewTest.place(fight, title) < SidePanelPartyMemberViewTest.place(fight,
-			tab.top()));
-		assertTrue(title instanceof SidePanelFight.Head);
-		// The meter's header: the party's DPS, the room's name and clock left to the title.
-		assertTrue(SidePanelProbe.drawn(fight).contains("party 79.1 dps"));
-	}
-
-	/** The Fight tab's first child that holds the room's name: its title block, a room's kill card (T-202). */
-	private static Component titleOf(SidePanelFight fight)
-	{
-		for (Component c : fight.getComponents())
-		{
-			if (c instanceof SidePanelFight.Head && SidePanelProbe.drawn(fight).contains("Zebak"))
-			{
-				return c;
-			}
-		}
-		return null;
-	}
-
-	/** T-176: the party on the Fight tab through ten minutes of snapshots: neither the tab nor the party's block rebuilds. */
-	@Test
-	public void nothingRebuildsWhileTheShapeHolds()
-	{
-		final SidePanelPartyLagTest.Party party = new SidePanelPartyLagTest.Party();
-		party.run(130);
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-		p.apply(party.snapshot());
-		final int builds = p.fightTab().builds();
-		final int top = p.partySection().rebuilds();
-		for (int i = 0; i < 100; i++)
-		{
-			party.run(PvmPerformancePanel.UPDATE_TICKS);
-			p.apply(party.snapshot());
-		}
-		assertEquals(builds, p.fightTab().builds());
-		assertEquals(top, p.partySection().rebuilds());
-	}
-
-	// ---- 5. "party" ----
 
 	@Test
 	public void theLabelReadsPartyInARuneLitePartyAndIsKeptWithTheKill()
@@ -175,19 +103,5 @@ public class SidePanelPartyTitleTest
 			in.weaponRows = SidePanelWeaponRows.rows(view);
 		}
 		return in;
-	}
-
-	private static List<Component> all(Container c)
-	{
-		final List<Component> out = new ArrayList<>();
-		for (Component k : c.getComponents())
-		{
-			out.add(k);
-			if (k instanceof Container)
-			{
-				out.addAll(all((Container) k));
-			}
-		}
-		return out;
 	}
 }

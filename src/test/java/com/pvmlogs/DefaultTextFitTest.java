@@ -10,81 +10,56 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.Function;
 import javax.imageio.ImageIO;
-import org.junit.After;
 import org.junit.Test;
 import static org.junit.Assert.assertTrue;
 
 /**
- * T-231 (Eric, 2026-12-07): a new install starts with Larger text and Smooth font both on. This draws the side panel in
- * that look at 100% and 125% scaling: the Fight tab's kill card (live, after the kill, with every badge, a PB) and the
- * party section.
+ * T-231, T-325: the side panel's one look at 100% and 125% scaling: the kill card (live, after the kill, with every badge,
+ * a PB) and a raid room in a party.
  * <ul>
  * <li>Every view keeps inside the sidebar's width.</li>
- * <li>The Fight tab cuts no figure (a text with a digit: a clock, damage, a percentage, a KC) that the old default look
- * (RuneScape font, usual size) drew whole. Names may cut: a source row fits a long weapon name by cutting it in any
- * look, and how much room it has depends on the machine's font.</li>
+ * <li>The tab cuts no figure (a text with a digit: a clock, damage, a percentage, a KC). Names may cut: a source row fits
+ * a long weapon name by cutting it, and how much room it has depends on the machine's font.</li>
  * </ul>
- * Smooth draws in Segoe UI where it's installed and in Java's sans serif elsewhere, so these renders are the wider case.
- * Set the environment variable {@code T231_OUT} to a folder to keep them as PNGs. T-248: the cuts are read from what the
- * tab draws ({@link SidePanelProbe#drawn}).
+ * It draws in Segoe UI where it's installed and in Java's sans serif elsewhere, so these renders are the wider case. Set
+ * the environment variable {@code T231_OUT} to a folder to keep them as PNGs. T-248: the cuts are read from what the tab
+ * draws ({@link SidePanelProbe#drawn}).
  */
 public class DefaultTextFitTest
 {
 	private static final double[] SCALES = {1, 1.25};
 
-	@After
-	public void backToTheTestsDefault()
-	{
-		SidePanelStyle.setText(false, false);
-	}
-
 	@Test
-	public void theNewDefaultLookFitsTheSidebar() throws IOException
+	public void thePanelFitsTheSidebar() throws IOException
 	{
-		final Map<String, Function<boolean[], PvmPerformancePanel>> views = new LinkedHashMap<>();
-		views.put("card-live", t -> fight(SidePanelKillCardExamples.araxxorLive(), t));
-		views.put("card-after", t -> fight(SidePanelKillCardExamples.araxxorKill(), t));
-		views.put("card-badges", t -> fight(SidePanelKillCardExamples.allBadges(), t));
-		views.put("card-pb", t -> fight(SidePanelKillCardExamples.pbKill(), t));
-		views.put("party", t -> party(SidePanelPartyExamples.toaYouAndBrindle(), t));
+		final Map<String, PanelSnapshot> views = new LinkedHashMap<>();
+		views.put("card-live", fight(SidePanelKillCardExamples.araxxorLive()));
+		views.put("card-after", fight(SidePanelKillCardExamples.araxxorKill()));
+		views.put("card-badges", fight(SidePanelKillCardExamples.allBadges()));
+		views.put("card-pb", fight(SidePanelKillCardExamples.pbKill()));
+		views.put("raid-room", new PanelSnapshot(SidePanelPartyExamples.toaYourPanels()));
 
 		final List<String> problems = new ArrayList<>();
-		for (Map.Entry<String, Function<boolean[], PvmPerformancePanel>> v : views.entrySet())
+		for (Map.Entry<String, PanelSnapshot> v : views.entrySet())
 		{
-			// What the old look cuts at either scale: the start of each cut figure.
-			final Set<String> before = new TreeSet<>();
 			for (double scale : SCALES)
 			{
-				for (String t : cut(v.getValue().apply(new boolean[]{false, false}), scale, null))
-				{
-					before.add(start(t));
-				}
-			}
-			for (double scale : SCALES)
-			{
-				final PvmPerformancePanel panel = v.getValue().apply(new boolean[]{true, true});
+				final PvmPerformancePanel panel = SidePanelProbe.panel(v.getValue());
 				final int width = panel.fightTab().getPreferredSize().width;
 				if (width > SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR)
 				{
 					problems.add(v.getKey() + " at " + scale + "x is " + width + " wide");
 				}
-				final Set<String> now = cut(panel, scale, v.getKey() + "-" + scale + "x");
-				now.removeIf(t -> !t.matches(".*\\d.*") || before.contains(start(t)));
-				if (!now.isEmpty())
+				final Set<String> cut = cut(panel, scale, v.getKey() + "-" + scale + "x");
+				cut.removeIf(t -> !t.matches(".*\\d.*"));
+				if (!cut.isEmpty())
 				{
-					problems.add(v.getKey() + " at " + scale + "x cuts " + now);
+					problems.add(v.getKey() + " at " + scale + "x cuts " + cut);
 				}
 			}
 		}
 		assertTrue(String.join("\n", problems), problems.isEmpty());
-	}
-
-	private static String start(String cut)
-	{
-		final String s = cut.replace(LedgerRows.CUT, "");
-		return s.substring(0, Math.min(4, s.length()));
 	}
 
 	/** The texts this panel draws cut, after drawing it at {@code scale}; the render kept as {@code name} if asked. */
@@ -120,14 +95,8 @@ public class DefaultTextFitTest
 		return cut;
 	}
 
-	private static PvmPerformancePanel fight(SidePanelModel.Input in, boolean[] text)
+	private static PanelSnapshot fight(SidePanelModel.Input in)
 	{
-		return SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(in)), text[0], text[1]);
-	}
-
-	private static PvmPerformancePanel party(SidePanelParty.Input in, boolean[] text)
-	{
-		return SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
-			SidePanelParty.party(in)), text[0], text[1]);
+		return new PanelSnapshot(SidePanelModel.fight(in));
 	}
 }

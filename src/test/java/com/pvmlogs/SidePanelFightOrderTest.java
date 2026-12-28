@@ -52,7 +52,7 @@ public class SidePanelFightOrderTest
 			assertEquals(SidePanelFight.SAVE_TIP, Tips.plain(save.getToolTipText()));
 			final SidePanelFold tools = (SidePanelFold) javax.swing.SwingUtilities.getAncestorOfClass(SidePanelFold.class,
 				save);
-			assertEquals("tools", tools.id());
+			assertEquals("Tools", tools.title);
 			assertTrue(save.isShowing() || save.getWidth() > 0);
 		}
 	}
@@ -66,7 +66,7 @@ public class SidePanelFightOrderTest
 		{
 			if (k instanceof SidePanelFold)
 			{
-				out.add(((SidePanelFold) k).id());
+				out.add(((SidePanelFold) k).title.toLowerCase());
 			}
 			else if (k == tab.head())
 			{

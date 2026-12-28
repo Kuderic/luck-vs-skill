@@ -103,7 +103,7 @@ public class PartySeenTest
 		final SidePanelParty.Input in = SidePanelPartyExamples.trioTwoNotSharing();
 		in.inFight = Collections.singleton(MOSS);
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
-		// One member: the estimate row is theirs, by name (T-216); Brindle is set apart, out of it.
+		// One member: the estimate row is theirs, by name (T-216); Brindle has none.
 		final List<String> names = new ArrayList<>();
 		for (PanelSnapshot.PartyRow r : t.rows)
 		{
@@ -112,37 +112,16 @@ public class PartySeenTest
 		assertTrue(names.toString(), names.contains("Moss Pike"));
 		assertFalse(names.contains("2 members"));
 		assertFalse(names.contains("Brindle"));
-		final PanelSnapshot.PartyRow group = t.rows.get(t.rows.size() - 1);
-		assertTrue(group.tip, group.tip.contains("Moss Pike"));
-		assertFalse(group.tip, group.tip.contains("Brindle"));
-		assertEquals("not in this fight: 1", t.away);
-		assertTrue(t.awayTip.contains("Brindle"));
-		// For T-208's rows.
-		assertSame(in.inFight, t.inFight);
 		// Both in it: one combined row.
 		in.inFight = new HashSet<>(Arrays.asList(MOSS, BRINDLE));
 		assertTrue(SidePanelParty.party(in).rows.stream().anyMatch(r -> r.name.equals("2 members")));
-		assertEquals(null, SidePanelParty.party(in).away);
 		// Not known (no fight in a party): as before, every member who hasn't shared.
 		in.inFight = null;
 		assertTrue(SidePanelParty.party(in).rows.stream().anyMatch(r -> r.name.equals("2 members")));
-		// Neither in it: others stays others, no one's; both set apart.
+		// Neither in it: others stays others, no one's.
 		in.inFight = Collections.emptySet();
 		final PanelSnapshot.PartyTab neither = SidePanelParty.party(in);
 		assertEquals("others", neither.rows.get(neither.rows.size() - 1).name);
-		assertEquals("not in this fight: 2", neither.away);
-	}
-
-	private static PanelSnapshot.PartyRow rowById(PanelSnapshot.PartyTab t, long id)
-	{
-		for (PanelSnapshot.PartyRow r : t.rows)
-		{
-			if (r.id == id)
-			{
-				return r;
-			}
-		}
-		throw new AssertionError("no row " + id);
 	}
 
 	@Test

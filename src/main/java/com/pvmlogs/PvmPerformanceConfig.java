@@ -7,8 +7,8 @@ import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 
 /**
- * The settings (T-321): what shows and what's shared first, in no section; then the DPS overlay's, the side panel's, and
- * a closed Data &amp; debugging section. RuneLite sorts sections and loose settings together, by position.
+ * The settings (T-321): what shows and what's shared first, in no section; then the DPS overlay's, and a
+ * closed Data &amp; debugging section. RuneLite sorts sections and loose settings together, by position.
  * <p>
  * Keys are users' saved values: a kept setting keeps its key whatever it is
  * now called. A setting whose meaning changed gets a new key, and
@@ -132,56 +132,10 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
-	// Folded sections are remembered under hidden "panelFold.<id>" keys in this group, which the settings panel doesn't
-	// list.
-	@ConfigSection(
-		name = "Side panel",
-		description = "The kill card, the party and your damage",
-		position = 4
-	)
-	String SIDE_PANEL_SECTION = "sidePanel";
-
-	@ConfigItem(
-		keyName = "panelLive",
-		name = "Update during fights",
-		description = "Update the panel while you fight. Off: it fills in when<br>the fight ends, for slower PCs.",
-		position = 0,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelLive()
-	{
-		return true;
-	}
-
-	// T-053: read when the panel opens.
-	@ConfigItem(
-		keyName = "panelLargerText",
-		name = "Larger text",
-		description = "Bigger text, sharp at 100% and 200% scaling.",
-		position = 1,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelLargerText()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "panelSmoothFont",
-		name = "Smooth font",
-		description = "Your system's font, sharp at 125% and 150% scaling too.",
-		position = 2,
-		section = SIDE_PANEL_SECTION
-	)
-	default boolean panelSmoothFont()
-	{
-		return true;
-	}
-
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",
-		position = 5,
+		position = 4,
 		closedByDefault = true
 	)
 	String DATA_SECTION = "data";

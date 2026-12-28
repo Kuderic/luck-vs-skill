@@ -115,15 +115,14 @@ public class SidePanelDpsTest
 		final SidePanelParty.Input in = SidePanelPartyExamples.toa();
 		in.members.get(2).figures.o = 410;
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(in);
-		final PanelSnapshot.PartyRow brindle = t.row(22);
+		final PanelSnapshot.PartyRow brindle = PartyMeterExamples.row(t, "Brindle");
 		// 1,990 weapon and 410 other.
-		assertEquals(SidePanelParty.compact(2_400), brindle.dmg[0]);
+		assertEquals(SidePanelParty.compact(2_400), brindle.damage);
 		// Moss Pike from a sender before T-134: his weapon alone.
 		assertEquals(0, in.members.get(1).figures.o);
-		assertEquals(SidePanelParty.compact(3_420), t.row(21).dmg[0]);
+		assertEquals(SidePanelParty.compact(3_420), PartyMeterExamples.row(t, "Moss Pike").damage);
 		// The others: other players' splats less the members' weapon and other damage.
 		assertEquals(Math.max(0, in.othersDamage - 3_420 - 2_400), SidePanelParty.others(in.othersDamage, in.members));
-		assertFalse(SidePanelParty.OTHERS_NOTE.contains("thrall"));
 	}
 
 	@Test
@@ -132,7 +131,7 @@ public class SidePanelDpsTest
 		final SidePanelParty.Input in = SidePanelPartyExamples.toa();
 		in.members.get(1).figures.o = 50_000;
 		assertEquals(0, SidePanelParty.others(in.othersDamage, in.members));
-		assertNull(SidePanelParty.party(in).row(-1));
+		assertNull(PartyMeterExamples.row(SidePanelParty.party(in), "others"));
 	}
 
 	@Test
@@ -148,34 +147,20 @@ public class SidePanelDpsTest
 	// ---- Fit ----
 
 	@Test
-	public void theTileFitsAtEverySize()
+	public void theTileFitsAtEveryScale()
 	{
-		for (boolean larger : new boolean[]{false, true})
+		for (double scale : new double[]{1, 2})
 		{
-			for (boolean smooth : new boolean[]{false, true})
-			{
-				for (double scale : new double[]{1, 2})
-				{
-					final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
-					p.setText(larger, smooth);
-					try
-					{
-						final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 1_480);
-						final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
-						s.damage = 12_880;
-						final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-						p.apply(new PanelSnapshot(t));
-						// T-248: the DPS line's figures drawn whole.
-						final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
-						assertTrue(larger + " " + smooth + " " + scale + ": " + drawn, drawn.contains(t.card.dps)
-							&& drawn.contains(t.card.expDps));
-					}
-					finally
-					{
-						SidePanelStyle.setText(false, false);
-					}
-				}
-			}
+			final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
+			final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 1_480);
+			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
+			s.damage = 12_880;
+			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+			p.apply(new PanelSnapshot(t));
+			// T-248: the DPS line's figures drawn whole.
+			final List<String> drawn = SidePanelProbe.drawn(p.fightTab());
+			assertTrue(scale + ": " + drawn, drawn.contains(t.card.dps)
+				&& drawn.contains(t.card.expDps));
 		}
 	}
 

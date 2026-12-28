@@ -17,7 +17,7 @@ public class SidePanelPanelWorkTest
 	{
 		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		h.run(212);
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
 		final int builds = p.fightTab().builds();
@@ -34,7 +34,7 @@ public class SidePanelPanelWorkTest
 	{
 		final SidePanelHydraLagTest.Hydra h = new SidePanelHydraLagTest.Hydra();
 		final SidePanelWeaponRows rows = new SidePanelWeaponRows();
-		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null);
 		h.run(6);
 		p.apply(SidePanelHydraLagTest.snapshot(h.input(rows, 0, false)));
 		final SidePanelFight tab = p.fightTab();

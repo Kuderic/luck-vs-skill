@@ -1,151 +1,61 @@
 package com.pvmlogs;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import com.pvmlogs.SidePanelStyle.Type;
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.runelite.client.ui.FontManager;
 import org.junit.After;
 import org.junit.Test;
 
 /**
- * T-053: the side panel's "Larger text" and "Smooth font" settings. Both off
- * draws exactly as before; each changes only its own fonts and line heights; a
- * change builds each tab once and drops the cached images; nothing per tick.
+ * The side panel's text: one look since T-325, a new install's (T-053's Larger text and Smooth font, both on since T-231).
  */
 public class SidePanelTextSettingsTest
 {
-	private static final SidePanelStyle.Type[] TEXT = {
-		SidePanelStyle.Type.TITLE, SidePanelStyle.Type.BODY, SidePanelStyle.Type.SMALL};
+	private static final Object DESKTOP = SidePanelStyle.desktopHints;
 
 	@After
-	public void bothOffAgain()
+	public void theDesktopsOwnHints()
 	{
-		SidePanelStyle.setText(false, false);
-	}
-
-	// ---- the fonts ----
-
-	@Test
-	public void bothOffAreTheRuneScapeFontsAsBefore()
-	{
-		final SidePanelStyle.TextStyle t = new SidePanelStyle.TextStyle(false, false, null, null);
-		assertSame(FontManager.getRunescapeBoldFont(), t.font(SidePanelStyle.Type.TITLE));
-		assertSame(FontManager.getRunescapeFont(), t.font(SidePanelStyle.Type.BODY));
-		assertSame(FontManager.getRunescapeSmallFont(), t.font(SidePanelStyle.Type.SMALL));
-		assertEquals(32f, t.font(SidePanelStyle.Type.CLOCK).getSize2D(), 0);
-		assertEquals(30, t.line(SidePanelStyle.Type.CLOCK));
-		assertEquals(16, t.line(SidePanelStyle.Type.TITLE));
-		assertEquals(16, t.line(SidePanelStyle.Type.BODY));
-		assertEquals(12, t.line(SidePanelStyle.Type.SMALL));
-		assertNull(t.family);
-		// Today's metrics: the component's and the graphics' own, not fractional ones.
-		assertFalse(t.fractional());
-		assertNull(t.fractionalMetrics(FontManager.getRunescapeFont()));
+		SidePanelStyle.desktopHints = DESKTOP;
 	}
 
 	@Test
-	public void largerWithTheRuneScapeFontsChangesOnlySmall()
+	public void theClockIsRuneScapesAndTheRestTheSystemsAtTheirSizes()
 	{
-		final SidePanelStyle.TextStyle off = new SidePanelStyle.TextStyle(false, false, null, null);
-		final SidePanelStyle.TextStyle larger = new SidePanelStyle.TextStyle(true, false, null, null);
-		assertSame(FontManager.getRunescapeFont(), larger.font(SidePanelStyle.Type.SMALL));
-		assertEquals(16, larger.line(SidePanelStyle.Type.SMALL));
-		for (SidePanelStyle.Type t : new SidePanelStyle.Type[]{
-			SidePanelStyle.Type.CLOCK, SidePanelStyle.Type.TITLE, SidePanelStyle.Type.BODY})
+		assertEquals("RuneScape", Type.CLOCK.font.getFamily());
+		assertEquals(32, Type.CLOCK.font.getSize());
+		assertEquals(26, Type.CLOCK.lineHeight);
+		assertEquals(14, Type.TITLE.font.getSize());
+		assertEquals(14, Type.BODY.font.getSize());
+		assertEquals(12, Type.SMALL.font.getSize());
+		assertTrue(Type.TITLE.font.isBold());
+		assertFalse(Type.BODY.font.isBold() || Type.SMALL.font.isBold());
+		final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
+		for (Type type : new Type[]{Type.TITLE, Type.BODY, Type.SMALL})
 		{
-			assertSame(t.name(), off.font(t), larger.font(t));
-			assertEquals(t.name(), off.line(t), larger.line(t));
+			assertEquals(SidePanelStyle.FAMILY, type.font.getName());
+			final FontMetrics fm = g.getFontMetrics(type.font);
+			assertEquals(type.name(), fm.getAscent() + fm.getDescent(), type.lineHeight);
 		}
-	}
-
-	@Test
-	public void smoothDrawsTitleBodyAndSmallInTheSystemFontAndKeepsTheClock()
-	{
-		final String[] installed = {"Arial", SidePanelStyle.SMOOTH_FAMILY, "Tahoma"};
-		final SidePanelStyle.TextStyle off = new SidePanelStyle.TextStyle(false, false, null, null);
-		final SidePanelStyle.TextStyle smooth = new SidePanelStyle.TextStyle(false, true, installed, null);
-		assertEquals(SidePanelStyle.SMOOTH_FAMILY, smooth.family);
-		assertSame(off.font(SidePanelStyle.Type.CLOCK), smooth.font(SidePanelStyle.Type.CLOCK));
-		assertEquals(30, smooth.line(SidePanelStyle.Type.CLOCK));
-		assertTrue(smooth.font(SidePanelStyle.Type.TITLE).isBold());
-		assertFalse(smooth.font(SidePanelStyle.Type.BODY).isBold());
-		assertFalse(smooth.font(SidePanelStyle.Type.SMALL).isBold());
-		assertEquals(13f, smooth.font(SidePanelStyle.Type.TITLE).getSize2D(), 0);
-		assertEquals(13f, smooth.font(SidePanelStyle.Type.BODY).getSize2D(), 0);
-		assertEquals(11f, smooth.font(SidePanelStyle.Type.SMALL).getSize2D(), 0);
-		for (SidePanelStyle.Type t : TEXT)
-		{
-			assertEquals(t.name(), SidePanelStyle.SMOOTH_FAMILY, smooth.font(t).getName());
-		}
-	}
-
-	@Test
-	public void smoothAndLargerAddAStepToEachSize()
-	{
-		final SidePanelStyle.TextStyle both = new SidePanelStyle.TextStyle(true, true, new String[0], null);
-		assertEquals(14f, both.font(SidePanelStyle.Type.TITLE).getSize2D(), 0);
-		assertEquals(14f, both.font(SidePanelStyle.Type.BODY).getSize2D(), 0);
-		assertEquals(12f, both.font(SidePanelStyle.Type.SMALL).getSize2D(), 0);
-		assertTrue(both.font(SidePanelStyle.Type.TITLE).isBold());
-		assertEquals(30, both.line(SidePanelStyle.Type.CLOCK));
-	}
-
-	@Test
-	public void smoothLineHeightsAreTheFontsAscentAndDescent()
-	{
-		for (boolean larger : new boolean[]{false, true})
-		{
-			final SidePanelStyle.TextStyle t = new SidePanelStyle.TextStyle(larger, true, new String[0], null);
-			final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
-			for (SidePanelStyle.Type type : TEXT)
-			{
-				final FontMetrics fm = g.getFontMetrics(t.font(type));
-				assertEquals(type.name(), fm.getAscent() + fm.getDescent(), t.line(type));
-			}
-			g.dispose();
-		}
+		g.dispose();
 	}
 
 	@Test
 	public void segoeUiWhereInstalledElseSansSerif()
 	{
-		assertEquals("Segoe UI", SidePanelStyle.smoothFamily(new String[]{"Arial", "Segoe UI"}));
-		assertEquals(Font.SANS_SERIF, SidePanelStyle.smoothFamily(new String[]{"Arial", "Tahoma"}));
-		assertEquals(Font.SANS_SERIF, SidePanelStyle.smoothFamily(new String[0]));
-		assertEquals(Font.SANS_SERIF, SidePanelStyle.smoothFamily(null));
-		final SidePanelStyle.TextStyle missing = new SidePanelStyle.TextStyle(false, true, new String[]{"Arial"}, null);
-		assertEquals(Font.SANS_SERIF, missing.family);
-		for (SidePanelStyle.Type t : TEXT)
-		{
-			assertEquals(t.name(), Font.SANS_SERIF, missing.font(t).getName());
-		}
-	}
-
-	@Test
-	public void theRolesReadTheSettingInForce()
-	{
-		assertFalse(SidePanelStyle.setText(false, false));
-		final Font small = SidePanelStyle.Type.SMALL.font();
-		assertTrue(SidePanelStyle.setText(true, false));
-		assertNotEquals(small, SidePanelStyle.Type.SMALL.font());
-		assertEquals(16, SidePanelStyle.Type.SMALL.lineHeight());
-		// The same again builds nothing.
-		final SidePanelStyle.TextStyle made = SidePanelStyle.text();
-		assertFalse(SidePanelStyle.setText(true, false));
-		assertSame(made, SidePanelStyle.text());
-		assertTrue(SidePanelStyle.setText(false, false));
-		assertSame(small, SidePanelStyle.Type.SMALL.font());
+		assertEquals("Segoe UI", SidePanelStyle.family(new String[]{"Arial", "Segoe UI"}));
+		assertEquals(Font.SANS_SERIF, SidePanelStyle.family(new String[]{"Arial", "Tahoma"}));
+		assertEquals(Font.SANS_SERIF, SidePanelStyle.family(new String[0]));
 	}
 
 	@Test
@@ -155,189 +65,75 @@ public class SidePanelTextSettingsTest
 		// characters. Measured and drawn with fractional advances, it fits at every scale.
 		final String[] samples = {"+11 s", "14 s slower", "+1:05", "bottom 20%", "688/778", "Damage taken", "99% (-3 s)",
 			"Vardorvis", "2:16", "100%"};
-		// Larger text with the RuneScape fonts, Smooth font, both.
-		for (boolean[] mode : new boolean[][]{{true, false}, {false, true}, {true, true}})
+		for (Type type : Type.values())
 		{
-			SidePanelStyle.setText(new SidePanelStyle.TextStyle(mode[0], mode[1], new String[0], null));
-			for (SidePanelStyle.Type type : SidePanelStyle.Type.values())
+			for (String sample : samples)
 			{
-				for (String sample : samples)
+				for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2})
 				{
-					for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2})
+					// Measured as a part lays itself out; drawn at the scale into exactly that room.
+					final int width = SidePanelFold.width(type, sample);
+					final BufferedImage img = new BufferedImage((int) Math.ceil(width * scale) + 1,
+						(int) Math.ceil(type.lineHeight * scale) + 1, BufferedImage.TYPE_INT_RGB);
+					final Graphics2D g = img.createGraphics();
+					g.scale(scale, scale);
+					final List<String> drawn = new java.util.ArrayList<>();
+					SidePanelFold.drawn = drawn;
+					try
 					{
-						// Measured on a component, as a part lays itself out; drawn at the scale into exactly that room.
-						final int width = SidePanelFold.width(new javax.swing.JPanel(), type, sample);
-						final BufferedImage img = new BufferedImage((int) Math.ceil(width * scale) + 1,
-							(int) Math.ceil(type.lineHeight() * scale) + 1, BufferedImage.TYPE_INT_RGB);
-						final Graphics2D g = img.createGraphics();
-						g.scale(scale, scale);
-						final List<String> drawn = new java.util.ArrayList<>();
-						SidePanelFold.drawn = drawn;
-						try
-						{
-							SidePanelFold.text(g, sample, type, java.awt.Color.WHITE, 0, 0, width, false);
-						}
-						finally
-						{
-							SidePanelFold.drawn = null;
-						}
-						g.dispose();
-						assertEquals(type + " \"" + sample + "\" at " + scale + "x", sample, drawn.get(0));
+						SidePanelFold.text(g, sample, type, Color.WHITE, 0, 0, width, false);
 					}
+					finally
+					{
+						SidePanelFold.drawn = null;
+					}
+					g.dispose();
+					assertEquals(type + " \"" + sample + "\" at " + scale + "x", sample, drawn.get(0));
 				}
 			}
 		}
 	}
 
-	// ---- smoothing ----
-
-	@Test
-	public void runeScapeFontsTakeNoTextHints()
+	private static Graphics2D hinted(int imageType)
 	{
-		final Graphics2D g = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB).createGraphics();
-		final Object before = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
+		final Graphics2D g = new BufferedImage(4, 4, imageType).createGraphics();
 		SidePanelStyle.textHints(g);
-		assertEquals(before, g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING));
-		g.dispose();
+		return g;
 	}
 
 	@Test
-	public void smoothIsSubpixelOnOpaqueSurfacesAndGreyscaleOnOthers()
+	public void subpixelOnOpaqueSurfacesAndGreyscaleOnOthers()
 	{
-		SidePanelStyle.setText(new SidePanelStyle.TextStyle(false, true, new String[0], null));
-		final Graphics2D opaque = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB).createGraphics();
-		SidePanelStyle.textHints(opaque);
+		SidePanelStyle.desktopHints = null;
+		final Graphics2D opaque = hinted(BufferedImage.TYPE_INT_RGB);
 		assertEquals(RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB, opaque.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING));
 		assertEquals(RenderingHints.VALUE_FRACTIONALMETRICS_ON, opaque.getRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS));
-		opaque.dispose();
-		final Graphics2D alpha = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		SidePanelStyle.textHints(alpha);
-		assertEquals(RenderingHints.VALUE_TEXT_ANTIALIAS_ON, alpha.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING));
-		alpha.dispose();
+		assertEquals(RenderingHints.VALUE_TEXT_ANTIALIAS_ON, hinted(BufferedImage.TYPE_INT_ARGB).getRenderingHint(
+			RenderingHints.KEY_TEXT_ANTIALIASING));
 	}
 
 	@Test
-	public void smoothUsesTheDesktopsOwnHintsWhereItGivesThem()
+	public void theDesktopsOwnHintsWhereItGivesThem()
 	{
-		final Map<RenderingHints.Key, Object> desktop = new java.util.HashMap<>();
+		final Map<RenderingHints.Key, Object> desktop = new HashMap<>();
 		desktop.put(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_VRGB);
 		desktop.put(RenderingHints.KEY_TEXT_LCD_CONTRAST, 140);
-		SidePanelStyle.setText(new SidePanelStyle.TextStyle(false, true, new String[0], desktop));
-		final Graphics2D g = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB).createGraphics();
-		SidePanelStyle.textHints(g);
+		SidePanelStyle.desktopHints = desktop;
+		final Graphics2D g = hinted(BufferedImage.TYPE_INT_RGB);
 		assertEquals(RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_VRGB, g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING));
 		assertEquals(140, g.getRenderingHint(RenderingHints.KEY_TEXT_LCD_CONTRAST));
-		g.dispose();
-		// The desktop's hints are only for Smooth font.
-		assertNull(new SidePanelStyle.TextStyle(false, false, null, desktop).desktopHints);
-	}
-
-	// ---- the panel ----
-
-	private static PvmPerformancePanel panelWithEveryTab()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true))));
-		return panel;
-	}
-
-	private static BufferedImage paintFight(PvmPerformancePanel panel)
-	{
-		return SidePanelProbe.draw(panel.fightTab(), 1);
+		// Still greyscale where there is alpha.
+		assertEquals(RenderingHints.VALUE_TEXT_ANTIALIAS_ON, hinted(BufferedImage.TYPE_INT_ARGB).getRenderingHint(
+			RenderingHints.KEY_TEXT_ANTIALIASING));
 	}
 
 	@Test
-	public void aChangeBuildsEachTabOnceAndDropsTheCachedImages()
+	public void theSameShapeAgainIsNoRebuildAndKeepsToTheSidebarsWidth()
 	{
-		final PvmPerformancePanel panel = panelWithEveryTab();
-		final SidePanelFight fight = panel.fightTab();
-		SidePanelProbe.draw(fight, 1);
-		final int f = fight.builds();
-
-		assertTrue(panel.setText(false, true));
-		assertEquals(1, panel.restyles());
-		assertEquals(f + 1, fight.builds());
-		// T-248: the painted parts take their fonts at paint time; what's drawn after the change differs.
-		final List<Font> now = java.util.Arrays.asList(SidePanelStyle.text().fonts);
-		for (SidePanelStyle.Type type : SidePanelStyle.Type.values())
-		{
-			assertTrue(type.font().toString(), now.contains(type.font()));
-			assertTrue(type == SidePanelStyle.Type.CLOCK || !type.font().getName().startsWith("RuneScape"));
-		}
-
-		// The same settings again: nothing built, nothing dropped.
-		assertFalse(panel.setText(false, true));
-		assertEquals(1, panel.restyles());
-		assertEquals(f + 1, fight.builds());
-	}
-
-	@Test
-	public void aSnapshotAfterTheChangeIsNoRebuild()
-	{
-		final PvmPerformancePanel panel = panelWithEveryTab();
-		panel.setText(true, true);
+		final PvmPerformancePanel panel = SidePanelProbe.panel(SidePanelExamples.ruledKill(true));
 		final int builds = panel.fightTab().builds();
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.ruledKill(true))));
 		assertEquals(builds, panel.fightTab().builds());
-	}
-
-	@Test
-	public void bothOffAgainDrawsExactlyAsBefore()
-	{
-		final BufferedImage before = paintFight(panelWithEveryTab());
-		final PvmPerformancePanel panel = panelWithEveryTab();
-		panel.setText(true, true);
-		final BufferedImage smooth = paintFight(panel);
-		assertFalse(same(before, smooth));
-		panel.setText(false, false);
-		assertTrue("back to both off, the Fight tab draws as it did", same(before, paintFight(panel)));
-		// And every state's render, the panel never having been switched, is what master draws: the PR's render diff
-		// checks that against master's own renders, file by file.
-		for (Map.Entry<String, SidePanelModel.Input> e : SidePanelExamples.states().entrySet())
-		{
-			final BufferedImage a = SidePanelProbe.draw(SidePanelProbe.panel(e.getValue()).fightTab(), 1);
-			final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue());
-			p.setText(true, false);
-			p.setText(false, false);
-			assertTrue(e.getKey(), same(a, SidePanelProbe.draw(p.fightTab(), 1)));
-		}
-	}
-
-	@Test
-	public void eachModeKeepsTheRowsInTheSidebarsWidth()
-	{
-		for (boolean larger : new boolean[]{false, true})
-		{
-			for (boolean smooth : new boolean[]{false, true})
-			{
-				final PvmPerformancePanel panel = panelWithEveryTab();
-				panel.setText(larger, smooth);
-				for (javax.swing.JComponent tab : new javax.swing.JComponent[]{panel.fightTab()})
-				{
-					final String mode = (larger ? "larger " : "") + (smooth ? "smooth " : "") + tab.getClass().getSimpleName();
-					assertTrue(mode + " " + tab.getPreferredSize().width,
-						tab.getPreferredSize().width <= SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR);
-				}
-			}
-		}
-	}
-
-	private static boolean same(BufferedImage a, BufferedImage b)
-	{
-		if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
-		{
-			return false;
-		}
-		final int[] pa = a.getRGB(0, 0, a.getWidth(), a.getHeight(), null, 0, a.getWidth());
-		final int[] pb = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
-		try
-		{
-			assertArrayEquals(pa, pb);
-			return true;
-		}
-		catch (AssertionError e)
-		{
-			return false;
-		}
+		assertTrue(panel.fightTab().getPreferredSize().width <= SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR);
 	}
 }

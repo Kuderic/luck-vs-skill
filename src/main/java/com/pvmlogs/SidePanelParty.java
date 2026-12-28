@@ -1,22 +1,18 @@
 package com.pvmlogs;
 
-import static com.pvmlogs.SidePanelStyle.w;
 import static com.pvmlogs.PanelSnapshot.*;
 import static com.pvmlogs.LedgerRows.*;
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.awt.image.BufferedImage;
 import java.util.Set;
 
 /**
- * T-125: the party's model (on the Fight tab since T-176). Every member of the RuneLite party who runs Luck vs Skill as a
- * row of the meter: their damage, expected damage, DPS and luck (T-247), a bar filled to their share of the top member's
- * damage, in their colour; then the members not running it, estimated from {@code others}: the damage on the room's
- * targets that no sharing member accounts for.
+ * T-125: the party's model, for the table on the screen (T-320). Every member of the RuneLite party who runs Luck vs Skill
+ * as a row: their damage, DPS, expected DPS and luck; then the members not running it, estimated from {@code others}: the
+ * damage on the room's targets that no sharing member accounts for.
  *
  * <p>Every member's figures are a {@link LuckVsSkillUpdate}: the party's from T-124's {@link PartyBoard}, the player's own
  * built by {@link PartyShare#build}, the same as what they send, so every row is read the same way.
@@ -40,107 +36,12 @@ final class SidePanelParty
 	static final Color YOU = SidePanelStyle.VALUE;
 	static final Color OTHERS = new Color(0x6A6A6A);
 
-	static final String NOBODY = "No one in your party is sharing.";
-	/** T-129: in a party, before anyone's update has come in. */
-	static String waiting(int partySize)
-	{
-		return (partySize > 1 ? "In a party of " + partySize + "." : "In a party.")
-			+ w("waiting");
-	}
-	static final String NOT_IN_PARTY = w("notInParty");
-	static final String NOTHING_YET = w("nothingYet");
-	/**
-	 * T-134: sharing members' thrall, recoil and damage over time are theirs now (their {@code o}), so "and thralls" goes:
-	 * what's left is players not running Luck vs Skill (their thralls too) and members on a sender before T-134.
-	 */
-	static final String OTHERS_NOTE = w("othersNote");
-	static final String NO_FIGURES_YET = "no figures yet";
-	static final List<String> NO_FIGURES_YET_SHORT = Collections.singletonList("");
-
-	/**
-	 * T-167: before others' damage where it's taken as members': {@code ~9,870}, so the estimate shows on the row even
-	 * where {@link #ABOUT} doesn't fit beside the name.
-	 */
+	/** T-167: before a figure that's estimated, or a whole room's on one side of the switch: {@code ~9,870}. */
 	static final String APPROX = "~";
-
-	/** T-167: two or more members not running Luck vs Skill: their combined row's name. T-208: "1 member" too. */
-	static String members(int n)
-	{
-		return n == 1 ? "1 member" : n + " members";
-	}
-
-	/**
-	 * T-208 (Eric: "the 2 players in my party should be grouped as part of the '2 members' damage, not as their own
-	 * listing"): the group row's tooltip: who is in it, and that its damage is estimated (and, for two or more, can't be
-	 * split). The note that was under the meter.
-	 */
-	static String groupTip(List<Unshared> in)
-	{
-		List<String> names = new ArrayList<>(in.size());
-		for (Unshared u : in)
-		{
-			names.add(u.name);
-		}
-		String who = members(in.size()) + " not running Luck vs Skill: " + joined(names) + ".";
-		return who + w(in.size() == 1 ? "estimatedOne" : "estimatedMany") + w("outsideToo");
-	}
-
-	/**
-	 * T-216: the estimate row's tooltip: both figures, then who and why ({@link #groupTip}), and that it has no luck or
-	 * skill.
-	 */
-	static String estimateTip(List<Unshared> in, int damage, String dps)
-	{
-		return APPROX + number(damage) + " damage, " + APPROX + dps + " dps.<br>" + groupTip(in)
-			+ w("noLuck");
-	}
-
-	/** T-208: the members not seen in the fight, under the meter, and their names on its hover. */
-	static String away(int n)
-	{
-		return "not in this fight: " + n;
-	}
-
-	static String awayTip(List<Unshared> away)
-	{
-		List<String> names = new ArrayList<>(away.size());
-		for (Unshared u : away)
-		{
-			names.add(u.name);
-		}
-		return w("awayTip", joined(names));
-	}
-
-	/** "A", "A and B", "A, B and C". */
-	static String joined(List<String> names)
-	{
-		if (names.size() <= 1)
-		{
-			return names.isEmpty() ? "" : names.get(0);
-		}
-		return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
-	}
 
 	static final String YOU_NAME = "you";
 	/** The player's own row's id: never a party member's, which are positive. */
 	static final long YOU_ID = -2;
-
-	/** What the meter's rows are sorted by: the switch's pick (T-208; T-247: expected too). */
-	enum Metric
-	{
-		DMG, EXP, LUCK;
-
-		String word()
-		{
-			return name().toLowerCase(Locale.ENGLISH);
-		}
-
-		/** T-216: the column's word: {@code dps} live for damage, as the rows show DPS while the fight is on. */
-		String word(boolean live)
-		{
-			return this == DMG && live ? "dps" : word();
-		}
-	}
 
 	/** One member's figures for the scope on show, and their damage over it. */
 	static final class Member
@@ -148,8 +49,6 @@ final class SidePanelParty
 		final long id;
 		final String name;
 		final boolean you;
-		/** Left the party with the scope still on show: their row stays, muted. */
-		boolean left;
 		/** Their colour's slot, kept through the raid. */
 		int slot;
 		final LuckVsSkillUpdate figures;
@@ -181,7 +80,6 @@ final class SidePanelParty
 		{
 			double[] f = v == 0 ? figures.b : figures.ad;
 			Member m = new Member(id, name, you, f == null ? figures : figures.part(f));
-			m.left = left;
 			m.slot = slot;
 			m.avatar = avatar;
 			m.echo = echo;
@@ -237,21 +135,12 @@ final class SidePanelParty
 	/** What the panel read: the scope on show, its members, and the damage no member accounts for. */
 	static final class Input
 	{
-		boolean inParty;
-		/** The room or raid on show; null with nothing fought yet. */
+		/** The room on show, and its clock in seconds. */
 		String scope;
-		/** Its clock, seconds. */
 		double seconds;
-		/** Whether it's still being fought: DPS, not damage, in the first columns. */
-		boolean live;
 		/** Other players' hits on the scope's targets, as the client saw them (Fight's othersDamage). */
 		int othersDamage;
 		final List<Member> members = new ArrayList<>();
-		/** T-129: the party's size as RuneLite has it, and how many members have shared anything yet. */
-		int partySize;
-		int shared;
-		/** T-130: RuneLite's party id, 0 out of one. */
-		long partyKey;
 		/** T-167: the party's members who haven't shared anything, in the party's order. */
 		final List<Unshared> unshared = new ArrayList<>();
 		/**
@@ -288,7 +177,6 @@ final class SidePanelParty
 
 	// ---- the model ----
 
-	/** The party's block on the Fight tab for {@code in} (T-176; it was the Party tab). */
 	/** T-294: with the room's switch, a tab for each side of it too: boss, adds, then the whole room. */
 	static PartyTab party(Input in)
 	{
@@ -319,77 +207,33 @@ final class SidePanelParty
 
 	static PartyTab one(Input in, int view)
 	{
-		boolean sharing = false;
-		for (Member m : in.members)
-		{
-			sharing |= !m.you;
-		}
-		List<Unshared> unshared = in.inParty ? in.unshared : Collections.<Unshared>emptyList();
-		if (!sharing && unshared.isEmpty() || in.scope == null)
-		{
-			// T-129: out of a party; in one before anyone has shared; shared, but nothing of yours on show yet. T-167: the
-			// members who haven't shared listed under it, by name.
-			List<PartyRow> listed = new ArrayList<>(unshared.size());
-			for (Unshared u : unshared)
-			{
-				listed.add(PartyRow.listed(u.id, u.name, u.avatar, NO_FIGURES_YET, NO_FIGURES_YET_SHORT,
-					w("notShared", u.name)));
-			}
-			return PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
-				? waiting(in.partySize) : !sharing ? NOBODY : NOTHING_YET, listed).party(in.partyKey);
-		}
-		// T-209: others is split only between the members who haven't shared and were in the fight; the rest are out of it.
-		List<Unshared> fighting = atFight(unshared, in.inFight);
+		// T-209: others is split only between the members who haven't shared and were in the fight.
+		List<Unshared> fighting = atFight(in.unshared, in.inFight);
 		// T-320: a sharing member's hit is seen at once and in their figures up to 5 ticks and the trip later. So with nobody
 		// unshared to put it on, others counts only once what was seen 10 ticks ago is more than the members now account for.
 		int others = in.stood != null && fighting.isEmpty() && others(in.stood[view], in.members) == 0 ? 0
 			: others(in.othersDamage, in.members);
-		int total = total(in.members, others);
-		List<Member> order = sorted(in.members);
-		int top = Math.max(others, order.get(0).figures.all());
 		double seconds = Math.max(0.6, in.seconds);
-		List<PartyRow> rows = new ArrayList<>(order.size() + unshared.size() + 1);
-		for (Member m : order)
+		List<PartyRow> rows = new ArrayList<>();
+		for (Member m : in.members)
 		{
-			rows.add(row(m, top, total, seconds));
+			rows.add(row(m, seconds));
 		}
-		String[] othersDmg = {compact(others), "", share(others, total)};
-		String[] aboutDmg = {APPROX + compact(others), "", share(others, total)};
-		List<Unshared> away = new ArrayList<>(unshared);
-		away.removeAll(fighting);
-		String othersDps = dps(others, seconds);
-		if (fighting.size() == 1)
+		double rate = others / seconds;
+		if (!fighting.isEmpty())
 		{
-			// T-216 (Eric: "1 member should show the member's discord picture still when they're the only member in
-			// party"): one member not running Luck vs Skill is drawn as themselves, their picture and name, in a colour of
-			// their own; "~" before the estimated figure, what it is on hover.
+			// T-216: one member not running Luck vs Skill is drawn as themselves, their picture and name, in a colour of their
+			// own. T-208: two or more are one row, "N members", which can't be split.
 			Unshared u = fighting.get(0);
-			rows.add(PartyRow.estimate(u.id, u.name, u.avatar, estimateTip(fighting, others, othersDps),
-				fill(others, top), aboutDmg, COLOURS[Math.floorMod(freeSlot(in.members), COLOURS.length)]).rate(others / seconds,
-				APPROX + othersDps));
-		}
-		else if (!fighting.isEmpty())
-		{
-			// T-208: two or more members not running Luck vs Skill in the fight: one group row, "N members", with the
-			// estimated damage and share; who they are, and what it is, on its hover.
-			rows.add(PartyRow.estimate(PartyRow.OTHERS_ID, members(fighting.size()), null,
-				estimateTip(fighting, others, othersDps), fill(others, top), aboutDmg, OTHERS).rate(
-				others / seconds, APPROX + othersDps));
+			boolean alone = fighting.size() == 1;
+			rows.add(new PartyRow(alone ? u.name : fighting.size() + " members", alone ? COLOURS[freeSlot(in.members)
+				% COLOURS.length] : OTHERS, alone ? u.avatar : null, APPROX + compact(others), rate, APPROX + dps(rate)));
 		}
 		else if (others > 0)
 		{
-			rows.add(PartyRow.others(fill(others, top), othersDmg, OTHERS).rate(
-				others / seconds, othersDps));
+			rows.add(new PartyRow("others", OTHERS, null, compact(others), rate, dps(rate)));
 		}
-		for (PartyRow r : rows)
-		{
-			// T-216: live, the first column is DPS on every row.
-			r.live = in.live;
-		}
-		// T-208: the paragraph under the meter is the group row's tooltip now; who wasn't there, set apart under it.
-		return new PartyTab(in.scope, String.format(Locale.ENGLISH,
-			"party %.1f dps", total / seconds), !in.live, rows, duration(seconds)).party(in.partyKey).inFight(in.inFight).away(away.isEmpty() ? null
-			: away(away.size()), away.isEmpty() ? null : awayTip(away));
+		return new PartyTab(in.scope, duration(seconds), rows);
 	}
 
 	/** T-216: the first colour no sharing member has: the lone member not running Luck vs Skill's. */
@@ -413,50 +257,29 @@ final class SidePanelParty
 		return used.size();
 	}
 
-	/**
-	 * T-216: a member's DPS: all their damage over their own clock ({@link LuckVsSkillUpdate#ct}), the scope's where their
-	 * update didn't send it. Yours is the card's (T-200), set on the meter.
-	 */
-	static double rate(LuckVsSkillUpdate f, double seconds)
-	{
-		return rate(f.all(), f, seconds);
-	}
-
-	/** {@code damage} over the member's clock, as {@link #rate(LuckVsSkillUpdate, double)} takes it. */
+	/** T-216: damage over the member's own clock ({@link LuckVsSkillUpdate#ct}), the scope's where they didn't send it. */
 	static double rate(double damage, LuckVsSkillUpdate f, double seconds)
 	{
 		double own = f.ct > 0 ? f.ct * SECONDS_PER_TICK : seconds;
 		return own <= 0 ? 0 : damage / Math.max(0.6, own);
 	}
 
-	static PartyRow row(Member m, int top, int total, double seconds)
+	static PartyRow row(Member m, double seconds)
 	{
 		LuckVsSkillUpdate f = m.figures;
 		// T-134: all their damage: the weapon's and their thrall, recoil and damage over time.
-		int all = f.all();
-		double rate = rate(f, seconds);
+		double rate = rate(f.all(), f, seconds);
 		String a = m.whole ? APPROX : "";
-		String[] dmg = {a + compact(all), a + String.format(Locale.ENGLISH, "%.1f", rate), share(all, total)};
-		// T-247: expected damage against all of it: the weapon's expected and the same other damage, luck-neutral, as the
-		// card's expected DPS has it. Unknown without an expectation.
-		double expected = f.e > 0 ? f.e + Math.max(0, f.o) : Double.NaN;
-		double expRate = Double.isNaN(expected) ? Double.NaN : rate(expected, f, seconds);
-		boolean luckKnown = f.p >= 0;
-		String luckWords = luckKnown ? SidePanelModel.luckText(f.p) + " (" + fasterOrSlower(f.ls) + ")"
-			: "";
-		return new PartyRow(m.id, m.you ? YOU_NAME : m.name, m.you, m.left, m.colour(), fill(all, top), dmg)
-			.with(m.avatar).echo(m.echo).luck(luckKnown ? f.p : Double.NaN, luckWords, false).rate(rate, dmg[1])
-			.expected(expected, Double.isNaN(expected) ? "" : a + compact((int) Math.round(expected)), expRate,
-				Double.isNaN(expRate) ? "" : a + String.format(Locale.ENGLISH, "%.1f", expRate));
-	}
-
-	/** The members, biggest damage first; the player first among equals. */
-	static List<Member> sorted(List<Member> members)
-	{
-		List<Member> out = new ArrayList<>(members);
-		out.sort(Comparator.comparingInt((Member m) -> -m.figures.all()).thenComparing(m -> !m.you)
-			.thenComparingLong(m -> m.id));
-		return out;
+		PartyRow r = new PartyRow(m.name, m.colour(), m.avatar, a + compact(f.all()), rate, a + dps(rate));
+		r.you = m.you;
+		r.luckP = f.p;
+		if (f.e > 0)
+		{
+			// T-247: against all of it: the weapon's expected and the same other damage, luck-neutral, as the card has it.
+			r.expRate = rate(f.e + Math.max(0, f.o), f, seconds);
+			r.expRateText = a + dps(r.expRate);
+		}
+		return r;
 	}
 
 	/**
@@ -477,23 +300,6 @@ final class SidePanelParty
 		return (int) Math.max(0, othersDamage - members_);
 	}
 
-	static int total(List<Member> members, int others)
-	{
-		long t = Math.max(0, others);
-		for (Member m : members)
-		{
-			// T-169: the echo is your figures again: counted once, as you.
-			t += m.echo ? 0 : m.figures.all();
-		}
-		return (int) Math.min(Integer.MAX_VALUE, t);
-	}
-
-	/** A bar's length: its damage against the top's, 0 to 1. */
-	static double fill(int damage, int top)
-	{
-		return top <= 0 ? 0 : Math.max(0, Math.min(1, (double) damage / top));
-	}
-
 	// ---- formatting ----
 
 	static String compact(int n)
@@ -502,18 +308,8 @@ final class SidePanelParty
 			n / 1000.0) : number(n);
 	}
 
-	static String dps(int damage, double seconds)
+	static String dps(double rate)
 	{
-		return String.format(Locale.ENGLISH, "%.1f", seconds <= 0 ? 0 : damage / seconds);
-	}
-
-	static String share(int damage, int total)
-	{
-		return percent(damage, total);
-	}
-
-	static String percent(int part, int whole)
-	{
-		return (whole <= 0 ? 0 : Math.round(100.0 * Math.max(0, part) / whole)) + "%";
+		return String.format(Locale.ENGLISH, "%.1f", rate);
 	}
 }

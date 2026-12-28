@@ -69,8 +69,6 @@ final class SidePanelStyle
 	// ---- fills ----
 	static final Color PANEL = ColorScheme.DARK_GRAY_COLOR;
 	static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
-	/** T-198: a folded section's card under the mouse, and an open header's ground under it: a step lighter. */
-	static final Color CARD_HOVER = new Color(0x323232);
 	static final Color TRACK = new Color(0x3A3A3A);
 	static final Color UNSCORED = ColorScheme.MEDIUM_GRAY_COLOR;
 	static final Color NOTE_CARD = new Color(0x232A30);
@@ -124,287 +122,68 @@ final class SidePanelStyle
 			(int) Math.round(c.getBlue() + (255 - c.getBlue()) * share));
 	}
 
-	/** A colour at a share of its opacity, for the curve's bands and the rows' share bars. */
-	static Color alpha(Color c, double opacity)
-	{
-		return new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) Math.round(255 * opacity));
-	}
-
-	/** Which of the four type roles a text is in (spec section 2, "Type"). */
+	/**
+	 * Which of the four type roles a text is in (spec section 2, "Type"). T-325: one look, a new install's since T-231:
+	 * the clock in RuneScape Bold, the rest in the system's font (T-053). Made once.
+	 */
 	enum Type
 	{
-		/** RuneScape Bold at 32: the fight's clock. */
-		CLOCK,
-		/** RuneScape Bold 16: names, section titles, tile values, totals. */
-		TITLE,
-		/** RuneScape 16: row names. */
-		BODY,
-		/** RuneScape Small 16: sub-rows, hints, legends, chips, dates. */
-		SMALL;
+		/** RuneScape Bold at 32, a whole multiple of the font's own size, so it stays crisp: the fight's clock. */
+		CLOCK(FontManager.getRunescapeBoldFont().deriveFont(32f)),
+		/** Names, section titles, tile values, totals. */
+		TITLE(new Font(FAMILY, Font.BOLD, 14)),
+		/** Row names. */
+		BODY(new Font(FAMILY, Font.PLAIN, 14)),
+		/** Sub-rows, hints, legends, dates. */
+		SMALL(new Font(FAMILY, Font.PLAIN, 12));
 
-		/** The role's font under the panel's text settings (T-053). */
-		Font font()
+		final Font font;
+		/** With fractional advances, the same at every scale: rounded ones cut a value laid out at 100% when drawn at 150%. */
+		final FontMetrics metrics;
+		final int lineHeight;
+
+		Type(Font font)
 		{
-			return text.fonts[ordinal()];
-		}
-
-		/**
-		 * The role's line height: with the RuneScape fonts the fixed 16 for Regular
-		 * and Bold, 12 for Small (their own ascent plus descent) and 30 for the
-		 * clock; with the system font its ascent plus descent (T-053).
-		 */
-		int lineHeight()
-		{
-			return text.lines[ordinal()];
-		}
-	}
-
-	// ---- the panel's text settings (T-053) ----
-
-	/** The system font Smooth font uses where Windows has it; else Java's sans serif. */
-	static final String SMOOTH_FAMILY = "Segoe UI";
-	/**
-	 * Smooth font's sizes at Normal, matched to the RuneScape roles' cap heights
-	 * by renders (T-053): Title bold 13 and Body 13 against RuneScape Bold and
-	 * Regular 16 (10 px caps), Small 11 against RuneScape Small (8 px). Larger
-	 * adds {@link #LARGER_STEP} to each.
-	 */
-	static final float SMOOTH_TITLE = 13f;
-	static final float SMOOTH_BODY = 13f;
-	static final float SMOOTH_SMALL = 11f;
-	static final float LARGER_STEP = 1f;
-
-	/**
-	 * The fonts, line heights and text smoothing for one combination of the
-	 * "Larger text" and "Smooth font" settings. Made only when a setting changes,
-	 * never per tick or per paint.
-	 */
-	static final class TextStyle
-	{
-		final boolean larger;
-		final boolean smooth;
-		/** The family Smooth font draws in, or null with the RuneScape fonts. */
-		final String family;
-		final Font[] fonts = new Font[Type.values().length];
-		final int[] lines = new int[Type.values().length];
-		/** Each role's metrics, measured once, for fixed columns. */
-		final FontMetrics[] metrics = new FontMetrics[Type.values().length];
-		/** The desktop's own text hints (ClearType on Windows), or null where it gives none. */
-		final Map<?, ?> desktopHints;
-
-		TextStyle(boolean larger, boolean smooth, String[] families, Map<?, ?> desktopHints)
-		{
-			this.larger = larger;
-			this.smooth = smooth;
-			this.desktopHints = smooth ? desktopHints : null;
-			fonts[Type.CLOCK.ordinal()] = Fonts.CLOCK;
-			lines[Type.CLOCK.ordinal()] = 30;
-			if (!smooth)
-			{
-				this.family = null;
-				fonts[Type.TITLE.ordinal()] = FontManager.getRunescapeBoldFont();
-				fonts[Type.BODY.ordinal()] = FontManager.getRunescapeFont();
-				// Larger with the RuneScape fonts: Small text in Regular, the next size that stays on the font's grid.
-				fonts[Type.SMALL.ordinal()] = larger ? FontManager.getRunescapeFont() : FontManager.getRunescapeSmallFont();
-				lines[Type.TITLE.ordinal()] = 16;
-				lines[Type.BODY.ordinal()] = 16;
-				lines[Type.SMALL.ordinal()] = larger ? 16 : 12;
-				measure();
-				return;
-			}
-			this.family = smoothFamily(families);
-			float step = larger ? LARGER_STEP : 0f;
-			fonts[Type.TITLE.ordinal()] = new Font(family, Font.BOLD, 1).deriveFont(SMOOTH_TITLE + step);
-			fonts[Type.BODY.ordinal()] = new Font(family, Font.PLAIN, 1).deriveFont(SMOOTH_BODY + step);
-			fonts[Type.SMALL.ordinal()] = new Font(family, Font.PLAIN, 1).deriveFont(SMOOTH_SMALL + step);
-			measure();
-			for (Type t : new Type[]{Type.TITLE, Type.BODY, Type.SMALL})
-			{
-				lines[t.ordinal()] = metrics[t.ordinal()].getAscent() + metrics[t.ordinal()].getDescent();
-			}
-		}
-
-		void measure()
-		{
+			this.font = font;
 			Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
-			if (fractional())
-			{
-				// Fractional advances: a string's width is the same at every scale, as it's drawn (see textHints).
-				g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-			}
-			if (smooth)
-			{
-				g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-			}
-			try
-			{
-				for (Type t : Type.values())
-				{
-					metrics[t.ordinal()] = g.getFontMetrics(fonts[t.ordinal()]);
-				}
-			}
-			finally
-			{
-				g.dispose();
-			}
-		}
-
-		Font font(Type t)
-		{
-			return fonts[t.ordinal()];
-		}
-
-		/**
-		 * Whether text is measured and drawn with fractional advances: with either setting on. A font's advances rounded
-		 * at 125% or 150% don't add up to its widths at 100%, so a value laid out at 100% was cut at 150%. Fractional
-		 * advances are the same at every scale. The RuneScape fonts' advances are whole pixels at 100% and 200%, so there
-		 * they draw as before. Both off keeps today's metrics.
-		 */
-		boolean fractional()
-		{
-			return smooth || larger;
-		}
-
-		/** With either setting on, the measured metrics of one of the roles' fonts; else null. */
-		FontMetrics fractionalMetrics(Font f)
-		{
-			if (!fractional())
-			{
-				return null;
-			}
-			for (Type t : Type.values())
-			{
-				if (fonts[t.ordinal()].equals(f))
-				{
-					return metrics[t.ordinal()];
-				}
-			}
-			return null;
-		}
-
-		int line(Type t)
-		{
-			return lines[t.ordinal()];
+			g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+			metrics = g.getFontMetrics(font);
+			g.dispose();
+			// The clock's digits stand closer than its font's own line.
+			lineHeight = font.getSize() == 32 ? 26 : metrics.getAscent() + metrics.getDescent();
 		}
 	}
 
-	/** Swing's thread writes it when a setting changes; painting reads it. */
-	static volatile TextStyle text = new TextStyle(false, false, null, null);
+	/** Segoe UI where Windows has it, else Java's sans serif (T-053). */
+	static final String FAMILY = family(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames(
+		Locale.ENGLISH));
 
-	static TextStyle text()
+	static String family(String[] installed)
 	{
-		return text;
+		return Arrays.asList(installed).contains("Segoe UI") ? "Segoe UI" : Font.SANS_SERIF;
 	}
+
+	/** The desktop's own text hints (ClearType on Windows), or null where it gives none; tests set their own. */
+	static Object desktopHints = Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
 
 	/**
-	 * Applies the "Larger text" and "Smooth font" settings (T-053): the fonts and
-	 * line heights are made now, once. False when they were already these.
-	 */
-	static boolean setText(boolean larger, boolean smooth)
-	{
-		TextStyle now = text;
-		if (now.larger == larger && now.smooth == smooth)
-		{
-			return false;
-		}
-		text = new TextStyle(larger, smooth, smooth ? availableFamilies() : null, smooth ? desktopHints() : null);
-		return true;
-	}
-
-	/** For tests: the settings with a given list of installed families and desktop hints. */
-	static void setText(TextStyle style)
-	{
-		text = style;
-	}
-
-	/** Segoe UI where it's installed, else Java's sans serif (T-053). */
-	static String smoothFamily(String[] families)
-	{
-		return families != null && Arrays.asList(families).contains(SMOOTH_FAMILY) ? SMOOTH_FAMILY : Font.SANS_SERIF;
-	}
-
-	static String[] availableFamilies()
-	{
-		try
-		{
-			return GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames(Locale.ENGLISH);
-		}
-		catch (RuntimeException e)
-		{
-			return new String[0];
-		}
-	}
-
-	static Map<?, ?> desktopHints()
-	{
-		try
-		{
-			Object hints = Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
-			return hints instanceof Map ? (Map<?, ?>) hints : null;
-		}
-		catch (RuntimeException e)
-		{
-			return null;
-		}
-	}
-
-	/**
-	 * Before drawing text (T-053). With the RuneScape fonts, nothing: they draw as
-	 * they always have. With Smooth font, the desktop's own text hints (ClearType)
-	 * where it gives them, else subpixel smoothing; on a surface with alpha, where
-	 * subpixel text draws coloured fringes, plain greyscale smoothing.
+	 * Before drawing text (T-053): the desktop's own text hints where it gives them, else subpixel smoothing; on a surface
+	 * with alpha, where subpixel text draws coloured fringes, plain greyscale smoothing.
 	 */
 	static void textHints(Graphics2D g)
 	{
-		TextStyle t = text;
-		if (!t.smooth)
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
+		if (desktopHints instanceof Map)
 		{
-			if (t.larger)
-			{
-				// Drawn with the fractional advances it was measured with (see metrics); no smoothing.
-				g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-			}
-			return;
+			g.addRenderingHints((Map<?, ?>) desktopHints);
 		}
-		boolean opaque = g.getDeviceConfiguration().getColorModel().getTransparency() == Transparency.OPAQUE;
-		if (t.desktopHints != null)
-		{
-			g.addRenderingHints(t.desktopHints);
-		}
-		else
-		{
-			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
-		}
-		if (!opaque)
+		if (g.getDeviceConfiguration().getColorModel().getTransparency() != Transparency.OPAQUE)
 		{
 			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		}
-		// Drawn with the fractional advances it was measured with (see metrics).
+		// Drawn with the fractional advances it was measured with.
 		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-	}
-
-	/**
-	 * The metrics a text is measured by when laid out (T-053). Both off: the component's own, as before. With either
-	 * setting on, fractional ones made once per setting (see {@link TextStyle#fractional}).
-	 */
-	static FontMetrics metrics(java.awt.Component c, Font f)
-	{
-		FontMetrics m = text.fractionalMetrics(f);
-		return m != null ? m : c.getFontMetrics(f);
-	}
-
-	/** The metrics a text is drawn by: both off, the graphics' own, as before; with either setting on, as laid out. */
-	static FontMetrics metrics(java.awt.Graphics g, Font f)
-	{
-		FontMetrics m = text.fractionalMetrics(f);
-		return m != null ? m : g.getFontMetrics(f);
-	}
-
-	/** Held apart so the derived clock font is made once. */
-	static final class Fonts
-	{
-		// A whole multiple of the font's own size, so the pixel font stays crisp (spec section 1).
-		static final Font CLOCK = FontManager.getRunescapeBoldFont().deriveFont(32f);
 	}
 
 	/** T-198: a tooltip's line length, in characters, before it breaks. */
@@ -416,8 +195,8 @@ final class SidePanelStyle
 	 * panel goes through. Its lines (split at {@code <br>} or a newline; an {@code <html>} around it is taken off) are
 	 * made {@link #drawable}, escaped ({@code &}, {@code <}, {@code >}), broken at spaces into lines of at most
 	 * {@link #TIP_LINE} characters, and wrapped in {@code <html>}. The width is fixed in characters: RuneLite draws a
-	 * tooltip in its look and feel's default font (the RuneScape font, {@code RuneLiteLAF}'s {@code defaultFont}), which
-	 * the panel's Larger setting doesn't change, so 56 characters is at most about 330 px in every text mode. The same tip
+	 * tooltip in its look and feel's default font (the RuneScape font, {@code RuneLiteLAF}'s {@code defaultFont}),
+	 * so 56 characters is at most about 330 px. The same tip
 	 * again gives the same text (it's idempotent), and null or blank gives null.
 	 */
 	static String tip(String tip)

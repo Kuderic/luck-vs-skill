@@ -23,6 +23,6 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - Boss icons come from the game client itself.
 
 ## What it never shows during a fight
-Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Nothing about the boss's attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.
+Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Of the boss, only its name and the hitpoints it has left. Nothing about its attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.
 
 [Back to the README](../README.md)

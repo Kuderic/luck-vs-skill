@@ -112,7 +112,7 @@ public class SidePanelKillCardTest
 			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 			((LedgerExamples.FakeScope) in.scope).attacksMade = attacks;
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t), false, false).fightTab().head();
+			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab().head();
 			final java.awt.image.BufferedImage img = SidePanelProbe.draw(head, 1);
 			boolean bar = false;
 			for (int y = 0; y < img.getHeight() && !bar; y++)
@@ -145,10 +145,7 @@ public class SidePanelKillCardTest
 		// T-294: the weapon rows' hover is gone; live luck says what it covers as the finished card does.
 		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
 		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck, not skill, over the whole kill: boss and adds."));
-		for (String key : new String[]{"expectedHow", "fromTheirs", "wholeOnly"})
-		{
-			assertTrue(key, SidePanelStyle.w(key).length() <= 56);
-		}
+		assertTrue(SidePanelStyle.w("expectedHow").length() <= 56);
 	}
 
 	/** T-276: every tooltip the panel builds is plain text before {@code tip}, so no tag shows as text on hover. */
@@ -170,7 +167,7 @@ public class SidePanelKillCardTest
 	}
 
 	@Test
-	public void noSentenceOnTheCardOrInAFoldedSummary()
+	public void noSentenceOnTheCardOrInDamagesHeader()
 	{
 		// T-198: every explanation is a tooltip; what's on the panel is numbers and a word or two, no full stops.
 		for (SidePanelModel.Input in : ALL)
@@ -179,7 +176,7 @@ public class SidePanelKillCardTest
 			final List<String> shown = new ArrayList<>(SidePanelProbe.drawn(tab.head()));
 			if (tab.damage() != null)
 			{
-				shown.add(tab.damage().summary());
+				shown.add(tab.damage().hint);
 			}
 			for (String w : shown)
 			{
@@ -286,18 +283,17 @@ public class SidePanelKillCardTest
 		{
 			if (k instanceof SidePanelFold)
 			{
-				titles.add(((SidePanelFold) k).title());
+				titles.add(((SidePanelFold) k).title);
 			}
 		}
 		// Tools under it, with Save log (#295).
 		assertEquals(Arrays.asList("Damage", "Tools"), titles);
-		assertFalse(tab.damage().isFolded());
 		// T-319: the share bar has no names under it; the rows below say them.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		assertFalse(drawn.toString(), drawn.contains("tentacle") || drawn.contains("crossbow · spec"));
 		// Its row ends "(spec)", whole when the weapon's name gives way.
 		final int hammer = drawn.indexOf(" (spec)");
-		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon warham"));
+		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon "));
 		// T-277: each weapon row's rate while attacking against expected, as before T-275.
 		assertTrue(drawn.toString(), drawn.contains("10.8 dps · exp 9.3"));
 		assertFalse(drawn.toString(), drawn.toString().contains("expected"));
@@ -343,15 +339,6 @@ public class SidePanelKillCardTest
 		final List<String> drawn = SidePanelProbe.drawn(tab(healed));
 		assertTrue(drawn.toString(), drawn.contains("Boss healed"));
 		assertTrue(drawn.toString(), drawn.contains("12"));
-	}
-
-	@Test
-	public void foldedDamageHasItsLineAndShares()
-	{
-		final SidePanelFold damage = tab(SidePanelKillCardExamples.araxxorKill()).damage();
-		damage.toggle();
-		// T-199: against expected, as the header has it.
-		assertEquals("901 · exp 804", damage.summary());
 	}
 
 	@Test

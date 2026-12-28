@@ -43,7 +43,7 @@ public class SidePanelLuckBandTest
 	}
 
 	@Test
-	public void luckIsItsBandOnTheCardAndTheParty()
+	public void luckIsItsBandOnTheCard()
 	{
 		final PvmPerformancePanel kill = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill());
 		assertTrue(SidePanelProbe.drawn(kill.fightTab()).contains("top 19%"));
@@ -55,9 +55,6 @@ public class SidePanelLuckBandTest
 		}
 		final PanelSnapshot.KillCard card = live.shown().fight.card;
 		assertTrue(card.luckWord.text, card.luckWord.text.matches("lucky|average|unlucky"));
-		// T-247: the band reads in the party row's luck words.
-		final PanelSnapshot.PartyTab party = SidePanelParty.party(SidePanelPartyExamples.toa());
-		assertTrue(party.rows.get(0).luckWords, party.rows.get(0).luckWords.startsWith("top 12% ("));
 	}
 
 	@Test
@@ -81,7 +78,7 @@ public class SidePanelLuckBandTest
 		final List<String> tips = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s, false, false).fightTab()));
+			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s).fightTab()));
 		}
 		assertTrue(tips.size() > 20);
 		for (String t : tips)
@@ -135,20 +132,12 @@ public class SidePanelLuckBandTest
 	}
 
 	@Test
-	public void theSmoothFontHasThemToo()
+	public void thePanelsFontHasThemToo()
 	{
-		SidePanelStyle.setText(false, true);
-		try
+		final Font f = SidePanelStyle.Type.SMALL.font;
+		for (String s : everything())
 		{
-			final Font f = SidePanelStyle.Type.SMALL.font();
-			for (String s : everything())
-			{
-				assertEquals(f.getFontName() + ": " + s, -1, f.canDisplayUpTo(Tips.plain(s)));
-			}
-		}
-		finally
-		{
-			SidePanelStyle.setText(false, false);
+			assertEquals(f.getFontName() + ": " + s, -1, f.canDisplayUpTo(Tips.plain(s)));
 		}
 	}
 
@@ -190,7 +179,7 @@ public class SidePanelLuckBandTest
 		final List<String> out = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			final PvmPerformancePanel p = SidePanelProbe.panel(s, false, false);
+			final PvmPerformancePanel p = SidePanelProbe.panel(s);
 			out.addAll(SidePanelProbe.drawn(p.fightTab()));
 			out.addAll(SidePanelProbe.tips(p.fightTab()));
 		}

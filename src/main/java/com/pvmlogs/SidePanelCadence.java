@@ -36,7 +36,7 @@ final class SidePanelCadence
 	 * Reads this tick's counter (every tick, built or not: one int) and says whether the tick builds, before its key is
 	 * compared. {@code fighting}: the same fight still running, its first attack made; out of one the rhythm is forgotten.
 	 */
-	boolean due(long tick, int bookings, boolean force, boolean fighting, boolean sameShape, boolean live)
+	boolean due(long tick, int bookings, boolean force, boolean fighting, boolean sameShape)
 	{
 		if (bookings != seen)
 		{
@@ -51,7 +51,7 @@ final class SidePanelCadence
 		{
 			rhythm = 0;
 		}
-		return due(force, fighting, sameShape, live, tick - builtAt, bookings != bookingsAtBuild, tick - bookedAt, rhythm);
+		return due(force, fighting, sameShape, tick - builtAt, bookings != bookingsAtBuild, tick - bookedAt, rhythm);
 	}
 
 	/** The tick built: what it showed is the counter as read. */
@@ -65,16 +65,12 @@ final class SidePanelCadence
 	 * The rule, alone. {@code booked}: an attack booked since the last build; {@code sinceBooking}: ticks since the
 	 * last one; {@code rhythm}: the ticks between the last two (0: not known).
 	 */
-	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long sinceBuild, boolean booked,
+	static boolean due(boolean force, boolean fighting, boolean sameShape, long sinceBuild, boolean booked,
 		long sinceBooking, int rhythm)
 	{
 		if (force || !fighting || !sameShape)
 		{
 			return true;
-		}
-		if (!live)
-		{
-			return false;
 		}
 		if (booked)
 		{

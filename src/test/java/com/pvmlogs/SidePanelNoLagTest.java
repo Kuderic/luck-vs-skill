@@ -94,21 +94,17 @@ public class SidePanelNoLagTest
 	public void aRunningFightUpdatesEveryFiveTicks()
 	{
 		assertEquals(5, PvmPerformancePanel.UPDATE_TICKS);
-		// The same fight running, live updates on: every 5 ticks, not between.
+		// The same fight running: every 5 ticks, not between.
 		for (int since = 0; since < 5; since++)
 		{
-			assertFalse(SidePanelCadenceTest.due(false, true, true, true, since));
+			assertFalse(SidePanelCadenceTest.due(false, true, true, since));
 		}
-		assertTrue(SidePanelCadenceTest.due(false, true, true, true, 5));
-		// Live updates off: nothing until the fight ends, however long.
-		assertFalse(SidePanelCadenceTest.due(false, true, true, false, 1000));
-		// At once: forced (opening the panel, a fold, a tab switch), something on show changed (the fight ending), or no
+		assertTrue(SidePanelCadenceTest.due(false, true, true, 5));
+		// At once: forced (opening the panel), something on show changed (the fight ending), or no
 		// fight running.
-		assertTrue(SidePanelCadenceTest.due(true, true, true, true, 0));
-		assertTrue(SidePanelCadenceTest.due(true, true, true, false, 0));
-		assertTrue(SidePanelCadenceTest.due(false, true, false, true, 0));
-		assertTrue(SidePanelCadenceTest.due(false, true, false, false, 0));
-		assertTrue(SidePanelCadenceTest.due(false, false, true, true, 0));
+		assertTrue(SidePanelCadenceTest.due(true, true, true, 0));
+		assertTrue(SidePanelCadenceTest.due(false, true, false, 0));
+		assertTrue(SidePanelCadenceTest.due(false, false, true, 0));
 	}
 
 	// ---- 2. No layout between structure changes ----

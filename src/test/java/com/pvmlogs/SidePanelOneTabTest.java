@@ -40,7 +40,7 @@ public class SidePanelOneTabTest
 		{
 			if (k instanceof SidePanelFold)
 			{
-				out.add(((SidePanelFold) k).id());
+				out.add(((SidePanelFold) k).title.toLowerCase());
 			}
 		}
 		return out;

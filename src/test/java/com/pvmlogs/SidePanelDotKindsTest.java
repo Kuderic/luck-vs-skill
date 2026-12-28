@@ -44,7 +44,7 @@ public class SidePanelDotKindsTest
 	@Test
 	public void aNewKindMidFightIsOneStructureChange()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		final SidePanelModel.Input venom = SidePanelExamples.live();
 		venom.scoredDot = 20;
 		venom.scoredDotByKind = SidePanelExamples.kinds("venom", 20);

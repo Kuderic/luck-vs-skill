@@ -24,8 +24,8 @@ import net.runelite.client.config.ConfigSection;
 import org.junit.Test;
 
 /**
- * T-040: the settings panel as approved; T-242: the slim edition's three
- * sections; T-321: three switches above them. The kept keys kept, the removed
+ * T-040: the settings panel as approved; T-242: the slim edition's
+ * sections; T-321: three switches above them; T-325: the side panel has none. The kept keys kept, the removed
  * ones no longer read, and the defaults.
  */
 public class SettingsLayoutTest
@@ -81,13 +81,13 @@ public class SettingsLayoutTest
 	}
 
 	@Test
-	public void threeSectionsInOrderAndOnlyDataClosed()
+	public void twoSectionsInOrderAndOnlyDataClosed()
 	{
 		final List<ConfigSection> sorted = new ArrayList<>(sections().values());
 		sorted.sort(Comparator.comparingInt(ConfigSection::position));
-		assertEquals(Arrays.asList("DPS overlay", "Side panel", "Data & debugging"),
+		assertEquals(Arrays.asList("DPS overlay", "Data & debugging"),
 			sorted.stream().map(ConfigSection::name).collect(Collectors.toList()));
-		assertEquals(Arrays.asList(false, false, true),
+		assertEquals(Arrays.asList(false, true),
 			sorted.stream().map(ConfigSection::closedByDefault).collect(Collectors.toList()));
 	}
 
@@ -123,7 +123,6 @@ public class SettingsLayoutTest
 		assertEquals(Arrays.asList(
 			"overlayShowLoadout", "overlayParty", "shareWithParty",
 			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
-			"panelLive", "panelLargerText", "panelSmoothFont",
 			"debugLogging"), keys());
 	}
 
@@ -153,10 +152,6 @@ public class SettingsLayoutTest
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
 		assertEquals("Idle after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
-		assertEquals("Update during fights", names.get("panelLive"));
-		// T-053.
-		assertEquals("Larger text", names.get("panelLargerText"));
-		assertEquals("Smooth font", names.get("panelSmoothFont"));
 		assertEquals("Debug logging", names.get("debugLogging"));
 		// T-124.
 		assertEquals("Share with my RuneLite party", names.get("shareWithParty"));
@@ -179,10 +174,6 @@ public class SettingsLayoutTest
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
-		assertTrue(d.panelLive());
-		// T-231 (Eric, 2026-12-07): both on for new installs (T-053 had them off).
-		assertTrue(d.panelLargerText());
-		assertTrue(d.panelSmoothFont());
 		assertFalse(d.debugLogging());
 		// T-124: on, as RuneLite's DPS Counter shares when it's on (flagged for Eric).
 		assertTrue(d.shareWithParty());
@@ -221,7 +212,9 @@ public class SettingsLayoutTest
 			// T-253 (Eric, 2026-12-09): the panel shows the fight only; the room/raid switch went with it.
 			"overlayCovers",
 			// T-284 (Eric, 2026-12-19): "Keep last fight up (s)" is "DPS overlay idle after (s)" now.
-			"overlayHoldSeconds");
+			"overlayHoldSeconds",
+			// T-325 (Eric, 2026-12-28): the side panel has one look, a new install's, and is always live.
+			"panelLargerText", "panelSmoothFont", "panelLive");
 		for (String key : removed)
 		{
 			assertFalse(key, keys().contains(key));

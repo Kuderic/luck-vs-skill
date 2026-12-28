@@ -20,11 +20,11 @@ public class SidePanelCadenceTest
 	{
 		for (long since = 1; since < 3; since++)
 		{
-			assertFalse("booked " + since + " after", SidePanelCadence.due(false, true, true, true, since, true, 0, 0));
+			assertFalse("booked " + since + " after", SidePanelCadence.due(false, true, true, since, true, 0, 0));
 		}
 		for (long since = 3; since < 10; since++)
 		{
-			assertTrue("booked " + since + " after", SidePanelCadence.due(false, true, true, true, since, true, 0, 0));
+			assertTrue("booked " + since + " after", SidePanelCadence.due(false, true, true, since, true, 0, 0));
 		}
 	}
 
@@ -32,12 +32,12 @@ public class SidePanelCadenceTest
 	public void aBookingTooSoonWaitsForTheThirdTick()
 	{
 		final SidePanelCadence c = new SidePanelCadence();
-		assertTrue(c.due(100, 1, false, true, true, true));
+		assertTrue(c.due(100, 1, false, true, true));
 		c.built(100);
 		// Booked a tick later: shown two ticks after that, on the third since the build.
-		assertFalse(c.due(101, 2, false, true, true, true));
-		assertFalse(c.due(102, 2, false, true, true, true));
-		assertTrue(c.due(103, 2, false, true, true, true));
+		assertFalse(c.due(101, 2, false, true, true));
+		assertFalse(c.due(102, 2, false, true, true));
+		assertTrue(c.due(103, 2, false, true, true));
 	}
 
 	@Test
@@ -47,7 +47,7 @@ public class SidePanelCadenceTest
 		final List<Long> builds = new ArrayList<>();
 		for (long t = 0; t < 30; t++)
 		{
-			if (c.due(t, 7, false, true, true, true))
+			if (c.due(t, 7, false, true, true))
 			{
 				c.built(t);
 				builds.add(t);
@@ -58,24 +58,11 @@ public class SidePanelCadenceTest
 	}
 
 	@Test
-	public void updateDuringFightsOffStillWaitsForTheEnd()
-	{
-		final SidePanelCadence c = new SidePanelCadence();
-		c.built(0);
-		for (long t = 1; t < 40; t++)
-		{
-			assertFalse(c.due(t, (int) t, false, true, true, false));
-		}
-		// The fight over: at once.
-		assertTrue(c.due(40, 40, false, false, true, false));
-	}
-
-	@Test
 	public void outOfAFightAShapeChangeOrAForceBuildsAtOnce()
 	{
-		assertTrue(SidePanelCadence.due(true, true, true, true, 0, false, 0, 0));
-		assertTrue(SidePanelCadence.due(false, false, true, true, 0, false, 0, 0));
-		assertTrue(SidePanelCadence.due(false, true, false, true, 0, false, 0, 0));
+		assertTrue(SidePanelCadence.due(true, true, true, 0, false, 0, 0));
+		assertTrue(SidePanelCadence.due(false, false, true, 0, false, 0, 0));
+		assertTrue(SidePanelCadence.due(false, true, false, 0, false, 0, 0));
 	}
 
 	@Test
@@ -249,7 +236,7 @@ public class SidePanelCadenceTest
 					waiting.add(t);
 				}
 				final boolean due = before ? t - lastBuild >= PvmPerformancePanel.UPDATE_TICKS
-					: c.due(t, count, false, true, true, true);
+					: c.due(t, count, false, true, true);
 				if (due)
 				{
 					c.built(t);
@@ -293,8 +280,8 @@ public class SidePanelCadenceTest
 	}
 
 	/** The rule with no booking (T-046's), as a fight with nothing thrown has it. */
-	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long ticksSinceBuild)
+	static boolean due(boolean force, boolean fighting, boolean sameShape, long ticksSinceBuild)
 	{
-		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
+		return SidePanelCadence.due(force, fighting, sameShape, ticksSinceBuild, false, ticksSinceBuild, 0);
 	}
 }

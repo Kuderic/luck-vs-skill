@@ -82,7 +82,7 @@ final class PartyShare
 		u.ri = room.getRaid() == null ? 0 : raidNumber;
 		u.a = Math.max(0, room.getAttacksMade());
 		u.kill = kind == ROOM_END && room.isKilled();
-		// T-294: the boss's part and the adds', for the Party section's switch.
+		// T-294: the boss's part and the adds', for the party's table.
 		Encounter[] parts = SidePanelModel.parts(room);
 		if (parts != null)
 		{
@@ -96,7 +96,7 @@ final class PartyShare
 	}
 
 	/**
-	 * A room's or part's {@code d, o, e, st, ct, p, ls}: the weapon's damage, T-134 the other damage (so the Party meter
+	 * A room's or part's {@code d, o, e, st, ct, p, ls}: the weapon's damage, T-134 the other damage (so the party's table
 	 * shows all of it), the expected, the scored and whole clocks, luck's percentile and seconds.
 	 */
 	static double[] figures(Encounter room)

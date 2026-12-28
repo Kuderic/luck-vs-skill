@@ -26,6 +26,11 @@ public class PartyMeterTest
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 	}
 
+	private static PanelSnapshot.PartyRow row(PanelSnapshot.PartyTab t, String name)
+	{
+		return PartyMeterExamples.row(t, name);
+	}
+
 	private static List<String> names(PanelSnapshot.PartyTab t)
 	{
 		return t.rows.stream().map(r -> r.name).collect(Collectors.toList());
@@ -35,17 +40,17 @@ public class PartyMeterTest
 	public void theCells()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		assertArrayEquals(new String[]{"Corvane Ashe", "742", "9.5", "11.3", "-16%"}, PartyOverlay.cells(t.row(14)));
+		assertArrayEquals(new String[]{"Corvane Ashe", "742", "9.5", "11.3", "-16%"}, PartyOverlay.cells(row(t, "Corvane Ashe")));
 		// An older version's whole-room figures, marked.
-		assertEquals("~10.6", PartyOverlay.cells(t.row(12))[2]);
+		assertEquals("~10.6", PartyOverlay.cells(row(t, "Moss Pike"))[2]);
 		// Not sharing: estimated from the splats seen, with no expected.
-		final PanelSnapshot.PartyRow wren = t.rows.stream().filter(r -> r.estimate).findFirst().get();
+		final PanelSnapshot.PartyRow wren = row(t, "Wren");
 		assertArrayEquals(new String[]{"Wren", "~560", "~7.2", "", ""}, PartyOverlay.cells(wren));
 		// Sharing, with nothing expected yet: no figure and no colour, not a zero.
 		final SidePanelParty.Input in = PartyMeterExamples.yamaDuo();
 		in.members.get(1).figures.b[2] = 0;
 		in.members.get(1).figures.b[5] = -1;
-		final String[] cells = PartyOverlay.cells(PvmPerformancePanel.table(in, -1).row(11));
+		final String[] cells = PartyOverlay.cells(row(PvmPerformancePanel.table(in, -1), "Brindle"));
 		assertArrayEquals(new String[]{"", ""}, new String[]{cells[3], cells[4]});
 	}
 
@@ -53,14 +58,14 @@ public class PartyMeterTest
 	public void eachRowHasItsPictureOrItsColour()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		for (long id : new long[]{SidePanelParty.YOU_ID, 11, 12})
+		for (String name : new String[]{SidePanelParty.YOU_NAME, "Brindle", "Moss Pike"})
 		{
-			assertNotNull(t.row(id).avatar);
+			assertNotNull(row(t, name).avatar);
 		}
-		assertNotNull(t.rows.stream().filter(r -> r.estimate).findFirst().get().avatar);
+		assertNotNull(row(t, "Wren").avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null).getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	@Test
@@ -102,7 +107,7 @@ public class PartyMeterTest
 			SidePanelFight.useTarget(v);
 			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
 			assertEquals(sides[v], t.side);
-			assertEquals(new String[]{"1,430", "150", "1,580"}[v], t.row(11).dmg[0]);
+			assertEquals(new String[]{"1,430", "150", "1,580"}[v], row(t, "Brindle").damage);
 		}
 		// A boss with no adds has no switch, so no side.
 		final SidePanelParty.Input in = PartyMeterExamples.yamaDuo();
@@ -250,14 +255,14 @@ public class PartyMeterTest
 			}
 		};
 		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room);
-		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null);
 		// Nobody has shared.
 		panel.onTick();
 		assertNull(panel.table);
 
 		final LuckVsSkillUpdate u = PartyMeterExamples.yamaDuo().members.get(1).figures;
 		u.rs = plugin.room.getStartMillis();
-		plugin.board.accept(11, u, null, plugin.room.getStartMillis() + 5_000);
+		plugin.board.accept(11, u, "Brindle", plugin.room.getStartMillis() + 5_000);
 		// The example's fights ended long ago: past its ten seconds.
 		panel.onTick();
 		assertNull(panel.table);
@@ -272,7 +277,7 @@ public class PartyMeterTest
 		final PanelSnapshot.PartyTab shown = panel.table;
 		panel.onTick();
 		assertSame(shown, panel.table);
-		plugin.board.accept(11, u, null, plugin.room.getStartMillis() + 6_000);
+		plugin.board.accept(11, u, "Brindle", plugin.room.getStartMillis() + 6_000);
 		panel.onTick();
 		assertNotSame(shown, panel.table);
 		// Off in the settings.
@@ -304,7 +309,7 @@ public class PartyMeterTest
 
 	private static String yours(PvmPerformancePanel panel)
 	{
-		return panel.table.row(SidePanelParty.YOU_ID).dmg[0];
+		return row(panel.table, SidePanelParty.YOU_NAME).damage;
 	}
 
 	/**
@@ -322,11 +327,11 @@ public class PartyMeterTest
 		final Stub plugin = new Stub(room);
 		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
 		{
-		}, null, null);
+		}, null);
 		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(new double[]{300, 0, 280, 40, 40, -1, 0});
 		u.r = "Vardorvis";
 		u.rs = now;
-		plugin.board.accept(11, u, null, now + 1);
+		plugin.board.accept(11, u, "Brindle", now + 1);
 		panel.onTick();
 		assertEquals("20", yours(panel));
 
@@ -338,7 +343,7 @@ public class PartyMeterTest
 			panel.onTick();
 		}
 		assertEquals("60", yours(panel));
-		assertEquals("300", panel.table.row(11).dmg[0]);
+		assertEquals("300", row(panel.table, "Brindle").damage);
 		// Worked out once in the next five ticks, not each tick.
 		PanelSnapshot.PartyTab shown = panel.table;
 		int built = 0;
@@ -354,7 +359,7 @@ public class PartyMeterTest
 		final LuckVsSkillUpdate second = new LuckVsSkillUpdate().part(new double[]{150, 0, 160, 40, 40, -1, 0});
 		second.r = "Vardorvis";
 		second.rs = now;
-		plugin.board.accept(12, second, null, now + 2);
+		plugin.board.accept(12, second, "Moss Pike", now + 2);
 		panel.onTick();
 		plugin.board.part(11);
 		hit(fight);
@@ -363,8 +368,8 @@ public class PartyMeterTest
 			panel.onTick();
 		}
 		assertEquals("80", yours(panel));
-		assertEquals("300", panel.table.row(11).dmg[0]);
-		assertEquals("150", panel.table.row(12).dmg[0]);
+		assertEquals("300", row(panel.table, "Brindle").damage);
+		assertEquals("150", row(panel.table, "Moss Pike").damage);
 
 		// Over: the figures are final, so nothing is worked out again.
 		fight.end(true, System.currentTimeMillis());
@@ -382,6 +387,8 @@ public class PartyMeterTest
 		plugin.board.part(12);
 		panel.onTick();
 		assertNull(panel.table);
+		// And the members' colours start again with the next party.
+		assertTrue(panel.partySlots.isEmpty());
 	}
 
 	/**
@@ -408,15 +415,15 @@ public class PartyMeterTest
 			final PvmPerformancePanel panel = panel(plugin);
 			// The partner's, as this version sends it.
 			final LuckVsSkillUpdate u = PartyShare.build(LuckVsSkillUpdate.LIVE, room, null, 0);
-			plugin.board.accept(11, u, null, now + 1);
+			plugin.board.accept(11, u, "Brindle", now + 1);
 			panel.onTick();
-			for (long id : new long[]{SidePanelParty.YOU_ID, 11})
+			for (String name : new String[]{SidePanelParty.YOU_NAME, "Brindle"})
 			{
-				final PanelSnapshot.PartyRow r = panel.table.row(id);
+				final PanelSnapshot.PartyRow r = row(panel.table, name);
 				assertEquals(random ? "-4%" : "", PartyOverlay.cells(r)[4]);
 				// The figure it would come from is there all the same, and the side panel's row agrees on luck.
 				assertTrue(r.expRateText, r.expRate > 0);
-				assertEquals(random, !Double.isNaN(r.luckP));
+				assertEquals(random, r.luckP >= 0);
 			}
 		}
 	}
@@ -425,7 +432,7 @@ public class PartyMeterTest
 	{
 		return new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
 		{
-		}, null, null);
+		}, null);
 	}
 
 	private static LuckVsSkillUpdate dealt(int damage, long start)
@@ -467,14 +474,14 @@ public class PartyMeterTest
 			}
 			if (t % 5 == 2)
 			{
-				plugin.board.accept(11, dealt(sent, now), null, now + t);
+				plugin.board.accept(11, dealt(sent, now), "Brindle", now + t);
 			}
 			panel.onTick();
 			if (panel.table != null)
 			{
-				ahead += seen > Integer.parseInt(panel.table.row(11).dmg[0].replace(",", "")) ? 1 : 0;
+				ahead += seen > Integer.parseInt(row(panel.table, "Brindle").damage.replace(",", "")) ? 1 : 0;
 				assertEquals(t + ": " + names(panel.table), 2, panel.table.rows.size());
-				assertEquals(2, SidePanelParty.party(panel.readParty(fight, room, false)).rows.size());
+				assertEquals(2, SidePanelParty.party(panel.readParty(fight, room)).rows.size());
 			}
 		}
 		// It isn't that nothing was ever ahead: most ticks something was.
@@ -486,7 +493,7 @@ public class PartyMeterTest
 			fight.recordOthersDamage(10);
 			if (t % 5 == 2)
 			{
-				plugin.board.accept(11, dealt(seen, now), null, now + t);
+				plugin.board.accept(11, dealt(seen, now), "Brindle", now + t);
 			}
 			panel.onTick();
 			assertTrue(t + ": " + names(panel.table), t < 222 || panel.table.rows.size() == 3);
@@ -519,7 +526,7 @@ public class PartyMeterTest
 		final PvmPerformancePanel panel = panel(plugin);
 		final LuckVsSkillUpdate u = dealt(300, now);
 		u.r = "Yama";
-		plugin.board.accept(11, u, null, now + 1);
+		plugin.board.accept(11, u, "Brindle", now + 1);
 		// Nothing known of him yet.
 		panel.onTick();
 		assertEquals("", panel.hitpoints);

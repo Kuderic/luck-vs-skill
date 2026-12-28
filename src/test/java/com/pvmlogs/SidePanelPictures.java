@@ -13,8 +13,7 @@ import net.runelite.client.ui.laf.RuneLiteLAF;
 
 /**
  * Not a test: draws the side panel with the real panel classes, RuneLite's own look and feel and fonts, for the PRs
- * (T-033 item 7). T-238 (edition D): one tab; T-248: each state at 1× and 2×, Normal and Larger text, plain and Smooth
- * font, through {@link SidePanelProbe}.
+ * (T-033 item 7). T-238 (edition D): one tab; T-248: each state at 1× and 2×, through {@link SidePanelProbe}.
  * <pre>
  *   java -Djava.awt.headless=true -cp &lt;test classpath&gt; com.pvmlogs.SidePanelPictures &lt;out dir&gt;
  * </pre>
@@ -37,11 +36,7 @@ public final class SidePanelPictures
 		states.put("b-after-a-kill", () -> fight(SidePanelKillCardExamples.araxxorKill()));
 		states.put("e-weapon-rows", () -> fight(SidePanelExamples.sireWeapons()));
 		states.put("f-before-the-first-kill", () -> fight(SidePanelExamples.empty()));
-		states.put("g-with-a-party", () ->
-		{
-			final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-			return new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in));
-		});
+		states.put("g-with-a-party", () -> new PanelSnapshot(SidePanelPartyExamples.toaYourPanels()));
 		// T-319: the card's other states.
 		states.put("h-vardorvis-lucky", () -> vardorvis(true, 5, 0.94, "+18 s"));
 		states.put("i-vardorvis-unlucky", () -> fight(SidePanelKillCardExamples.vardorvisKill()));
@@ -56,21 +51,13 @@ public final class SidePanelPictures
 		states.put("q-live-duo-with-adds", SidePanelPictures::duo);
 		for (double scale : new double[]{1, 2})
 		{
-			for (boolean larger : new boolean[]{false, true})
+			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
 			{
-				for (boolean smooth : new boolean[]{false, true})
-				{
-					final String t = (larger ? "larger" : "normal") + "-" + (smooth ? "smooth" : "plain");
-					for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
-					{
-						final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get(), larger, smooth);
-						ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "-" + t + "@"
-							+ (int) scale + "x.png").toFile());
-					}
-				}
+				final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get());
+				ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "@"
+					+ (int) scale + "x.png").toFile());
 			}
 		}
-		SidePanelStyle.setText(false, false);
 	}
 
 	/** The Vardorvis example with this many attacks and this luck. */
@@ -116,7 +103,7 @@ public final class SidePanelPictures
 		return in;
 	}
 
-	/** Yama, still going, with one member sharing: the switch, the party and Damage. */
+	/** Yama, still going, with one member sharing: the switch and Damage. */
 	private static PanelSnapshot duo()
 	{
 		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
@@ -127,17 +114,7 @@ public final class SidePanelPictures
 			part.killed = false;
 		}
 		in.inParty = true;
-		final SidePanelParty.Input p = SidePanelOneSwitchTest.mixedParty(r);
-		p.members.remove(2);
-		p.unshared.clear();
-		p.live = true;
-		p.partySize = 2;
-		p.othersDamage = 1210;
-		p.split[0] = 940;
-		p.split[2] = 270;
-		p.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
-		p.members.get(1).avatar = SidePanelPartyExamples.picture(6, 'B');
-		return new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(p));
+		return fight(in);
 	}
 
 	private static PanelSnapshot fight(SidePanelModel.Input in)

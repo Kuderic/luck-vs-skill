@@ -27,7 +27,7 @@ public class SidePanelSmokeTest
 
 	private static PvmPerformancePanel panel()
 	{
-		return new PvmPerformancePanel(null, null, null, null);
+		return new PvmPerformancePanel(null, null, null);
 	}
 
 	private static void paint(PvmPerformancePanel panel)
@@ -85,33 +85,6 @@ public class SidePanelSmokeTest
 		// The kill: new sections, so built again, once.
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
 		assertEquals(before + 2, panel.fightTab().builds());
-	}
-
-	@Test
-	public void foldedSectionsStayFoldedAcrossRebuilds()
-	{
-		final PvmPerformancePanel panel = panel();
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.live())));
-		// T-238: Damage (Skill, which this used, is gone) opens by default; folded, it stays folded through the rebuild
-		// at the kill.
-		final SidePanelFold damage = section(panel.fightTab(), "damage");
-		assertFalse(damage.isFolded());
-		damage.toggle();
-		assertTrue(damage.isFolded());
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		assertTrue(section(panel.fightTab(), "damage").isFolded());
-	}
-
-	private static SidePanelFold section(Container c, String id)
-	{
-		for (Component k : all(c))
-		{
-			if (k instanceof SidePanelFold && ((SidePanelFold) k).id().equals(id))
-			{
-				return (SidePanelFold) k;
-			}
-		}
-		throw new AssertionError("no section " + id);
 	}
 
 	/** The header's clock text: the big one, the last text in the header. */

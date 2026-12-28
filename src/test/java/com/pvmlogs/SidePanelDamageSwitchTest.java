@@ -21,13 +21,12 @@ import org.junit.Test;
  */
 public class SidePanelDamageSwitchTest
 {
-	private static final String NOTE = "1,504 on the boss over 2:40. The card, Party and Damage show this view.";
+	private static final String NOTE = "1,504 on the boss over 2:40. The card, Damage and the party overlay show this view.";
 
 	@After
 	public void reset()
 	{
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
-		SidePanelStyle.setText(false, false);
 	}
 
 	@Test
@@ -112,7 +111,7 @@ public class SidePanelDamageSwitchTest
 		final SidePanelFight view = tab(SidePanelTargetExamples.zulrah());
 		final List<String> drawn = SidePanelProbe.drawn(view);
 		// The note, cut to the card's width as drawn; whole in the model.
-		assertTrue(drawn.toString(), String.join(" ", drawn).contains("Nothing scored on the adds: their time"));
+		assertTrue(drawn.toString(), String.join(" ", drawn).contains("Nothing scored on the adds: "));
 		assertEquals("Nothing scored on the adds: their time counts in the kill's.",
 			SidePanelModel.fight(SidePanelTargetExamples.input(SidePanelTargetExamples.zulrah())).byTarget.get(1).empty);
 		final String tip = Tips.plain(tipAt(view.targets(), 1));
@@ -120,40 +119,17 @@ public class SidePanelDamageSwitchTest
 	}
 
 	@Test
-	public void itFitsOnOneLineAtEverySize()
-	{
-		for (boolean larger : new boolean[]{false, true})
-		{
-			for (boolean smooth : new boolean[]{false, true})
-			{
-				SidePanelStyle.setText(larger, smooth);
-				final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-				SidePanelProbe.draw(view, 1);
-				final SidePanelFight.Head head = view.head;
-				final SidePanelFold.Switch s = view.targets();
-				final String at = "larger " + larger + " smooth " + smooth;
-				// T-294: on the card; T-319: on a line of its own over the clock's, where luck is now, and inside the card.
-				final Rectangle r = s.getBounds();
-				assertEquals(at, SidePanelFight.Head.PAD_X, r.x);
-				assertTrue(at, r.x + r.width <= head.getWidth() - SidePanelFight.Head.PAD_X);
-				assertTrue(at, r.y > SidePanelStyle.TILE_EDGE + SidePanelFight.Head.headH() && r.y + r.height < head.clockBox.y);
-			}
-		}
-	}
-
-	@Test
-	public void foldedTheSummaryAloneShows()
+	public void itFitsOnOneLine()
 	{
 		final SidePanelFight view = tab(SidePanelTargetExamples.araxxor());
-		final SidePanelFold damage = view.damage();
-		damage.toggle();
-		// T-294: the switch is the card's, so it stays when Damage folds.
-		assertTrue(view.targets().isVisible());
-		assertTrue(damage.isFolded());
-		// T-198: the chevron says it opens, no "+"; T-294: after the header figure's words, as with no switch.
-		assertTrue(Tips.plain(damage.headerTip()).endsWith(SidePanelFold.OPEN_TIP));
-		assertNotNull(damage.summary());
-		damage.toggle();
+		SidePanelProbe.draw(view, 1);
+		final SidePanelFight.Head head = view.head;
+		final SidePanelFold.Switch s = view.targets();
+		// T-294: on the card; T-319: on a line of its own over the clock's, where luck is now, and inside the card.
+		final Rectangle r = s.getBounds();
+		assertEquals(SidePanelFight.Head.PAD_X, r.x);
+		assertTrue(r.x + r.width <= head.getWidth() - SidePanelFight.Head.PAD_X);
+		assertTrue(r.y > SidePanelStyle.TILE_EDGE + SidePanelFight.Head.headH() && r.y + r.height < head.clockBox.y);
 	}
 
 	private static SidePanelFight tab(SidePanelTargetExamples.Room r)

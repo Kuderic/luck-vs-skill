@@ -394,7 +394,7 @@ public class SidePanelBossIconsTest
 	@Test
 	public void theFightHeaderShowsTheBossesIconBeforeItsName()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
 		assertTrue(raidSprite() != SidePanelBossIcons.NONE);
 		assertEquals(raidSprite(), panel.shown().fight.header.icon);
@@ -418,7 +418,7 @@ public class SidePanelBossIconsTest
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
-			final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+			final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
 			final SidePanelFight tab = panel.fightTab();
 			paint(tab, 1);
@@ -501,7 +501,7 @@ public class SidePanelBossIconsTest
 		// The Fight tab: no icon, no box before the name.
 		final SidePanelModel.Input demon = SidePanelExamples.live();
 		demon.name = "Abyssal demon";
-		final PvmPerformancePanel fight = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel fight = new PvmPerformancePanel(null, null, null);
 		fight.apply(new PanelSnapshot(SidePanelModel.fight(demon)));
 		assertEquals(SidePanelBossIcons.NONE, fight.shown().fight.card.icon);
 	}
@@ -509,7 +509,7 @@ public class SidePanelBossIconsTest
 	@Test
 	public void nothingIsAskedOrBuiltPerTick()
 	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null);
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(titled())));
 		sprites.deliver(raidSprite(), sprite(21, 25));
 		final SidePanelFight tab = panel.fightTab();
@@ -527,7 +527,7 @@ public class SidePanelBossIconsTest
 		assertSame(icon, head(tab));
 		assertNotNull(SidePanelBossIcons.image(raidSprite()));
 		// A room's kill card, live, the same: its icon asked for once, nothing built per tick.
-		final PvmPerformancePanel room = new PvmPerformancePanel(null, null, null, null);
+		final PvmPerformancePanel room = new PvmPerformancePanel(null, null, null);
 		room.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.live())));
 		sprites.deliver(HiscoreSkill.VARDORVIS.getSpriteId(), sprite(21, 25));
 		final int roomBuilds = room.fightTab().builds();
