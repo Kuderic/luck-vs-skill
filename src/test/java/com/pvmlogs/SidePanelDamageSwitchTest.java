@@ -21,7 +21,7 @@ import org.junit.Test;
  */
 public class SidePanelDamageSwitchTest
 {
-	private static final String NOTE = "1,504 on the boss over 2:40. The card, Damage and the party overlay show this view.";
+	private static final String NOTE = "1,504 on the boss over 2:40. The card, Damage and the DPS meter show this view.";
 
 	@After
 	public void reset()

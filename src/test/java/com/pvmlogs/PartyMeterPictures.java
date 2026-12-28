@@ -110,5 +110,18 @@ public final class PartyMeterPictures
 		});
 		scene(out, "wardens", new Fight("Elidinis' Warden", 11755, 1, 2235, 1_000L, RaidType.TOMBS_OF_AMASCUT, 2),
 			"Tumeken's shadow", flat, "1,120 hp   ", 0.5);
+		// T-326: alone, and three with one not sharing.
+		final SidePanelParty.Input alone = PartyMeterExamples.yamaDuo();
+		alone.members.remove(1);
+		// Out of a party RuneLite has no picture of you.
+		alone.members.get(0).avatar = null;
+		alone.othersDamage = 0;
+		alone.split = null;
+		scene(out, "alone", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, "418 hp   ", 0.597);
+		final SidePanelParty.Input trio = PartyMeterExamples.yamaDuo();
+		trio.unshared.add(new SidePanelParty.Unshared(13, "Wren", SidePanelPartyExamples.picture(2, 'W')));
+		trio.othersDamage += 1_020;
+		trio.split[0] += 1_020;
+		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, "1,645 hp   ", 0.658);
 	}
 }

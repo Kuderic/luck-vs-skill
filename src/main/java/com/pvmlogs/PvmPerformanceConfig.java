@@ -52,12 +52,12 @@ public interface PvmPerformanceConfig extends Config
 		return true;
 	}
 
-	// T-318.
+	// T-318; T-326: alone too, renamed from "Show party overlay". The key stays.
 	@ConfigItem(
 		keyName = "overlayParty",
-		name = "Show party overlay",
-		description = "A table of the party's DPS and expected DPS, and the boss's<br>health, during a fight and just "
-			+ "after. Needs a member sharing.",
+		name = "Show DPS meter",
+		description = "A table of your damage, DPS and expected DPS at a boss, with its<br>health, during a fight and just "
+			+ "after. In a RuneLite party, a<br>row for each member in it.",
 		position = 1
 	)
 	default boolean overlayParty()

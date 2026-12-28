@@ -52,7 +52,7 @@ public class SidePanelPartyTest
 		assertEquals("14.2", others.rateText);
 		assertEquals("", others.expRateText);
 		assertTrue(others.luckP < 0);
-		// The player white; the members their own colours by slot; others grey.
+		// The player in the row's blue; the members their own colours by slot; others grey.
 		assertEquals(SidePanelParty.YOU, t.rows.get(0).colour);
 		assertEquals(SidePanelParty.COLOURS[0], moss.colour);
 		assertEquals(SidePanelParty.COLOURS[1], t.rows.get(2).colour);

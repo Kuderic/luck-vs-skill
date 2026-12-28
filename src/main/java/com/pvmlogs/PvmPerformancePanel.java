@@ -319,10 +319,9 @@ class PvmPerformancePanel extends PluginPanel
 	final LoadoutOverlay.OncePerKey<PanelSnapshot.PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
 
 	/**
-	 * T-320: the party's block for the screen, on the switch's side, whether the side panel is open or not: with someone
-	 * sharing on this fight, from its first attack to 10 seconds after it. Asked each tick, read again only when a
-	 * member's update came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS}
-	 * ticks: your own row moves on with every other member quiet or gone.
+	 * T-320, T-326: the DPS meter on the screen, on the switch's side, whether the side panel is open or not, in a party or
+	 * alone: from your first attack to 10 seconds after the fight. Asked each tick, read again only when a member's update
+	 * came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
 	 */
 	PanelSnapshot.PartyTab table()
 	{
@@ -334,7 +333,7 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			partySlots.clear();
 		}
-		if (!config.overlayParty() || fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
+		if (!config.overlayParty() || fight == null || room == null || LoadoutOverlay.isBeforeFirstAttack(fight, room)
 			|| over && System.currentTimeMillis() - fight.getEndMillis() > 10_000)
 		{
 			return null;
@@ -362,13 +361,9 @@ class PvmPerformancePanel extends PluginPanel
 	/** The same as a share of all it had, for the bar behind the title; 0 where not known. */
 	double left;
 
-	/** The table for this party: none with no one else sharing on the fight. */
+	/** The table for this party, or you alone. */
 	static PanelSnapshot.PartyTab table(SidePanelParty.Input in, int tint)
 	{
-		if (in.members.size() < 2)
-		{
-			return null;
-		}
 		PanelSnapshot.PartyTab t = SidePanelParty.party(in).view(SidePanelFight.target);
 		t.tint = tint;
 		return t;
@@ -416,8 +411,12 @@ class PvmPerformancePanel extends PluginPanel
 		in.seconds = new Numbers(of(room)).clock;
 		boolean live = !roomEnded(room, fight);
 		in.scope = room.getName();
-		// T-209: who of the party was in the fight, for others' split.
+		// T-209: who of the party was in the fight, for others' split; nobody until the first look, up to 5 ticks in.
 		in.inFight = plugin.partyInFight(room);
+		if (in.inFight == null)
+		{
+			in.inFight = Collections.emptySet();
+		}
 		for (Fight f : room.getFights())
 		{
 			in.othersDamage += f.getOthersDamage();
@@ -446,11 +445,11 @@ class PvmPerformancePanel extends PluginPanel
 			seenRoom = room;
 			seenTick = ticks;
 		}
-		in.stood = stood[0];
+		// T-326: with no one else in your party, your row alone, whoever else is at the boss.
+		in.stood = views.isEmpty() && in.unshared.isEmpty() ? new int[3] : stood[0];
 		// The player's own row, as they send it; it has an id of its own: the dev loopback's echo is a member with the
 		// player's party id.
-		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(live ? LuckVsSkillUpdate.LIVE
-			: LuckVsSkillUpdate.ROOM_END, room, FightTimeline.room(room, plugin.getTimelines()).attacks, 0));
+		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(LuckVsSkillUpdate.LIVE, room, null, 0));
 		you.avatar = me == null ? null : me.getAvatar();
 		in.members.add(you);
 		// The party's: the room on show by its name, sent since it started.
