@@ -1,0 +1,152 @@
+package com.pvmlogs;
+
+import static com.pvmlogs.PanelSnapshot.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import javax.inject.Inject;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayPosition;
+
+/**
+ * T-320: the party on the screen, a table: you and each member, most DPS first, with their Discord picture, damage, DPS,
+ * expected DPS and how far ahead of or behind expected. The rows are the side panel's party ({@link
+ * PvmPerformancePanel#table}), on its switch's side. Painted once when those change; a frame only copies the picture.
+ */
+class PartyOverlay extends Overlay
+{
+	static final int PAD = 5;
+	/** The title's ground: dark enough that every one of {@link BossColours} reads on it. */
+	static final int BAR = 0xFF24272D;
+	/** The boss's health bar, under the title's text. */
+	static final int STRIP = 4;
+
+	final PvmPerformancePlugin plugin;
+	final LoadoutOverlay.OncePerKey<BufferedImage> picture = new LoadoutOverlay.OncePerKey<>();
+
+	@Inject
+	PartyOverlay(PvmPerformancePlugin plugin)
+	{
+		this.plugin = plugin;
+		setPosition(OverlayPosition.TOP_LEFT);
+		// RuneLite's own way: Alt and drag an edge. The names' column takes the width; the text keeps its size.
+		setResizable(true);
+		setMinimumSize(190);
+	}
+
+	@Override
+	public Dimension render(Graphics2D graphics)
+	{
+		// Read once: the plugin's stop clears it on another thread.
+		PvmPerformancePanel panel = plugin.panel;
+		return panel == null ? null : draw(graphics, panel.table, panel.hitpoints, panel.left);
+	}
+
+	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints, double left)
+	{
+		if (tab == null)
+		{
+			return null;
+		}
+		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize()),
+			() -> paint(graphics, tab, hitpoints, left, getPreferredSize()));
+		graphics.drawImage(image, 0, 0, null);
+		return new Dimension(image.getWidth(), image.getHeight());
+	}
+
+	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected: empty with no luck to measure. */
+	static String[] cells(PartyRow r)
+	{
+		return new String[]{r.name, r.dmg[0], r.rateText, r.expRateText,
+			r.luckP >= 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
+	}
+
+	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved)
+	{
+		List<PartyRow> rows = new ArrayList<>(tab.rows);
+		rows.sort(Comparator.comparingDouble(r -> -r.rate));
+		List<String[]> lines = new ArrayList<>();
+		lines.add(new String[]{"Player", "Damage", "DPS", "Exp", "+/-"});
+		rows.forEach(r -> lines.add(cells(r)));
+		FontMetrics metrics = screen.getFontMetrics();
+		int height = metrics.getHeight() + 4;
+		int[] columns = new int[5];
+		int width = height;
+		for (int c = 0; c < 5; c++)
+		{
+			for (String[] line : lines)
+			{
+				columns[c] = Math.max(columns[c], metrics.stringWidth(line[c]) + 2 * PAD);
+			}
+			width += columns[c];
+		}
+		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
+		String clock = hitpoints + tab.clock;
+		int names = saved != null ? Math.max(40 - columns[0], saved.width - width) : Math.max(0,
+			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
+		width += names;
+		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1) + STRIP, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHints(screen.getRenderingHints());
+		g.setFont(screen.getFont());
+		fill(g, 0xE0181818, 0, width, image.getHeight());
+		fill(g, BAR, 0, width, height + STRIP);
+		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
+		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
+		int y = metrics.getAscent() + 2;
+		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
+		text(g, where, PAD, y, tab.tint);
+		text(g, tab.side, PAD + metrics.stringWidth(where), y, -1);
+		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
+		for (int i = 0; i < lines.size(); i++)
+		{
+			int top = (i + 1) * height + STRIP;
+			if (i > 0)
+			{
+				PartyRow row = rows.get(i - 1);
+				fill(g, row.you ? 0xFF2E6496 : 0xFF4A4A4A, top, (int) (width * row.rate / rows.get(0).rate), height - 1);
+				// Their Discord picture, as the side panel has it; their colour there where RuneLite has none.
+				fill(g, row.colour.getRGB(), top, height - 1, height - 1);
+				if (row.avatar != null)
+				{
+					g.drawImage(SidePanelPartyMeter.scale(row.avatar, height - 1), 0, top, null);
+				}
+			}
+			int right = height + names - PAD;
+			for (int c = 0; c < 5; c++)
+			{
+				String cell = c > 0 ? lines.get(i)[c] : LedgerRows.cut(lines.get(i)[0], metrics::stringWidth, columns[0] + names
+					- 2 * PAD);
+				right += columns[c];
+				text(g, cell, c == 0 ? height + PAD - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
+					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
+			}
+		}
+		// The tone of the line round RuneLite's own boxes.
+		g.setColor(new Color(0x54493C));
+		g.drawRect(0, 0, width - 1, image.getHeight() - 1);
+		g.dispose();
+		return image;
+	}
+
+	static void fill(Graphics2D g, int argb, int y, int width, int height)
+	{
+		g.setColor(new Color(argb, true));
+		g.fillRect(0, y, width, height);
+	}
+
+	/** Text with the game's shadow; -1 is white. */
+	static void text(Graphics2D g, String text, int x, int y, int rgb)
+	{
+		g.setColor(Color.BLACK);
+		g.drawString(text, x + 1, y + 1);
+		g.setColor(new Color(rgb));
+		g.drawString(text, x, y);
+	}
+}

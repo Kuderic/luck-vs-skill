@@ -158,7 +158,7 @@ public class SidePanelPartyNotSharingTest
 			PvmPerformancePanel.look(null, "Me"), PvmPerformancePanel.look(picture, "Ash Kettle")));
 		assertEquals(key, same);
 		// In a fight, an unchanged key waits for the next snapshot (every 5 ticks); out of one, the equal key stops it.
-		assertFalse(PvmPerformancePanel.due(false, true, key.equals(same), true, 1));
+		assertFalse(SidePanelCadenceTest.due(false, true, key.equals(same), true, 1));
 		// A picture or a name arriving later is a new key.
 		assertNotEquals(key, PvmPerformancePanel.partyState(true, 42, Arrays.asList(1L, 77L), Arrays.<Object>asList(
 			PvmPerformancePanel.look(null, "Me"), PvmPerformancePanel.look(null, "Ash Kettle"))));
@@ -212,13 +212,13 @@ public class SidePanelPartyNotSharingTest
 							final SidePanelPartyMeter m = p.partySection().meter();
 							final String where = larger + " " + smooth + " " + scale + " " + t.rows.size() + " rows: ";
 							// T-208: at Smooth or Larger a long name may be cut shorter beside the three figures.
-							if (m.cutNames() > 0 && !larger && !smooth)
+							if (m.cutNames > 0 && !larger && !smooth)
 							{
-								problems.add(where + m.cutNames() + " names cut");
+								problems.add(where + m.cutNames + " names cut");
 							}
 							for (PanelSnapshot.PartyRow r : t.rows)
 							{
-								final String drawn = m.lastHint(r.id);
+								final String drawn = m.lastHints.get(r.id);
 								if (r.hint != null && drawn != null && !drawn.equals(r.hint) && !r.hintShort.contains(drawn))
 								{
 									problems.add(where + r.name + "'s hint drawn as " + drawn);
@@ -229,7 +229,7 @@ public class SidePanelPartyNotSharingTest
 							{
 								for (PanelSnapshot.PartyRow r : t.rows)
 								{
-									if (r.listed && "".equals(m.lastHint(r.id)))
+									if (r.listed && "".equals(m.lastHints.get(r.id)))
 									{
 										problems.add(where + r.name + "'s hint dropped at Normal");
 									}

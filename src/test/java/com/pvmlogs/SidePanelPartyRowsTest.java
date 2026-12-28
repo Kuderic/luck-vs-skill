@@ -138,14 +138,14 @@ public class SidePanelPartyRowsTest
 			before.add(r.name + " " + Arrays.toString(r.dmg) + " " + r.luckP + " " + r.expText);
 		}
 		// By damage: you (6,240), Quillon, then the group.
-		assertEquals(SidePanelParty.YOU_ID, m.shown().get(0).id);
+		assertEquals(SidePanelParty.YOU_ID, m.shown.get(0).id);
 		// By luck: Quillon's top 19% before your bottom 2%; the group last.
 		m.setMetric(SidePanelParty.Metric.LUCK);
-		assertEquals(QUILLON, m.shown().get(0).id);
-		assertTrue(m.shown().get(2).others);
+		assertEquals(QUILLON, m.shown.get(0).id);
+		assertTrue(m.shown.get(2).others);
 		// T-247: by expected damage (Skill's column is gone): your 6,960 before Quillon's 5,210.
 		m.setMetric(SidePanelParty.Metric.EXP);
-		assertEquals(SidePanelParty.YOU_ID, m.shown().get(0).id);
+		assertEquals(SidePanelParty.YOU_ID, m.shown.get(0).id);
 		// The figures are the same whatever is picked.
 		final List<String> after = new ArrayList<>();
 		for (PanelSnapshot.PartyRow r : t.rows)
@@ -158,8 +158,8 @@ public class SidePanelPartyRowsTest
 		final PvmPerformancePanel p = new PvmPerformancePanel(null, null, null, null);
 		p.apply(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in)));
 		p.partySection().pick(SidePanelParty.Metric.LUCK);
-		assertEquals(QUILLON, p.partySection().meter().shown().get(0).id);
-		assertEquals(SidePanelParty.Metric.LUCK, p.partySection().meter().metric());
+		assertEquals(QUILLON, p.partySection().meter().shown.get(0).id);
+		assertEquals(SidePanelParty.Metric.LUCK, p.partySection().meter().metric);
 		assertTrue(SidePanelPartySection.MetricSwitch.TIPS[2].startsWith("Sort the rows by luck"));
 	}
 
@@ -179,7 +179,7 @@ public class SidePanelPartyRowsTest
 			assertEquals("6,960", m.lastExp(SidePanelParty.YOU_ID));
 			assertEquals("5,210", m.lastExp(QUILLON));
 			assertNull(m.lastExp(77L));
-			assertEquals(0, m.cutNames());
+			assertEquals(0, m.cutNames);
 			// Live: expected DPS over each member's own clock, as their DPS is.
 			final SidePanelParty.Input in = SidePanelPartyExamples.yamaDuoWithAway(true);
 			final PanelSnapshot.PartyTab live = SidePanelParty.party(in);

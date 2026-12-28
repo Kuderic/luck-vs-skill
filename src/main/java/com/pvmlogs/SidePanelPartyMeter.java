@@ -59,9 +59,6 @@ final class SidePanelPartyMeter extends JComponent
 	String yourDps;
 	String yourExp;
 	int hover = -1;
-	/** How many value columns the last paint fitted: the DPS column goes first where a name would be cut to nothing. */
-	int shownColumns;
-	int paints;
 	/** Names the last paint had to cut, for the fit tests. */
 	int cutNames;
 
@@ -223,12 +220,6 @@ final class SidePanelPartyMeter extends JComponent
 		return members;
 	}
 
-	/** T-208: the rows as shown, for tests. */
-	List<PartyRow> shown()
-	{
-		return shown;
-	}
-
 	void setMetric(Metric metric)
 	{
 		if (this.metric != metric)
@@ -237,11 +228,6 @@ final class SidePanelPartyMeter extends JComponent
 			this.shown = order(rows, metric, yourRate());
 			repaint();
 		}
-	}
-
-	Metric metric()
-	{
-		return metric;
 	}
 
 	static int rowHeight()
@@ -313,26 +299,9 @@ final class SidePanelPartyMeter extends JComponent
 			* rowHeight());
 	}
 
-	/** For tests: how many value columns fitted at the last paint, and how many paints there were. */
-	int shownColumns()
-	{
-		return shownColumns;
-	}
-
-	int paints()
-	{
-		return paints;
-	}
-
-	int cutNames()
-	{
-		return cutNames;
-	}
-
 	@Override
 	protected void paintComponent(Graphics g0)
 	{
-		paints++;
 		if (rows.isEmpty())
 		{
 			return;
@@ -375,7 +344,6 @@ final class SidePanelPartyMeter extends JComponent
 		boolean pictures = anyPicture();
 		int picture = pictures ? pictureSize() : 0;
 		int nameX = NAME_X + (pictures ? picture + 4 : 0);
-		shownColumns = 3;
 		int nameRoom = w - nameX - right - 4;
 		cutNames = 0;
 		int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
@@ -474,11 +442,6 @@ final class SidePanelPartyMeter extends JComponent
 	/** T-216: the header's words' boxes and each row's first figure at the last paint, for tests. */
 	final List<Rectangle> headerBoxes = new ArrayList<>();
 	final Map<Long, String> lastFirsts = new HashMap<>();
-
-	List<Rectangle> headerBoxes()
-	{
-		return new ArrayList<>(headerBoxes);
-	}
 
 	String lastFirst(long id)
 	{
@@ -585,11 +548,6 @@ final class SidePanelPartyMeter extends JComponent
 
 	/** T-167: the hint each row drew at the last paint, by id, for the fit tests; empty where none fitted. */
 	final Map<Long, String> lastHints = new HashMap<>();
-
-	String lastHint(long id)
-	{
-		return lastHints.get(id);
-	}
 
 	/** T-167: {@code hint}, or the first of its shorter forms that fits {@code room}; empty where none does. */
 	static String fit(String hint, List<String> shorter, FontMetrics f, int room)

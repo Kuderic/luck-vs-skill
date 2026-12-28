@@ -22,7 +22,7 @@ The plan, task briefs and status docs live in the claude.ai Project ("OSRS PvE P
 - **Attribution:** the harness's `Generated with Claude Code` footer and session link are allowed in PR descriptions and commits. The only rule: nothing public about the account (no RSN, no Windows usernames in paths, no tokens). The repo is public.
 - End every session by replacing your status doc in `claude/status/`.
 - The Orchestrator chat reviews PRs; Eric merges.
-- Guardrails: the live overlay shows only the player's own output, never boss behaviour (Jagex rules). No new third-party Java dependencies. No GPL code (loa-logs).
+- Guardrails: what's drawn over the game shows players' own output, and of the boss only its name, the fight's clock and its hitpoints; never its attacks or mechanics (Jagex rules). No new third-party Java dependencies. No GPL code (loa-logs).
 
 ## Two lines
 The Plugin Hub reviews automatically only under 200k tokens, and the full plugin counts about 531k. So there are two lines (T-235, `claude/specs/slim-edition.md` §5.6 in the project):

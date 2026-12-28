@@ -103,7 +103,7 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
+			"overlayShowLoadout", "overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayParty",
 			"panelLive", "panelLargerText", "panelSmoothFont", "shareWithParty",
 			"debugLogging"), keys());
 	}

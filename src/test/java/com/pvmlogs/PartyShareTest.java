@@ -235,7 +235,7 @@ public class PartyShareTest
 	}
 
 	@Test
-	public void theBoardKeepsEachMembersSeriesAndRaidRooms()
+	public void theBoardKeepsEachMembersLatestAndLastRoom()
 	{
 		final PartyBoard board = new PartyBoard();
 		assertTrue(board.isEmpty());
@@ -243,7 +243,7 @@ public class PartyShareTest
 		// Member 7 in the Tombs: Akkha live twice, then its end; then Kephri live.
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 10, 100, "Tombs of Amascut", 3), null, 1L);
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 15, 160, "Tombs of Amascut", 3), null, 2L);
-		// The same figures again add no point.
+		// The same figures again.
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 15, 160, "Tombs of Amascut", 3), null, 3L);
 		board.accept(7, update(LuckVsSkillUpdate.ROOM_END, "Akkha", 1, 18, 190, "Tombs of Amascut", 3), null, 4L);
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Kephri", 50, 5, 40, "Tombs of Amascut", 3), null, 5L);
@@ -257,17 +257,11 @@ public class PartyShareTest
 		assertEquals("Kephri", alice.live.r);
 		assertEquals("Akkha", alice.lastRoom.r);
 		assertEquals("Kephri@50", alice.room);
-		assertEquals(3, alice.series.get("Akkha@1").size());
-		assertEquals(190, alice.series.get("Akkha@1").get(2).damage);
-		assertEquals(1, alice.series.get("Kephri@50").size());
-		assertEquals(1, alice.raidRooms.size());
-		assertEquals("Akkha", alice.raidRooms.get(0).r);
 		// Not named by the party yet.
 		assertEquals("Party member", view.get(1).name);
-		// A new raid starts its rooms afresh.
+		// The next room's end takes the last one's place.
 		board.accept(7, update(LuckVsSkillUpdate.ROOM_END, "Ba-Ba", 90, 30, 400, "Tombs of Amascut", 4), null, 7L);
-		assertEquals(1, board.view(null).get(0).raidRooms.size());
-		assertEquals("Ba-Ba", board.view(null).get(0).raidRooms.get(0).r);
+		assertEquals("Ba-Ba", board.view(null).get(0).lastRoom.r);
 	}
 
 	@Test
@@ -303,14 +297,7 @@ public class PartyShareTest
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 10, 100, null, 0), null, 1L);
 		final PartyBoard.View first = board.view(null).get(0);
 		board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 15, 150, null, 0), null, 2L);
-		assertEquals(1, first.series.get("Akkha@1").size());
-		assertEquals(2, board.view(null).get(0).series.get("Akkha@1").size());
-		// The series stops at its cap.
-		for (int i = 0; i < PartyBoard.MAX_POINTS + 10; i++)
-		{
-			board.accept(7, update(LuckVsSkillUpdate.LIVE, "Akkha", 1, 20 + i, 200 + i, null, 0), null, 3L);
-		}
-		assertEquals(PartyBoard.MAX_POINTS, board.view(null).get(0).series.get("Akkha@1").size());
-		assertNotNull(board.view(null).get(0).live);
+		assertEquals(100, first.live.d);
+		assertEquals(150, board.view(null).get(0).live.d);
 	}
 }

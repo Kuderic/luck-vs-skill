@@ -33,6 +33,7 @@ public class FreshInstallTest
 		d.put("overlayDpsIdleSeconds", "60");
 		// Bosses only: off for new installs (T-266, Eric 2026-12-11; on since T-040).
 		d.put("overlayBossesOnly", "false");
+		d.put("overlayParty", "true"); // T-318
 		// Side panel: live on.
 		d.put("panelLive", "true");
 		d.put("panelLargerText", "true"); // T-231 (Eric, 2026-12-07): on for new installs

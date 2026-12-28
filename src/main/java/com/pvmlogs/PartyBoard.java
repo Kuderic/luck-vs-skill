@@ -2,7 +2,6 @@ package com.pvmlogs;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,32 +26,6 @@ final class PartyBoard
 	static final String ECHO_NAME = "You (echo)";
 	/** The dev loopback's member when the server doesn't echo: your own update, fed locally. */
 	static final String LOCAL_NAME = "You (local copy)";
-	/** Points kept per room: an update every 5 ticks, so an hour. */
-	static final int MAX_POINTS = 720;
-	/** Rooms a member's series and raid summaries are kept for. */
-	static final int MAX_ROOMS = 16;
-
-	/** One live update's cumulative figures, for the damage over time chart. */
-	static final class Point
-	{
-		final int scoredTicks;
-		final int damage;
-		final double expected;
-		/**
-		 * T-128: the room's clock in ticks at the update ({@link LuckVsSkillUpdate#ct}), the party chart's one x axis:
-		 * scored ticks leave out idle time and unscored adds, so a line drawn by them ran ahead of yours. 0 from a sender
-		 * that didn't send it.
-		 */
-		final int clockTicks;
-
-		Point(int scoredTicks, int damage, double expected, int clockTicks)
-		{
-			this.scoredTicks = scoredTicks;
-			this.damage = damage;
-			this.expected = expected;
-			this.clockTicks = clockTicks;
-		}
-	}
 
 	/** A member as the side panel reads it: a copy, safe to keep. */
 	static final class View
@@ -66,22 +39,16 @@ final class PartyBoard
 		final LuckVsSkillUpdate lastRoom;
 		/** The room their latest update was about ({@link LuckVsSkillUpdate#roomKey}); null before any. */
 		final String room;
-		/** Each room's series, oldest room first. */
-		final Map<String, List<Point>> series;
-		/** The current (or last) raid's room summaries, in the order they ended. */
-		final List<LuckVsSkillUpdate> raidRooms;
 		final long updatedMillis;
 
 		View(long memberId, String name, LuckVsSkillUpdate live, LuckVsSkillUpdate lastRoom, String room,
-			Map<String, List<Point>> series, List<LuckVsSkillUpdate> raidRooms, long updatedMillis)
+			long updatedMillis)
 		{
 			this.memberId = memberId;
 			this.name = name;
 			this.live = live;
 			this.lastRoom = lastRoom;
 			this.room = room;
-			this.series = series;
-			this.raidRooms = raidRooms;
 			this.updatedMillis = updatedMillis;
 		}
 	}
@@ -93,10 +60,6 @@ final class PartyBoard
 		LuckVsSkillUpdate live;
 		LuckVsSkillUpdate lastRoom;
 		String room;
-		final LinkedHashMap<String, List<Point>> series = new LinkedHashMap<>();
-		String raidName;
-		int raid;
-		final LinkedHashMap<String, LuckVsSkillUpdate> raidRooms = new LinkedHashMap<>();
 		long updatedMillis;
 
 		Member(long id)
@@ -122,17 +85,6 @@ final class PartyBoard
 		m.nameOverride = nameOverride;
 		m.updatedMillis = now;
 		m.room = u.roomKey();
-		List<Point> points = m.series.computeIfAbsent(m.room, k -> new ArrayList<>());
-		Point last = points.isEmpty() ? null : points.get(points.size() - 1);
-		if (last == null || last.scoredTicks != u.st || last.damage != u.d || last.clockTicks != u.ct)
-		{
-			points.add(new Point(u.st, u.d, u.e, u.ct));
-			if (points.size() > MAX_POINTS)
-			{
-				points.remove(0);
-			}
-		}
-		trim(m.series);
 		if (u.isLive())
 		{
 			m.live = u;
@@ -142,30 +94,7 @@ final class PartyBoard
 			m.lastRoom = u;
 			m.live = u.roomKey().equals(m.live == null ? null : m.live.roomKey()) ? null : m.live;
 		}
-		if (u.rn != null)
-		{
-			if (m.raid != u.ri || !u.rn.equals(m.raidName))
-			{
-				m.raidRooms.clear();
-				m.raid = u.ri;
-				m.raidName = u.rn;
-			}
-			if (!u.isLive())
-			{
-				m.raidRooms.put(u.roomKey(), u);
-				trim(m.raidRooms);
-			}
-		}
 		revision++;
-	}
-
-	static <V> void trim(LinkedHashMap<String, V> map)
-	{
-		for (Iterator<String> it = map.keySet().iterator(); map.size() > MAX_ROOMS && it.hasNext(); )
-		{
-			it.next();
-			it.remove();
-		}
 	}
 
 	/** A member left the party. */
@@ -209,10 +138,7 @@ final class PartyBoard
 			{
 				name = names.apply(m.id);
 			}
-			Map<String, List<Point>> series = new LinkedHashMap<>();
-			m.series.forEach((room, points) -> series.put(room, Collections.unmodifiableList(new ArrayList<>(points))));
 			out.add(new View(m.id, name == null ? "Party member" : name, m.live, m.lastRoom, m.room,
-				Collections.unmodifiableMap(series), Collections.unmodifiableList(new ArrayList<>(m.raidRooms.values())),
 				m.updatedMillis));
 		}
 		return Collections.unmodifiableList(out);

@@ -133,7 +133,7 @@ public class SidePanelPartyBoardTest
 			// Their own colour, not the others' grey.
 			assertFalse(SidePanelParty.OTHERS.equals(ash.colour));
 			final SidePanelPartyMeter m = meter(t);
-			assertEquals(0, m.cutNames());
+			assertEquals(0, m.cutNames);
 			// "~" before the estimate: damage after, DPS live.
 			assertTrue(m.lastFirst(ASH), m.lastFirst(ASH).startsWith(SidePanelParty.APPROX));
 			// Its hover: both figures, that it's an estimate and why.
@@ -164,7 +164,7 @@ public class SidePanelPartyBoardTest
 			final SidePanelPartyMeter after = meter(SidePanelParty.party(four(false)));
 			assertEquals("[dmg, exp, luck]", Arrays.toString(after.headerWords()));
 			// Each word over its column, left to right; the picked word (damage) the first.
-			final List<java.awt.Rectangle> boxes = after.headerBoxes();
+			final List<java.awt.Rectangle> boxes = after.headerBoxes;
 			assertEquals(3, boxes.size());
 			assertTrue(boxes.get(0).x < boxes.get(1).x);
 			assertTrue(boxes.get(1).x < boxes.get(2).x);
@@ -209,10 +209,10 @@ public class SidePanelPartyBoardTest
 			}
 			assertFalse(picked + ": no lit cell", lit);
 			assertTrue(picked + ": muted words", muted);
-			final java.awt.Rectangle box = m.headerBoxes().get(1);
+			final java.awt.Rectangle box = m.headerBoxes.get(1);
 			m.dispatchEvent(new java.awt.event.MouseEvent(m, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, box.x + 1, box.y
 				+ 1, 1, false));
-			assertEquals(picked, m.metric());
+			assertEquals(picked, m.metric);
 		}
 	}
 
@@ -252,7 +252,7 @@ public class SidePanelPartyBoardTest
 		// Sorted by DPS live.
 		for (int i = 1; i < 3; i++)
 		{
-			assertTrue(m.shown().get(i - 1).rate >= m.shown().get(i).rate);
+			assertTrue(m.shown.get(i - 1).rate >= m.shown.get(i).rate);
 		}
 		// Old Tam's: his estimated damage over the fight so far, "~" before it.
 		final int others = SidePanelParty.others(in.othersDamage, in.members);

@@ -261,6 +261,11 @@ final class SidePanelParty
 		Set<Long> inFight;
 		/** T-294: others' damage and the clock's seconds on the boss, then on the adds; null with no switch. */
 		double[] split;
+		/**
+		 * T-320 (Eric, 2026-12-27: "Others keeps randomly popping up"): others' damage on the boss, on the adds and in all,
+		 * as it was 10 ticks or more ago; null to take it as it is.
+		 */
+		int[] stood;
 	}
 
 	/** T-209: the members who haven't shared and were in the fight: all of them where that isn't known. */
@@ -287,7 +292,7 @@ final class SidePanelParty
 	/** T-294: with the room's switch, a tab for each side of it too: boss, adds, then the whole room. */
 	static PartyTab party(Input in)
 	{
-		PartyTab t = one(in);
+		PartyTab t = one(in, 2);
 		if (in.split != null)
 		{
 			List<Member> all = new ArrayList<>(in.members);
@@ -301,15 +306,18 @@ final class SidePanelParty
 				}
 				in.othersDamage = (int) in.split[2 * v];
 				in.seconds = in.split[2 * v + 1];
-				views.add(one(in));
+				PartyTab side = one(in, v);
+				side.side = v == 0 ? " (boss)" : " (adds)";
+				views.add(side);
 			}
 			views.add(t);
 			t.byView = views;
+			t.side = " (all)";
 		}
 		return t;
 	}
 
-	static PartyTab one(Input in)
+	static PartyTab one(Input in, int view)
 	{
 		boolean sharing = false;
 		for (Member m : in.members)
@@ -330,7 +338,12 @@ final class SidePanelParty
 			return PartyTab.empty(!in.inParty ? NOT_IN_PARTY : in.shared == 0 && !sharing
 				? waiting(in.partySize) : !sharing ? NOBODY : NOTHING_YET, listed).party(in.partyKey);
 		}
-		int others = others(in.othersDamage, in.members);
+		// T-209: others is split only between the members who haven't shared and were in the fight; the rest are out of it.
+		List<Unshared> fighting = atFight(unshared, in.inFight);
+		// T-320: a sharing member's hit is seen at once and in their figures up to 5 ticks and the trip later. So with nobody
+		// unshared to put it on, others counts only once what was seen 10 ticks ago is more than the members now account for.
+		int others = in.stood != null && fighting.isEmpty() && others(in.stood[view], in.members) == 0 ? 0
+			: others(in.othersDamage, in.members);
 		int total = total(in.members, others);
 		List<Member> order = sorted(in.members);
 		int top = Math.max(others, order.get(0).figures.all());
@@ -342,8 +355,6 @@ final class SidePanelParty
 		}
 		String[] othersDmg = {compact(others), "", share(others, total)};
 		String[] aboutDmg = {APPROX + compact(others), "", share(others, total)};
-		// T-209: others is split only between the members who haven't shared and were in the fight; the rest are out of it.
-		List<Unshared> fighting = atFight(unshared, in.inFight);
 		List<Unshared> away = new ArrayList<>(unshared);
 		away.removeAll(fighting);
 		String othersDps = dps(others, seconds);

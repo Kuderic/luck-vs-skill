@@ -140,6 +140,9 @@ public class PvmPerformancePlugin extends Plugin
 	private LoadoutOverlay loadoutOverlay;
 
 	@Inject
+	private PartyOverlay partyOverlay;
+
+	@Inject
 	private PvmPerformanceConfig config;
 
 	@Inject
@@ -187,7 +190,7 @@ public class PvmPerformancePlugin extends Plugin
 	// What the target has left, from the boss health bar or from every splat on it. Shared with CombatCalc's overkill cap
 	// and MonsterStatsProvider's choice of version and hitpoints-scaled defence. See TargetHealth.
 	@Inject
-	private TargetHealth health;
+	TargetHealth health;
 
 	// T-124: the RuneLite party, for sharing the player's own figures with it and reading the others'.
 	@Inject
@@ -203,7 +206,7 @@ public class PvmPerformancePlugin extends Plugin
 	private String debuggedExpectedVersion;
 	private int debuggedExpectedDefence = NEVER;
 
-	private PvmPerformancePanel panel;
+	PvmPerformancePanel panel;
 	private NavigationButton navButton;
 
 	// Expected figures for the current loadout, recomputed each tick.
@@ -606,6 +609,7 @@ public class PvmPerformancePlugin extends Plugin
 		damageModifiers.setHitpoints(index -> new int[]{health.remaining(index, tick()), health.maxHp(index)});
 		SettingsMigrations.run(SettingsMigrations.Settings.of(configManager));
 		overlayManager.add(loadoutOverlay);
+		overlayManager.add(partyOverlay);
 
 		panel = new PvmPerformancePanel(this);
 		final BufferedImage icon = ImageUtil.loadImageResource(getClass(), "/com/pvmlogs/panel_icon.png");
@@ -657,6 +661,7 @@ public class PvmPerformancePlugin extends Plugin
 		partyBoard.clear();
 		partyRoom = null;
 		overlayManager.remove(loadoutOverlay);
+		overlayManager.remove(partyOverlay);
 		clientToolbar.removeNavigation(navButton);
 		panel = null;
 		navButton = null;
@@ -1503,7 +1508,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
-	private int tick()
+	int tick()
 	{
 		return client.getTickCount();
 	}
