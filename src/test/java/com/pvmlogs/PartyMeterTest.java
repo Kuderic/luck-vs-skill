@@ -183,12 +183,12 @@ public class PartyMeterTest
 		assertEquals(new java.awt.Dimension(first.getWidth(), first.getHeight()), size);
 		o.draw(G, t, "1,645 hp   ", 0.66);
 		assertSame(first, o.picture.value);
-		assertEquals(1, o.picture.builds());
+		assertEquals(1, o.picture.builds);
 		// The boss's hitpoints moved: painted again, from the same rows.
 		o.draw(G, t, "1,602 hp   ", 0.66);
 		assertNotSame(first, o.picture.value);
 		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "1,602 hp   ", 0.66);
-		assertEquals(3, o.picture.builds());
+		assertEquals(3, o.picture.builds);
 	}
 
 	/** Eric, 2026-12-27: "make sure the party table boss color matches the boss color in the dps overlay". */
@@ -331,9 +331,9 @@ public class PartyMeterTest
 				o.setPreferredColor(c);
 			}
 			o.draw(G, t, "", 0);
-			final int builds = o.picture.builds();
+			final int builds = o.picture.builds;
 			o.draw(G, t, "", 0);
-			assertEquals(builds, o.picture.builds());
+			assertEquals(builds, o.picture.builds);
 			final BufferedImage img = o.picture.value;
 			final java.awt.Color ground = c == null ? GROUND : c;
 			// RuneLite's own box in that colour, the same size: its edge and its ground, beside the line of the heads.
