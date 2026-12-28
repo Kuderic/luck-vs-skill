@@ -76,25 +76,51 @@ public class PartySeenTest
 		assertNull(seen.inFight(new Encounter("Yama", null, 90_000L)));
 	}
 
+	/**
+	 * T-327: a member's own update for a room of this name was a second proof, and no proof: a room's name is its boss's.
+	 * A sharing member has a row only when seen at the fight, as one who doesn't share is counted only then. Their
+	 * updates are still matched to the room, for the log's count of members on the same boss somewhere else.
+	 */
 	@Test
-	public void aSharingMembersUpdateForTheRoomCounts()
+	public void sharingForARoomOfTheSameNameIsNoProof()
 	{
 		final PartySeen seen = new PartySeen();
-		final Encounter yama = new Encounter("Yama", null, 1_000L);
-		seen.looked(yama);
-		// Brindle's update for Yama, since the room began: in the fight, though never seen.
-		seen.shared(BRINDLE, "Yama", 5_000L);
-		// An update for another room, or from before this one began, isn't.
+		final Encounter doom = new Encounter("Doom of Mokhaiotl", null, 1_000L);
+		// Not looked at yet (the room's first tick hasn't come): no row.
+		assertFalse(PartySeen.hasRow(false, seen.inFight(doom), BRINDLE));
+		seen.looked(doom);
+		// Brindle's update for a Doom of Mokhaiotl, since this room began: theirs, in their own instance.
+		seen.shared(BRINDLE, "Doom of Mokhaiotl", 5_000L);
+		// An update for another room, or from before this one began, isn't even that.
 		seen.shared(MOSS, "Vardorvis", 5_000L);
-		seen.shared(MOSS, "Yama", 500L);
-		seen.matchShared(yama, 6_000L);
-		assertEquals(Collections.singleton(BRINDLE), seen.inFight(yama));
-		assertEquals(1, seen.sharing(yama));
-		// The room-end message after the room ended, within a minute, still counts.
-		yama.end(10_000L);
-		seen.shared(MOSS, "Yama", 40_000L);
-		seen.matchShared(yama, 41_000L);
-		assertEquals(new HashSet<>(Arrays.asList(BRINDLE, MOSS)), seen.inFight(yama));
+		seen.shared(MOSS, "Doom of Mokhaiotl", 500L);
+		seen.matchShared(doom, 6_000L);
+		assertEquals(Collections.emptySet(), seen.inFight(doom));
+		assertFalse(PartySeen.hasRow(false, seen.inFight(doom), BRINDLE));
+		assertEquals(1, seen.elsewhere(doom));
+		// Moss Pike is here; that says nothing of Brindle.
+		seen.seen(doom, MOSS);
+		assertTrue(PartySeen.hasRow(false, seen.inFight(doom), MOSS));
+		assertFalse(PartySeen.hasRow(false, seen.inFight(doom), BRINDLE));
+		assertEquals(1, seen.elsewhere(doom));
+		// Seen once is in the fight for the room, and no longer counted as elsewhere.
+		seen.seen(doom, BRINDLE);
+		assertTrue(PartySeen.hasRow(false, seen.inFight(doom), BRINDLE));
+		assertEquals(new HashSet<>(Arrays.asList(BRINDLE, MOSS)), seen.inFight(doom));
+		assertEquals(0, seen.elsewhere(doom));
+		// The dev loopback's echo of your own figures has no player in the scene, and keeps its row.
+		assertTrue(PartySeen.hasRow(true, null, YOU));
+		assertTrue(PartySeen.hasRow(true, Collections.<Long>emptySet(), YOU));
+	}
+
+	/** T-327: the card reads "party" with a member at the fight, not for being in a party. */
+	@Test
+	public void aFightIsThePartysOnlyWithAMemberAtIt()
+	{
+		assertFalse("not looked at", PvmPerformancePlugin.partyWith(false, null));
+		assertFalse("in a party, nobody here", PvmPerformancePlugin.partyWith(false, Collections.<Long>emptySet()));
+		assertTrue(PvmPerformancePlugin.partyWith(false, Collections.singleton(MOSS)));
+		assertTrue("the dev loopback", PvmPerformancePlugin.partyWith(true, Collections.<Long>emptySet()));
 	}
 
 	@Test
@@ -149,8 +175,9 @@ public class PartySeenTest
 	@Test
 	public void theLogLineHasCountsNeverNames()
 	{
-		final String line = PartySeen.line("Yama", 1, 2, 0);
-		assertEquals("PARTY SEEN Yama: 1 of 2 members in the fight (0 of them by their own updates)", line);
+		final String line = PartySeen.line("Yama", 1, 2, 1);
+		assertEquals("PARTY SEEN Yama: 1 of 2 members seen at the fight; 1 more shared for a room of this name and were "
+			+ "not seen: not in it", line);
 		for (String name : party().keySet())
 		{
 			assertFalse(line.toLowerCase(java.util.Locale.ENGLISH).contains(name));
