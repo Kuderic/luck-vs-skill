@@ -144,8 +144,8 @@ class PartyOverlay extends OverlayPanel
 				int mark = row.luckP < 0 ? bar : (int) (scale * row.expRate);
 				Color c = row.you ? row.colour : new Color(0x4A4A4A);
 				// Eric, 2026-12-28: past expected a lighter shade; short of it, a hint of the row's colour up to the mark, too faint
-				// to pass for damage dealt (T-334).
-				fill(g, bar < mark ? c.getRGB() & 0x33FFFFFF : SidePanelStyle.towardWhite(c, 0.2).getRGB(), top,
+				// to pass for damage dealt (T-334). Both quieter since T-337, after seeing them in a fight.
+				fill(g, bar < mark ? c.getRGB() & 0x1FFFFFFF : SidePanelStyle.towardWhite(c, 0.1).getRGB(), top,
 					Math.max(bar, mark), height - 1);
 				fill(g, c.getRGB(), top, Math.min(bar, mark), height - 1);
 				if (row.luckP >= 0)

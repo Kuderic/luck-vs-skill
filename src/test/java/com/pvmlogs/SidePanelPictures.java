@@ -63,6 +63,16 @@ public final class SidePanelPictures
 			s.fight.party = SidePanelParty.party(PartyMeterExamples.wellShort(false));
 			return s;
 		});
+		// T-337: one over expected, one short of it.
+		for (boolean you : new boolean[]{true, false})
+		{
+			states.put(you ? "v-shades-you" : "v-shades-partner", () ->
+			{
+				final PanelSnapshot s = fight(SidePanelKillCardExamples.vardorvisLive());
+				s.fight.party = SidePanelParty.party(PartyMeterExamples.overAndShort(you));
+				return s;
+			});
+		}
 		// T-332: luck's words under 1%.
 		states.put("x-top-finished", () -> vardorvis(true, 5, 0.996, "+1:18"));
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
