@@ -2,9 +2,11 @@
 
 ## 1.1.0
 **The DPS meter**
-- **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row. **Show DPS meter** turns it off.
-- **The boss** is in its title: name, hitpoints with a health bar, and the fight's clock.
-- **The bars** are on one scale, with a mark where expected is. The background follows RuneLite's **Overlay color**. Hold Alt and drag an edge to change its width.
+- **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row; alone, the row carries your own name. **Show DPS meter** turns it off.
+- **Keep DPS meter up** (off by default) leaves the last fight's table up until your next fight's first attack.
+- **The boss** is in its title: name, hitpoints with the share left and a health bar, and the fight's clock.
+- **The bars** are on one scale, with a mark where expected is: lighter past it, dim up to it when you're behind. The background follows RuneLite's **Overlay color**.
+- **Put it where you like.** In the lower half of the screen it grows upward, so its bottom edge stays put. Hold Alt and drag an edge to change its width.
 - **In a party the side panel has the same table** under the kill card, and it stays there after the fight. It takes the place of the panel's Party section, with its ranking, luck marks and hovers.
 
 **The side panel and settings**
@@ -21,6 +23,7 @@
 - A member on an older version shows whole-kill numbers marked `~` until they update.
 
 **Luck and DPS**
+- **Luck under 1%** reads to a tenth of a percent, down to top or bottom 0.1%.
 - **DPS on the boss:** time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss.
 - **The Wardens:** the skull mechanic's damage no longer shows as another player's in the duo and trio raids tested, and phase 2 no longer reads as terrible luck on every kill.
 - **Not random:** a fight whose hits can't miss and barely vary now reads "not random" in place of a luck percentage, and has no +/- on the meter.

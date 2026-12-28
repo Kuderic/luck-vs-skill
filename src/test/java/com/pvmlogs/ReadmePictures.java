@@ -81,7 +81,7 @@ public final class ReadmePictures
 	/** T-281: the README's DPS overlay is drawn at this scale and shown at half its pixels. */
 	static final double OVERLAY_SCALE = 3;
 	/** T-330: Graardor's hitpoints on the meter's title, as the panel writes them. */
-	private static final String METER_HITPOINTS = "68 hp   ";
+	private static final String METER_HITPOINTS = "68 hp (27%)   ";
 	private static final double METER_LEFT = 68 / 255.0;
 
 	/**
