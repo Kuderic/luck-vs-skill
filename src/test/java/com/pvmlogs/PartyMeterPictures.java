@@ -19,6 +19,9 @@ import net.runelite.client.ui.overlay.OverlayPanel;
  */
 public final class PartyMeterPictures
 {
+	/** A width dragged to; 0 for none. */
+	private static int width;
+
 	private PartyMeterPictures()
 	{
 	}
@@ -68,7 +71,12 @@ public final class PartyMeterPictures
 					final Dimension dps = box.draw(g, l);
 					g.translate(0, dps.height + 2);
 					g.setFont(font);
-					final Dimension table = new PartyOverlay(null).draw(g, tab, hp);
+					final PartyOverlay overlay = new PartyOverlay(null);
+					if (width > 0)
+					{
+						overlay.setPreferredSize(new Dimension(width, 0));
+					}
+					final Dimension table = overlay.draw(g, tab, hp);
 					w = Math.max(dps.width, table.width) + 12;
 					h = dps.height + 2 + table.height + 12;
 					g.dispose();
@@ -82,6 +90,7 @@ public final class PartyMeterPictures
 	public static void main(String[] args) throws Exception
 	{
 		final Path out = Paths.get(args[0]);
+		width = args.length > 1 ? Integer.parseInt(args[1]) : 0;
 		Files.createDirectories(out);
 		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo(),
 			"1,645 hp   ");

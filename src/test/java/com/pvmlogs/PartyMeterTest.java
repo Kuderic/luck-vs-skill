@@ -59,7 +59,7 @@ public class PartyMeterTest
 		assertNotNull(t.rows.stream().filter(r -> r.estimate).findFirst().get().avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "").getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "", null).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	@Test
@@ -143,7 +143,7 @@ public class PartyMeterTest
 		{
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
 			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
-				"1,645 hp   ");
+				"1,645 hp   ", null);
 			final int height = G.getFontMetrics().getHeight() + 4;
 			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
@@ -513,10 +513,10 @@ public class PartyMeterTest
 	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		final int width = PartyOverlay.paint(G, t, "3,000 hp   ").getWidth();
+		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", null).getWidth();
 		for (String hp : new String[]{"1,111 hp   ", "2,745 hp   ", "3,488 hp   "})
 		{
-			assertEquals(width, PartyOverlay.paint(G, t, hp).getWidth());
+			assertEquals(width, PartyOverlay.paint(G, t, hp, null).getWidth());
 		}
 	}
 }

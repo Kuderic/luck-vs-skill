@@ -33,6 +33,9 @@ class PartyOverlay extends Overlay
 	{
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
+		// RuneLite's own way: Alt and drag an edge. The names' column takes the width; the text keeps its size.
+		setResizable(true);
+		setMinimumSize(190);
 	}
 
 	@Override
@@ -49,8 +52,8 @@ class PartyOverlay extends Overlay
 		{
 			return null;
 		}
-		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, graphics.getFont()),
-			() -> paint(graphics, tab, hitpoints));
+		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, graphics.getFont(), getPreferredSize()),
+			() -> paint(graphics, tab, hitpoints, getPreferredSize()));
 		graphics.drawImage(image, 0, 0, null);
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
@@ -62,7 +65,7 @@ class PartyOverlay extends Overlay
 			r.expRate > 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
-	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints)
+	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, Dimension saved)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
@@ -83,7 +86,7 @@ class PartyOverlay extends Overlay
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = Math.max(0, metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
+		int names = saved != null ? Math.max(40 - columns[0], saved.width - width) : Math.max(0, metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
 		width += names;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
@@ -92,8 +95,9 @@ class PartyOverlay extends Overlay
 		fill(g, 0xE0181818, 0, width, image.getHeight());
 		fill(g, 0xFF000000 | BAR, 0, width, height);
 		int y = metrics.getAscent() + 2;
-		text(g, tab.where, PAD, y, tab.tint);
-		text(g, tab.side, PAD + metrics.stringWidth(tab.where), y, -1);
+		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
+		text(g, where, PAD, y, tab.tint);
+		text(g, tab.side, PAD + metrics.stringWidth(where), y, -1);
 		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
 		for (int i = 0; i < lines.size(); i++)
 		{
@@ -112,7 +116,8 @@ class PartyOverlay extends Overlay
 			int right = height + names - PAD;
 			for (int c = 0; c < 5; c++)
 			{
-				String cell = lines.get(i)[c];
+				String cell = c > 0 ? lines.get(i)[c] : LedgerRows.cut(lines.get(i)[0], metrics::stringWidth, columns[0] + names
+					- 2 * PAD);
 				right += columns[c];
 				text(g, cell, c == 0 ? height + PAD - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
