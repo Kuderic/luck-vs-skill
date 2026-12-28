@@ -380,17 +380,6 @@ class Fight
 		awayMillis += Math.max(0, away);
 	}
 
-	double durationSeconds()
-	{
-		// Floor at one tick so a one-shot kill doesn't produce an infinite DPS.
-		return Math.max(0.6, durationMillis() / 1000.0);
-	}
-
-	double dps()
-	{
-		return damageDealt / durationSeconds();
-	}
-
 	/**
 	 * Mean damage per attack, counting misses as zero. This is what the expected
 	 * side is compared against, depending only on the loadout and the target.
@@ -489,12 +478,6 @@ class Fight
 	double expectedAccuracy()
 	{
 		return expectedTargetSamples == 0 ? -1 : sumExpectedAccuracy / expectedTargetSamples;
-	}
-
-	/** Mean expected damage per attack over the attacks made, or -1 if never sampled. */
-	double expectedAverageHit()
-	{
-		return expectedTargetSamples == 0 ? -1 : sumExpectedAverageHit / expectedTargetSamples;
 	}
 
 	/**

@@ -1,7 +1,6 @@
 package com.pvmlogs;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.pvmlogs.BossRules.ModifierRule;
 import com.pvmlogs.MonsterStatsProvider.MonsterStats;
 import java.util.ArrayList;
@@ -16,7 +15,6 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 import javax.inject.Inject;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.NPC;
@@ -45,7 +43,6 @@ import net.runelite.client.util.Text;
  * known. Formulae and prayer multipliers follow the LlemonDuck dps-calculator
  * (BSD-2), (c) Paul Norton.
  */
-@Slf4j
 class CombatCalc
 {
 	enum Style
@@ -1375,15 +1372,6 @@ class CombatCalc
 	}
 
 	/**
-	 * One successful hitsplat's damage roll from 0 to this max: keeping its fraction uncapped, whole under a cap; its 0
-	 * pushed up to 1 where {@code push} (T-156).
-	 */
-	private static DamageMoments roll(double max, int cap, boolean push)
-	{
-		return roll(max, cap, push, 0);
-	}
-
-	/**
 	 * As below, T-226: a roll over a re-rolling cap ({@code reroll}) is rolled again from 0 to it, so every value up to it
 	 * is alike: the max lowered to it.
 	 */
@@ -2636,21 +2624,6 @@ class CombatCalc
 	static int nextScytheMax(int max)
 	{
 		return max / 2;
-	}
-
-	/**
-	 * The chance an attack lands at all, which is not its accuracy once one
-	 * attack is several hits: the measured side counts the swing once however
-	 * many connect, so this has to be the chance that any did.
-	 */
-	double landChance(int npcId)
-	{
-		double accuracy = hitChance(npcId);
-		if (accuracy < 0)
-		{
-			return accuracy;
-		}
-		return attackLandChance(accuracy, npcId);
 	}
 
 	/** {@link #landChance(int)} at a given accuracy: the weapon's ordinary shape decides how its rolls combine (T-032). */

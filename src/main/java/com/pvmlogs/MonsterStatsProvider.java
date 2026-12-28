@@ -394,28 +394,6 @@ class MonsterStatsProvider
 		return chooseVersion(versions, observedMaxHp, hintHp, byName);
 	}
 
-	/**
-	 * Which of several versions under one id is being fought, without a rule.
-	 *
-	 * <p>With the boss health bar's full hitpoints, the version that has them. That
-	 * alone settles every DT2 boss (Awakened or not), Doom of Mokhaiotl's delves, and
-	 * the Deadman variants. Without it, the one whose hitpoints RuneLite's own table
-	 * gives for the id, where exactly one does. Failing both, the version with the
-	 * fewest hitpoints, which is the ordinary one in every boss case the data holds
-	 * today.
-	 *
-	 * <p>Where versions share hitpoints but not defences (the wardens' Damaged and
-	 * Enraged, the Maggot King's Roaring, Yama's third phase) no reading can tell them
-	 * apart: under one id, those are phases. The first is used and the result carries
-	 * the other with a note saying so (T-157: shown as a warning only once the
-	 * expected figures say the difference matters, {@link CombatCalc#checkVersions}).
-	 * Found by name, they are different monsters sharing it, and the note says that.
-	 */
-	static Choice chooseVersion(List<MonsterStats> versions, int observedMaxHp, int hintHp)
-	{
-		return chooseVersion(versions, observedMaxHp, hintHp, false);
-	}
-
 	static Choice chooseVersion(List<MonsterStats> versions, int observedMaxHp, int hintHp, boolean byName)
 	{
 		MonsterStats chosen = null;

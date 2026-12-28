@@ -27,7 +27,6 @@ final class ModifierTracker
 	/** One open (or since closed) window on one boss. */
 	static final class Window
 	{
-		final String state;
 		final int start;
 		/** The first tick it is no longer open; Integer.MAX_VALUE while nothing has closed it. */
 		int end;
@@ -36,9 +35,8 @@ final class ModifierTracker
 		/** An attack thrown before the start lands free of it (T-078: the shot the stun's reset attack delay allows). */
 		boolean spareThrownBefore;
 
-		Window(String state, int start, int end)
+		Window(int start, int end)
 		{
-			this.state = state;
 			this.start = start;
 			this.end = end;
 		}
@@ -141,7 +139,7 @@ final class ModifierTracker
 			return null;
 		}
 		int end = s.ticks > 0 ? tick + s.ticks : s.maxTicks > 0 ? tick + s.maxTicks : Integer.MAX_VALUE;
-		Window opened = new Window(s.name, tick, end);
+		Window opened = new Window(tick, end);
 		b.windows.put(s.name, opened);
 		return opened;
 	}
@@ -571,17 +569,6 @@ final class ModifierTracker
 				}
 			}
 		}
-	}
-
-	/**
-	 * The window of {@code state} open on {@code tick}, or set to open after it
-	 * (a stun cast still in the air), as {start, end}; null for none (T-074).
-	 */
-	int[] window(int npcIndex, String state, int tick)
-	{
-		Boss b = bosses.get(npcIndex);
-		Window w = b == null ? null : b.windows.get(state);
-		return w == null || w.end <= tick ? null : new int[]{w.start, w.end};
 	}
 
 	/** Whether a state is open at this (landing) tick. */
@@ -1215,5 +1202,4 @@ final class ModifierTracker
 		}
 		return false;
 	}
-
 }

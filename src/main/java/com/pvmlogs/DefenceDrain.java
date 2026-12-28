@@ -226,12 +226,6 @@ class DefenceDrain
 		tracker.notOwnSplat(npc.getIndex(), client.getTickCount(), amount);
 	}
 
-	/** T-160: as {@link #onThrallSplat}, by index, for a splat re-judged the thrall's within its tick. */
-	void onThrallSplat(int npcIndex, int amount)
-	{
-		tracker.notOwnSplat(npcIndex, client.getTickCount(), amount);
-	}
-
 	/** T-160: the player's special thrown on {@code thrownTick} at this npc splashed (T-145): it drains nothing. */
 	void onSplashedSpecial(int npcIndex, int thrownTick)
 	{

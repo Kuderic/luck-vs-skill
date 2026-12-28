@@ -196,7 +196,6 @@ class BossRules
 		List<Variant> variants;
 		/** What about this boss is known and not modelled. Shown as a warning against its expected figures. */
 		String unmodelled;
-		String notes;
 		/** Schema 2: npc id (as a string, JSON's keys are) -> the version of the monster data that id is. */
 		Map<String, String> versionByNpcId;
 		/** Schema 2: ids whose damage is healed back when the boss changes out of them into an id not listed. */
@@ -456,7 +455,6 @@ class BossRules
 		 * T-211: what the state's open time is called where the time went ("shield"): kept per fight, shown, not charged
 		 * to anything. Null for a state that isn't shown.
 		 */
-		String shownAs;
 		String source;
 	}
 
@@ -750,7 +748,6 @@ class BossRules
 	static final class PortedFrom
 	{
 		String repo;
-		List<String> paths;
 		String commit;
 		String date;
 	}
@@ -1005,11 +1002,5 @@ class BossRules
 		// lerp(curr, srcStart = max, srcEnd = 0, dstStart = range[0], dstEnd = range[1])
 		final double value = ((double) (hp - maxHp) * (range[1] - range[0])) / (0 - maxHp) + range[0];
 		return (int) value; // truncates towards zero, as Math.trunc
-	}
-
-	/** Every boss id with a rule, for tests and the debug header. */
-	List<Integer> ids()
-	{
-		return new ArrayList<>(byId.keySet());
 	}
 }

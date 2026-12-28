@@ -233,12 +233,6 @@ class DamageModifiers
 		tracker.onModifiersLanded(npc.getIndex(), boss.damageModifiers, names, now);
 	}
 
-	/** The window of the boss's state open or set to open now, as {start, end}; null for none (T-074). */
-	int[] window(NPC npc, String state)
-	{
-		return npc == null ? null : tracker.window(npc.getIndex(), state, client.getTickCount());
-	}
-
 	/** A damage-over-time splat of this kind landed on the npc (T-087: the Maggot King's burn stacks). */
 	void onBossDot(NPC npc, String kind, int amount)
 	{
@@ -331,17 +325,8 @@ class DamageModifiers
 		}
 	}
 
-	/**
-	 * T-211: a chat message with no sender (a game message or SPAM, tags removed) during a fight with {@code target}: for
-	 * a boss whose states listen for one, it's handed to them.
-	 */
-	void onGameMessage(NPC target, String message)
-	{
-		onGameMessage(target, message, null);
-	}
-
 	/** T-222: the same, with the chat type it came as ({@code SPAM}, {@code GAMEMESSAGE}); T-244: no longer read. */
-	void onGameMessage(NPC target, String message, String type)
+	void onGameMessage(NPC target, String message)
 	{
 		Boss boss = target == null ? null : bossFor(target.getId());
 		if (boss == null || message == null)
@@ -407,7 +392,6 @@ class DamageModifiers
 	{
 		tracker.clear();
 		insideSeen.clear();
-		meleeSeen.clear();
 		footprints.clear();
 	}
 
@@ -432,12 +416,6 @@ class DamageModifiers
 		List<ModifierRule> mods = tracker.applying(npc.getIndex(), boss.damageModifiers, npc.getId(),
 			style == null ? null : style.name(), client.getTickCount(), client.getTickCount() + Math.max(0, delayTicks),
 			behind(npc), this::inside, inMelee, situation);
-		if (distance != NO_DISTANCE)
-		{
-			meleeSeen.put(client.getTickCount(), new MeleeSeen(npc.getIndex(), npc.getName(), distance, style, mods,
-				engaged));
-			meleeSeen.keySet().removeIf(t -> client.getTickCount() - t > MELEE_SEEN_TICKS);
-		}
 		return live ? ModifierTracker.shownLive(mods) : mods;
 	}
 
@@ -516,37 +494,11 @@ class DamageModifiers
 		return magic > 0 && magic > Math.max(Math.max(stab, slash), Math.max(crush, ranged));
 	}
 
-	// What the player's melee distance from a boss with an outOfMelee rule was on each recent tick, and the modifiers it
-	// gave (T-120), for the MOD line at the attack's booking, which trails its throw.
-	private static final int MELEE_SEEN_TICKS = 10;
 	private static final int NO_DISTANCE = Integer.MIN_VALUE;
 	// Cardinally next to the footprint: the one way to be in its melee distance.
 	static final int IN_MELEE = 1;
 	// Next to it on a diagonal: a tile away, out of its melee distance.
 	static final int DIAGONAL = -1;
-	private final Map<Integer, MeleeSeen> meleeSeen = new HashMap<>();
-
-	private static final class MeleeSeen
-	{
-		final int npcIndex;
-		final String npcName;
-		final int distance;
-		final CombatCalc.Style style;
-		final List<ModifierRule> mods;
-		final Engaged engaged;
-
-		MeleeSeen(int npcIndex, String npcName, int distance, CombatCalc.Style style, List<ModifierRule> mods,
-			Engaged engaged)
-		{
-			this.npcIndex = npcIndex;
-			this.npcName = npcName;
-			this.distance = distance;
-			this.style = style;
-			this.mods = mods;
-			this.engaged = engaged;
-		}
-	}
-
 	/**
 	 * T-228: whether a titan is engaged in melee, which ends the Royal Titans' ranged boost: the player in its melee
 	 * distance (T-120), another player in it, or the titan moving back towards the players. OSRS Wiki, Royal

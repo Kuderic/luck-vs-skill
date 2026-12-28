@@ -8,5 +8,4 @@ final class FightContext
 {
 	/** The game's kill count and fight duration, from its messages, on the fight a kill closed; 0 when none came. */
 	int kc;
-	int gameDurationTicks;
 }

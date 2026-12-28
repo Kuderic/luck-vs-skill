@@ -115,11 +115,6 @@ final class AttackSplats
 			}
 			return n;
 		}
-
-		void clear()
-		{
-			due.clear();
-		}
 	}
 
 	/** An attack that puts one splat on its target, which is nearly all of them. */

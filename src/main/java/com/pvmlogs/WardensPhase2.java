@@ -18,19 +18,6 @@ import net.runelite.api.gameval.NpcID;
  */
 final class WardensPhase2
 {
-	/** One part: the damage it dealt, what was expected of it, its variance, and the attacks scored to it. */
-	static final class Part
-	{
-		int damage;
-		double expected;
-		double variance;
-		int attacks;
-	}
-
-	Part poise = new Part();
-	Part core = new Part();
-	int passedOn;
-
 	/** Which part an npc's figures belong to: the poise, the core, or none of phase 2's. */
 	enum Kind
 	{
@@ -64,10 +51,5 @@ final class WardensPhase2
 	static boolean isCore(int npcId)
 	{
 		return npcId == NpcID.TOA_WARDEN_ELIDINIS_CORE || npcId == NpcID.TOA_WARDEN_TUMEKEN_CORE;
-	}
-
-	Part part(Kind kind)
-	{
-		return kind == Kind.POISE ? poise : core;
 	}
 }

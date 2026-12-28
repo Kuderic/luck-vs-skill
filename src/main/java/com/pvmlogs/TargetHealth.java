@@ -93,7 +93,6 @@ class TargetHealth
 		int gapHp;
 		int gapDamage;
 		int gapHealed;
-		int gapTick;
 	}
 
 	private final Map<Integer, Entry> byIndex = new HashMap<>();
@@ -298,7 +297,6 @@ class TargetHealth
 			e.gapHp = e.hudHp;
 			e.gapDamage = e.damageAtHud;
 			e.gapHealed = e.healedAtHud;
-			e.gapTick = e.hudTick;
 			return;
 		}
 		if (e.damage != e.damageAtHud)
@@ -753,11 +751,6 @@ class TargetHealth
 			this.world = world;
 			this.raid = raid;
 			this.extra = extra;
-		}
-
-		int damage()
-		{
-			return entry.damage;
 		}
 	}
 

@@ -54,46 +54,6 @@ class Raid
 		return total;
 	}
 
-	int getHealed()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getHealed();
-		}
-		return total;
-	}
-
-	int getDamageDealt()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getDamageDealt();
-		}
-		return total;
-	}
-
-	int getTargets()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getTargets();
-		}
-		return total;
-	}
-
-	int getHits()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getHits();
-		}
-		return total;
-	}
-
 	/** The rooms' damage variance, summed (T-028); -1 when any room's is unknown, or none has one. */
 	double sumExpectedDamageVariance()
 	{
@@ -115,46 +75,4 @@ class Raid
 		}
 		return any ? total : -1;
 	}
-
-	double sumExpectedAverageHit()
-	{
-		double total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.sumExpectedAverageHit();
-		}
-		return total;
-	}
-
-	int getAttacksMade()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getAttacksMade();
-		}
-		return total;
-	}
-
-	int getCombatTicks()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getCombatTicks();
-		}
-		return total;
-	}
-
-	/** The ticks of the scored fights only (T-023); see {@link Encounter#getScoredCombatTicks()}. */
-	int getScoredCombatTicks()
-	{
-		int total = 0;
-		for (Encounter encounter : encounters)
-		{
-			total += encounter.getScoredCombatTicks();
-		}
-		return total;
-	}
-
 }

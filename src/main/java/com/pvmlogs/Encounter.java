@@ -543,19 +543,6 @@ class Encounter
 		return total;
 	}
 
-	double sumExpectedAccuracy()
-	{
-		double total = 0;
-		for (Fight fight : fights)
-		{
-			if (fight.isScored())
-			{
-				total += fight.getSumExpectedAccuracy();
-			}
-		}
-		return total;
-	}
-
 	int getAttacksMade()
 	{
 		int total = 0;

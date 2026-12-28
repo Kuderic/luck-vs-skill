@@ -244,7 +244,6 @@ public class HydraShieldTest
 		s.endOnNpcId = new int[]{1002};
 		s.startOnGameMessage = Collections.singletonList("raises a ward");
 		s.endOnGameMessage = Arrays.asList("ward shatters", "ward fades");
-		s.shownAs = "ward";
 		final BossRules.ModifierRule m = new BossRules.ModifierRule();
 		m.name = "halved";
 		m.state = "warded";

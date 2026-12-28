@@ -108,7 +108,6 @@ public class PvmPerformancePlugin extends Plugin
 	private static final String DATA = "animations.json";
 	static final Set<Integer> ANCIENT_CAST_ANIMATIONS = GameData.idSet(DATA, "ancientCastAnimations");
 	// The click the MANUAL CAST trace last described, so one click is traced once however many animations follow it.
-	private int manualCastTraced = NEVER;
 	// Casts with no projectile, waiting to be told whether they landed. Usually none or one; two only while a long-range
 	// cast is still in the air as the next goes out. A single slot let the new cast overwrite the old one's verdict, and
 	// at range the two coincide exactly.
@@ -152,9 +151,6 @@ public class PvmPerformancePlugin extends Plugin
 	private NPCManager npcManager;
 
 	// Only for the names in the EAT debug lines.
-	@Inject
-	private ItemManager itemManager;
-
 	// For the blowpipe dart remembered per account (T-015), a hidden key rather than a setting.
 	@Inject
 	private ConfigManager configManager;
@@ -3500,10 +3496,6 @@ public class PvmPerformancePlugin extends Plugin
 		final boolean castAnimation = isAncientCast(animation, manual);
 		final NPC castAt = castTarget();
 		final boolean stuns = stunsWith(castAt, manual);
-		if (castAnimation || manualCastTraced != combatCalc.recentManualCastTick())
-		{
-			manualCastTraced = combatCalc.recentManualCastTick();
-		}
 		if (!castAnimation || castAt == null)
 		{
 			return false;
@@ -5079,17 +5071,6 @@ public class PvmPerformancePlugin extends Plugin
 		return weaponNow == ItemID.SOULFLAME_HORN || weaponBefore == ItemID.SOULFLAME_HORN && !nowHasSpecial;
 	}
 
-	/** T-170: an item's name for the log, or its id when there is none. */
-	private String itemName(int itemId)
-	{
-		if (itemId <= 0)
-		{
-			return "nothing";
-		}
-		final net.runelite.api.ItemComposition item = itemManager == null ? null : itemManager.getItemComposition(itemId);
-		return item == null ? "item " + itemId : item.getName() + " #" + itemId;
-	}
-
 	/**
 	 * T-170: whether the combat tab showed a melee weapon on {@code tick}, where the weapon then had been held since the
 	 * tick before (the tab lags a swap by a tick); null when it can't say.
@@ -5304,7 +5285,7 @@ public class PvmPerformancePlugin extends Plugin
 		// only when it could tell of the boss's state, never one naming a player.
 		if (current != null && targetNpc != null && (event.getName() == null || event.getName().isEmpty()))
 		{
-			damageModifiers.onGameMessage(targetNpc, message, event.getType().name());
+			damageModifiers.onGameMessage(targetNpc, message);
 		}
 		if (gearBonuses.onGameMessage(message, tick()))
 		{
@@ -6726,10 +6707,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			onto.context().kc = kc;
 		}
-		else
-		{
-			onto.context().gameDurationTicks = ticks;
-		}
 		debug.log("KILL MESSAGE on %s: %s", onto.getTargetName(), kc >= 0 ? "kill count " + kc : "duration " + ticks + " ticks");
 		// T-174: the kill message on the fight still open is its boss's death, whatever the view says. At the Wardens' P3 the
 		// message came and the warden left view on the same tick ([84909] of Eric's 11-04 log, and [27395] of his 11-03):
@@ -7061,11 +7038,6 @@ public class PvmPerformancePlugin extends Plugin
 	SpecialAttack getSpecialAttack()
 	{
 		return specialAttack;
-	}
-
-	boolean isBoss(Fight fight)
-	{
-		return fight != null && isBossName(fight.getTargetName());
 	}
 
 	/** Whether this is a boss's name on the hiscores' list (T-027: the overlays also ask it of the room's name). */
