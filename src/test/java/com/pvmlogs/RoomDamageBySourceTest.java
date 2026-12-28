@@ -110,8 +110,8 @@ public class RoomDamageBySourceTest
 			}
 		}
 		// Araxxor's two (T-131), the Judge of Yama's fireball on itself (T-137) and the P3 Warden's skull mechanic (T-219),
-		// in two rules since T-304 (one per state it can land in).
-		assertEquals(5, n);
+		// in two rules since T-304 (one per state it can land in) for each of the four amounts seen (T-323).
+		assertEquals(11, n);
 	}
 
 	// ---- Details ----
