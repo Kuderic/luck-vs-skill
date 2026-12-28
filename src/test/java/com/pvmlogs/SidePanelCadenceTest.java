@@ -55,6 +55,11 @@ public class SidePanelCadenceTest
 		}
 		// The first tick builds (nothing built yet); then every 5.
 		assertEquals(java.util.Arrays.asList(0L, 5L, 10L, 15L, 20L, 25L), builds);
+		for (long since = 0; since < 10; since++)
+		{
+			assertEquals(PvmPerformancePanel.due(false, true, true, true, since),
+				SidePanelCadence.due(false, true, true, true, since, false, since, 0));
+		}
 	}
 
 	@Test
@@ -290,11 +295,5 @@ public class SidePanelCadenceTest
 		{
 			return delays.stream().mapToLong(Long::longValue).max().orElse(0);
 		}
-	}
-
-	/** The rule with no booking (T-046's), as a fight with nothing thrown has it. */
-	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long ticksSinceBuild)
-	{
-		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
 	}
 }

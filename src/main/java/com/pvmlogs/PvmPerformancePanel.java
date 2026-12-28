@@ -259,6 +259,17 @@ class PvmPerformancePanel extends PluginPanel
 			: SidePanelParty.party(partyIn))));
 	}
 
+	/**
+	 * Whether this tick builds a snapshot, before its key is compared (T-046). Out of a fight, on a change of what's on
+	 * show (a fight starting or ending, a tab), or when forced (opening, a fold): yes. The same fight still running: with
+	 * "Update during fights" off, not until it ends; on, every {@link #UPDATE_TICKS} ticks with no booking. T-223's rule
+	 * with bookings is {@link SidePanelCadence}'s.
+	 */
+	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long ticksSinceBuild)
+	{
+		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
+	}
+
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
 	List<Object> key(List<Object> shape, Fight fight, Encounter room, boolean pre)
 	{

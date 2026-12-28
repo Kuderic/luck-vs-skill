@@ -60,6 +60,8 @@ final class SidePanelPartyMeter extends JComponent
 	String yourExp;
 	int hover = -1;
 	/** How many value columns the last paint fitted: the DPS column goes first where a name would be cut to nothing. */
+	int shownColumns;
+	int paints;
 	/** Names the last paint had to cut, for the fit tests. */
 	int cutNames;
 
@@ -311,15 +313,33 @@ final class SidePanelPartyMeter extends JComponent
 			* rowHeight());
 	}
 
+	/** For tests: how many value columns fitted at the last paint, and how many paints there were. */
+	int shownColumns()
+	{
+		return shownColumns;
+	}
+
+	int paints()
+	{
+		return paints;
+	}
+
+	int cutNames()
+	{
+		return cutNames;
+	}
+
 	@Override
 	protected void paintComponent(Graphics g0)
 	{
+		paints++;
 		if (rows.isEmpty())
 		{
 			return;
 		}
 		Graphics2D g = (Graphics2D) g0.create();
 		textHints(g);
+		lastTracks.clear();
 		int w = getWidth();
 		int rh = rowHeight();
 		Font body = Type.BODY.font();
@@ -355,6 +375,7 @@ final class SidePanelPartyMeter extends JComponent
 		boolean pictures = anyPicture();
 		int picture = pictures ? pictureSize() : 0;
 		int nameX = NAME_X + (pictures ? picture + 4 : 0);
+		shownColumns = 3;
 		int nameRoom = w - nameX - right - 4;
 		cutNames = 0;
 		int smallBase = (rh + fs.getAscent() - fs.getDescent()) / 2;
@@ -427,6 +448,7 @@ final class SidePanelPartyMeter extends JComponent
 			g.setColor(muted || r.others ? MUTED : VALUE);
 			String first = first(r);
 			g.drawString(first, dmgRight - fs.stringWidth(first), y + smallBase);
+			lastFirsts.put(r.id, first);
 			if (r.others)
 			{
 				continue;
@@ -435,11 +457,13 @@ final class SidePanelPartyMeter extends JComponent
 			String exp = exp(r);
 			g.setColor(muted ? MUTED : BODY);
 			g.drawString(exp, expRight - fs.stringWidth(exp), y + smallBase);
+			lastExps.put(r.id, exp);
 			// Luck: the mini track in its three strengths, the marker where luck sits.
 			if (!Double.isNaN(r.luckP))
 			{
 				miniTrack(g, trackX, y + rh / 2 - 2, trackW, r.luckP, r.live ? SidePanelModel.luckInk(r.luckP)
 					: VALUE, r.left);
+				lastTracks.put(r.id, new Rectangle(trackX, y + rh / 2 - 2, trackW, 4));
 			}
 		}
 		g.dispose();
@@ -447,8 +471,27 @@ final class SidePanelPartyMeter extends JComponent
 
 	/** T-216: the room either side of the header's picked word. */
 	static final int PILL_PAD = 3;
-	/** T-216: the header's words' boxes at the last paint, for tests. */
+	/** T-216: the header's words' boxes and each row's first figure at the last paint, for tests. */
 	final List<Rectangle> headerBoxes = new ArrayList<>();
+	final Map<Long, String> lastFirsts = new HashMap<>();
+
+	List<Rectangle> headerBoxes()
+	{
+		return new ArrayList<>(headerBoxes);
+	}
+
+	String lastFirst(long id)
+	{
+		return lastFirsts.get(id);
+	}
+
+	/** T-247: each row's expected figure at the last paint, for tests. */
+	final Map<Long, String> lastExps = new HashMap<>();
+
+	String lastExp(long id)
+	{
+		return lastExps.get(id);
+	}
 
 	/** T-208: luck's mini track, as Luck's folded summary has it: three strengths, the marker 2 px over and under. */
 	static final int TRACK_W = 28;
@@ -467,6 +510,14 @@ final class SidePanelPartyMeter extends JComponent
 		int mx = x + (int) Math.round(Math.max(0, Math.min(1, p)) * (w - 2));
 		g.setColor(marker);
 		g.fillRect(mx, y - 2, 2, 8);
+	}
+
+	/** T-208: each member's row's luck track at the last paint, by id, for tests. */
+	final Map<Long, Rectangle> lastTracks = new HashMap<>();
+
+	Rectangle lastTrack(long id)
+	{
+		return lastTracks.get(id);
 	}
 
 	/** T-128: a round picture beside the name, its height a row's less a margin. */
@@ -534,6 +585,11 @@ final class SidePanelPartyMeter extends JComponent
 
 	/** T-167: the hint each row drew at the last paint, by id, for the fit tests; empty where none fitted. */
 	final Map<Long, String> lastHints = new HashMap<>();
+
+	String lastHint(long id)
+	{
+		return lastHints.get(id);
+	}
 
 	/** T-167: {@code hint}, or the first of its shorter forms that fits {@code room}; empty where none does. */
 	static String fit(String hint, List<String> shorter, FontMetrics f, int room)

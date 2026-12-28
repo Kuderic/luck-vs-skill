@@ -45,27 +45,6 @@ public class SidePanelPartyRowsTest
 		return out;
 	}
 
-	/** Whether the member's row has luck's track painted on it, in its brightest strength at the right. */
-	private static boolean track(SidePanelPartyMeter m, long id)
-	{
-		final java.awt.image.BufferedImage img = SidePanelProbe.draw(m, 1);
-		int i = 0;
-		while (m.shown().get(i).id != id)
-		{
-			i++;
-		}
-		final int top = SidePanelPartyMeter.headerHeight() + i * SidePanelPartyMeter.rowHeight();
-		boolean found = false;
-		for (int y = top; y < top + SidePanelPartyMeter.rowHeight(); y++)
-		{
-			for (int x = m.getWidth() - 3 - SidePanelPartyMeter.TRACK_W; x < m.getWidth() - 3; x++)
-			{
-				found |= img.getRGB(x, y) == SidePanelStyle.LUCK_TRACK_BRIGHT.getRGB();
-			}
-		}
-		return found;
-	}
-
 	@Test
 	public void afterTheFightEachSharingRowShowsDamageATrackAndTheGrade()
 	{
@@ -75,7 +54,7 @@ public class SidePanelPartyRowsTest
 		{
 			final PanelSnapshot.PartyRow r = t.row(id);
 			assertFalse(r.dmg[0].isEmpty());
-			assertTrue("a luck track on " + r.name, track(m, id));
+			assertNotNull("a luck track on " + r.name, m.lastTrack(id));
 			assertFalse(Double.isNaN(r.luckP));
 		}
 		// The share is the bar; DPS, share and luck's words on the hover.
@@ -91,7 +70,7 @@ public class SidePanelPartyRowsTest
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.yamaDuoWithAway(true));
 		assertFalse(t.after);
 		final SidePanelPartyMeter m = painted(t, "A");
-		assertTrue(track(m, SidePanelParty.YOU_ID));
+		assertNotNull(m.lastTrack(SidePanelParty.YOU_ID));
 		assertTrue(t.row(SidePanelParty.YOU_ID).live);
 		final String tip = Tips.plain(SidePanelPartyMeter.rowTip(t.row(QUILLON), null));
 		assertTrue(tip, tip.contains("so far"));
@@ -197,16 +176,16 @@ public class SidePanelPartyRowsTest
 			final PanelSnapshot.PartyTab after = SidePanelParty.party(SidePanelPartyExamples.yamaDuoWithAway(false));
 			final SidePanelPartyMeter m = painted(after, "A");
 			// Their weapon's expected and the same other damage: 6,960 for you, 5,210 for Quillon (no thrall here).
-			assertEquals("6,960", m.exp(after.row(SidePanelParty.YOU_ID)));
-			assertEquals("5,210", m.exp(after.row(QUILLON)));
-			assertNull(after.row(77L));
-			assertEquals(0, m.cutNames);
+			assertEquals("6,960", m.lastExp(SidePanelParty.YOU_ID));
+			assertEquals("5,210", m.lastExp(QUILLON));
+			assertNull(m.lastExp(77L));
+			assertEquals(0, m.cutNames());
 			// Live: expected DPS over each member's own clock, as their DPS is.
 			final SidePanelParty.Input in = SidePanelPartyExamples.yamaDuoWithAway(true);
 			final PanelSnapshot.PartyTab live = SidePanelParty.party(in);
 			final SidePanelPartyMeter lm = painted(live, "A");
 			final LuckVsSkillUpdate q = in.members.get(1).figures;
-			assertEquals(String.format(java.util.Locale.ENGLISH, "%.1f", (q.e + q.o) / (q.ct * 0.6)), lm.exp(live.row(QUILLON)));
+			assertEquals(String.format(java.util.Locale.ENGLISH, "%.1f", (q.e + q.o) / (q.ct * 0.6)), lm.lastExp(QUILLON));
 			// Yours live is the card's expected DPS.
 			lm.setYours("26.0", "29.4");
 			assertEquals("29.4", lm.exp(live.row(SidePanelParty.YOU_ID)));

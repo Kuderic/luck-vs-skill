@@ -93,6 +93,11 @@ class DebugLog
 		this.executor = executor;
 	}
 
+	boolean isOn()
+	{
+		return on;
+	}
+
 	/** Where log files go. Set by the plugin before anything is started or saved. */
 	void setDirectory(Filepath directory)
 	{

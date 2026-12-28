@@ -107,7 +107,7 @@ public class FightTimelineTest
 		line.attributeSplat(105);
 		final FightTimeline.Attack special = line.latest();
 		assertTrue(special.special);
-		assertEquals("Burning claws", special.key);
+		assertEquals("Burning claws (special)", special.rowKey());
 		assertEquals(24, special.damage);
 
 		// An AoE splat on another npc joins the latest attack.

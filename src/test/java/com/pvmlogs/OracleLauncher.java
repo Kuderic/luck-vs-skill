@@ -18,7 +18,7 @@ public class OracleLauncher
 	@SuppressWarnings("unchecked")
 	public static void main(String[] args) throws Exception
 	{
-		if (PvmPerformancePluginTest.echoAsked(System.getenv(PvmPerformancePluginTest.ECHO_ENV)))
+		if (PartyShare.echoAsked(System.getenv(PartyShare.ECHO_ENV)))
 		{
 			System.setProperty(PartyShare.ECHO_PROPERTY, "true");
 		}

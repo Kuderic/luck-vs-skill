@@ -158,14 +158,14 @@ public class PartySeenTest
 	@Test
 	public void theDevEchoIsOffUnlessAskedFor()
 	{
-		assertFalse(PvmPerformancePluginTest.echoAsked(null));
-		assertFalse(PvmPerformancePluginTest.echoAsked(""));
-		assertFalse(PvmPerformancePluginTest.echoAsked("false"));
-		assertFalse(PvmPerformancePluginTest.echoAsked("0"));
-		assertTrue(PvmPerformancePluginTest.echoAsked("true"));
-		assertTrue(PvmPerformancePluginTest.echoAsked(" TRUE "));
-		assertTrue(PvmPerformancePluginTest.echoAsked("1"));
-		assertEquals("LUCKVSSKILL_PARTY_ECHO", PvmPerformancePluginTest.ECHO_ENV);
+		assertFalse(PartyShare.echoAsked(null));
+		assertFalse(PartyShare.echoAsked(""));
+		assertFalse(PartyShare.echoAsked("false"));
+		assertFalse(PartyShare.echoAsked("0"));
+		assertTrue(PartyShare.echoAsked("true"));
+		assertTrue(PartyShare.echoAsked(" TRUE "));
+		assertTrue(PartyShare.echoAsked("1"));
+		assertEquals("LUCKVSSKILL_PARTY_ECHO", PartyShare.ECHO_ENV);
 		// And the property it sets is still never on for a hub build.
 		assertFalse(PartyShare.echoEnabled("true", "release 1.0.0"));
 	}
