@@ -433,7 +433,7 @@ class PvmPerformancePanel extends PluginPanel
 		Encounter room = plugin.getDisplayEncounter();
 		PartyBoard board = plugin.getPartyBoard();
 		boolean over = LoadoutOverlay.isOver(fight, room);
-		if (fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
+		if (!config.overlayParty() || fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
 			|| over && System.currentTimeMillis() - fight.getEndMillis() > METER_MILLIS)
 		{
 			return null;

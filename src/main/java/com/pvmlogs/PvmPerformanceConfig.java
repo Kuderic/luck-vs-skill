@@ -107,6 +107,19 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
+	// T-318.
+	@ConfigItem(
+		keyName = "overlayParty",
+		name = "Show party DPS",
+		description = "Each sharing party member's DPS and expected DPS,<br>during a fight and just after.",
+		position = 5,
+		section = OVERLAYS_SECTION
+	)
+	default boolean overlayParty()
+	{
+		return true;
+	}
+
 	// ---- Side panel (side-panel-design.md §7, T-033) ----
 
 	// Folded sections are remembered under hidden "panelFold.<id>" keys in this group, which the settings panel doesn't
