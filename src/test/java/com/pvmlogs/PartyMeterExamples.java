@@ -103,7 +103,22 @@ final class PartyMeterExamples
 	{
 		final SidePanelParty.Input in = alone ? yamaAlone() : yamaDuo();
 		in.split = null;
-		final double[][] figures = alone ? new double[][]{{5.8, 8.2}} : new double[][]{{9.9, 9.4}, {5.8, 8.2}};
+		return rated(in, alone ? new double[][]{{5.8, 8.2}} : new double[][]{{9.9, 9.4}, {5.8, 8.2}});
+	}
+
+	/** T-337: a duo with one row well over expected, 9.4 DPS of 7.6, and the other short of it, 6.2 of 8.2. */
+	static SidePanelParty.Input overAndShort(boolean youOver)
+	{
+		final double[] over = {9.4, 7.6};
+		final double[] under = {6.2, 8.2};
+		final SidePanelParty.Input in = yamaDuo();
+		in.split = null;
+		return rated(in, youOver ? new double[][]{over, under} : new double[][]{under, over});
+	}
+
+	/** The members' DPS and expected DPS, in order, over their own time. */
+	private static SidePanelParty.Input rated(SidePanelParty.Input in, double[][] figures)
+	{
 		for (int i = 0; i < figures.length; i++)
 		{
 			final LuckVsSkillUpdate u = in.members.get(i).figures;
@@ -113,7 +128,7 @@ final class PartyMeterExamples
 			u.b = null;
 			u.ad = null;
 		}
-		in.othersDamage = alone ? 0 : in.members.get(1).figures.d;
+		in.othersDamage = figures.length < 2 ? 0 : in.members.get(1).figures.d;
 		return in;
 	}
 

@@ -192,6 +192,9 @@ public final class PartyMeterPictures
 				}
 				scene(out, "short-" + (one ? "alone" : "duo") + (c == null ? "" : "-dark"), new Fight("Vardorvis", 12223, 1, 700, 1_000L,
 					null, 0), "Emberlight", in, 233, 0.333);
+				// T-337: a row over expected and a row short of it, you over in the first.
+				scene(out, "shades-" + (one ? "you" : "partner") + (c == null ? "" : "-dark"), new Fight("Yama", 14176, 1, 2500, 1_000L,
+					null, 0), "Emberlight", PartyMeterExamples.overAndShort(one), 754, 0.302);
 			}
 		}
 		ground = null;
