@@ -34,6 +34,7 @@ public class FreshInstallTest
 		// Bosses only: off for new installs (T-266, Eric 2026-12-11; on since T-040).
 		d.put("overlayBossesOnly", "false");
 		d.put("overlayParty", "true"); // T-318
+		d.put("overlayPartyAlways", "false"); // T-331: no table on the screen all day unasked
 		// T-124: on by default, as RuneLite's DPS Counter shares when enabled (Eric, T-197: stays on).
 		d.put("shareWithParty", "true");
 		// Data & debugging: no debug file is written until the player turns it on.

@@ -542,6 +542,76 @@ public class PartyMeterTest
 		assertNull(panel.table);
 	}
 
+	/**
+	 * T-331 (Eric, 2026-12-28: "a setting for always show party dps box so that people can drag it around outside of a
+	 * fight"): on, there's a row before any fight, and between fights the last one's table; off, neither.
+	 */
+	@Test
+	public void keptUpItShowsBetweenFights()
+	{
+		final boolean[] on = {true, true};
+		final PvmPerformanceConfig config = new PvmPerformanceConfig()
+		{
+			@Override
+			public boolean overlayParty()
+			{
+				return on[0];
+			}
+
+			@Override
+			public boolean overlayPartyAlways()
+			{
+				return on[1];
+			}
+		};
+		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room);
+		final Fight last = plugin.fight;
+		plugin.fight = null;
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null);
+		// Before any fight: a title, the heads and your row with no figures, the same picture tick after tick.
+		panel.onTick();
+		final PanelSnapshot.PartyTab empty = panel.table;
+		assertEquals(java.util.Collections.singletonList("you"), names(empty));
+		assertArrayEquals(new String[]{"you", "", "", "", ""}, PartyOverlay.cells(empty.rows.get(0)));
+		assertEquals("", panel.hitpoints);
+		final PartyOverlay o = new PartyOverlay(null);
+		assertEquals(3 * HEIGHT + PartyOverlay.STRIP + 2 + 2 * PartyOverlay.EDGE,
+			o.draw(G, empty, panel.hitpoints, panel.left).height);
+		panel.onTick();
+		assertSame(empty, panel.table);
+
+		// A fight, just over; then long over: the same rows, no hitpoints.
+		plugin.fight = last;
+		last.end(true, System.currentTimeMillis() - 3_000);
+		panel.onTick();
+		assertEquals("Yama", panel.table.where);
+		last.end(true, System.currentTimeMillis() - 60_000);
+		panel.onTick();
+		final PanelSnapshot.PartyTab kept = panel.table;
+		assertEquals("Yama", kept.where);
+		assertEquals("", panel.hitpoints);
+		assertEquals(0, panel.left, 0);
+		// On the switch's side, in the boss's colour on each.
+		SidePanelFight.target = 1;
+		panel.onTick();
+		assertEquals(" (adds)", panel.table.side);
+		assertEquals(kept.tint, panel.table.tint);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
+		// The next fight opened and not attacked yet: still the last one's.
+		plugin.fight = new Fight("Vardorvis", 12223, 9, 700, System.currentTimeMillis(), null, 0);
+		panel.onTick();
+		assertSame(kept, panel.table);
+
+		// Off, or the meter itself off: nothing.
+		for (int i = 1; i >= 0; i--)
+		{
+			on[i] = false;
+			panel.onTick();
+			assertNull(panel.table);
+			on[1] = true;
+		}
+	}
+
 	/** One attack of yours landing: 20 damage of 25 expected, and its four ticks. */
 	private static void hit(Fight f)
 	{

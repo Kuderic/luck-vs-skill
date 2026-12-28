@@ -44,14 +44,19 @@ public final class PartyMeterPictures
 	private static void scene(Path out, String name, Fight fight, String attack, SidePanelParty.Input in,
 		int hitpoints, double left) throws Exception
 	{
-		final String hp = LedgerRows.number(hitpoints) + " hp · " + Math.round(100 * left) + "%   ";
+		in.scope = fight.getTargetName();
+		scene(out, name, fight, attack, PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight)),
+			LedgerRows.number(hitpoints) + " hp · " + Math.round(100 * left) + "%   ", left);
+	}
+
+	private static void scene(Path out, String name, Fight fight, String attack, PanelSnapshot.PartyTab tab, String hp,
+		double left) throws Exception
+	{
 		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = attack;
 		l.versus = fight.getTargetName();
 		l.versusRgb = LoadoutOverlay.versusColour(fight);
 		l.specMaxHit = 0;
-		in.scope = fight.getTargetName();
-		final PanelSnapshot.PartyTab tab = PvmPerformancePanel.table(in, LoadoutOverlay.versusColour(fight));
 		for (Font font : new Font[]{FontManager.getRunescapeFont(), FontManager.getRunescapeSmallFont()})
 		{
 			for (int scale = 1; scale <= 2; scale++)
@@ -138,6 +143,11 @@ public final class PartyMeterPictures
 		trio.othersDamage += 1_020;
 		trio.split[0] += 1_020;
 		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, 1645, 0.658);
+		// T-331: kept up between fights, and before any.
+		final Fight yama = new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0);
+		scene(out, "kept", yama, "Emberlight", PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(),
+			LoadoutOverlay.versusColour(yama)), "", 0);
+		scene(out, "before", yama, "Emberlight", new PvmPerformancePanel(null, null, null).party, "", 0);
 		// T-328: RuneLite's Overlay color, a dark blue and a light, see-through grey.
 		for (Color c : new Color[]{new Color(20, 34, 64, 200), new Color(200, 200, 200, 110)})
 		{

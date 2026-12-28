@@ -1,5 +1,6 @@
 package com.pvmlogs;
 
+import static com.pvmlogs.PanelSnapshot.*;
 import static com.pvmlogs.SidePanelParty.*;
 import static com.pvmlogs.SidePanelModel.*;
 import static com.pvmlogs.LedgerRows.*;
@@ -139,18 +140,22 @@ class PvmPerformancePanel extends PluginPanel
 			return;
 		}
 		table = table();
+		if (table == null && config.overlayParty() && config.overlayPartyAlways())
+		{
+			// T-331: between fights the last one's, on the switch's side, until your next fight's first attack.
+			table = party.view(SidePanelFight.target);
+		}
 		if (!active)
 		{
 			return;
 		}
 		Fight fight = plugin.getDisplayFight();
-		Encounter display = plugin.getDisplayEncounter();
+		Encounter room = plugin.getDisplayEncounter();
 		RaidType raid = plugin.getCurrentRaid();
-		Encounter room = display;
-		boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, display);
+		boolean pre = fight != null && LoadoutOverlay.isBeforeFirstAttack(fight, room);
 
 		// T-068 part 2 (T-070): over by the overlay's rule, the room's, so an add's or one titan's death isn't the end.
-		boolean over = LoadoutOverlay.isOver(fight, display);
+		boolean over = LoadoutOverlay.isOver(fight, room);
 		boolean fighting = fight != null && !over && !pre;
 		List<Object> shape = Arrays.asList(fight, over, pre, room, raid);
 		boolean force = dirty;
@@ -158,7 +163,7 @@ class PvmPerformancePanel extends PluginPanel
 		// T-223: the expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's damage
 		// and expected damage are in. Attacks made is bumped at the throw for a projectile or a cast, a tick or two early.
 		// T-248: the room's fights', not the trip's (the session totals go in T-245).
-		if (!cadence.due(ticks, samples(display), force, fighting, sameShape))
+		if (!cadence.due(ticks, samples(room), force, fighting, sameShape))
 		{
 			return;
 		}
@@ -183,15 +188,11 @@ class PvmPerformancePanel extends PluginPanel
 		List<Object> key = new ArrayList<>(shape);
 		key.add(fight == null ? null : plugin.getStatsWarning(fight));
 		key.add(party);
-		if (!pre)
+		if (!pre && room != null)
 		{
-			Scope s = room == null ? null : of(room);
-			if (s != null)
-			{
-				key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.dotDamage(),
-					s.attacksMade(), s.healed(),
-					room == null ? 0 : room.getFights().size()));
-			}
+			Scope s = of(room);
+			key.addAll(Arrays.asList(s.combatTicks(), s.damage(), s.expectedDamage(), s.dotDamage(), s.attacksMade(),
+				s.healed(), room.getFights().size()));
 		}
 		return key;
 	}
@@ -213,7 +214,6 @@ class PvmPerformancePanel extends PluginPanel
 		SidePanelModel.Input in = new SidePanelModel.Input();
 		if (fight == null)
 		{
-			in.kind = Kind.EMPTY;
 			return in;
 		}
 		if (pre)
@@ -228,7 +228,6 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		if (room == null)
 		{
-			in.kind = Kind.EMPTY;
 			return in;
 		}
 		in.kind = Kind.ROOM;
@@ -268,7 +267,6 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		if (view.states.length == 0)
 		{
-			in.view = null;
 			return;
 		}
 		in.view = view;
@@ -317,10 +315,11 @@ class PvmPerformancePanel extends PluginPanel
 	Object partySeenScope;
 
 	/** T-320: the party's table on the screen, as of this tick; null for none. Client thread, as the overlay is. */
-	PanelSnapshot.PartyTab table;
-	final LoadoutOverlay.OncePerKey<PanelSnapshot.PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
-	/** T-329: the table as last read, for the side panel. */
-	PanelSnapshot.PartyTab party;
+	PartyTab table;
+	final LoadoutOverlay.OncePerKey<PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
+	/** T-329: the table as last read, for the side panel. T-331: before any fight, your row with no figures, to drag. */
+	PartyTab party = new PartyTab("DPS meter", "", Collections.singletonList(
+		new PartyRow(YOU_NAME, YOU, null, "", 0, "")));
 
 	/**
 	 * T-320, T-326: the DPS meter on the screen, on the switch's side, whether the side panel is open or not, in a party or
@@ -329,7 +328,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * boss doesn't change it. Asked each tick, read again only when a member's update
 	 * came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
 	 */
-	PanelSnapshot.PartyTab table()
+	PartyTab table()
 	{
 		Fight fight = plugin.getDisplayFight();
 		Encounter room = plugin.getDisplayEncounter();
@@ -340,12 +339,12 @@ class PvmPerformancePanel extends PluginPanel
 			partySlots.clear();
 		}
 		boolean late = over && System.currentTimeMillis() - fight.getEndMillis() > 10_000;
+		hitpoints = "";
+		left = 0;
 		if (fight == null || room == null || LoadoutOverlay.isBeforeFirstAttack(fight, room))
 		{
 			return null;
 		}
-		hitpoints = "";
-		left = 0;
 		for (Fight f : over ? Collections.<Fight>emptyList() : room.getFights())
 		{
 			if (EncounterGroup.lootIsTheKill(f.getTargetId()))
@@ -372,11 +371,14 @@ class PvmPerformancePanel extends PluginPanel
 	double left;
 
 	/** The table for this party, or you alone. */
-	static PanelSnapshot.PartyTab table(SidePanelParty.Input in, int tint)
+	static PartyTab table(SidePanelParty.Input in, int tint)
 	{
-		PanelSnapshot.PartyTab t = SidePanelParty.party(in).view(SidePanelFight.target);
-		t.tint = tint;
-		return t;
+		PartyTab t = SidePanelParty.party(in);
+		for (int v = 0; v < 3; v++)
+		{
+			t.view(v).tint = tint;
+		}
+		return t.view(SidePanelFight.target);
 	}
 
 	/** T-320: others' damage in the room on show (boss, adds, all) at two reads 10 ticks or more apart, the older first. */

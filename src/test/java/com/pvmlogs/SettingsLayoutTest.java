@@ -25,13 +25,14 @@ import org.junit.Test;
 
 /**
  * T-040: the settings panel as approved; T-242: the slim edition's
- * sections; T-321: three switches above them; T-325: the side panel has none. The kept keys kept, the removed
+ * sections; T-321: the switches above them; T-325: the side panel has none. The kept keys kept, the removed
  * ones no longer read, and the defaults.
  */
 public class SettingsLayoutTest
 {
-	/** The three settings in no section, in their order. */
-	private static final List<String> LOOSE = Arrays.asList("overlayShowLoadout", "overlayParty", "shareWithParty");
+	/** The four settings in no section, in their order. */
+	private static final List<String> LOOSE = Arrays.asList("overlayShowLoadout", "overlayParty", "overlayPartyAlways",
+		"shareWithParty");
 
 	/** Every setting's key, in the panel's order: RuneLite sorts sections and loose settings together, by position. */
 	static List<String> keys()
@@ -93,7 +94,7 @@ public class SettingsLayoutTest
 
 	/** T-321 (Eric, 2026-12-28: "Put the important visibility options at the top"). */
 	@Test
-	public void threeSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
+	public void fourSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
 	{
 		final Map<String, ConfigSection> sections = sections();
 		final int first = sections.values().stream().mapToInt(ConfigSection::position).min().getAsInt();
@@ -113,7 +114,7 @@ public class SettingsLayoutTest
 		}
 		loose.sort(Comparator.comparingInt(LOOSE::indexOf));
 		assertEquals(LOOSE, loose);
-		assertEquals(LOOSE, keys().subList(0, 3));
+		assertEquals(LOOSE, keys().subList(0, 4));
 	}
 
 	@Test
@@ -121,7 +122,7 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayParty", "shareWithParty",
+			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "shareWithParty",
 			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
 			"debugLogging"), keys());
 	}
