@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.4
+## 1.1.0
 **The DPS meter**
 - **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row. **Show DPS meter** turns it off.
 - **The boss** is in its title: name, hitpoints with a health bar, and the fight's clock.
@@ -22,7 +22,7 @@
 
 **Luck and DPS**
 - **DPS on the boss:** time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss.
-- **The Wardens:** the skull mechanic's damage no longer shows as another player's in raids of two and three, and phase 2 no longer reads as terrible luck on every kill.
+- **The Wardens:** the skull mechanic's damage no longer shows as another player's in the duo and trio raids tested, and phase 2 no longer reads as terrible luck on every kill.
 - **Not random:** a fight whose hits can't miss and barely vary now reads "not random" in place of a luck percentage, and has no +/- on the meter.
 - **The Eye of Ayak:** its special is counted when it is thrown, so it is no longer skipped when your next cast splashes, and a miss is counted too.
 - **Spells:** a spell cast in the middle of a fight that isn't an attack (High Level Alchemy, a teleport) is no longer counted as a missed attack.

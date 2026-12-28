@@ -38,7 +38,7 @@ import net.runelite.client.util.*;
 @PluginDescriptor(
 	name = PvmPerformanceConfig.DISPLAY_NAME,
 	description = "Live DPS and max hit, and how lucky each boss kill was",
-	tags = {"luck", "skill", "pvm", "boss", "dps", "damage", "accuracy", "uptime", "combat", "performance"},
+	tags = {"luck", "skill", "pvm", "boss", "dps", "damage", "accuracy", "combat", "performance"},
 	internalName = PvmPerformanceConfig.INTERNAL_NAME
 )
 public class PvmPerformancePlugin extends Plugin
