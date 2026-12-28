@@ -35,6 +35,8 @@ public class PartyElsewhereTest
 		{
 			this.room = room;
 			health = new TargetHealth();
+			// Your name isn't known here, so a row of your own is "you" (T-331).
+			client = PartyMeterExamples.proxy(net.runelite.api.Client.class, "getLocalPlayer", () -> null);
 		}
 
 		@Override

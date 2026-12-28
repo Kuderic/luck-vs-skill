@@ -10,6 +10,13 @@ final class PartyMeterExamples
 	{
 	}
 
+	/** One of the game's interfaces, answering one question. */
+	static <T> T proxy(Class<T> type, String method, java.util.function.Supplier<Object> answer)
+	{
+		return type.cast(java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+			(p, m, args) -> m.getName().equals(method) ? answer.get() : null));
+	}
+
 	/** The table's row by its name; null for none. */
 	static PanelSnapshot.PartyRow row(PanelSnapshot.PartyTab t, String name)
 	{

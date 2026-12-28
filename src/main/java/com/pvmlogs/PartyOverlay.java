@@ -26,7 +26,10 @@ import net.runelite.client.ui.overlay.components.ComponentConstants;
  */
 class PartyOverlay extends OverlayPanel
 {
-	static final int PAD = 5;
+	/** Either side of a figure (Eric, 2026-12-28: more room); half of it over and under the text. */
+	static final int PAD = 6;
+	/** RuneLite's edge, two lines: nothing drawn touches it. */
+	static final int EDGE = 2;
 	/** The boss's health bar, under the title's text. */
 	static final int STRIP = 4;
 
@@ -78,12 +81,18 @@ class PartyOverlay extends OverlayPanel
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
 		List<String[]> lines = new ArrayList<>();
-		lines.add(new String[]{"Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
+		lines.add(new String[]{rows.size() < 2 ? "" : "Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));
-		FontMetrics metrics = screen.getFontMetrics();
-		int height = metrics.getHeight() + 4;
+		// The rows in the DPS box's detail font; the title in the player's own.
+		FontMetrics big = screen.getFontMetrics();
+		FontMetrics metrics = screen.getFontMetrics(LoadoutOverlay.FontRoles.of(screen.getFont()).detail);
+		int gap = Math.max(4, pad);
+		int height = metrics.getHeight() + gap;
+		int title = big.getHeight() + gap + STRIP;
 		int[] columns = new int[5];
-		int width = height;
+		// Alone with no picture (out of a party): no square, as there's nobody to tell you from.
+		int icon = rows.size() < 2 && rows.get(0).avatar == null ? 0 : height;
+		int width = icon;
 		for (int c = 0; c < 5; c++)
 		{
 			for (String[] line : lines)
@@ -94,59 +103,69 @@ class PartyOverlay extends OverlayPanel
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - width) : Math.max(0,
-			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
+		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - 2 * EDGE - width) : Math.max(0,
+			big.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
 		width += names;
-		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1) + STRIP, BufferedImage.TYPE_INT_ARGB);
+		// As much again as the edge under the last row.
+		Rectangle box = new Rectangle(-EDGE, -EDGE, width + 2 * EDGE, height * lines.size() + title + 3 * EDGE);
+		BufferedImage image = new BufferedImage(box.width, box.height, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = pad < PAD ? screen : image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
-		fill(g, ground.getRGB(), 0, width, image.getHeight());
+		g.translate(EDGE, EDGE);
+		new BackgroundComponent(ground, box, true).render(g);
 		// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel color
 		// but a darkened shade").
-		fill(g, ground.getRGB() | 0xE0000000, 0, width, height + STRIP);
-		fill(g, 0x73000000, 0, width, height + STRIP);
-		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
-		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
+		fill(g, ground.getRGB() | 0xE0000000, 0, width, title);
+		fill(g, 0x73000000, 0, width, title);
+		fill(g, 0xFF5A2226, title - STRIP, left > 0 ? width : 0, STRIP);
+		fill(g, 0xFFF04848, title - STRIP, (int) Math.ceil(width * left), STRIP);
 		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no
 		// mark doesn't count, so in a fight that isn't random the longest bar is full (Eric, 2026-12-28).
-		double scale = (width - 2) / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
-		int y = metrics.getAscent() + 2;
-		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * pad - metrics.stringWidth(tab.side + clock));
+		double scale = width / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
+		int y = big.getAscent() + gap / 2;
+		String where = LedgerRows.cut(tab.where, big::stringWidth, width - 4 * pad - big.stringWidth(tab.side + clock));
 		text(g, where, pad, y, tab.tint);
-		text(g, tab.side, pad + metrics.stringWidth(where), y, -1);
-		text(g, clock, width - pad - metrics.stringWidth(clock), y, -1);
+		text(g, tab.side, pad + big.stringWidth(where), y, -1);
+		text(g, clock, width - pad - big.stringWidth(clock), y, -1);
+		g.setFont(metrics.getFont());
+		y = metrics.getAscent() + gap / 2;
 		for (int i = 0; i < lines.size(); i++)
 		{
-			int top = (i + 1) * height + STRIP;
+			int top = i * height + title;
 			if (i > 0)
 			{
 				PartyRow row = rows.get(i - 1);
-				fill(g, row.you ? row.colour.getRGB() : 0xFF4A4A4A, top, (int) (scale * row.rate), height - 1);
+				int bar = (int) (scale * row.rate);
+				int mark = row.luckP < 0 ? bar : (int) (scale * row.expRate);
+				Color c = row.you ? row.colour : new Color(0x4A4A4A);
+				// Eric, 2026-12-28: past expected a lighter shade; short of it, a dim one up to the mark.
+				fill(g, bar < mark ? c.getRGB() & 0x60FFFFFF : SidePanelStyle.towardWhite(c, 0.2).getRGB(), top,
+					Math.max(bar, mark), height - 1);
+				fill(g, c.getRGB(), top, Math.min(bar, mark), height - 1);
 				if (row.luckP >= 0)
 				{
 					// See-through, so a figure it stands behind still reads.
 					g.setColor(new Color(0x90FFFFFF, true));
-					g.fillRect((int) (scale * row.expRate) - 2, top, 2, height - 1);
+					g.fillRect(mark - 2, top, 2, height - 1);
 				}
 				// Their Discord picture; their colour where RuneLite has none.
-				fill(g, row.colour.getRGB(), top, height - 1, height - 1);
+				fill(g, row.colour.getRGB(), top, icon - 1, height - 1);
 				if (row.avatar != null)
 				{
 					g.drawImage(scale(row.avatar, height - 1), 0, top, null);
 				}
 			}
-			int right = height + names - pad;
+			int right = icon + names - pad;
 			for (int c = 0; c < 5; c++)
 			{
 				String cell = c > 0 ? lines.get(i)[c] : LedgerRows.cut(lines.get(i)[0], metrics::stringWidth, columns[0] + names
 					- 2 * pad);
 				right += columns[c];
-				text(g, cell, c == 0 ? height + pad - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
+				text(g, cell, c == 0 ? icon + pad - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
 			}
 		}
-		new BackgroundComponent(ground, new Rectangle(width, image.getHeight()), false).render(g);
 		g.dispose();
 		return image;
 	}
