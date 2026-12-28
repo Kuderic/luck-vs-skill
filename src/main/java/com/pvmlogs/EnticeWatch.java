@@ -15,8 +15,9 @@ import net.runelite.api.ActorSpotAnim;
  * that is the same on both shows), the user's own animations, and the game's messages with no sender. Nothing is
  * scored from any of it.
  *
- * <p>Only the horn's user can be watched: a player enticed by someone else's horn has, so far, no event of their own
- * to open the watch on. That event is what this is looking for.
+ * <p>Since part 2's rules ({@link Enticed}) the watch also opens when the player is enticed by someone else, when a
+ * horn is blown near them and not taken as reaching them, and when their own horn shows with no energy spent: its
+ * first line then has that tick's messages too, since those are what the enticed side has not yet been seen to get.
  */
 final class EnticeWatch
 {
@@ -24,6 +25,8 @@ final class EnticeWatch
 	static final int TICKS = 12;
 	/** As many changes of one tick as are kept for the Entice's own line: the ones before the energy fell. */
 	static final int KEPT = 60;
+	/** As many of one tick's messages as are kept for a watch that opens at the tick's end. */
+	static final int MESSAGES_KEPT = 8;
 
 	/** The tick of the Entice watched. */
 	final int tick;
