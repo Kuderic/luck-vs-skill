@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -12,19 +13,20 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
-import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.components.BackgroundComponent;
+import net.runelite.client.ui.overlay.components.ComponentConstants;
 
 /**
  * T-320, T-326: the DPS meter on the screen, a table: you, alone or with each party member, most DPS first, with their Discord picture, damage, DPS,
  * expected DPS and how far ahead of or behind expected. The rows are the party's ({@link
  * PvmPerformancePanel#table}), on its switch's side. Painted once when those change; a frame only copies the picture.
+ * T-328: an OverlayPanel for RuneLite's Overlay color, which OverlayManager hands to those alone; its panel isn't drawn.
  */
-class PartyOverlay extends Overlay
+class PartyOverlay extends OverlayPanel
 {
 	static final int PAD = 5;
-	/** The title's ground: dark enough that every one of {@link BossColours} reads on it. */
-	static final int BAR = 0xFF24272D;
 	/** The boss's health bar, under the title's text. */
 	static final int STRIP = 4;
 
@@ -36,9 +38,10 @@ class PartyOverlay extends Overlay
 	{
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
-		// RuneLite's own way: Alt and drag an edge. The names' column takes the width; the text keeps its size.
-		setResizable(true);
+		// Alt and drag an edge, as every OverlayPanel. The names' column takes the width; the text keeps its size.
 		setMinimumSize(190);
+		// Until RuneLite hands over the player's.
+		setPreferredColor(ComponentConstants.STANDARD_BACKGROUND_COLOR);
 	}
 
 	@Override
@@ -55,8 +58,8 @@ class PartyOverlay extends Overlay
 		{
 			return null;
 		}
-		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize()),
-			() -> paint(graphics, tab, hitpoints, left, getPreferredSize()));
+		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize(),
+			getPreferredColor()), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor()));
 		graphics.drawImage(image, 0, 0, null);
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
@@ -68,7 +71,8 @@ class PartyOverlay extends Overlay
 			r.luckP >= 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
-	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved)
+	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved,
+		Color ground)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
@@ -96,10 +100,16 @@ class PartyOverlay extends Overlay
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
-		fill(g, 0xE0181818, 0, width, image.getHeight());
-		fill(g, BAR, 0, width, height + STRIP);
+		fill(g, ground.getRGB(), 0, width, image.getHeight());
+		// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel color
+		// but a darkened shade").
+		fill(g, ground.getRGB() | 0xE0000000, 0, width, height + STRIP);
+		fill(g, 0x73000000, 0, width, height + STRIP);
 		fill(g, 0xFF5A2226, height, left > 0 ? width : 0, STRIP);
 		fill(g, 0xFFF04848, height, (int) Math.ceil(width * left), STRIP);
+		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no
+		// mark doesn't count, so in a fight that isn't random the longest bar is full (Eric, 2026-12-28).
+		double scale = (width - 2) / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
 		int y = metrics.getAscent() + 2;
 		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
 		text(g, where, PAD, y, tab.tint);
@@ -111,7 +121,13 @@ class PartyOverlay extends Overlay
 			if (i > 0)
 			{
 				PartyRow row = rows.get(i - 1);
-				fill(g, row.you ? row.colour.getRGB() : 0xFF4A4A4A, top, (int) (width * row.rate / rows.get(0).rate), height - 1);
+				fill(g, row.you ? row.colour.getRGB() : 0xFF4A4A4A, top, (int) (scale * row.rate), height - 1);
+				if (row.luckP >= 0)
+				{
+					// See-through, so a figure it stands behind still reads.
+					g.setColor(new Color(0x90FFFFFF, true));
+					g.fillRect((int) (scale * row.expRate) - 2, top, 2, height - 1);
+				}
 				// Their Discord picture; their colour where RuneLite has none.
 				fill(g, row.colour.getRGB(), top, height - 1, height - 1);
 				if (row.avatar != null)
@@ -129,9 +145,7 @@ class PartyOverlay extends Overlay
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
 			}
 		}
-		// The tone of the line round RuneLite's own boxes.
-		g.setColor(new Color(0x54493C));
-		g.drawRect(0, 0, width - 1, image.getHeight() - 1);
+		new BackgroundComponent(ground, new Rectangle(width, image.getHeight()), false).render(g);
 		g.dispose();
 		return image;
 	}
