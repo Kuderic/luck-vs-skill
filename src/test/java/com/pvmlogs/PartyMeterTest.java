@@ -20,6 +20,9 @@ public class PartyMeterTest
 {
 	private static final Graphics2D G = new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB).createGraphics();
 
+	private static final java.awt.Color GROUND = net.runelite.client.ui.overlay.components.ComponentConstants
+		.STANDARD_BACKGROUND_COLOR;
+
 	@After
 	public void theSwitchBack()
 	{
@@ -65,7 +68,7 @@ public class PartyMeterTest
 		assertNotNull(row(t, "Wren").avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null).getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null, GROUND).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	/**
@@ -115,7 +118,7 @@ public class PartyMeterTest
 		assertEquals("Vardorvis", panel.table.where);
 		assertEquals("20", yours(panel));
 		assertEquals("680 hp   ", panel.hitpoints);
-		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null).getHeight()
+		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null, GROUND).getHeight()
 			== 3 * (G.getFontMetrics().getHeight() + 4) + PartyOverlay.STRIP);
 		// Until the party has been looked for at the fight, nobody of it is taken as there.
 		assertTrue(panel.readParty(fight, room).inFight.isEmpty());
@@ -204,7 +207,7 @@ public class PartyMeterTest
 		{
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
 			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
-				"1,645 hp   ", 0.66, null);
+				"1,645 hp   ", 0.66, null, GROUND);
 			final int height = G.getFontMetrics().getHeight() + 4;
 			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
@@ -233,16 +236,114 @@ public class PartyMeterTest
 		return false;
 	}
 
-	/** Every boss's colour against the title's bar: WCAG's 4.5 to 1 for text. */
+	/**
+	 * Every boss's colour against the title's ground: WCAG's 4.5 to 1 for text. T-328: that's RuneLite's Overlay color made
+	 * darker, so it holds at the default, over any scenery; a light colour set there can fail it.
+	 */
 	@Test
-	public void everyBosssColourReadsOnTheBar()
+	public void everyBosssColourReadsOnTheTitleAtTheDefaultGround()
 	{
+		final BufferedImage scene = new BufferedImage(200, 60, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = scene.createGraphics();
+		g.setColor(java.awt.Color.WHITE);
+		g.fillRect(0, 0, 200, 60);
+		g.drawImage(PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "", 0, null, GROUND), 0, 0,
+			null);
+		final double title = light(scene.getRGB(3, 3)) + 0.05;
 		for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
 		{
-			final double ratio = (light(e.getValue()) + 0.05) / (light(PartyOverlay.BAR) + 0.05);
+			final double ratio = (light(e.getValue()) + 0.05) / title;
 			assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
 		}
-		assertTrue((light(BossColours.ACCENT) + 0.05) / (light(PartyOverlay.BAR) + 0.05) >= 4.5);
+		assertTrue((light(BossColours.ACCENT) + 0.05) / title >= 4.5);
+	}
+
+	/**
+	 * T-328 (Eric, 2026-12-28: "the bar is always 100% width, does this make sense?"): one scale for the table, the largest
+	 * DPS or expected DPS its full width, and a mark at a row's expected where it has a +/-.
+	 */
+	@Test
+	public void theBarsAreOnOneScaleWithAMarkAtExpected()
+	{
+		final int height = G.getFontMetrics().getHeight() + 4;
+		final SidePanelParty.Input below = PartyMeterExamples.yamaDuo();
+		below.split = null;
+		below.members.remove(1);
+		below.othersDamage = 0;
+		final SidePanelParty.Input above = PartyMeterExamples.yamaDuo();
+		above.split = null;
+		above.members.remove(1);
+		above.othersDamage = 0;
+		above.members.get(0).figures.d += 330;
+		final SidePanelParty.Input flat = PartyMeterExamples.yamaDuo();
+		flat.split = null;
+		flat.members.forEach(m -> m.figures.p = -1);
+		for (SidePanelParty.Input in : new SidePanelParty.Input[]{below, above, PartyMeterExamples.yamaDuo(),
+			PartyMeterExamples.maidenFive(), flat})
+		{
+			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(in, -1);
+			final List<PanelSnapshot.PartyRow> rows = t.rows.stream().sorted(java.util.Comparator.comparingDouble(r -> -r.rate))
+				.collect(Collectors.toList());
+			final double most = rows.stream().mapToDouble(r -> Math.max(r.rate, r.expRate)).max().getAsDouble();
+			// On a black ground, along each row's top line, which no figure reaches.
+			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK);
+			final int full = img.getWidth() - 2;
+			for (int i = 0; i < rows.size(); i++)
+			{
+				final PanelSnapshot.PartyRow r = rows.get(i);
+				final int bar = (int) (full / most * r.rate);
+				final int mark = (int) (full / most * r.expRate) - 2;
+				final int own = r.you ? r.colour.getRGB() : 0xFF4A4A4A;
+				for (int x = height; x < full; x++)
+				{
+					final int got = img.getRGB(x, (i + 2) * height + PartyOverlay.STRIP);
+					final int ground = x < bar ? own : 0xFF000000;
+					if (r.luckP >= 0 && x >= mark && x < mark + 2)
+					{
+						assertTrue(r.name + " at " + x, light(got) > light(ground) + 0.2);
+					}
+					else
+					{
+						assertEquals(r.name + " at " + x, ground, got);
+					}
+				}
+			}
+		}
+	}
+
+	/** T-328: RuneLite's Overlay color, as the DPS box has it: the standard one at first, and a change shows at once. */
+	@Test
+	public void theGroundIsRuneLitesOverlayColour()
+	{
+		final PartyOverlay o = new PartyOverlay(null);
+		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
+		final int height = G.getFontMetrics().getHeight() + 4;
+		for (java.awt.Color c : new java.awt.Color[]{null, new java.awt.Color(20, 34, 64, 200),
+			new java.awt.Color(200, 200, 200, 110)})
+		{
+			// As OverlayManager does, for every OverlayPanel, when it's added and when the setting changes.
+			if (c != null)
+			{
+				o.setPreferredColor(c);
+			}
+			o.draw(G, t, "", 0);
+			final int builds = o.picture.builds();
+			o.draw(G, t, "", 0);
+			assertEquals(builds, o.picture.builds());
+			final BufferedImage img = o.picture.value;
+			final java.awt.Color ground = c == null ? GROUND : c;
+			// RuneLite's own box in that colour, the same size: its edge and its ground, beside the line of the heads.
+			final BufferedImage box = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+			new net.runelite.client.ui.overlay.components.BackgroundComponent(ground, new java.awt.Rectangle(box.getWidth(),
+				box.getHeight()), true).render(box.createGraphics());
+			for (int x = 0; x < height; x++)
+			{
+				assertEquals(box.getRGB(x, height + 10), img.getRGB(x, height + 10));
+			}
+			// The title: darker than the ground, and nearly opaque however see-through that is.
+			assertTrue(light(img.getRGB(3, 3)) < light(ground.getRGB()));
+			assertTrue(img.getRGB(3, 3) >>> 24 > 240);
+		}
 	}
 
 	private static double light(int rgb)
@@ -625,13 +726,14 @@ public class PartyMeterTest
 	public void theBosssHealthBarIsAStripUnderTheTitle()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null);
+		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null, GROUND);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		for (double left : new double[]{1, 0.658, 0.05, 0.001, 0})
 		{
-			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null);
+			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null, GROUND);
 			final int end = (int) Math.ceil(img.getWidth() * left);
-			for (int x = 1; x < img.getWidth() - 1; x++)
+			// Inside RuneLite's edge, two lines since T-328.
+			for (int x = 2; x < img.getWidth() - 2; x++)
 			{
 				for (int y = 0; y < img.getHeight(); y++)
 				{
@@ -670,10 +772,10 @@ public class PartyMeterTest
 	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", 0.5, null).getWidth();
+		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", 0.5, null, GROUND).getWidth();
 		for (String hp : new String[]{"1,111 hp   ", "2,745 hp   ", "3,488 hp   "})
 		{
-			assertEquals(width, PartyOverlay.paint(G, t, hp, 0.5, null).getWidth());
+			assertEquals(width, PartyOverlay.paint(G, t, hp, 0.5, null, GROUND).getWidth());
 		}
 	}
 }

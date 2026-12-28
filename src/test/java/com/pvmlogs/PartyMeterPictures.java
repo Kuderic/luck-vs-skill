@@ -21,6 +21,8 @@ public final class PartyMeterPictures
 {
 	/** A width dragged to; 0 for none. */
 	private static int width;
+	/** RuneLite's Overlay color, as OverlayManager hands it to both boxes; null before it has. */
+	private static Color ground;
 
 	private PartyMeterPictures()
 	{
@@ -54,6 +56,7 @@ public final class PartyMeterPictures
 			for (int scale = 1; scale <= 2; scale++)
 			{
 				final Box box = new Box();
+				box.setPreferredColor(ground);
 				BufferedImage image = null;
 				int w = 0;
 				int h = 0;
@@ -72,6 +75,10 @@ public final class PartyMeterPictures
 					g.translate(0, dps.height + 2);
 					g.setFont(font);
 					final PartyOverlay overlay = new PartyOverlay(null);
+					if (ground != null)
+					{
+						overlay.setPreferredColor(ground);
+					}
 					if (width > 0)
 					{
 						overlay.setPreferredSize(new Dimension(width, 0));
@@ -118,10 +125,20 @@ public final class PartyMeterPictures
 		alone.othersDamage = 0;
 		alone.split = null;
 		scene(out, "alone", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, "418 hp   ", 0.597);
+		// T-328: the same, ahead of expected.
+		alone.members.get(0).figures.d += 330;
+		scene(out, "alone-above", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, "418 hp   ", 0.597);
 		final SidePanelParty.Input trio = PartyMeterExamples.yamaDuo();
 		trio.unshared.add(new SidePanelParty.Unshared(13, "Wren", SidePanelPartyExamples.picture(2, 'W')));
 		trio.othersDamage += 1_020;
 		trio.split[0] += 1_020;
 		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, "1,645 hp   ", 0.658);
+		// T-328: RuneLite's Overlay color, a dark blue and a light, see-through grey.
+		for (Color c : new Color[]{new Color(20, 34, 64, 200), new Color(200, 200, 200, 110)})
+		{
+			ground = c;
+			scene(out, "ground-" + c.getBlue(), new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight",
+				PartyMeterExamples.yamaDuo(), "1,645 hp   ", 0.658);
+		}
 	}
 }
