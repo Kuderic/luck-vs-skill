@@ -437,7 +437,7 @@ public class PartyMeterTest
 	/** The plugin with a room and a board of its own: what {@link PvmPerformancePanel#onTick} reads. */
 	private static class Stub extends PvmPerformancePlugin
 	{
-		final Encounter room;
+		Encounter room;
 		final PartyBoard board = new PartyBoard();
 		Fight fight;
 
@@ -478,10 +478,12 @@ public class PartyMeterTest
 			return null;
 		}
 
+		int tick = 100;
+
 		@Override
 		int tick()
 		{
-			return 100;
+			return tick;
 		}
 
 		// T-327: a sharing member has a row only when seen at the fight. In these tests every member who shares is at it.
@@ -515,9 +517,10 @@ public class PartyMeterTest
 		final LuckVsSkillUpdate u = PartyMeterExamples.yamaDuo().members.get(1).figures;
 		u.rs = plugin.room.getStartMillis();
 		plugin.board.accept(11, u, "Brindle", plugin.room.getStartMillis() + 5_000);
-		// The example's fights ended long ago: past its ten seconds.
-		panel.onTick();
-		assertNull(panel.table);
+		// The example's fights ended long ago: past its ten seconds. A panel of its own, since a fight ends once (T-335).
+		final PvmPerformancePanel late = panel(plugin);
+		late.onTick();
+		assertNull(late.table);
 		// Just over.
 		final Fight last = plugin.fight;
 		last.end(true, System.currentTimeMillis() - 3_000);
@@ -667,6 +670,201 @@ public class PartyMeterTest
 		assertEquals(title + 6 * row + 3 * PartyOverlay.EDGE, img.getHeight());
 		// Brindle, first by DPS: the bar starts a title and the heads down.
 		assertEquals(0xFF4A4A4A, img.getRGB(PartyOverlay.EDGE + row + 2, PartyOverlay.EDGE + title + row));
+	}
+
+	// ---- T-335 (Eric, 2026-12-28: "TP'ing out from the vardorvis boss fight makes the dps meter stay up") ----
+
+	/** The fought boss's hold as the plugin has it, {@code seconds} old: you left, or it did (a burrow). */
+	private static BossAway hold(double seconds, boolean youLeft, boolean instanced, BossAway.Cause why)
+	{
+		final BossAway away = new BossAway(12223, 1, "Vardorvis", 420, 100, System.currentTimeMillis() - (long) (1000 * seconds),
+			youLeft, 0, why, false);
+		away.instanced = instanced;
+		return away;
+	}
+
+	/** A fight of yours under way against a boss that's alive, on tick 100, your last attack that tick. */
+	private static Stub fighting()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		hit(fight);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		ShortForms.setTableMaxHp(plugin.health, 1, 12223, 700, 100);
+		plugin.health.damage(1, 12223, 20, 100);
+		return plugin;
+	}
+
+	@Test
+	public void itGoesTenSecondsAfterYouLeaveTheBoss()
+	{
+		// A teleport, a death, a logout; in an instance and out of one.
+		for (BossAway.Cause why : new BossAway.Cause[]{BossAway.Cause.OUT_OF_VIEW, BossAway.Cause.PLAYER_DIED,
+			BossAway.Cause.LOGGED_OUT})
+		{
+			for (boolean instanced : new boolean[]{true, false})
+			{
+				final Stub plugin = fighting();
+				final PvmPerformancePanel panel = panel(plugin);
+				panel.onTick();
+				assertNotNull(panel.table);
+				plugin.tick = 101;
+				plugin.away = hold(0, true, instanced, why);
+				panel.onTick();
+				assertNotNull(why + " at the despawn", panel.table);
+				plugin.away = hold(9, true, instanced, why);
+				panel.onTick();
+				assertNotNull(why + " nine seconds on", panel.table);
+				plugin.away = hold(11, true, instanced, why);
+				panel.onTick();
+				assertNull(why + " eleven seconds on", panel.table);
+				if (instanced)
+				{
+					// What Eric's log shows next: the idle rule ends the fight, and it doesn't come back for that.
+					plugin.away = null;
+					plugin.fight.end(false, System.currentTimeMillis());
+					plugin.room.end(System.currentTimeMillis());
+					panel.onTick();
+					assertNull(panel.table);
+				}
+			}
+		}
+	}
+
+	/** Paused as idle, a fight's hold counts from its last activity, a minute back, as an idle fight's end does. */
+	@Test
+	public void anIdlePauseTakesItDown()
+	{
+		final Stub plugin = fighting();
+		final PvmPerformancePanel panel = panel(plugin);
+		plugin.away = hold(60, true, false, BossAway.Cause.IDLE);
+		panel.onTick();
+		assertNull(panel.table);
+	}
+
+	@Test
+	public void itComesBackAtYourFirstAttackOnTheReturn()
+	{
+		final Stub plugin = fighting();
+		final PvmPerformancePanel panel = panel(plugin);
+		panel.onTick();
+		plugin.away = hold(11, true, false, BossAway.Cause.OUT_OF_VIEW);
+		plugin.tick = 150;
+		panel.onTick();
+		assertNull(panel.table);
+		// The boss is back in view, and not attacked yet.
+		plugin.away = null;
+		plugin.tick = 200;
+		panel.onTick();
+		assertNull(panel.table);
+		plugin.tick = 204;
+		hit(plugin.fight);
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			panel.onTick();
+			assertNotNull(panel.table);
+		}
+		assertEquals("40", yours(panel));
+		assertEquals("680 hp (97%)   ", panel.hitpoints);
+		// And it stays, between attacks too.
+		plugin.tick = 230;
+		panel.onTick();
+		assertNotNull(panel.table);
+	}
+
+	/** Paused as idle beside it, the hold ends when your hit lands, after the throw is counted: that attack brings it up. */
+	@Test
+	public void afterAPauseTheFirstHitBringsItBack()
+	{
+		final Stub plugin = fighting();
+		final PvmPerformancePanel panel = panel(plugin);
+		plugin.away = hold(60, true, false, BossAway.Cause.IDLE);
+		panel.onTick();
+		assertNull(panel.table);
+		plugin.fight.recordAttackMade();
+		panel.onTick();
+		plugin.away = null;
+		plugin.fight.recordExpected(50, 0.5, 25, 200);
+		plugin.fight.recordDamageDealt(20, 0L, true);
+		panel.onTick();
+		assertNotNull(panel.table);
+	}
+
+	/** Left after one attack: the next boss's first attack brings it up, though that's one attack too. */
+	@Test
+	public void theNextBossBringsItBack()
+	{
+		final Stub plugin = fighting();
+		final PvmPerformancePanel panel = panel(plugin);
+		plugin.away = hold(11, true, true, BossAway.Cause.OUT_OF_VIEW);
+		panel.onTick();
+		assertNull(panel.table);
+		final long now = plugin.fight.getStartMillis() + 60_000;
+		final Fight next = new Fight("Duke Sucellus", 12191, 2, 485, now, null, 0);
+		hit(next);
+		plugin.away = null;
+		plugin.fight = next;
+		plugin.room = new Encounter("Duke Sucellus", null, now);
+		plugin.room.add(next);
+		panel.onTick();
+		assertNotNull(panel.table);
+		assertEquals("Duke Sucellus", panel.table.where);
+	}
+
+	/** The boss went and you stayed: the fight goes on, and so does the meter. */
+	@Test
+	public void aBurrowLeavesItUp()
+	{
+		final Stub plugin = fighting();
+		final PvmPerformancePanel panel = panel(plugin);
+		plugin.away = hold(30, false, false, BossAway.Cause.OUT_OF_VIEW);
+		panel.onTick();
+		assertNotNull(panel.table);
+	}
+
+	@Test
+	public void inARaidLeavingChangesNothing()
+	{
+		final Stub plugin = fighting();
+		plugin.raidType = RaidType.TOMBS_OF_AMASCUT;
+		final PvmPerformancePanel panel = panel(plugin);
+		plugin.away = hold(30, true, true, BossAway.Cause.OUT_OF_VIEW);
+		panel.onTick();
+		assertNotNull(panel.table);
+	}
+
+	/** Keep DPS meter up keeps it as between fights, with no hitpoints; the side panel's card and table are as they were. */
+	@Test
+	public void keptUpAndInTheSidePanelItStays() throws Exception
+	{
+		final Stub plugin = fighting();
+		plugin.board.accept(11, dealt(300, plugin.room.getStartMillis()), "Brindle", System.currentTimeMillis() + 1);
+		final boolean[] keep = {true};
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
+		{
+			@Override
+			public boolean overlayPartyAlways()
+			{
+				return keep[0];
+			}
+		}, null);
+		panel.active = true;
+		tick(panel);
+		assertEquals("680 hp (97%)   ", panel.hitpoints);
+		plugin.away = hold(11, true, false, BossAway.Cause.OUT_OF_VIEW);
+		tick(panel);
+		assertEquals("Vardorvis", panel.table.where);
+		assertEquals("", panel.hitpoints);
+		keep[0] = false;
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			tick(panel);
+		}
+		assertNull(panel.table);
+		assertNotNull(panel.fightTab.last.card);
+		assertEquals(3, sideRows(panel.fightTab));
 	}
 
 	/** One attack of yours landing: 20 damage of 25 expected, and its four ticks. */
