@@ -95,17 +95,17 @@ public class ToaHitpointsAndFightsTest
 		final int index = 39167;
 		final TargetHealth health = new TargetHealth();
 		health.setTableMaxHp(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 31119, true, true);
-		health.hud(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 400, 31120);
+		ShortForms.hud(health, index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 400, 31120);
 		// Her shielded form takes the thrall's splats (her shield splats aren't hitpoints).
 		health.damage(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 45, 31300);
-		health.hud(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 0, 400, 31324);
+		ShortForms.hud(health, index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 0, 400, 31324);
 		// [31325]: 11721 at 210 of 210. The count starts it at nothing taken.
-		health.hud(index, NpcID.TOA_KEPHRI_BOSS_ENRAGE, 210, 210, 31325);
-		assertEquals(0, health.damageCounted(index));
+		ShortForms.hud(health, index, NpcID.TOA_KEPHRI_BOSS_ENRAGE, 210, 210, 31325);
+		assertEquals(0, ShortForms.damageCounted(health, index));
 		assertEquals(210, health.maxHp(index));
 		health.damage(index, NpcID.TOA_KEPHRI_BOSS_ENRAGE, 210, 31389);
 		// RECONCILE at the kill: 210 against 210, where before it read 325 against 210 (+115).
-		assertEquals(210, health.damageCounted(index) - health.healed(index));
+		assertEquals(210, ShortForms.damageCounted(health, index) - ShortForms.healed(health, index));
 	}
 
 	@Test
@@ -114,21 +114,21 @@ public class ToaHitpointsAndFightsTest
 		final int index = 35621;
 		final TargetHealth health = new TargetHealth();
 		health.setTableMaxHp(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 330, 33090, true, true);
-		health.hud(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 0, 330, 33091);
+		ShortForms.hud(health, index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 0, 330, 33091);
 		// The thrall's splats while her poise fills: 52 in the raid, none of them off her 6030.
 		health.damage(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_MAGE, 30, 33150);
-		health.hud(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 6030, 6030, 33162);
+		ShortForms.hud(health, index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 6030, 6030, 33162);
 		health.damage(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 2370, 33186);
 		// The core goes back in: her poise bar again, its count taken up where it was.
-		health.hud(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE, 0, 330, 33189);
-		assertEquals(30, health.damageCounted(index));
+		ShortForms.hud(health, index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE, 0, 330, 33189);
+		assertEquals(30, ShortForms.damageCounted(health, index));
 		health.damage(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_RANGE, 22, 33200);
 		// Out again: her 6030 with the 2370 taken.
-		health.hud(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 3660, 6030, 33250);
-		assertEquals(2370, health.damageCounted(index));
+		ShortForms.hud(health, index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 3660, 6030, 33250);
+		assertEquals(2370, ShortForms.damageCounted(health, index));
 		health.damage(index, NpcID.TOA_WARDEN_ELIDINIS_PHASE2_EXPOSED, 3660, 33407);
 		// The kill: 6030 against 6030, where before the thrall's 52 put it at +52.
-		assertEquals(6030, health.damageCounted(index));
+		assertEquals(6030, ShortForms.damageCounted(health, index));
 		assertEquals(6030, health.maxHp(index));
 	}
 
@@ -138,27 +138,27 @@ public class ToaHitpointsAndFightsTest
 		final int index = 62329;
 		final TargetHealth health = new TargetHealth();
 		health.setTableMaxHp(index, NpcID.AKKHA_MELEE, 1070, 31505, true, true);
-		health.hud(index, NpcID.AKKHA_MELEE, 1070, 1070, 31506);
+		ShortForms.hud(health, index, NpcID.AKKHA_MELEE, 1070, 1070, 31506);
 		health.damage(index, NpcID.AKKHA_MAGE, 1062, 32045);
-		health.hud(index, NpcID.AKKHA_MAGE, 8, 1070, 32045);
+		ShortForms.hud(health, index, NpcID.AKKHA_MAGE, 8, 1070, 32045);
 		health.damage(index, NpcID.AKKHA_ENRAGE_SPAWN, 8, 32049);
-		health.hud(index, NpcID.AKKHA_ENRAGE_SPAWN, 0, 1070, 32050);
+		ShortForms.hud(health, index, NpcID.AKKHA_ENRAGE_SPAWN, 0, 1070, 32050);
 		// [32051]: his enraged form with 214 of 1070.
-		health.hud(index, NpcID.AKKHA_ENRAGE_INITIAL, 214, 1070, 32051);
-		assertEquals(214, health.healed(index));
+		ShortForms.hud(health, index, NpcID.AKKHA_ENRAGE_INITIAL, 214, 1070, 32051);
+		assertEquals(214, ShortForms.healed(health, index));
 		assertEquals(214, health.countedRemaining(index));
 		health.damage(index, NpcID.AKKHA_ENRAGE, 214, 32132);
 		// RECONCILE at the kill: 1284 - 214 = 1070 against 1070, where before it was 970 with 756 "seen on its bar".
-		assertEquals(1070, health.damageCounted(index) - health.healed(index));
+		assertEquals(1070, ShortForms.damageCounted(health, index) - ShortForms.healed(health, index));
 		// A form change with the bar in step with the count is no heal; nor is a bar that fills without one.
 		final TargetHealth steady = new TargetHealth();
 		steady.setTableMaxHp(1, NpcID.AKKHA_MELEE, 1070, 0, true, true);
-		steady.hud(1, NpcID.AKKHA_MELEE, 1070, 1070, 1);
+		ShortForms.hud(steady, 1, NpcID.AKKHA_MELEE, 1070, 1070, 1);
 		steady.damage(1, NpcID.AKKHA_MELEE, 100, 2);
-		steady.hud(1, NpcID.AKKHA_RANGE, 971, 1070, 3);
-		assertEquals(0, steady.healed(1));
-		steady.hud(1, NpcID.AKKHA_RANGE, 1000, 1070, 4);
-		assertEquals(0, steady.healed(1));
+		ShortForms.hud(steady, 1, NpcID.AKKHA_RANGE, 971, 1070, 3);
+		assertEquals(0, ShortForms.healed(steady, 1));
+		ShortForms.hud(steady, 1, NpcID.AKKHA_RANGE, 1000, 1070, 4);
+		assertEquals(0, ShortForms.healed(steady, 1));
 	}
 
 	@Test
@@ -170,9 +170,9 @@ public class ToaHitpointsAndFightsTest
 		final int index = 39167;
 		final TargetHealth health = new TargetHealth();
 		health.setTableMaxHp(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 0, true, true);
-		health.hud(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 400, 1);
+		ShortForms.hud(health, index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 400, 400, 1);
 		assertEquals(0, health.boundByRatio(index, NpcID.TOA_KEPHRI_BOSS_SHIELDED, 112, 140, 0, 31226));
-		assertEquals(0, health.unseenDamage(index));
+		assertEquals(0, ShortForms.unseenDamage(health, index));
 	}
 
 	@Test
@@ -185,7 +185,7 @@ public class ToaHitpointsAndFightsTest
 		// A shadow's, from a solo party that may not be the party: not, until the boss bar says.
 		health.setTableMaxHp(2, NpcID.AKKHA_SHADOW, 185, 0, true, true);
 		assertEquals(-1, health.trustedMaxHp(2));
-		health.hud(2, NpcID.AKKHA_SHADOW, 185, 185, 1);
+		ShortForms.hud(health, 2, NpcID.AKKHA_SHADOW, 185, 185, 1);
 		assertEquals(185, health.trustedMaxHp(2));
 		assertEquals(-1, health.trustedMaxHp(3));
 	}

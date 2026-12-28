@@ -205,12 +205,6 @@ final class SidePanelBossIcons
 		scaled.clear();
 	}
 
-	/** How many sprites were asked of the source, for tests: once each. */
-	static int requests()
-	{
-		return requests;
-	}
-
 	/** Asks for a sprite once; {@code arrived} runs when it comes (at once if it's here). */
 	static void load(int sprite, Runnable arrived)
 	{

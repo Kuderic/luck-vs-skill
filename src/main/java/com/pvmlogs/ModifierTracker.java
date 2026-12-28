@@ -27,7 +27,6 @@ final class ModifierTracker
 	/** One open (or since closed) window on one boss. */
 	static final class Window
 	{
-		final String state;
 		final int start;
 		/** The first tick it is no longer open; Integer.MAX_VALUE while nothing has closed it. */
 		int end;
@@ -36,9 +35,8 @@ final class ModifierTracker
 		/** An attack thrown before the start lands free of it (T-078: the shot the stun's reset attack delay allows). */
 		boolean spareThrownBefore;
 
-		Window(String state, int start, int end)
+		Window(int start, int end)
 		{
-			this.state = state;
 			this.start = start;
 			this.end = end;
 		}
@@ -141,7 +139,7 @@ final class ModifierTracker
 			return null;
 		}
 		int end = s.ticks > 0 ? tick + s.ticks : s.maxTicks > 0 ? tick + s.maxTicks : Integer.MAX_VALUE;
-		Window opened = new Window(s.name, tick, end);
+		Window opened = new Window(tick, end);
 		b.windows.put(s.name, opened);
 		return opened;
 	}
@@ -573,17 +571,6 @@ final class ModifierTracker
 		}
 	}
 
-	/**
-	 * The window of {@code state} open on {@code tick}, or set to open after it
-	 * (a stun cast still in the air), as {start, end}; null for none (T-074).
-	 */
-	int[] window(int npcIndex, String state, int tick)
-	{
-		Boss b = bosses.get(npcIndex);
-		Window w = b == null ? null : b.windows.get(state);
-		return w == null || w.end <= tick ? null : new int[]{w.start, w.end};
-	}
-
 	/** Whether a state is open at this (landing) tick. */
 	boolean isOpen(int npcIndex, String state, int tick)
 	{
@@ -762,13 +749,10 @@ final class ModifierTracker
 		return a;
 	}
 
-	/** One rolled hitsplat after the modifiers: the minimum hit on a landed roll, then each cap and multiplier. */
-	static int damage(List<ModifierRule> mods, int rolled, int max, boolean landed)
-	{
-		return damage(mods, rolled, max, landed, 0);
-	}
-
-	/** As above for an attack's {@code hit}th hitsplat, from 0: a first-hit-only multiplier skips the rest (T-087). */
+	/**
+	 * An attack's {@code hit}th hitsplat, from 0, after the modifiers: the minimum hit on a landed roll, then each cap and
+	 * multiplier; a first-hit-only one skips the rest (T-087).
+	 */
 	static int damage(List<ModifierRule> mods, int rolled, int max, boolean landed, int hit)
 	{
 		int v = rolled;
@@ -803,12 +787,6 @@ final class ModifierTracker
 			}
 		}
 		return v;
-	}
-
-	/** The most one hitsplat of this max can deal after the modifiers. */
-	static int max(List<ModifierRule> mods, int max)
-	{
-		return damage(mods, max, max, true, 0);
 	}
 
 	/** The most an attack's {@code hit}th hitsplat (from 0) of this max can deal after the modifiers. */
@@ -1107,7 +1085,6 @@ final class ModifierTracker
 			d.accuracy = 1.0;
 			d.rollMinPercent = percent;
 			d.rollMaxPercent = percent + 20;
-			d.source = m.source;
 			out.set(i, d);
 		}
 		return out == null ? mods : out;
@@ -1145,30 +1122,13 @@ final class ModifierTracker
 	}
 
 	/**
-	 * One attack's damage as moments after the modifiers: each hitsplat a roll
-	 * from 0 to its max at this accuracy (the best of {@link #rolls} where a
-	 * modifier says so, from {@link #rollFloor} up where one says that), rolled
-	 * independently, walked value by value so the rounding is the game's (floor
-	 * of each hit, not a scaled mean). The accuracy is the modified one
-	 * ({@link #accuracy}).
-	 */
-	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap)
-	{
-		return moments(mods, maxima, accuracy, cap, true);
-	}
-
-	/**
-	 * As above, a successful roll of 0 pushed up to 1 where {@code push} (T-156; OSRS Wiki, Successful hit) before the
-	 * modifiers act on it, as the DPS calc pushes before the target's own transforms. Never in the Wardens' poise band
-	 * ({@link ModifierRule#rollMinPercent}), which is its own distribution (T-152), nor on a miss.
-	 */
-	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push)
-	{
-		return moments(mods, maxima, accuracy, cap, push, 0);
-	}
-
-	/**
-	 * As above, with the target's flat armour as {@code shift} on every landed hitsplat after the modifiers, never below 0,
+	 * One attack's damage as moments after the modifiers: each hitsplat a roll from 0 to its max at this accuracy (the
+	 * modified one, {@link #accuracy}; the best of {@link #rolls} where a modifier says so, from {@link #rollFloor} up where
+	 * one says that), rolled independently, walked value by value so the rounding is the game's (floor of each hit).
+	 *
+	 * <p>A successful 0 is pushed up to 1 where {@code push} (T-156; OSRS Wiki, Successful hit) before the modifiers act on
+	 * it. Never in the Wardens' poise band ({@link ModifierRule#rollMinPercent}), which is its own distribution (T-152), nor
+	 * on a miss. The target's flat armour is {@code shift}, on every landed hitsplat after the modifiers, never below 0,
 	 * before the cap (T-203: the DPS calc applies it last among the target's transforms, on accurate hitsplats alone).
 	 */
 	static DamageMoments moments(List<ModifierRule> mods, int[] maxima, double accuracy, int cap, boolean push,
@@ -1215,5 +1175,4 @@ final class ModifierTracker
 		}
 		return false;
 	}
-
 }

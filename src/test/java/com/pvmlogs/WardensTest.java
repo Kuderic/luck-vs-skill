@@ -50,13 +50,13 @@ public class WardensTest
 		final List<BossRules.ModifierRule> mods = ModifierTracker.withPoise(raw, 40);
 		assertFalse(ModifierTracker.hasPoise(mods));
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.74), 0);
-		assertEquals(30, ModifierTracker.max(mods, 50));
-		final DamageMoments m = ModifierTracker.moments(mods, new int[]{50}, ModifierTracker.accuracy(mods, 0.74),
+		assertEquals(30, ShortForms.max(mods, 50));
+		final DamageMoments m = ShortForms.moments(mods, new int[]{50}, ModifierTracker.accuracy(mods, 0.74),
 			Integer.MAX_VALUE);
 		assertEquals(25.0, m.mean, 1e-9);
 		// The 41-max bow at 30%: 12 to 20, its max-hit poise splats 20.
 		final List<BossRules.ModifierRule> at30 = ModifierTracker.withPoise(raw, 30);
-		assertEquals(20, ModifierTracker.max(at30, 41));
+		assertEquals(20, ShortForms.max(at30, 41));
 		assertEquals(12, ModifierTracker.rollFloor(at30, 41));
 		// It applies to specials too.
 		assertEquals(1, ModifierTracker.forSpecials(mods).size());
@@ -71,14 +71,14 @@ public class WardensTest
 			new ModifierTracker(), 100);
 		assertEquals(1.0, ModifierTracker.accuracy(mods, 0.40), 0);
 		// The keris's 48: 48, certain, nothing to luck.
-		final DamageMoments keris = ModifierTracker.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE);
+		final DamageMoments keris = ShortForms.moments(mods, new int[]{48}, 1.0, Integer.MAX_VALUE);
 		assertEquals(48.0, keris.mean, 1e-9);
 		assertEquals(0.0, keris.variance(), 1e-9);
 		// The dragon dagger's special, two hits of 48: 96 (two splats of 48 on the core, 240 each passed on).
 		final List<BossRules.ModifierRule> spec = ModifierTracker.forSpecials(mods);
-		assertEquals(96.0, ModifierTracker.moments(spec, new int[]{48, 48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
+		assertEquals(96.0, ShortForms.moments(spec, new int[]{48, 48}, 1.0, Integer.MAX_VALUE).mean, 1e-9);
 		// Its ordinary max, 42.
-		assertEquals(42, ModifierTracker.max(mods, 42));
+		assertEquals(42, ShortForms.max(mods, 42));
 	}
 
 	@Test
@@ -89,7 +89,7 @@ public class WardensTest
 			new ModifierTracker(), 100);
 		assertTrue(mods.isEmpty());
 		assertEquals(0.8, ModifierTracker.accuracy(mods, 0.8), 0);
-		assertEquals(50, ModifierTracker.max(mods, 50));
+		assertEquals(50, ShortForms.max(mods, 50));
 	}
 
 	@Test

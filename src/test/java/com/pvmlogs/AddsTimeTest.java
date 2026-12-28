@@ -56,7 +56,7 @@ public class AddsTimeTest
 				}
 				else
 				{
-					fight.recordTickSpent();
+					ShortForms.recordTickSpent(fight);
 				}
 			}
 		}
@@ -70,8 +70,8 @@ public class AddsTimeTest
 		assertEquals(before, was.getCombatTicks());
 		assertEquals(after, is.getCombatTicks());
 		// Nothing scored moves: the same attacks and the same expected.
-		assertEquals(attacks, is.resolvedAttempts());
-		assertEquals(was.resolvedAttempts(), is.resolvedAttempts());
+		assertEquals(attacks, is.getAttempts());
+		assertEquals(was.getAttempts(), is.getAttempts());
 		assertEquals(was.getSumExpectedAverageHit(), is.getSumExpectedAverageHit(), 0.0);
 	}
 

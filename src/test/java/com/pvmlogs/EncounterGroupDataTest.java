@@ -93,10 +93,10 @@ public class EncounterGroupDataTest
 	@Test
 	public void theNamedListsAndGroupsAreTheOldOnes()
 	{
-		assertEquals(EncounterGroupOld.groupNames(), EncounterGroup.groupNames());
+		assertEquals(EncounterGroupOld.groupNames(), new java.util.HashSet<>(EncounterGroup.GROUPS.values()));
 		for (String group : EncounterGroupOld.groupNames())
 		{
-			assertEquals(group, falls(EncounterGroupOld.fallsOf(group)), falls(EncounterGroup.fallsOf(group)));
+			assertEquals(group, falls(EncounterGroupOld.fallsOf(group)), falls(EncounterGroup.FALLS.get(group)));
 		}
 		for (String name : new String[]{"Ahrim the Blighted", "Dharok the Wretched", "Guthan the Infested",
 			"Karil the Tainted", "Torag the Corrupted", "Verac the Defiled", "Crystalline Hunllef", "Corrupted Hunllef",

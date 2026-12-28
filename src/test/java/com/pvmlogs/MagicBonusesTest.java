@@ -101,7 +101,7 @@ public class MagicBonusesTest
 
 	private static Loadout gear(int weapon)
 	{
-		return Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, weapon);
+		return ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, weapon);
 	}
 
 	private static MagicDamage darkDemonbane()
@@ -246,12 +246,12 @@ public class MagicBonusesTest
 	public void theMarkFromItsCast()
 	{
 		wield(ItemID.PURGING_STAFF);
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 		assertTrue(calc.markFromCast(7572, 7573, true));
-		assertTrue(calc.hasMarkOfDarkness());
-		assertEquals(7572 + 1485, calc.mark.endTick());
+		assertTrue(calc.mark.isUp());
+		assertEquals(7572 + 1485, ShortForms.endTick(calc.mark));
 		assertTrue(calc.markFromCast(7600, 7601, true));
-		assertEquals(9085, calc.mark.endTick());
+		assertEquals(9085, ShortForms.endTick(calc.mark));
 	}
 
 	/**
@@ -265,18 +265,18 @@ public class MagicBonusesTest
 		final String raw = "@mes_hl_pur@You have placed a Mark of Darkness upon yourself.</col>";
 		assertEquals("You have placed a Mark of Darkness upon yourself.", GearBonusCalc.plainText(raw));
 		assertTrue(calc.onGameMessage(raw, 118));
-		assertTrue(calc.hasMarkOfDarkness());
+		assertTrue(calc.mark.isUp());
 		// The purging staff's x5 at base Magic 99.
-		assertEquals(118 + 1485, calc.mark.endTick());
+		assertEquals(118 + 1485, ShortForms.endTick(calc.mark));
 		// The fallback, a tick later, leaves the cast the message took.
 		assertFalse(calc.markFromCasts(118, 70, null, false));
 		assertFalse(calc.markFromCasts(119, 0, null, false));
-		assertEquals(118 + 1485, calc.mark.endTick());
+		assertEquals(118 + 1485, ShortForms.endTick(calc.mark));
 		// The warning and the fade, in the same shape: a guess at their tokens, until a log shows them.
 		assertTrue(calc.onGameMessage("@mes_hl_pur@Your Mark of Darkness is about to run out.</col>", 1593));
-		assertEquals(1603, calc.mark.endTick());
+		assertEquals(1603, ShortForms.endTick(calc.mark));
 		assertTrue(calc.onGameMessage("<col=ef1020>Your Mark of Darkness has faded away.</col>", 1603));
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 	}
 
 	/** T-140: Charge's two messages the same way. */
@@ -284,7 +284,7 @@ public class MagicBonusesTest
 	public void chargesMessagesWithAColourToken()
 	{
 		assertTrue(calc.onGameMessage("@mes_hl_pur@You feel charged with magic power.</col>", 5));
-		assertEquals(705, calc.charge.endTick());
+		assertEquals(705, ShortForms.endTick(calc.charge));
 		assertTrue(calc.onGameMessage("@mes_hl_pur@Your magical charge fades away.</col>", 600));
 		assertFalse(calc.charge.isUp());
 		// Nothing else matches.
@@ -297,7 +297,7 @@ public class MagicBonusesTest
 	{
 		markUp(ItemID.PURGING_STAFF);
 		assertFalse(calc.markFromCast(100, 101, true));
-		assertTrue(calc.hasMarkOfDarkness());
+		assertTrue(calc.mark.isUp());
 	}
 
 	/**
@@ -313,7 +313,7 @@ public class MagicBonusesTest
 		wield(ItemID.EMBERLIGHT);
 		assertTrue(calc.markFromCasts(85, 0, null, false));
 		// Cast on 84 with the staff's x5: 1485 ticks.
-		assertEquals(1569, calc.mark.endTick());
+		assertEquals(1569, ShortForms.endTick(calc.mark));
 		assertFalse(calc.wearsPurgingStaff());
 	}
 
@@ -325,7 +325,7 @@ public class MagicBonusesTest
 		calc.markFromCasts(84, 70, null, false);
 		wield(ItemID.PURGING_STAFF);
 		assertTrue(calc.markFromCasts(85, 0, null, false));
-		assertEquals(84 + 297, calc.mark.endTick());
+		assertEquals(84 + 297, ShortForms.endTick(calc.mark));
 	}
 
 	/**
@@ -343,7 +343,7 @@ public class MagicBonusesTest
 		wield(ItemID.EMBERLIGHT);
 		assertTrue(calc.markFromCasts(1800, 90, "CAST not an attack on 1800: Death Charge (+90 Magic)", false));
 		// Refreshed from the cast on 1799, with the staff's x5.
-		assertEquals(1799 + 1485, calc.mark.endTick());
+		assertEquals(1799 + 1485, ShortForms.endTick(calc.mark));
 	}
 
 	/** T-139: a lone 70 with a thrall spawning on its tick is a superior thrall, not the Mark. */
@@ -353,11 +353,11 @@ public class MagicBonusesTest
 		wield(ItemID.PURGING_STAFF);
 		calc.markFromCasts(500, 70, null, true);
 		assertFalse(calc.markFromCasts(501, 0, null, false));
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 		// A thrall spawning a tick late, with no thrall cast of its own on that tick: still the superior thrall's.
 		calc.markFromCasts(600, 70, null, false);
 		assertFalse(calc.markFromCasts(601, 0, null, true));
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 	}
 
 	/** Not a demon, no demonbane: the Mark changes nothing. */
@@ -430,19 +430,19 @@ public class MagicBonusesTest
 	@Test
 	public void theMarkFromItsMessages()
 	{
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 		wield(ItemID.PURGING_STAFF);
 		assertTrue(calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100));
-		assertTrue(calc.hasMarkOfDarkness());
-		assertEquals(1585, calc.mark.endTick());
+		assertTrue(calc.mark.isUp());
+		assertEquals(1585, ShortForms.endTick(calc.mark));
 		// A recast before it ends refreshes it (allowed since 14 May 2025).
 		wield(ItemID.KODAI_WAND);
 		assertTrue(calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 400));
-		assertEquals(697, calc.mark.endTick());
+		assertEquals(697, ShortForms.endTick(calc.mark));
 		assertTrue(calc.onGameMessage("Your Mark of Darkness is about to run out.", 690));
-		assertEquals(700, calc.mark.endTick());
+		assertEquals(700, ShortForms.endTick(calc.mark));
 		assertTrue(calc.onGameMessage("Your Mark of Darkness has faded away.", 700));
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 		assertFalse(calc.onGameMessage("You feel a little strange.", 701));
 	}
 
@@ -453,9 +453,9 @@ public class MagicBonusesTest
 		wield(ItemID.KODAI_WAND);
 		calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100);
 		assertFalse(calc.tickBuffs(397 + TimedBuff.GRACE_TICKS));
-		assertTrue(calc.hasMarkOfDarkness());
+		assertTrue(calc.mark.isUp());
 		assertTrue(calc.tickBuffs(398 + TimedBuff.GRACE_TICKS));
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 	}
 
 	/** After a login, a hop or a restart it is assumed down. */
@@ -465,7 +465,7 @@ public class MagicBonusesTest
 		wield(ItemID.KODAI_WAND);
 		calc.onGameMessage("You have placed a Mark of Darkness upon yourself.", 100);
 		calc.resetBuffs();
-		assertFalse(calc.hasMarkOfDarkness());
+		assertFalse(calc.mark.isUp());
 	}
 
 	// ---- the bonuses that were missing ------------------------------------------------------------------------------
@@ -474,12 +474,12 @@ public class MagicBonusesTest
 	@Test
 	public void chargeNeedsTheMatchingCape()
 	{
-		final Loadout sara = Loadout.worn(null, null).with(EquipmentInventorySlot.CAPE, ItemID.SARADOMIN_CAPE);
+		final Loadout sara = ShortForms.worn(null, null).with(EquipmentInventorySlot.CAPE, ItemID.SARADOMIN_CAPE);
 		final MagicDamage down = spellOf(20);
 		calc.fillMagic(down, sara, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.SARADOMIN_STRIKE, false);
 		assertEquals(20, down.maxHit());
 		assertTrue(calc.onGameMessage("You feel charged with magic power.", 5));
-		assertEquals(705, calc.charge.endTick());
+		assertEquals(705, ShortForms.endTick(calc.charge));
 		final MagicDamage up = spellOf(20);
 		calc.fillMagic(up, sara, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.SARADOMIN_STRIKE, false);
 		assertEquals(30, up.maxHit());
@@ -497,7 +497,7 @@ public class MagicBonusesTest
 	@Test
 	public void chaosGauntletsOnBoltsOnly()
 	{
-		final Loadout gloves = Loadout.worn(null, null).with(EquipmentInventorySlot.GLOVES, ItemID.GAUNTLETS_OF_CHAOS);
+		final Loadout gloves = ShortForms.worn(null, null).with(EquipmentInventorySlot.GLOVES, ItemID.GAUNTLETS_OF_CHAOS);
 		final MagicDamage bolt = spellOf(12);
 		calc.fillMagic(bolt, gloves, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_BOLT, false);
 		assertEquals(15, bolt.maxHit());
@@ -536,7 +536,7 @@ public class MagicBonusesTest
 			false);
 		assertTrue(wave.twinflame);
 		assertEquals(22, wave.maxHit());
-		assertEquals(30, wave.attackMaxHit());
+		assertEquals(30, ShortForms.attackMaxHit(wave));
 		final MagicDamage surge = spellOf(24);
 		calc.fillMagic(surge, gear(ItemID.TWINFLAME_STAFF), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE,
 			false);
@@ -568,22 +568,22 @@ public class MagicBonusesTest
 	public void sunfireRunesInTheInventory()
 	{
 		final MagicDamage before = spellOf(24);
-		calc.fillMagic(before, Loadout.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE,
+		calc.fillMagic(before, ShortForms.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE,
 			false);
 		assertFalse(before.tenthMinimum);
 		containers.put(InventoryID.INV, new Item[]{new Item(ItemID.SUNFIRERUNE, 100)});
 		final MagicDamage fire = spellOf(24);
-		calc.fillMagic(fire, Loadout.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE,
+		calc.fillMagic(fire, ShortForms.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE,
 			false);
 		assertTrue(fire.tenthMinimum);
 		assertEquals(2, fire.minHit());
 		// Not on other elements, nor on spells that only cost fire runes.
 		final MagicDamage water = spellOf(22);
-		calc.fillMagic(water, Loadout.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.WATER_SURGE,
+		calc.fillMagic(water, ShortForms.worn(null, null), monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.WATER_SURGE,
 			false);
 		assertFalse(water.tenthMinimum);
 		final MagicDamage demonbane = spellOf(30);
-		calc.fillMagic(demonbane, Loadout.worn(null, null), monsters.get(SIRE), SIRE, Spell.DARK_DEMONBANE, false);
+		calc.fillMagic(demonbane, ShortForms.worn(null, null), monsters.get(SIRE), SIRE, Spell.DARK_DEMONBANE, false);
 		assertFalse(demonbane.tenthMinimum);
 	}
 
@@ -591,7 +591,7 @@ public class MagicBonusesTest
 	@Test
 	public void searingPagesFromTheTomesMessage()
 	{
-		final Loadout tome = Loadout.worn(null, null).with(EquipmentInventorySlot.SHIELD, ItemID.TOME_OF_FIRE);
+		final Loadout tome = ShortForms.worn(null, null).with(EquipmentInventorySlot.SHIELD, ItemID.TOME_OF_FIRE);
 		final MagicDamage burnt = spellOf(24);
 		calc.fillMagic(burnt, tome, monsters.get(NpcIds.GOBLIN), NpcIds.GOBLIN, Spell.FIRE_SURGE, false);
 		assertFalse(burnt.tenthMinimum);

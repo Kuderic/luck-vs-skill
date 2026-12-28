@@ -31,20 +31,20 @@ public class AttackNamesTest
 		// Thrown with the Eye of ayak, booked off the Purging staff's row (casting Dark Demonbane, before the switch): the
 		// booking named it by the row's spell.
 		fight.recordAttackMade();
-		line.describeLatest("Dark Demonbane", 31113, Spell.DARK_DEMONBANE, FightTimeline.Style.MAGIC, 1031);
+		ShortForms.describeLatest(line, "Dark Demonbane", 31113, Spell.DARK_DEMONBANE, FightTimeline.Style.MAGIC, 1031);
 		line.markLatestSpecial("Eye of Ayak");
-		assertEquals("Eye of Ayak (special)", line.latest().rowKey());
+		assertEquals("Eye of Ayak (special)", ShortForms.rowKey(line.latest()));
 		// The card's row: "Eye of Ayak", a special.
 		final Map<String, SidePanelModel.WeaponRow> rows = new LinkedHashMap<>();
-		SidePanelWeaponRows.add(rows, line.latest());
+		SidePanelWeaponRows.add(rows, line.latest(), 0);
 		assertEquals(Collections.singleton("Eye of Ayak (special)"), rows.keySet());
 		assertEquals("Eye of Ayak", rows.get("Eye of Ayak (special)").name);
 		// With no weapon to go by, the booked name stays.
 		now++;
 		fight.recordAttackMade();
-		line.describeLatest("Dragon claws", 13652, null, FightTimeline.Style.MELEE, 1035);
+		ShortForms.describeLatest(line, "Dragon claws", 13652, null, FightTimeline.Style.MELEE, 1035);
 		line.markLatestSpecial(null);
-		assertEquals("Dragon claws (special)", line.latest().rowKey());
+		assertEquals("Dragon claws (special)", ShortForms.rowKey(line.latest()));
 	}
 
 	@Test

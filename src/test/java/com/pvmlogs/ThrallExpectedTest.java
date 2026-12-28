@@ -26,7 +26,7 @@ public class ThrallExpectedTest
 		f.recordExpected(58, 0.7, 20.0, 400.0);
 		for (int i = 0; i < 39; i++)
 		{
-			f.recordTickSpent();
+			ShortForms.recordTickSpent(f);
 		}
 		for (int i = 0; i < attacks; i++)
 		{
@@ -59,8 +59,6 @@ public class ThrallExpectedTest
 		assertEquals(none.getAttempts(), with.getAttempts());
 		assertEquals(none.getCombatTicks(), with.getCombatTicks());
 		assertEquals(none.getExpectedTargetSamples(), with.getExpectedTargetSamples());
-		assertEquals(none.expectedMaxHit(), with.expectedMaxHit(), 0);
-		assertEquals(none.expectedAccuracy(), with.expectedAccuracy(), 0);
 		assertEquals(none.getDamageDealt(), with.getDamageDealt());
 	}
 

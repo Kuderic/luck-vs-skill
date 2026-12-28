@@ -52,7 +52,7 @@ public class SingleTargetSplatTest
 	public void aScythesSplatsOnOneTargetAreStillOneAttack()
 	{
 		// Its splats on one big target are counted against the one attack as before; only its arc is splash.
-		final AttackSplats scythe = AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
+		final AttackSplats scythe = ShortForms.of(ItemID.SCYTHE_OF_VITUR, false, 3, null);
 		assertEquals(3, scythe.count);
 		final AttackSplats.Burst blow = new AttackSplats.Burst(100, 101, scythe, scythe, false);
 		blow.give(101);

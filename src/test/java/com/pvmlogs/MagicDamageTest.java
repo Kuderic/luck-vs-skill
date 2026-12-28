@@ -140,7 +140,7 @@ public class MagicDamageTest
 		m.twinflame = true;
 		assertEquals(22, m.maxHit());
 		assertEquals(8, m.secondMaxHit());
-		assertEquals(30, m.attackMaxHit());
+		assertEquals(30, ShortForms.attackMaxHit(m));
 		// T-156: the 0 deals 1 (1 in 23), its second splat 0.
 		assertEquals(15.0 + 1.0 / 23, m.expectedOnHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE), DELTA);
 		// Each splat is held to a per-splat cap on its own.

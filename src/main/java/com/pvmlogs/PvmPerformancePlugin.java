@@ -23,7 +23,6 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.hiscore.HiscoreSkillType;
@@ -108,7 +107,6 @@ public class PvmPerformancePlugin extends Plugin
 	private static final String DATA = "animations.json";
 	static final Set<Integer> ANCIENT_CAST_ANIMATIONS = GameData.idSet(DATA, "ancientCastAnimations");
 	// The click the MANUAL CAST trace last described, so one click is traced once however many animations follow it.
-	private int manualCastTraced = NEVER;
 	// Casts with no projectile, waiting to be told whether they landed. Usually none or one; two only while a long-range
 	// cast is still in the air as the next goes out. A single slot let the new cast overwrite the old one's verdict, and
 	// at range the two coincide exactly.
@@ -152,9 +150,6 @@ public class PvmPerformancePlugin extends Plugin
 	private NPCManager npcManager;
 
 	// Only for the names in the EAT debug lines.
-	@Inject
-	private ItemManager itemManager;
-
 	// For the blowpipe dart remembered per account (T-015), a hidden key rather than a setting.
 	@Inject
 	private ConfigManager configManager;
@@ -536,7 +531,6 @@ public class PvmPerformancePlugin extends Plugin
 	// The last room with something in it, kept so a finished kill stays readable while the next room is still empty. See
 	// getDisplayEncounter.
 	private Encounter lastFinishedEncounter;
-	private Raid currentRaid;
 	private RaidType raidType;
 	private int raidCounter;
 
@@ -1126,27 +1120,12 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-177: the attacks scored against the core still in the air at this warden, nulled as an attack whose target died in
-	 * the air is ({@link #dropPendingSamples}): nothing expected and out of the accuracy's count, its tick still spent.
+	 * T-177: the attacks scored against the core still in the air at this warden, dropped as an attack whose target died in
+	 * the air is ({@link #dropPendingSamples}): nothing expected, its tick still spent.
 	 */
-	private int nullCoreAttacksInTheAir(int npcIndex)
+	private void nullCoreAttacksInTheAir(int npcIndex)
 	{
-		int nulled = 0;
-		for (Iterator<PendingSample> it = pendingSamples.iterator(); it.hasNext(); )
-		{
-			final PendingSample sample = it.next();
-			if (!landsNowhere(sample.npcIndex, sample.scoredNpcId, npcIndex))
-			{
-				continue;
-			}
-			it.remove();
-			nulled++;
-			if (sample.fight != null)
-			{
-				sample.fight.recordAttackNulled();
-			}
-		}
-		return nulled;
+		pendingSamples.removeIf(s -> landsNowhere(s.npcIndex, s.scoredNpcId, npcIndex));
 	}
 
 	/** T-177: whether an attack scored against {@code scoredNpcId} lands on a warden wearing {@code liveId}, core closed. */
@@ -1205,7 +1184,7 @@ public class PvmPerformancePlugin extends Plugin
 			return;
 		}
 		final long millis = System.currentTimeMillis();
-		fight.recordExtraTarget(core, millis, false, false);
+		fight.recordExtraTarget(core, millis, false);
 	}
 
 	/** T-177: the core hit a passed-on total was, five times over (wiki, Core). */
@@ -1278,9 +1257,8 @@ public class PvmPerformancePlugin extends Plugin
 		final int leftBefore = health.remaining(index, tick);
 		// T-219: a mechanic's damage is the room's even with other players there (the P3 Warden's skull, a 200 as she comes
 		// back): a boss rule says so.
-		final BossRules.RoomDamageRule mechanic = hitsplat.isOthers() && others > 0 ? mechanicRuleFor(npc, amount, leftBefore)
-			: null;
-		final HitsplatKind kind = mechanic != null ? HitsplatKind.ROOM
+		final boolean mechanic = hitsplat.isOthers() && others > 0 && mechanicRuleFor(npc, amount, leftBefore) != null;
+		final HitsplatKind kind = mechanic ? HitsplatKind.ROOM
 			: RoomDamage.kindOf(HitsplatKind.of(false, hitsplat.isOthers(), type), others);
 		switch (kind)
 		{
@@ -1303,10 +1281,6 @@ public class PvmPerformancePlugin extends Plugin
 					break;
 				}
 				fight.recordOthersDamage(amount);
-				break;
-			case ROOM:
-				// T-131: under the rule that names it.
-				fight.recordRoomDamage(amount, mechanic != null ? mechanic.name : roomSourceName(npc, amount, leftBefore));
 				break;
 			default:
 				if (othersShield(kind, others))
@@ -1386,16 +1360,6 @@ public class PvmPerformancePlugin extends Plugin
 			}
 		}
 		return null;
-	}
-
-	/** T-131: the name of the roomDamage rule a room splat on this npc fits, as RoomDamage.ruleFor picks it; null for none. */
-	private String roomSourceName(NPC npc, int amount, int leftBefore)
-	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
-		final BossRules.RoomDamageRule rule = boss == null ? null
-			: RoomDamage.ruleFor(boss.roomDamage, amount, leftBefore, state -> damageModifiers.isOpen(npc, state));
-		return rule == null ? null : rule.name;
 	}
 
 	/** T-219: the boss rule that makes another's splat on this npc the room's even with others there, or null. */
@@ -2484,16 +2448,8 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-137: the oldest unspent fall of the special energy that threw the attack which left on {@code attackOriginTick}
-	 * ({@link #specialWentOutFor}); {@link Integer#MIN_VALUE} when none.
-	 */
-	static int unspentSpecialFor(Iterable<Integer> unspent, int attackOriginTick)
-	{
-		return unspentSpecialFor(unspent, attackOriginTick, attackOriginTick);
-	}
-
-	/**
-	 * T-150: as above, by the tick the attack was thrown as well as the tick it was seen on. A projectile is seen when it
+	 * T-137: the oldest unspent fall of the special energy that threw this attack ({@link #specialWentOutFor}); {@link
+	 * Integer#MIN_VALUE} when none. T-150: by the tick it was thrown as well as the tick it was seen on. A projectile is seen when it
 	 * surfaces, the blowpipe's two ticks after its throw, past the window, while the energy fell on the throw. Two Toxic
 	 * Siphons back to back were booked as one special and one ordinary attack, the first claiming the second's fall
 	 * (the 11-01 Hydra, [48185] and [48187]; 10-28 19:46, [1566] and [1568]), and a lone one as ordinary.
@@ -3160,10 +3116,6 @@ public class PvmPerformancePlugin extends Plugin
 			if (coreClosedFor(sample.scoredNpcId, liveId) || invulnerable
 				|| WardensPhase2.poise(liveId) && health.capRemaining(npcIndex, tick()) == 0)
 			{
-				if (sample.fight != null)
-				{
-					sample.fight.recordAttackNulled();
-				}
 				i--;
 				continue;
 			}
@@ -3188,32 +3140,11 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * Throws away what was expected of attacks that never landed.
-	 *
-	 * <p>Whether the attempt goes with it depends on WHY the fight ended, and
-	 * that distinction was missing. The case this was written for is a target
-	 * that DIED while a cast of ours was in the air: the attack never got its
-	 * chance, so counting the expectation against the nought it dealt reads as
-	 * underperformance, and leaving the attempt in the denominator reads as a
-	 * miss. Both halves have to go.
-	 *
-	 * <p>A fight that merely ENDED is not that. The attack had its chance and
-	 * the answer simply arrived after the bookkeeping moved on - an ordinary
-	 * miss, in other words. Nulling those erased them from the denominator, and
-	 * a denominator missing its misses gives an accuracy above 100%: a real
-	 * export reads 81 hits against 80 attempts in one room, with 224 of 304
-	 * attacks erased. The expectation is still dropped, since nothing resolved
-	 * it, but the attempt stays.
+	 * Throws away what was expected of attacks that never landed: a target that died with one in the air, or a fight that
+	 * ended before the answer came. The attack never got its chance, so its expectation isn't held against the nought it dealt.
 	 */
-	private void dropPendingSamples(boolean died)
+	private void dropPendingSamples()
 	{
-		if (current != null && died)
-		{
-			for (int i = 0; i < pendingSamples.size(); i++)
-			{
-				current.recordAttackNulled();
-			}
-		}
 		pendingSamples.clear();
 	}
 
@@ -3337,7 +3268,7 @@ public class PvmPerformancePlugin extends Plugin
 			final WorldArea boss = targetNpc.getWorldArea();
 			final WorldArea area = npc.getWorldArea();
 			final int distance = boss == null || area == null ? -1 : boss.distanceTo(area);
-			unlistedAdds.spawned(npc.getIndex(), tick(), distance == Integer.MAX_VALUE ? -1 : distance);
+			unlistedAdds.spawned(npc.getIndex(), distance == Integer.MAX_VALUE ? -1 : distance);
 		}
 	}
 
@@ -3500,10 +3431,6 @@ public class PvmPerformancePlugin extends Plugin
 		final boolean castAnimation = isAncientCast(animation, manual);
 		final NPC castAt = castTarget();
 		final boolean stuns = stunsWith(castAt, manual);
-		if (castAnimation || manualCastTraced != combatCalc.recentManualCastTick())
-		{
-			manualCastTraced = combatCalc.recentManualCastTick();
-		}
 		if (!castAnimation || castAt == null)
 		{
 			return false;
@@ -3601,20 +3528,11 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * The tick whose figures an attack is scored with (T-065, T-078): before a
-	 * switch since its throw, that switch's; a projectile's own throw where that
-	 * tick has figures - the window it was thrown into, and where the player
-	 * stood, which its own splat may since have closed (the shot into the
-	 * Leviathan's wound); otherwise the tick it left on, as before.
-	 */
-	static int scoringTick(int beforeSwitchTick, boolean fromProjectile, boolean thrownHasFigures, int thrownTick,
-		int originTick)
-	{
-		return scoringTick(beforeSwitchTick, fromProjectile, false, thrownHasFigures, thrownTick, originTick);
-	}
-
-	/**
-	 * As above, for a melee punish too (T-086): it is scored from its throw's
+	 * The tick whose figures an attack is scored with (T-065, T-078): before a switch since its throw, that switch's; a
+	 * projectile's own throw where that tick has figures (the window it was thrown into, and where the player stood, which
+	 * its own splat may since have closed: the shot into the Leviathan's wound); otherwise the tick it left on.
+	 *
+	 * <p>A melee punish too (T-086) is scored from its throw's
 	 * row, where its one-tick window is open. Its hitsplat's tick, where the
 	 * figures of a melee blow are otherwise read, is a tick past it.
 	 */
@@ -4143,7 +4061,7 @@ public class PvmPerformancePlugin extends Plugin
 		final int full = current.getMaxHp();
 		final boolean hurt = left >= 0 && full > 0 ? left < full
 			: current.getDamageDealt() > 0;
-		return BossAway.resumable(raidType != null, false, EncounterGroup.isUnscored(current.getTargetId()),
+		return BossAway.resumable(raidType != null, EncounterGroup.isUnscored(current.getTargetId()),
 			targetDead, hurt);
 	}
 
@@ -4199,7 +4117,7 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		if (away.playerLeft)
 		{
-			current.resumeAfterTrip(to, gone);
+			current.resumeAfterTrip(to);
 			// The first overhead bar after the return says whether she is still the one left part-way down.
 			barCheckOnReturn = true;
 			returnLastSeenMillis = away.millis;
@@ -4247,12 +4165,12 @@ public class PvmPerformancePlugin extends Plugin
 			spawn, tick, unlistedAdds.bossAttackTick());
 		if (verdict == UnlistedAdds.Verdict.ADD)
 		{
-			unlistedAdds.addAttacked(npc.getIndex(), npc.getId(), tick, now);
+			unlistedAdds.addAttacked(npc.getIndex(), now);
 			return true;
 		}
 		if (verdict == UnlistedAdds.Verdict.RELEASED)
 		{
-			unlistedAdds.releasedAt(tick, now);
+			unlistedAdds.releasedAt(now);
 			finalizeFight(false, Math.max(current.getStartMillis(), unlistedAdds.switchMillis()),
 				"a different target was attacked: an add no list knows, " + UnlistedAdds.RELEASE_TICKS
 					+ " ticks with the boss unattacked");
@@ -5081,17 +4999,6 @@ public class PvmPerformancePlugin extends Plugin
 		return weaponNow == ItemID.SOULFLAME_HORN || weaponBefore == ItemID.SOULFLAME_HORN && !nowHasSpecial;
 	}
 
-	/** T-170: an item's name for the log, or its id when there is none. */
-	private String itemName(int itemId)
-	{
-		if (itemId <= 0)
-		{
-			return "nothing";
-		}
-		final net.runelite.api.ItemComposition item = itemManager == null ? null : itemManager.getItemComposition(itemId);
-		return item == null ? "item " + itemId : item.getName() + " #" + itemId;
-	}
-
 	/**
 	 * T-170: whether the combat tab showed a melee weapon on {@code tick}, where the weapon then had been held since the
 	 * tick before (the tab lags a swap by a tick); null when it can't say.
@@ -5306,7 +5213,7 @@ public class PvmPerformancePlugin extends Plugin
 		// only when it could tell of the boss's state, never one naming a player.
 		if (current != null && targetNpc != null && (event.getName() == null || event.getName().isEmpty()))
 		{
-			damageModifiers.onGameMessage(targetNpc, message, event.getType().name());
+			damageModifiers.onGameMessage(targetNpc, message);
 		}
 		if (gearBonuses.onGameMessage(message, tick()))
 		{
@@ -5997,14 +5904,9 @@ public class PvmPerformancePlugin extends Plugin
 		return shotThrownOn(tick, paidOnTick, attackDueTick, lastAttackFromProjectile ? NEVER : lastBookedThrowTick);
 	}
 
-	static int shotThrownOn(int tick, int paidOnTick, int attackDueTick)
-	{
-		return shotThrownOn(tick, paidOnTick, attackDueTick, NEVER);
-	}
-
 	/**
-	 * As above, and a drop on a tick after the last booked attack's throw is a new attack, even ahead of the due tick
-	 * (T-137): the weapon came round sooner than its speed said. At Yama a cast that killed a Void Flare was followed by
+	 * The tick an attack seen only by its XP was thrown on. A drop on a tick after the last booked attack's throw is a new
+	 * attack, even ahead of the due tick (T-137): the weapon came round sooner than its speed said. At Yama a cast that killed a Void Flare was followed by
 	 * the next cast three ticks later, not five (Scatter ashes, OSRS Wiki: Purging staff); its splat on the next flare
 	 * went unbooked, and the flare's fight read no attack ([1392] and [1462] of Eric's 18:00 log).
 	 */
@@ -6190,7 +6092,7 @@ public class PvmPerformancePlugin extends Plugin
 		damageByIndex.merge(npc.getIndex(), damage, Integer::sum);
 		health.damage(npc.getIndex(), npc.getId(), damage, tick);
 		noteElementalKill(npc, tick);
-		current.recordExtraTarget(damage, now, newTarget, landed);
+		current.recordExtraTarget(damage, now, landed);
 		if (WardensPhase2.isCore(npc.getId()))
 		{
 			coreSplatTick = tick;
@@ -6257,10 +6159,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			endRoom(currentEncounter, now);
 			currentEncounter = new Encounter(name, raidType, now);
-			if (currentRaid != null)
-			{
-				currentRaid.add(currentEncounter);
-			}
 		}
 		currentEncounter.add(fight);
 	}
@@ -6287,11 +6185,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return;
 		}
-		if (currentRaid != null)
-		{
-			currentRaid.end(now);
-			currentRaid = null;
-		}
 		// A room does not span two raids, nor a raid and the world outside it.
 		endRoom(currentEncounter, now);
 		currentEncounter = null;
@@ -6300,7 +6193,7 @@ public class PvmPerformancePlugin extends Plugin
 		deadInRaid = false;
 		if (raidType != null)
 		{
-			currentRaid = new Raid(raidType, ++raidCounter, now);
+			raidCounter++;
 		}
 	}
 
@@ -6653,7 +6546,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			// Anything still in the air never landed. Counting what it was expected to deal against the nought it dealt made a
 			// group kill read as underperformance.
-			dropPendingSamples(died);
+			dropPendingSamples();
 			// A cast still in the air when the target died is not a splash, and the fight is over either way. The charge goes
 			// with it because the server reuses NPC indices, so a respawn can wear the one it was held against.
 			castsAwaiting.clear();
@@ -6673,14 +6566,7 @@ public class PvmPerformancePlugin extends Plugin
 			// One of the room's adds died and the room goes on: only what was its own goes, and its attacks still in the air
 			// never landed, as dropPendingSamples has it for a target that died.
 			final int index = current.getTargetIndex();
-			for (Iterator<PendingSample> it = pendingSamples.iterator(); it.hasNext(); )
-			{
-				if (it.next().fight == current)
-				{
-					it.remove();
-					current.recordAttackNulled();
-				}
-			}
+			pendingSamples.removeIf(s -> s.fight == current);
 			pendingMineHits.remove(index);
 			damageByIndex.remove(index);
 			health.forget(index);
@@ -6728,10 +6614,6 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			onto.context().kc = kc;
 		}
-		else
-		{
-			onto.context().gameDurationTicks = ticks;
-		}
 		debug.log("KILL MESSAGE on %s: %s", onto.getTargetName(), kc >= 0 ? "kill count " + kc : "duration " + ticks + " ticks");
 		// T-174: the kill message on the fight still open is its boss's death, whatever the view says. At the Wardens' P3 the
 		// message came and the warden left view on the same tick ([84909] of Eric's 11-04 log, and [27395] of his 11-03):
@@ -6753,24 +6635,14 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * Which fight the game's kill message belongs to (T-110): the last fight to
-	 * end, if it ended in the last {@link #KILL_MESSAGE_MILLIS} and closed its
-	 * room, or killed a boss that stands alone; else the one still open (a
-	 * message ahead of the death); else, with none open, the last to end on its
-	 * target's death in that time, grouped or not. A grouped part's death isn't
-	 * the kill while another fight of the room is open (T-121): the 10:30 log's
-	 * kill count came as Branda fell, onto Eldric's fight, which had ended at
-	 * his fall 9 ticks before. But a grouped boss whose room closes on its loot
-	 * (the Sire, the Kraken, the Guardians) has no fight open between its death
-	 * and the loot, so a message in that gap is its own.
-	 */
-	static Fight killMessageFight(Fight lastFinished, Fight current, long now)
-	{
-		return killMessageFight(lastFinished, current, now, null);
-	}
-
-	/**
-	 * As above, and never an add's fight while the room has a boss fight
+	 * Which fight the game's kill message belongs to (T-110): the last fight to end, if it ended in the last {@link
+	 * #KILL_MESSAGE_MILLIS} and closed its room, or killed a boss that stands alone; else the one still open (a message ahead
+	 * of the death); else, with none open, the last to end on its target's death in that time, grouped or not. A grouped
+	 * part's death isn't the kill while another fight of the room is open (T-121: a kill count came as Branda fell, onto
+	 * Eldric's fight, which had ended 9 ticks before). But a grouped boss whose room closes on its loot (the Sire, the
+	 * Kraken, the Guardians) has no fight open between its death and the loot, so a message in that gap is its own.
+	 *
+	 * <p>Never an add's fight while the room has a boss fight
 	 * (T-136): {@code roomBoss}, the room's latest fight on its boss, takes a
 	 * kill message that would otherwise land on an add. At Yama a Void Flare
 	 * killed last took the kill count and the kill's duration.
@@ -6923,9 +6795,9 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/** The raid in progress, or null outside one. */
-	Raid getCurrentRaid()
+	RaidType getCurrentRaid()
 	{
-		return currentRaid;
+		return raidType;
 	}
 
 	/** Expected max hit for the current loadout/style (0 if unknown). */
@@ -7063,11 +6935,6 @@ public class PvmPerformancePlugin extends Plugin
 	SpecialAttack getSpecialAttack()
 	{
 		return specialAttack;
-	}
-
-	boolean isBoss(Fight fight)
-	{
-		return fight != null && isBossName(fight.getTargetName());
 	}
 
 	/** Whether this is a boss's name on the hiscores' list (T-027: the overlays also ask it of the room's name). */

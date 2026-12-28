@@ -81,12 +81,6 @@ final class FightTimeline
 			this.thrownTick = tick;
 		}
 
-		/** The key the panel groups rows by: the attack's name, and whether it was the special. */
-		String rowKey()
-		{
-			return special ? key + " (special)" : key;
-		}
-
 		@Override
 		public String toString()
 		{
@@ -96,23 +90,23 @@ final class FightTimeline
 	}
 
 	private final IntSupplier clock;
-	private final int startTick;
+	final int startTick;
 	private final List<Attack> attacks = new ArrayList<>();
 	// Per tick from startTick: the state, and the weapon damage, expected and variance up to and including it.
-	private byte[] states = new byte[64];
-	private int length;
+	byte[] states = new byte[64];
+	int length;
 	// Running totals, exact (the arrays are floats).
-	private int totalDamage;
-	private double totalExpected;
-	private double totalVariance;
+	int totalDamage;
+	double totalExpected;
+	double totalVariance;
 	// The expectation the plugin said the next one is for; spent by it.
 	private Attack expectFor;
 	// The splat Fight just counted, until the plugin says whose it is (attributeSplat); handed to the latest attack if the
 	// plugin never does. Splats waiting for an attack not booked yet (a melee blow books after its splat), by thrown tick.
-	private int pendingAmount;
+	int pendingAmount;
 	private boolean pendingLanded;
-	private boolean pending;
-	private final Map<Integer, int[]> waiting = new HashMap<>();
+	boolean pending;
+	final Map<Integer, int[]> waiting = new HashMap<>();
 
 	FightTimeline(IntSupplier clock)
 	{
@@ -138,13 +132,10 @@ final class FightTimeline
 		}
 	}
 
-	/** {@link Fight#recordExpected}, when it counts: for the attack the plugin named, else the latest. */
-	void expected(double mean, double damageVariance)
-	{
-		expected(mean, damageVariance, -1, -1);
-	}
-
-	/** As above, with the attack's max hit and chance to land (T-085), for the side panel's details; -1 for unknown. */
+	/**
+	 * {@link Fight#recordExpected}, when it counts: for the attack the plugin named, else the latest. With the attack's max hit
+	 * and chance to land (T-085); -1 for unknown.
+	 */
 	void expected(double mean, double damageVariance, int maxHit, double landedChance)
 	{
 		final Attack attack = expectFor != null ? expectFor : latest();
@@ -199,13 +190,10 @@ final class FightTimeline
 
 	// ---- Told by the plugin ----
 
-	/** What the attack just booked was: called right after {@link Fight#recordAttackMade}. */
-	void describeLatest(String key, int itemId, Spell spell, Style style, int thrownTick)
-	{
-		describeLatest(key, itemId, spell, style, thrownTick, 0);
-	}
-
-	/** As above, with the weapon's attack speed as thrown (T-110). */
+	/**
+	 * What the attack just booked was, with the weapon's attack speed as thrown (T-110): called right after
+	 * {@link Fight#recordAttackMade}.
+	 */
 	void describeLatest(String key, int itemId, Spell spell, Style style, int thrownTick, int speed)
 	{
 		final Attack attack = latest();
@@ -231,8 +219,7 @@ final class FightTimeline
 
 	/**
 	 * At the fight's end: every splat still waiting goes to the last attack
-	 * thrown on or before its tick (T-059). What has none stays, for
-	 * {@link #unmatched()} to report.
+	 * thrown on or before its tick (T-059).
 	 */
 	void settle()
 	{
@@ -276,14 +263,8 @@ final class FightTimeline
 		return null;
 	}
 
-	/** The attack just booked was the special: marks it and its tick. */
-	void markLatestSpecial()
-	{
-		markLatestSpecial(null);
-	}
-
 	/**
-	 * As above, named for the weapon whose special it is (T-166): a special is the weapon's, whatever the row it was scored
+	 * The attack just booked was the special: marks it and its tick, named for the weapon whose special it is (T-166): a special is the weapon's, whatever the row it was scored
 	 * from was casting. Null keeps the name it was booked with.
 	 */
 	void markLatestSpecial(String weapon)
@@ -359,44 +340,6 @@ final class FightTimeline
 		attack.biggest = Math.max(attack.biggest, amount);
 	}
 
-	/**
-	 * Weapon damage in the sums that no attack holds yet: splats waiting for an
-	 * attack's booking, or with no attack to give them to. With it, the attacks'
-	 * damage adds up to {@link #totalDamage()}.
-	 */
-	/**
-	 * The splats still waiting, as {thrown tick, damage} ({@code Integer.MIN_VALUE}
-	 * for none): logged at the fight's end as {@code TIMELINE UNMATCHED} (T-059),
-	 * so damage the Damage card can only show as "Not matched to an attack" says
-	 * where it came from.
-	 */
-	List<int[]> unmatched()
-	{
-		final List<int[]> out = new ArrayList<>();
-		for (Map.Entry<Integer, int[]> e : new TreeMap<>(waiting).entrySet())
-		{
-			if (e.getValue()[0] != 0)
-			{
-				out.add(new int[]{e.getKey(), e.getValue()[0]});
-			}
-		}
-		if (pending && pendingAmount != 0)
-		{
-			out.add(new int[]{Integer.MIN_VALUE, pendingAmount});
-		}
-		return out;
-	}
-
-	int unattributedDamage()
-	{
-		int total = pending ? pendingAmount : 0;
-		for (int[] early : waiting.values())
-		{
-			total += early[0];
-		}
-		return total;
-	}
-
 	Attack latest()
 	{
 		return attacks.isEmpty() ? null : attacks.get(attacks.size() - 1);
@@ -443,52 +386,9 @@ final class FightTimeline
 
 	// ---- Read ----
 
-	int startTick()
-	{
-		return startTick;
-	}
-
-	/** Ticks recorded, from {@link #startTick()}. */
-	int length()
-	{
-		return length;
-	}
-
-	byte stateAt(int i)
-	{
-		return i >= 0 && i < length ? states[i] : NONE;
-	}
-
-	/** Copies of the series from index {@code from}: what the panel sends a tick at a time. */
-	byte[] states(int from)
-	{
-		return Arrays.copyOfRange(states, Math.min(from, length), length);
-	}
-
 	List<Attack> attacks()
 	{
 		return Collections.unmodifiableList(attacks);
-	}
-
-	int totalDamage()
-	{
-		return totalDamage;
-	}
-
-	double totalExpected()
-	{
-		return totalExpected;
-	}
-
-	double totalVariance()
-	{
-		return totalVariance;
-	}
-
-	/** Roughly what this holds, for the store's cap: the arrays at their size, and the attacks. */
-	long approximateBytes()
-	{
-		return 64 + states.length + (long) attacks.size() * 96;
 	}
 
 	// ---- Views over several fights ----
@@ -586,7 +486,7 @@ final class FightTimeline
 	{
 		static final int CAP = 50;
 
-		private final Map<Fight, FightTimeline> byFight = new IdentityHashMap<>();
+		final Map<Fight, FightTimeline> byFight = new IdentityHashMap<>();
 		private final Deque<Fight> order = new ArrayDeque<>();
 		private IntSupplier clock = () -> 0;
 
@@ -624,21 +524,6 @@ final class FightTimeline
 		FightTimeline of(Fight fight)
 		{
 			return fight == null ? null : byFight.get(fight);
-		}
-
-		int size()
-		{
-			return byFight.size();
-		}
-
-		long approximateBytes()
-		{
-			long total = 0;
-			for (FightTimeline line : byFight.values())
-			{
-				total += line.approximateBytes();
-			}
-			return total;
 		}
 
 		void clear()

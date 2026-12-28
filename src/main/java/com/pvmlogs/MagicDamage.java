@@ -127,12 +127,6 @@ final class MagicDamage
 		return twinflame ? twinflameSecond(maxHit()) : 0;
 	}
 
-	/** The most the whole attack can deal. */
-	int attackMaxHit()
-	{
-		return maxHit() + secondMaxHit();
-	}
-
 	/**
 	 * What a successful hit deals on average: every roll from the minimum to the
 	 * max, each through the Mark and Ahrim's, each splat scaled by the target's
@@ -145,22 +139,14 @@ final class MagicDamage
 	 */
 	double expectedOnHit(double mitigation, int splatCap, int attackCap)
 	{
-		return onHit(mitigation, splatCap, attackCap).mean;
+		return onHit(mitigation, splatCap, attackCap, false).mean;
 	}
 
 	/**
-	 * A successful hit's damage as moments (T-028): the same walk as
-	 * {@link #expectedOnHit}, every roll alike, Ahrim's as a 3:1 mixture, with
-	 * each outcome's square summed beside it. The mean is that walk's, to the bit.
-	 * A rolled 0 deals as a 1 (T-156).
-	 */
-	DamageMoments onHit(double mitigation, int splatCap, int attackCap)
-	{
-		return onHit(mitigation, splatCap, attackCap, false);
-	}
-
-	/**
-	 * As above, T-226: where {@code reroll}, a splat over {@code splatCap} is rolled again from 0 to it (OSRS Wiki, Maximum
+	 * A successful hit's damage as moments (T-028): the same walk as {@link #expectedOnHit}, every roll alike, Ahrim's as a
+	 * 3:1 mixture, with each outcome's square summed beside it. A rolled 0 deals as a 1 (T-156).
+	 *
+	 * <p>T-226: where {@code reroll}, a splat over {@code splatCap} is rolled again from 0 to it (OSRS Wiki, Maximum
 	 * damage cap: Verzik's first phase, "re-rolled to 0-3 damage"), its 0 pushed up to 1 as the first roll's is, rather than
 	 * held at it.
 	 */

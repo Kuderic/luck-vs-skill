@@ -48,7 +48,7 @@ public class XpLedgerTest
 	{
 		final XpLedger ledger = new XpLedger();
 		rangedAttack(ledger, 10, 40, 1.0);
-		ledger.spend(40, 12, true);
+		ShortForms.spend(ledger, 40, 12, true);
 		assertEquals(NONE, ledger.attackTickFor(2, 13));
 		assertFalse(ledger.paidAsShot(2, 13));
 	}
@@ -74,11 +74,11 @@ public class XpLedgerTest
 		ledger.add(Skill.STRENGTH, 4 * 47);
 		ledger.add(Skill.HITPOINTS, 62);
 		ledger.close(10, NPC, 1.0, null);
-		ledger.spend(30, 11, true);
-		ledger.spend(15, 11, true);
+		ShortForms.spend(ledger, 30, 11, true);
+		ShortForms.spend(ledger, 15, 11, true);
 		assertEquals(10, ledger.attackTickFor(2, 11));
 		assertFalse("a blow's, not a shot's", ledger.paidAsShot(2, 11));
-		ledger.spend(2, 11, true);
+		ShortForms.spend(ledger, 2, 11, true);
 		assertEquals(NONE, ledger.attackTickFor(2, 11));
 	}
 
@@ -94,7 +94,7 @@ public class XpLedgerTest
 			ledger.add(Skill.STRENGTH, spec[0]);
 			ledger.add(Skill.HITPOINTS, spec[1]);
 			assertFalse("undecodable at the wrong multiplier", ledger.close(tick, NPC, 1.70, null).decoded());
-			ledger.spend(spec[2], tick + 1, true);
+			ShortForms.spend(ledger, spec[2], tick + 1, true);
 			tick += 4;
 		}
 		ledger.expire(tick + XpLedger.WINDOW_TICKS);
@@ -112,7 +112,7 @@ public class XpLedgerTest
 			ledger.add(Skill.STRENGTH, spec[0]);
 			ledger.add(Skill.HITPOINTS, spec[1]);
 			assertTrue(ledger.close(tick, NPC, 1.55, null).decoded());
-			ledger.spend(spec[2], tick + 1, true);
+			ShortForms.spend(ledger, spec[2], tick + 1, true);
 			tick += 4;
 		}
 		ledger.expire(tick + XpLedger.WINDOW_TICKS);
@@ -128,8 +128,8 @@ public class XpLedgerTest
 		for (int i = 0; i < 4; i++)
 		{
 			rangedAttack(ledger, tick, 50, 1.2);
-			ledger.spend(48, tick + 2, true);
-			ledger.spend(2, tick + 2, false);
+			ShortForms.spend(ledger, 48, tick + 2, true);
+			ShortForms.spend(ledger, 2, tick + 2, false);
 			tick += 5;
 		}
 		ledger.expire(tick + 20);
@@ -145,7 +145,7 @@ public class XpLedgerTest
 		for (int i = 0; i < 4; i++)
 		{
 			rangedAttack(ledger, tick, 50, 1.2);
-			ledger.spend(50, tick + 2, true);
+			ShortForms.spend(ledger, 50, tick + 2, true);
 			tick += 5;
 		}
 		ledger.expire(tick + 20);

@@ -31,7 +31,7 @@ public class SplashedSoulRendTest
 		// Booked on the tick after its throw, a tick's lag: it scores as the special its energy fall says it was.
 		final Deque<Integer> unspent = new ArrayDeque<>();
 		unspent.add(2586);
-		assertEquals(2586, PvmPerformancePlugin.unspentSpecialFor(unspent, 2587));
+		assertEquals(2586, ShortForms.unspentSpecialFor(unspent, 2587));
 		// Only the Eye of Ayak's special leaves nothing to book a miss by.
 		for (SpecialAttack s : SpecialAttack.values())
 		{
@@ -53,8 +53,8 @@ public class SplashedSoulRendTest
 		final Deque<Integer> unspent = new ArrayDeque<>();
 		unspent.add(2586);
 		unspent.add(2591);
-		assertEquals(2586, PvmPerformancePlugin.unspentSpecialFor(unspent, 2587));
+		assertEquals(2586, ShortForms.unspentSpecialFor(unspent, 2587));
 		unspent.remove(2586);
-		assertEquals(2591, PvmPerformancePlugin.unspentSpecialFor(unspent, 2592));
+		assertEquals(2591, ShortForms.unspentSpecialFor(unspent, 2592));
 	}
 }

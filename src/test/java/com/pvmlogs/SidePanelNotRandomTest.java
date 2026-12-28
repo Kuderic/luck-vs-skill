@@ -20,7 +20,7 @@ public class SidePanelNotRandomTest
 	@After
 	public void reset()
 	{
-		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	/** A room of one fight: {@code dealt} over {@code attacks} attacks expected {@code expected} with {@code sd} in all. */
@@ -36,14 +36,14 @@ public class SidePanelNotRandomTest
 		{
 			clock[0] = 4 * i;
 			f.recordAttackMade();
-			store.of(f).describeLatest("Twisted bow", 20997, null, FightTimeline.Style.RANGED, 4 * i);
+			ShortForms.describeLatest(store.of(f), "Twisted bow", 20997, null, FightTimeline.Style.RANGED, 4 * i);
 			f.recordExpected(60, 1, expected / attacks, sd < 0 ? -1 : sd * sd / attacks);
 			f.recordDamageDealt(dealt * (i + 1) / attacks - dealt * i / attacks, 0L, true);
 			store.of(f).attributeSplat(Integer.MIN_VALUE);
 			for (int k = 0; k < 4; k++)
 			{
 				clock[0] = 4 * i + k;
-				f.recordTickSpent();
+				ShortForms.recordTickSpent(f);
 			}
 		}
 		f.end(true, SidePanelExamples.at(14, 0) + attacks * 2400L);

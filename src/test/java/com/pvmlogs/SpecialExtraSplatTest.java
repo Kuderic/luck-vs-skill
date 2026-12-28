@@ -86,31 +86,31 @@ public class SpecialExtraSplatTest
 	{
 		final double p = 0.85;
 		// A godsword's special max: 52 x 1.1 = 57.
-		final DamageMoments m = CombatCalc.withExtraSplat(57, p, NONE, SpecialAttack.ANCIENT_GODSWORD);
+		final DamageMoments m = ShortForms.withExtraSplat(57, p, NONE, SpecialAttack.ANCIENT_GODSWORD);
 		assertMatches("AGS", landing(convolve(successful(57, NONE), fixed(25)), p), m);
 		assertEquals(p * (57 / 2.0 + 1.0 / 58 + 25), m.mean, 1e-12);
 		// Under Verzik's per-hitsplat cap of 10, the 25 is held to 10 like the hit.
 		assertMatches("AGS capped", landing(convolve(successful(57, 10), fixed(10)), p),
-			CombatCalc.withExtraSplat(57, p, 10, SpecialAttack.ANCIENT_GODSWORD));
+			ShortForms.withExtraSplat(57, p, 10, SpecialAttack.ANCIENT_GODSWORD));
 	}
 
 	@Test
 	public void saradominsLightningAddsOneToSixteenToALandedHit()
 	{
 		final double p = 0.7;
-		final DamageMoments m = CombatCalc.withExtraSplat(48, p, NONE, SpecialAttack.SARADOMIN_SWORD);
+		final DamageMoments m = ShortForms.withExtraSplat(48, p, NONE, SpecialAttack.SARADOMIN_SWORD);
 		// The lightning's 1 to 16 has no 0 to push.
 		assertMatches("SS", landing(convolve(successful(48, NONE), roll(1, 16, NONE)), p), m);
 		assertEquals(p * (24 + 1.0 / 49 + 8.5), m.mean, 1e-12);
 		assertMatches("SS capped", landing(convolve(successful(48, 10), roll(1, 16, 10)), p),
-			CombatCalc.withExtraSplat(48, p, 10, SpecialAttack.SARADOMIN_SWORD));
+			ShortForms.withExtraSplat(48, p, 10, SpecialAttack.SARADOMIN_SWORD));
 	}
 
 	@Test
 	public void theSplatCounts()
 	{
 		// The lightning is the special's second splat on the same attack: already counted.
-		assertEquals(2, AttackSplats.of(ItemID.SARADOMIN_SWORD, true, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.SARADOMIN_SWORD, true, 1, null).count);
 		assertEquals(AttackSplats.BLOOD_SACRIFICE_TICKS, AttackSplats.delayedSplatTicks(SpecialAttack.ANCIENT_GODSWORD));
 		assertEquals(-1, AttackSplats.delayedSplatTicks(SpecialAttack.SARADOMIN_SWORD));
 		assertEquals(-1, AttackSplats.delayedSplatTicks(null));
@@ -129,8 +129,8 @@ public class SpecialExtraSplatTest
 		assertEquals(Integer.MIN_VALUE, delayed.claim(7, 110, 25));
 		delayed.expect(7, 120, 25, 111);
 		delayed.prune(121);
-		assertEquals(1, delayed.size());
+		assertEquals(1, ShortForms.size(delayed));
 		delayed.prune(122);
-		assertEquals(0, delayed.size());
+		assertEquals(0, ShortForms.size(delayed));
 	}
 }

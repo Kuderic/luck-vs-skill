@@ -158,11 +158,11 @@ public class LoadoutOverlayRulesTest
 		final java.util.function.Supplier<String> build = () -> "lines " + ++built[0];
 		assertEquals("lines 1", lines.get(Arrays.asList(1000, "Vardorvis", 370), build));
 		assertEquals("lines 1", lines.get(Arrays.asList(1000, "Vardorvis", 370), build));
-		assertEquals(1, lines.builds());
+		assertEquals(1, lines.builds);
 		// A splat landing within the tick changes the key, and so does the next tick.
 		assertEquals("lines 2", lines.get(Arrays.asList(1000, "Vardorvis", 388), build));
 		assertEquals("lines 3", lines.get(Arrays.asList(1001, "Vardorvis", 388), build));
-		assertEquals(3, lines.builds());
+		assertEquals(3, lines.builds);
 	}
 
 	@Test
@@ -171,7 +171,7 @@ public class LoadoutOverlayRulesTest
 		final LoadoutOverlay.OncePerKey<String> lines = new LoadoutOverlay.OncePerKey<>();
 		assertNull(lines.get(Arrays.asList(1000), () -> null));
 		assertNull(lines.get(Arrays.asList(1000), () -> "built again"));
-		assertEquals(1, lines.builds());
+		assertEquals(1, lines.builds);
 	}
 
 	// ---- the loadout's name (T-016; T-071: a cast is its spell) ----

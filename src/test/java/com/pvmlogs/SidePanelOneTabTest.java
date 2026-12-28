@@ -36,7 +36,7 @@ public class SidePanelOneTabTest
 	private static List<String> ids(SidePanelModel.Input in)
 	{
 		final List<String> out = new ArrayList<>();
-		for (Component k : SidePanelProbe.panel(in).fightTab().getComponents())
+		for (Component k : SidePanelProbe.panel(in).fightTab.getComponents())
 		{
 			if (k instanceof SidePanelFold)
 			{

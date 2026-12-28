@@ -71,8 +71,7 @@ public class FightTimelineReplayTest
 				else if ((m = ATTACK.matcher(body)).find())
 				{
 					current.recordAttackMade();
-					r.store.of(current).describeLatest("replayed", -1, null, FightTimeline.Style.UNKNOWN,
-						Integer.parseInt(m.group(1)));
+					ShortForms.describeLatest(r.store.of(current), "replayed", -1, null, FightTimeline.Style.UNKNOWN, Integer.parseInt(m.group(1)));
 				}
 				else if ((m = SCORED.matcher(body.trim())).find())
 				{
@@ -81,7 +80,7 @@ public class FightTimelineReplayTest
 					final double variance = m.group(5) != null ? Double.parseDouble(m.group(5)) : average * average / 3;
 					if (m.group(1).equals("a SPECIAL"))
 					{
-						r.store.of(current).markLatestSpecial();
+						ShortForms.markLatestSpecial(r.store.of(current));
 					}
 					current.recordExpected(Integer.parseInt(m.group(2)), Double.parseDouble(m.group(3)), average, variance);
 				}
@@ -92,8 +91,7 @@ public class FightTimelineReplayTest
 				}
 				else if ((m = AOE.matcher(body)).find())
 				{
-					current.recordExtraTarget(Integer.parseInt(m.group(1)), 0L, Boolean.parseBoolean(m.group(2)),
-						Boolean.parseBoolean(m.group(3)));
+					current.recordExtraTarget(Integer.parseInt(m.group(1)), 0L, Boolean.parseBoolean(m.group(3)));
 				}
 				else if ((m = SPENT.matcher(body)).find())
 				{
@@ -121,28 +119,28 @@ public class FightTimelineReplayTest
 			{
 				continue;
 			}
-			final String what = log + ": " + fight.getTargetName() + " started " + line.startTick();
-			assertEquals(what + " damage", fight.getDamageDealt(), line.totalDamage());
-			assertEquals(what + " expected", fight.getSumExpectedAverageHit(), line.totalExpected(), 1e-6);
-			assertEquals(what + " variance", fight.getSumExpectedDamageVariance(), line.totalVariance(), 1e-6);
+			final String what = log + ": " + fight.getTargetName() + " started " + line.startTick;
+			assertEquals(what + " damage", fight.getDamageDealt(), line.totalDamage);
+			assertEquals(what + " expected", fight.getSumExpectedAverageHit(), line.totalExpected, 1e-6);
+			assertEquals(what + " variance", fight.getSumExpectedDamageVariance(), line.totalVariance, 1e-6);
 			int attributed = 0;
 			for (FightTimeline.Attack attack : line.attacks())
 			{
 				attributed += attack.damage;
 			}
-			assertEquals(what + " attributed", fight.getDamageDealt(), attributed + line.unattributedDamage());
+			assertEquals(what + " attributed", fight.getDamageDealt(), attributed + ShortForms.unattributedDamage(line));
 			assertEquals(what + " attacks", fight.getAttacksMade(), line.attacks().size());
 			// Every tick the fight counted has its state, one each.
 			int counted = 0;
-			for (int i = 0; i < line.length(); i++)
+			for (int i = 0; i < line.length; i++)
 			{
-				counted += line.stateAt(i) != FightTimeline.NONE ? 1 : 0;
+				counted += ShortForms.stateAt(line, i) != FightTimeline.NONE ? 1 : 0;
 			}
 			assertEquals(what + " ticks", fight.getCombatTicks(), counted);
 			checked++;
 		}
 		assertTrue(log, checked > 1);
-		assertTrue(log + " under the cap", r.store.approximateBytes() < 1_500_000);
+		assertTrue(log + " under the cap", ShortForms.approximateBytes(r.store) < 1_500_000);
 	}
 
 	@Test

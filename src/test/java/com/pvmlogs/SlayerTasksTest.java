@@ -2,8 +2,6 @@ package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -27,9 +25,9 @@ public class SlayerTasksTest
 	private static final String DERANGED = "Deranged archaeologist";
 	private static final Set<String> NONE = Collections.emptySet();
 
-	private static SlayerTasks.Verdict verdict(String task, String npc, int master, String areaName)
+	private static boolean onTask(String task, String npc, int master, String areaName)
 	{
-		return SlayerTasks.verdict(14, task, npc, 0, master, areaName, NONE);
+		return SlayerTasks.onTask(14, task, npc, master, areaName, NONE);
 	}
 
 	// --- The Deranged archaeologist ------------------------------------------------------------------------------------
@@ -40,15 +38,11 @@ public class SlayerTasksTest
 	{
 		for (int master : new int[]{0, 5, 6})
 		{
-			final SlayerTasks.Verdict v = verdict(CRAZY, DERANGED, master, null);
-			assertTrue("master " + master, v.onTask);
-			assertTrue(v.known);
+			assertTrue("master " + master, onTask(CRAZY, DERANGED, master, null));
 		}
-		assertTrue(verdict(CRAZY, DERANGED, 0, null).toString().startsWith("yes (task is Crazy Archaeologists, 14 left"));
-		assertTrue(verdict(CRAZY, DERANGED, 5, null).toString().contains("master 5"));
 		// The boss himself, of course, and in any case.
-		assertTrue(verdict(CRAZY, "Crazy archaeologist", 0, null).onTask);
-		assertTrue(SlayerTasks.counts("CRAZY ARCHAEOLOGISTS", "deranged archaeologist"));
+		assertTrue(onTask(CRAZY, "Crazy archaeologist", 0, null));
+		assertTrue(ShortForms.counts("CRAZY ARCHAEOLOGISTS", "deranged archaeologist"));
 	}
 
 	/** "unless the Wilderness is specified as the task location when given by Krystilia or Konar" (wiki). */
@@ -57,15 +51,12 @@ public class SlayerTasksTest
 	{
 		for (int master : new int[]{SlayerTasks.KRYSTILIA, SlayerTasks.KONAR})
 		{
-			final SlayerTasks.Verdict v = verdict(CRAZY, DERANGED, master, null);
-			assertFalse("master " + master, v.onTask);
-			assertTrue(v.known);
-			assertTrue(v.why, v.why.contains("not taken for it in the Wilderness"));
+			assertFalse("master " + master, onTask(CRAZY, DERANGED, master, null));
 			// The Crazy archaeologist still counts there: he lives in it.
-			assertTrue(verdict(CRAZY, "Crazy archaeologist", master, null).onTask);
+			assertTrue(onTask(CRAZY, "Crazy archaeologist", master, null));
 		}
 		// A task whose area names the Wilderness, whoever gave it.
-		assertFalse(verdict(CRAZY, DERANGED, 0, "the Wilderness").onTask);
+		assertFalse(onTask(CRAZY, DERANGED, 0, "the Wilderness"));
 		assertFalse(SlayerTasks.counts(CRAZY, DERANGED, true));
 		assertTrue(SlayerTasks.counts(CRAZY, DERANGED, false));
 		assertTrue(SlayerTasks.inWilderness(7, null));
@@ -88,12 +79,12 @@ public class SlayerTasksTest
 	@Test
 	public void wildernessBossesTakeTheirSmallerVersions()
 	{
-		assertTrue(SlayerTasks.counts("Callisto", "Artio"));
-		assertTrue(SlayerTasks.counts("Venenatis", "Spindel"));
-		assertTrue(SlayerTasks.counts("Vet'ion", "Calvar'ion"));
+		assertTrue(ShortForms.counts("Callisto", "Artio"));
+		assertTrue(ShortForms.counts("Venenatis", "Spindel"));
+		assertTrue(ShortForms.counts("Vet'ion", "Calvar'ion"));
 		// Not the other way round's neighbours.
-		assertFalse(SlayerTasks.counts("Callisto", "Spindel"));
-		assertFalse(SlayerTasks.counts("Venenatis", "Calvar'ion"));
+		assertFalse(ShortForms.counts("Callisto", "Spindel"));
+		assertFalse(ShortForms.counts("Venenatis", "Calvar'ion"));
 	}
 
 	/** The rest of the audit, each against the wiki page named beside it in {@code SlayerTasks}. */
@@ -120,31 +111,31 @@ public class SlayerTasksTest
 		{
 			for (int i = 1; i < c.length; i++)
 			{
-				assertTrue(c[0] + " / " + c[i], SlayerTasks.counts(c[0], c[i]));
+				assertTrue(c[0] + " / " + c[i], ShortForms.counts(c[0], c[i]));
 				// As an NPC's name comes, with a non-breaking space.
-				assertTrue(c[0] + " / " + c[i], SlayerTasks.counts(c[0], c[i].replace(' ', '\u00A0')));
+				assertTrue(c[0] + " / " + c[i], ShortForms.counts(c[0], c[i].replace(' ', '\u00A0')));
 			}
 		}
 		// Whole names, not parts: the Inferno's Jal-Ak is not every Jal-AkRek, but each is listed.
-		assertFalse(SlayerTasks.counts("Tzhaar", "TzHaar-Ket-Rak"));
-		assertFalse(SlayerTasks.counts("Dagannoth Kings", "Dagannoth spawn"));
+		assertFalse(ShortForms.counts("Tzhaar", "TzHaar-Ket-Rak"));
+		assertFalse(ShortForms.counts("Dagannoth Kings", "Dagannoth spawn"));
 	}
 
 	/** RuneLite spells boss tasks with "The"; the NPC has none. Either spelling of the task finds the boss. */
 	@Test
 	public void aBossTaskMatchesWithoutItsThe()
 	{
-		assertTrue(SlayerTasks.counts("The Giant Mole", "Giant Mole"));
-		assertTrue(SlayerTasks.counts("The Abyssal Sire", "Abyssal Sire"));
-		assertTrue(SlayerTasks.counts("The Maggot King", "Maggot King"));
-		assertTrue(SlayerTasks.counts("The Kalphite Queen", "Kalphite Queen"));
-		assertTrue(SlayerTasks.counts("The King Black Dragon", "King Black Dragon"));
-		assertTrue(SlayerTasks.counts("The Leviathan", "The Leviathan"));
+		assertTrue(ShortForms.counts("The Giant Mole", "Giant Mole"));
+		assertTrue(ShortForms.counts("The Abyssal Sire", "Abyssal Sire"));
+		assertTrue(ShortForms.counts("The Maggot King", "Maggot King"));
+		assertTrue(ShortForms.counts("The Kalphite Queen", "Kalphite Queen"));
+		assertTrue(ShortForms.counts("The King Black Dragon", "King Black Dragon"));
+		assertTrue(ShortForms.counts("The Leviathan", "The Leviathan"));
 		// The table's row is found from the bare name too: Dusk for the guardians, the Kraken for the kraken boss.
-		assertTrue(SlayerTasks.counts("Grotesque Guardians", "Dusk"));
-		assertTrue(SlayerTasks.counts("Cave Kraken Boss", "Kraken"));
+		assertTrue(ShortForms.counts("Grotesque Guardians", "Dusk"));
+		assertTrue(ShortForms.counts("Cave Kraken Boss", "Kraken"));
 		// "The" is a word of its own, not the start of one.
-		assertFalse(SlayerTasks.counts("The Giant Mole", "Giant Rat"));
+		assertFalse(ShortForms.counts("The Giant Mole", "Giant Rat"));
 	}
 
 	// --- TASK MISMATCH ------------------------------------------------------------------------------------------------
@@ -156,32 +147,27 @@ public class SlayerTasksTest
 		return w;
 	}
 
-	/** An NPC the table says is off task dies as the count falls: logged, and on task from then on. */
+	/** An NPC the table says is off task dies as the count falls: on task from then on. */
 	@Test
 	public void aCountFallingOnAnOffTaskNpcIsCaught()
 	{
 		final SlayerTasks.Watch w = watching("Abyssal Demons", 10);
-		assertNull(w.onCount(9, 100));
+		w.onCount(9, 100);
 		// Seen as it despawns, after its death animation. Nothing yet: an NPC the table counts may still die in the window.
-		assertNull(w.onDeath(1234, "Sire spawn", true, 104));
-		assertNull(w.onTick(110));
-		final String line = w.onTick(100 + SlayerTasks.Watch.WINDOW + 1);
-		assertNotNull(line);
-		assertTrue(line, line.startsWith("TASK MISMATCH Sire spawn (npc 1234): the Abyssal Demons task's count fell 10 -> 9"));
-		assertTrue(line, line.endsWith("counted as on task for the rest of the session"));
+		w.onDeath("Sire spawn", true, 104);
+		w.check(110);
+		w.check(100 + SlayerTasks.Watch.WINDOW + 1);
+		assertFalse(w.learned().isEmpty());
 		// Once only.
-		assertNull(w.onTick(200));
+		w.check(200);
 
-		final SlayerTasks.Verdict after = SlayerTasks.verdict(9, "Abyssal Demons", "Sire spawn", 0, 0, null, w.learned());
-		assertTrue(after.onTask);
-		assertTrue(after.known);
-		assertTrue(after.why, after.why.contains("TASK MISMATCH"));
+		assertTrue(SlayerTasks.onTask(9, "Abyssal Demons", "Sire spawn", 0, null, w.learned()));
 		// For that task only.
-		assertFalse(SlayerTasks.verdict(9, "Kalphites", "Sire spawn", 0, 0, null, w.learned()).onTask);
+		assertFalse(SlayerTasks.onTask(9, "Kalphites", "Sire spawn", 0, null, w.learned()));
 		// And the watch itself now counts its deaths as on task.
-		assertNull(w.onCount(8, 300));
-		assertNull(w.onDeath(1234, "Sire spawn", true, 303));
-		assertNull(w.onTick(400));
+		w.onCount(8, 300);
+		w.onDeath("Sire spawn", true, 303);
+		w.check(400);
 	}
 
 	/** The death can come before the count falls as well as after. */
@@ -191,29 +177,28 @@ public class SlayerTasksTest
 		final SlayerTasks.Watch w = watching(CRAZY, 14);
 		// The Wilderness version, where the table turns the Deranged archaeologist down.
 		w.noteTask(CRAZY, true, 14);
-		assertNull(w.onDeath(7806, DERANGED, true, 50));
-		assertNull(w.onCount(13, 52));
-		final String line = w.onTick(52 + SlayerTasks.Watch.WINDOW + 1);
-		assertNotNull(line);
-		assertTrue(line, line.contains("(the task is in the Wilderness)"));
+		w.onDeath(DERANGED, true, 50);
+		w.onCount(13, 52);
+		w.check(52 + SlayerTasks.Watch.WINDOW + 1);
+		assertFalse(w.learned().isEmpty());
 	}
 
-	/** The table already explains the fall: nothing to log. */
+	/** The table already explains the fall: nothing learned. */
 	@Test
 	public void anOnTaskDeathExplainsTheFall()
 	{
 		final SlayerTasks.Watch w = watching(CRAZY, 14);
-		assertNull(w.onCount(13, 100));
-		assertNull(w.onDeath(7806, DERANGED, true, 104));
-		assertNull(w.onTick(200));
+		w.onCount(13, 100);
+		w.onDeath(DERANGED, true, 104);
+		w.check(200);
 		assertTrue(w.learned().isEmpty());
 
 		// An off-task kill beside an on-task one teaches nothing either: which one counted cannot be told.
 		final SlayerTasks.Watch both = watching("Abyssal Demons", 10);
-		assertNull(both.onCount(9, 100));
-		assertNull(both.onDeath(1, "Sire spawn", true, 103));
-		assertNull(both.onDeath(2, "Abyssal demon", false, 105));
-		assertNull(both.onTick(200));
+		both.onCount(9, 100);
+		both.onDeath("Sire spawn", true, 103);
+		both.onDeath("Abyssal demon", false, 105);
+		both.check(200);
 		assertTrue(both.learned().isEmpty());
 	}
 
@@ -222,18 +207,18 @@ public class SlayerTasksTest
 	public void otherDeathsTeachNothing()
 	{
 		final SlayerTasks.Watch w = watching("Abyssal Demons", 10);
-		assertNull(w.onCount(9, 100));
+		w.onCount(9, 100);
 		// Another player's kill.
-		assertNull(w.onDeath(1, "Goblin", false, 103));
+		w.onDeath("Goblin", false, 103);
 		// Too long after.
-		assertNull(w.onDeath(2, "Hill Giant", true, 100 + SlayerTasks.Watch.WINDOW + 5));
-		assertNull(w.onTick(300));
+		w.onDeath("Hill Giant", true, 100 + SlayerTasks.Watch.WINDOW + 5);
+		w.check(300);
 		assertTrue(w.learned().isEmpty());
 
 		// A death with no fall: the count did not move, so the table was right.
 		final SlayerTasks.Watch still = watching("Abyssal Demons", 10);
-		assertNull(still.onDeath(3, "Vardorvis", true, 100));
-		assertNull(still.onTick(200));
+		still.onDeath("Vardorvis", true, 100);
+		still.check(200);
 		assertTrue(still.learned().isEmpty());
 	}
 
@@ -242,9 +227,10 @@ public class SlayerTasksTest
 	public void theLastKillStillHasTheTasksName()
 	{
 		final SlayerTasks.Watch w = watching("Abyssal Demons", 1);
-		assertNull(w.onCount(0, 100));
-		assertNull(w.onDeath(1, "Sire spawn", true, 102));
-		assertNotNull(w.onTick(200));
+		w.onCount(0, 100);
+		w.onDeath("Sire spawn", true, 102);
+		w.check(200);
+		assertFalse(w.learned().isEmpty());
 	}
 
 	/** A count going up is a new task, not a kill. */
@@ -252,9 +238,9 @@ public class SlayerTasksTest
 	public void aNewTaskIsNotAKill()
 	{
 		final SlayerTasks.Watch w = watching("Abyssal Demons", 0);
-		assertNull(w.onCount(150, 100));
-		assertNull(w.onDeath(1, "Goblin", true, 101));
-		assertNull(w.onTick(200));
+		w.onCount(150, 100);
+		w.onDeath("Goblin", true, 101);
+		w.check(200);
 		assertTrue(w.learned().isEmpty());
 	}
 
@@ -285,7 +271,7 @@ public class SlayerTasksTest
 	// A worn helmet with its name already known, as the item manager would answer it.
 	private static Loadout head(int id, String name) throws Exception
 	{
-		final Loadout gear = Loadout.worn(null, null).with(EquipmentInventorySlot.HEAD, id);
+		final Loadout gear = ShortForms.worn(null, null).with(EquipmentInventorySlot.HEAD, id);
 		final Field names = Loadout.class.getDeclaredField("names");
 		names.setAccessible(true);
 		((String[]) names.get(gear))[EquipmentInventorySlot.HEAD.getSlotIdx()] = name;

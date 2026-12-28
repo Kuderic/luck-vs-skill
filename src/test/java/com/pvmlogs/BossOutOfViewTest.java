@@ -108,12 +108,12 @@ public class BossOutOfViewTest
 		fight.recordAttackMade();
 		fight.recordDamageDealt(32, 10_000L, true);
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(54797, MOLE, 200, 11616);
+		ShortForms.setTableMaxHp(health, 54797, MOLE, 200, 11616);
 		health.damage(54797, MOLE, 32, 11623);
 		assertEquals(168, health.remaining(54797, 11623));
 		// Back after the trip, 101 ticks (about a minute) later, under 57647.
 		health.move(54797, 57647);
-		fight.resumeAfterTrip(57647, 60_600L);
+		fight.resumeAfterTrip(57647);
 		assertEquals(57647, fight.getTargetIndex());
 		assertEquals(168, health.remaining(57647, 11741));
 		assertEquals(-1, health.remaining(54797, 11741));
@@ -123,10 +123,6 @@ public class BossOutOfViewTest
 		health.damage(57647, MOLE, 118, 11827);
 		assertEquals(150, fight.getDamageDealt());
 		assertEquals(50, health.remaining(57647, 11827));
-		// The kill's time leaves the trip out.
-		fight.end(true, 200_000L);
-		assertEquals(200_000L - 60_600L, fight.durationMillis());
-		assertEquals(60_600L, fight.getAwayMillis());
 	}
 
 	@Test

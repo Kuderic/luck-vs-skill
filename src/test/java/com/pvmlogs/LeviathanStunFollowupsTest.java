@@ -97,26 +97,26 @@ public class LeviathanStunFollowupsTest
 		assertEquals(4, PvmPerformancePlugin.speedSinceLastAttack(Integer.MIN_VALUE, 600, 4));
 		// Thrown on 598, before the stun starts, it lands free of it: the 22 on 601 is no breach of a cap of 10.
 		assertTrue(names(598, 601, false, NOWHERE).isEmpty());
-		assertEquals(44, ModifierTracker.max(mods(598, 601, false, NOWHERE), 44));
+		assertEquals(44, ShortForms.max(mods(598, 601, false, NOWHERE), 44));
 		// One thrown after the stun has started is capped from the front, as before.
 		assertEquals(Collections.singletonList("stunned, from the front"), names(602, 605, false, NOWHERE));
-		assertEquals(10, ModifierTracker.max(mods(602, 605, false, NOWHERE), 44));
+		assertEquals(10, ShortForms.max(mods(602, 605, false, NOWHERE), 44));
 
 		// The wound shot, thrown on 608 from behind, landing on 610. The figures worked out on its throw's tick carry the
 		// wound: it cannot miss, and hits at least 28 of a 44 max.
 		final List<String> atThrow = names(608, 610, true, NOWHERE);
 		assertEquals(Collections.singletonList("into the wound"), atThrow);
-		assertEquals(28, ModifierTracker.damage(mods(608, 610, true, NOWHERE), 0, 44, true));
+		assertEquals(28, ShortForms.damage(mods(608, 610, true, NOWHERE), 0, 44, true));
 		assertEquals(1.0, ModifierTracker.accuracy(mods(608, 610, true, NOWHERE), 0.74), 1e-12);
 		// Its own splat closes the stun on 610, before the booking that tick: read then, the shot has no window at all.
 		tracker.onModifiersLanded(INDEX, rules(), atThrow, 610);
 		assertTrue(names(610, 612, true, NOWHERE).isEmpty());
 		// So a projectile is scored from its throw's tick, where that tick has figures.
-		assertEquals(608, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, true, 608, 610));
+		assertEquals(608, ShortForms.scoringTick(Integer.MIN_VALUE, true, true, 608, 610));
 		// Without them, the tick it left on, as before; a switch since the throw still wins; melee and casts unchanged.
-		assertEquals(610, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, false, 608, 610));
-		assertEquals(607, PvmPerformancePlugin.scoringTick(607, true, true, 608, 610));
-		assertEquals(611, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, false, true, 610, 611));
+		assertEquals(610, ShortForms.scoringTick(Integer.MIN_VALUE, true, false, 608, 610));
+		assertEquals(607, ShortForms.scoringTick(607, true, true, 608, 610));
+		assertEquals(611, ShortForms.scoringTick(Integer.MIN_VALUE, false, true, 610, 611));
 	}
 
 	@Test
@@ -124,7 +124,7 @@ public class LeviathanStunFollowupsTest
 	{
 		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 601);
 		// Thrown inside it, landing inside: capped. Landing after it: not.
-		assertEquals(10, ModifierTracker.max(mods(612, 615, false, NOWHERE), 44));
+		assertEquals(10, ShortForms.max(mods(612, 615, false, NOWHERE), 44));
 		assertTrue(names(614, 617, false, NOWHERE).isEmpty());
 		tracker.tick(616);
 		tracker.tick(617);
@@ -143,8 +143,8 @@ public class LeviathanStunFollowupsTest
 		{
 			final List<BossRules.ModifierRule> in = mods(thrown, thrown + 2, false, IN_PATHFINDER);
 			assertEquals(Collections.singletonList("pathfinder"), names(thrown, thrown + 2, false, IN_PATHFINDER));
-			assertEquals(44, ModifierTracker.max(in, 44));
-			assertEquals(8, ModifierTracker.damage(in, 0, 44, true));
+			assertEquals(44, ShortForms.max(in, 44));
+			assertEquals(8, ShortForms.damage(in, 0, 44, true));
 		}
 		// Nothing more is logged for it, not even when it would have run out.
 		tracker.tick(753);
@@ -157,7 +157,7 @@ public class LeviathanStunFollowupsTest
 	public void aStunUnderWayEndsWhenThePathfinderAppears()
 	{
 		tracker.onPlayerSpell(INDEX, rules(), Spell.SHADOW_RUSH.name(), 700);
-		assertEquals(10, ModifierTracker.max(mods(702, 705, false, NOWHERE), 44));
+		assertEquals(10, ShortForms.max(mods(702, 705, false, NOWHERE), 44));
 		pathfinderUp[0] = true;
 		tracker.tick(706);
 		assertTrue(names(706, 709, false, NOWHERE).isEmpty());
@@ -171,8 +171,8 @@ public class LeviathanStunFollowupsTest
 		// Eric's 05:01 log, [313]-[317] (shape only): Shadow Rush clicked on 313 never cast; the bow's shot thrown on 314
 		// dropped the click when it surfaced on 316. The row of 314 was worked out with the click in hand (max 14), so the
 		// shot is scored from the figures read once it was gone, as the call site passes it: not as a projectile's throw.
-		assertEquals(316, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, false, true, 314, 316));
-		assertEquals(314, PvmPerformancePlugin.scoringTick(Integer.MIN_VALUE, true, true, 314, 316));
+		assertEquals(316, ShortForms.scoringTick(Integer.MIN_VALUE, false, true, 314, 316));
+		assertEquals(314, ShortForms.scoringTick(Integer.MIN_VALUE, true, true, 314, 316));
 	}
 
 	@Test

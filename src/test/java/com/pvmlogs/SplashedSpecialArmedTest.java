@@ -91,7 +91,7 @@ public class SplashedSpecialArmedTest
 		final CombatCalc calc = bare(CombatCalc.class);
 		set(calc, "client", client);
 		set(calc, "memoTick", TICK);
-		set(calc, "memoLoadout", Loadout.worn(null, null).with(EquipmentInventorySlot.WEAPON, EYE_OF_AYAK));
+		set(calc, "memoLoadout", ShortForms.worn(null, null).with(EquipmentInventorySlot.WEAPON, EYE_OF_AYAK));
 		final PvmPerformancePlugin plugin = bare(PvmPerformancePlugin.class);
 		set(plugin, "client", client);
 		set(plugin, "combatCalc", calc);

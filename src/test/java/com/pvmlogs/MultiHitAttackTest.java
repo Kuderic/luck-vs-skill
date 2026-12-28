@@ -25,9 +25,6 @@ public class MultiHitAttackTest
 		assertEquals(1, f.getAttempts());
 		assertEquals(1, f.getHits());
 		assertEquals(40, f.getDamageDealt());
-		assertEquals(1.0, f.accuracy(), 0.0001);
-		// The average is per attack, so the whole special is one 40 damage hit.
-		assertEquals(40.0, f.averageHit(), 0.0001);
 	}
 
 	/**
@@ -60,7 +57,6 @@ public class MultiHitAttackTest
 
 		assertEquals(1, f.getAttempts());
 		assertEquals(0, f.getHits());
-		assertEquals(0.0, f.accuracy(), 0.0001);
 	}
 
 	/** A splash is an attack that landed nothing, and must not double count. */

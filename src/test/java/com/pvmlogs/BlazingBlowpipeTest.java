@@ -51,7 +51,7 @@ public class BlazingBlowpipeTest
 		final SpecialAttack s = SpecialAttack.forItem(28688);
 		assertEquals("Toxic Siphon", s.getDisplayName());
 		// Accuracy +100%: the attack roll doubled. Damage +50%: Adamant's 24 is 36.
-		assertEquals(2.0, s.getAttackRollMultiplier(), 0);
+		assertEquals(2.0, ShortForms.getAttackRollMultiplier(s), 0);
 		assertEquals(1000, s.scaleAttackRoll(500));
 		assertEquals(36, s.maxTotal(24));
 		assertFalse(s.alwaysHits());
@@ -112,7 +112,7 @@ public class BlazingBlowpipeTest
 		// The Hydra: thrown on 48185 and 48187, the energy falling on each throw, each seen two ticks on.
 		final List<Integer> drops = new ArrayList<>(Arrays.asList(48185, 48187));
 		// By the tick it was seen alone, the first claimed the second's fall, and the second found none.
-		assertEquals(48187, PvmPerformancePlugin.unspentSpecialFor(drops, 48187));
+		assertEquals(48187, ShortForms.unspentSpecialFor(drops, 48187));
 		// By its throw: each its own.
 		assertEquals(48185, PvmPerformancePlugin.unspentSpecialFor(drops, 48187, 48185));
 		drops.remove(Integer.valueOf(48185));
@@ -123,7 +123,7 @@ public class BlazingBlowpipeTest
 	public void aLoneSiphonAndTheShotBeforeIt()
 	{
 		// A lone special, seen two ticks after its throw: no longer missed.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.unspentSpecialFor(Arrays.asList(100), 102));
+		assertEquals(Integer.MIN_VALUE, ShortForms.unspentSpecialFor(Arrays.asList(100), 102));
 		assertEquals(100, PvmPerformancePlugin.unspentSpecialFor(Arrays.asList(100), 102, 100));
 		// An ordinary shot thrown on 100 and seen on 102, a special thrown on 102: the fall on 102 is the special's.
 		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.unspentSpecialFor(Arrays.asList(102), 102, 100));

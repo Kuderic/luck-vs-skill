@@ -100,7 +100,7 @@ public class SidePanelSkillWordTest
 		final Pattern signed = Pattern.compile("[+−±-]\\d");
 		for (SidePanelModel.Input in : inputs())
 		{
-			final SidePanelFold damage = SidePanelProbe.panel(in).fightTab().damage();
+			final SidePanelFold damage = SidePanelProbe.panel(in).fightTab.damage;
 			for (String part : damage.hint.split(" · "))
 			{
 				if (signed.matcher(part).find())
@@ -122,7 +122,7 @@ public class SidePanelSkillWordTest
 		assertFalse(Double.isNaN(c.luckP));
 		assertNull(c.luckTime);
 		assertFalse(c.luckWord.text.isEmpty());
-		final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab().head();
+		final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab.head;
 		final BufferedImage img = SidePanelProbe.draw(head, 1);
 		assertTrue("marker painted", head.markerX >= 0);
 		// The marker in its strength's ink, somewhere down its column.
@@ -141,7 +141,7 @@ public class SidePanelSkillWordTest
 		// No luck yet: no marker.
 		final PanelSnapshot.FightTab none = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
 		none.card.luckP = Double.NaN;
-		final SidePanelFight.Head empty = SidePanelProbe.panel(new PanelSnapshot(none)).fightTab().head();
+		final SidePanelFight.Head empty = SidePanelProbe.panel(new PanelSnapshot(none)).fightTab.head;
 		SidePanelProbe.draw(empty, 1);
 		assertEquals(-1, empty.markerX);
 	}
@@ -157,12 +157,12 @@ public class SidePanelSkillWordTest
 			{
 				clean(in.name + " " + (c.live ? "live" : "kill"), tip);
 			}
-			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
 			for (String tip : SidePanelProbe.tips(tab))
 			{
 				clean(in.name, tip);
 			}
-			clean("damage", SidePanelStyle.tip(tab.damage().tip));
+			clean("damage", SidePanelStyle.tip(tab.damage.tip));
 		}
 	}
 
@@ -221,7 +221,7 @@ public class SidePanelSkillWordTest
 	/** Every word the tab shows for this fight: drawn, and every tooltip. */
 	private static List<String> strings(SidePanelModel.Input in)
 	{
-		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
 		final List<String> out = new ArrayList<>(SidePanelProbe.drawn(tab));
 		out.addAll(SidePanelProbe.tips(tab));
 		return out;

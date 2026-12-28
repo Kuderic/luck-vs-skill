@@ -43,15 +43,15 @@ public class SuccessfulZeroDamageTest
 	public void aMaxOfTenFortyAndOne()
 	{
 		// A max of 10: 5 + 1/11, about 1.8% more; at 40, 20 + 1/41, about 0.1%.
-		final DamageMoments ten = CombatCalc.ordinaryMoments(10, 1.0, 1, NONE);
+		final DamageMoments ten = ShortForms.ordinaryMoments(10, 1.0, 1, NONE);
 		assertEquals(5 + 1.0 / 11, ten.mean, 1e-12);
 		assertEquals(0.018, ten.mean / 5 - 1, 0.001);
 		assertBruteForce(10, 1.0, NONE, ten);
-		final DamageMoments forty = CombatCalc.ordinaryMoments(40, 0.8, 1, NONE);
+		final DamageMoments forty = ShortForms.ordinaryMoments(40, 0.8, 1, NONE);
 		assertEquals(0.8 * (20 + 1.0 / 41), forty.mean, 1e-12);
 		assertBruteForce(40, 0.8, NONE, forty);
 		// A max of 1 always deals 1 when it lands: no variance but the accuracy roll's.
-		final DamageMoments one = CombatCalc.ordinaryMoments(1, 0.6, 1, NONE);
+		final DamageMoments one = ShortForms.ordinaryMoments(1, 0.6, 1, NONE);
 		assertEquals(0.6, one.mean, 1e-12);
 		assertEquals(0.6 * 0.4, one.variance(), 1e-12);
 		// The variance is less than the old roll's: the 0 and the 1 are one value now.
@@ -62,25 +62,25 @@ public class SuccessfulZeroDamageTest
 	public void aMultiHitAttackPushesEachHitsplat()
 	{
 		// A scythe's 51, 25, 12, each its own roll and its own 0.
-		final DamageMoments scythe = CombatCalc.ordinaryMoments(51, 0.7, 3, NONE);
+		final DamageMoments scythe = ShortForms.ordinaryMoments(51, 0.7, 3, NONE);
 		assertEquals(0.7 * (51 / 2.0 + 1.0 / 52 + 25 / 2.0 + 1.0 / 26 + 12 / 2.0 + 1.0 / 13), scythe.mean, 1e-12);
 		final double[] a = bruteForce(51, 0.7, NONE);
 		final double[] b = bruteForce(25, 0.7, NONE);
 		final double[] c = bruteForce(12, 0.7, NONE);
 		assertEquals(a[1] + b[1] + c[1], scythe.variance(), 1e-9);
 		// A dragon dagger's two hits, each its own.
-		final DamageMoments dds = CombatCalc.specMoments(new int[]{30, 30}, 0.65, 0, 0, NONE, false);
+		final DamageMoments dds = ShortForms.specMoments(new int[]{30, 30}, 0.65, 0, 0, NONE, false);
 		assertEquals(2 * 0.65 * (15 + 1.0 / 31), dds.mean, 1e-12);
 		// A floor above 0 has no 0: the Voidwaker's half-max floor, unchanged.
 		assertEquals(CombatCalc.cappedAverage(25, 50, NONE),
-			CombatCalc.specMoments(new int[]{50}, 1.0, 0.5, 0, NONE, false).mean, 1e-12);
+			ShortForms.specMoments(new int[]{50}, 1.0, 0.5, 0, NONE, false).mean, 1e-12);
 	}
 
 	@Test
 	public void aCappedLanding()
 	{
 		// 12 left: everything above collapses onto 12, the 0 onto 1.
-		final DamageMoments capped = CombatCalc.ordinaryMoments(46, 0.8, 1, 12);
+		final DamageMoments capped = ShortForms.ordinaryMoments(46, 0.8, 1, 12);
 		assertEquals(0.8 * (CombatCalc.cappedAverage(46, 12) + 1.0 / 47), capped.mean, 1e-12);
 		assertBruteForce(46, 0.8, 12, capped);
 		// Re-capped as it lands (LandingCap): from 35 to 25 left, the pushed roll capped at 25.
@@ -98,10 +98,10 @@ public class SuccessfulZeroDamageTest
 		max.name = "guaranteed max";
 		max.guaranteedMax = true;
 		final List<BossRules.ModifierRule> mods = Collections.singletonList(max);
-		final DamageMoments shot = ModifierTracker.moments(mods, new int[]{29}, 1.0, NONE, true);
+		final DamageMoments shot = ShortForms.moments(mods, new int[]{29}, 1.0, NONE, true);
 		assertEquals(29, shot.mean, 1e-12);
 		assertEquals(0, shot.variance(), 1e-9);
-		assertEquals(29, ModifierTracker.moments(mods, new int[]{29}, 1.0, NONE, false).mean, 1e-12);
+		assertEquals(29, ShortForms.moments(mods, new int[]{29}, 1.0, NONE, false).mean, 1e-12);
 	}
 
 	@Test
@@ -113,9 +113,9 @@ public class SuccessfulZeroDamageTest
 		poise.rollMinPercent = 15;
 		poise.rollMaxPercent = 35;
 		final List<BossRules.ModifierRule> mods = Collections.singletonList(poise);
-		assertEquals(ModifierTracker.moments(mods, new int[]{4}, 1.0, NONE, false).mean,
-			ModifierTracker.moments(mods, new int[]{4}, 1.0, NONE, true).mean, 0);
-		assertEquals(0.5, ModifierTracker.moments(mods, new int[]{4}, 1.0, NONE, true).mean, 1e-12);
+		assertEquals(ShortForms.moments(mods, new int[]{4}, 1.0, NONE, false).mean,
+			ShortForms.moments(mods, new int[]{4}, 1.0, NONE, true).mean, 0);
+		assertEquals(0.5, ShortForms.moments(mods, new int[]{4}, 1.0, NONE, true).mean, 1e-12);
 	}
 
 	@Test
@@ -126,21 +126,21 @@ public class SuccessfulZeroDamageTest
 		five.name = "x5";
 		five.multiply = new int[]{5, 1};
 		assertEquals(5 * (10 + 1.0 / 21),
-			ModifierTracker.moments(Collections.singletonList(five), new int[]{20}, 1.0, NONE, true).mean, 1e-12);
+			ShortForms.moments(Collections.singletonList(five), new int[]{20}, 1.0, NONE, true).mean, 1e-12);
 		final BossRules.ModifierRule half = new BossRules.ModifierRule();
 		half.name = "halved";
 		half.multiply = new int[]{1, 2};
 		final List<BossRules.ModifierRule> halved = Collections.singletonList(half);
-		assertEquals(ModifierTracker.moments(halved, new int[]{20}, 1.0, NONE, false).mean,
-			ModifierTracker.moments(halved, new int[]{20}, 1.0, NONE, true).mean, 1e-12);
+		assertEquals(ShortForms.moments(halved, new int[]{20}, 1.0, NONE, false).mean,
+			ShortForms.moments(halved, new int[]{20}, 1.0, NONE, true).mean, 1e-12);
 	}
 
 	@Test
 	public void nothingIsPushedWhereTheTargetsShareTakesTheOneBack()
 	{
 		// The Corporeal Beast halves after the push, so a 1 is 0 again: the calc's halved max, its roll as before.
-		assertEquals(0.8 * 20, CombatCalc.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE, false).mean, 1e-12);
-		assertEquals(0.8 * (20 + 1.0 / 41), CombatCalc.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE, true).mean,
+		assertEquals(0.8 * 20, ShortForms.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE, false).mean, 1e-12);
+		assertEquals(0.8 * (20 + 1.0 / 41), ShortForms.shapeMoments(OrdinaryShape.ONE, 40, 0.8, 1, NONE, true).mean,
 			1e-12);
 	}
 
@@ -164,6 +164,6 @@ public class SuccessfulZeroDamageTest
 		m.base = 20;
 		m.percent = 0;
 		assertEquals(10 + 1.0 / 21, m.expectedOnHit(1.0, NONE, NONE), 1e-12);
-		assertBruteForce(20, 1.0, NONE, m.onHit(1.0, NONE, NONE));
+		assertBruteForce(20, 1.0, NONE, ShortForms.onHit(m, 1.0, NONE, NONE));
 	}
 }

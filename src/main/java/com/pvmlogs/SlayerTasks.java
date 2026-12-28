@@ -31,26 +31,6 @@ import java.util.regex.Pattern;
 final class SlayerTasks
 {
 	/** On task, off task, or not knowable; with why, for the debug log. */
-	static final class Verdict
-	{
-		final boolean onTask;
-		final boolean known;
-		final String why;
-
-		Verdict(boolean onTask, boolean known, String why)
-		{
-			this.onTask = onTask;
-			this.known = known;
-			this.why = why;
-		}
-
-		@Override
-		public String toString()
-		{
-			return (known ? (onTask ? "yes" : "no") : "assumed yes") + " (" + why + ")";
-		}
-	}
-
 	// RuneLite's table, with T-090's additions from the wiki, marked where they are.
 	private static final Map<String, String[]> TARGETS;
 
@@ -122,16 +102,10 @@ final class SlayerTasks
 	}
 
 	/**
-	 * Whether an NPC of this name counts for the task, outside the Wilderness. The task's own name, made singular,
-	 * always counts; the table adds the names that do not contain it (Dusk and Dawn for gargoyles, the Kraken for
-	 * cave kraken).
+	 * Whether an NPC of this name counts for the task. The task's own name, made singular, always counts; the table adds the
+	 * names that do not contain it (Dusk and Dawn for gargoyles, the Kraken for cave kraken), but for the alternatives a
+	 * Wilderness task does not take.
 	 */
-	static boolean counts(String taskName, String npcName)
-	{
-		return counts(taskName, npcName, false);
-	}
-
-	/** As {@link #counts(String, String)}, without the alternatives a Wilderness task does not take. */
 	static boolean counts(String taskName, String npcName, boolean inWilderness)
 	{
 		if (taskName == null || taskName.isEmpty() || npcName == null)
@@ -201,59 +175,23 @@ final class SlayerTasks
 		return Pattern.compile("(?:\\s|^)" + Pattern.quote(target) + "(?:\\s|$)", Pattern.CASE_INSENSITIVE);
 	}
 
-	/** As {@link #verdict(int, String, String, int, int, String, Set)}, with no master, area name or correction known. */
-	static Verdict verdict(int count, String taskName, String npcName, int area)
-	{
-		return verdict(count, taskName, npcName, area, 0, null, Collections.emptySet());
-	}
-
 	/**
 	 * Whether the fight is on task.
 	 *
 	 * @param count    the kills left (varp SLAYER_COUNT); none means no task
 	 * @param taskName the task's name from the game's tables, or null if they could not be read
-	 * @param area     Konar's assigned area (varp SLAYER_AREA), 0 for none
 	 * @param master   who gave the task (varbit SLAYER_MASTER), 0 when not known
 	 * @param areaName the area's name from the game's SlayerArea table, or null
 	 * @param learned  NPC names, lower case, the game has counted for this task although the table said no: see
 	 *                 {@link Watch}
 	 */
-	static Verdict verdict(int count, String taskName, String npcName, int area, int master, String areaName,
-		Set<String> learned)
+	static boolean onTask(int count, String taskName, String npcName, int master, String areaName, Set<String> learned)
 	{
-		if (count <= 0)
-		{
-			return new Verdict(false, true, "no slayer task");
-		}
-		if (taskName == null)
-		{
-			// The tables could not be read: assume on task, as the old setting's default did.
-			return new Verdict(true, false, "task with " + count + " left, its name could not be read");
-		}
-		String task = "task is " + taskName + ", " + count + " left" + (master > 0 ? ", master " + master : "");
-		if (npcName != null && learned.contains(learnedKey(taskName, npcName)))
-		{
-			return new Verdict(true, true, task + "; the game counted this NPC for it earlier (TASK MISMATCH)");
-		}
-		boolean wilderness = inWilderness(master, areaName);
-		if (!counts(taskName, npcName, wilderness))
-		{
-			if (wilderness && counts(taskName, npcName, false))
-			{
-				return new Verdict(false, true, task + "; " + npcName + " is not taken for it in the Wilderness");
-			}
-			return new Verdict(false, true, task);
-		}
-		if (area > 0)
-		{
-			// Konar's tasks count only in her assigned area, which is not checked here.
-			return new Verdict(true, false, task + ", in Konar's area " + area
-				+ (areaName != null ? " (" + areaName + ")" : "") + ", location not checked");
-		}
-		return new Verdict(true, true, task);
+		return count > 0 && (taskName == null || npcName != null && learned.contains(learnedKey(taskName, npcName))
+			|| counts(taskName, npcName, inWilderness(master, areaName)));
 	}
 
-	// What a TASK MISMATCH learns: the NPC, for this task only.
+	// What a correction learns: the NPC, for this task only.
 	private static String learnedKey(String taskName, String npcName)
 	{
 		return key(taskName) + "|" + npcName.replace(' ', ' ').toLowerCase(Locale.ROOT);
@@ -261,7 +199,7 @@ final class SlayerTasks
 
 	/**
 	 * The game's own check on the table (T-090): when the task's count falls as an NPC the table said was off task
-	 * dies, the table was wrong. The NPC is logged as a TASK MISMATCH and counts as on task for the rest of the session.
+	 * dies, the table was wrong. The NPC counts as on task for the rest of the session.
 	 * <p>
 	 * The count falling and the death are matched within {@link #WINDOW} ticks of each other, either way round: the
 	 * death is seen when the NPC despawns, after its death animation, and which tick the count falls on is not in a log.
@@ -274,15 +212,13 @@ final class SlayerTasks
 
 		private static final class Death
 		{
-			final int npcId;
 			final String name;
 			final boolean mine;
 			final boolean onTask;
 			final int tick;
 
-			Death(int npcId, String name, boolean mine, boolean onTask, int tick)
+			Death(String name, boolean mine, boolean onTask, int tick)
 			{
-				this.npcId = npcId;
 				this.name = name;
 				this.mine = mine;
 				this.onTask = onTask;
@@ -297,20 +233,7 @@ final class SlayerTasks
 		private int count;
 		// A fall in the count not yet put down to a death.
 		private int fallTick = Integer.MIN_VALUE;
-		private int fallFrom;
-		private int fallTo;
 		private String fallTask;
-		private boolean fallWilderness;
-
-		/**
-		 * A tick gone by: a fall the window has closed on is settled here when no event came after it.
-		 *
-		 * @return the TASK MISMATCH line, or null
-		 */
-		String onTick(int tick)
-		{
-			return check(tick);
-		}
 
 		/** The NPC names, by task, the game has corrected the table on. */
 		Set<String> learned()
@@ -337,45 +260,38 @@ final class SlayerTasks
 
 		/**
 		 * The kills left, as varp SLAYER_COUNT now reads.
-		 *
-		 * @return the TASK MISMATCH line, or null
 		 */
-		String onCount(int newCount, int tick)
+		void onCount(int newCount, int tick)
 		{
 			int was = count;
 			count = newCount;
 			if (was > 0 && newCount < was && taskName != null)
 			{
 				fallTick = tick;
-				fallFrom = was;
-				fallTo = newCount;
 				fallTask = taskName;
-				fallWilderness = wilderness;
-				return check(tick);
+				check(tick);
 			}
-			return null;
 		}
 
 		/**
 		 * An NPC died (seen as it despawns dead).
 		 *
 		 * @param mine whether it was the player's fight's target
-		 * @return the TASK MISMATCH line, or null
 		 */
-		String onDeath(int npcId, String name, boolean mine, int tick)
+		void onDeath(String name, boolean mine, int tick)
 		{
 			if (name == null)
 			{
-				return null;
+				return;
 			}
 			String task = taskName;
 			boolean onTask = task != null && (counts(task, name, wilderness)
 				|| learned.contains(learnedKey(task, name)));
-			deaths.addLast(new Death(npcId, name, mine, onTask, tick));
-			return check(tick);
+			deaths.addLast(new Death(name, mine, onTask, tick));
+			check(tick);
 		}
 
-		private String check(int now)
+		void check(int now)
 		{
 			// Kept while they could still be put to a fall: the window either side of it, or of now.
 			final int oldest = fallTick == Integer.MIN_VALUE ? now - WINDOW : Math.min(now, fallTick) - WINDOW;
@@ -385,7 +301,7 @@ final class SlayerTasks
 			}
 			if (fallTick == Integer.MIN_VALUE)
 			{
-				return null;
+				return;
 			}
 			Death offTask = null;
 			for (Death d : deaths)
@@ -399,7 +315,7 @@ final class SlayerTasks
 					// The table already explains the fall.
 					fallTick = Integer.MIN_VALUE;
 					deaths.remove(d);
-					return null;
+					return;
 				}
 				if (d.mine && offTask == null)
 				{
@@ -412,26 +328,16 @@ final class SlayerTasks
 				{
 					fallTick = Integer.MIN_VALUE;
 				}
-				return null;
+				return;
 			}
 			// Only once the window has closed with no NPC the table counts dying in it: the on-task death may still come.
 			if (now - fallTick <= WINDOW && now - offTask.tick <= WINDOW)
 			{
-				return null;
+				return;
 			}
 			fallTick = Integer.MIN_VALUE;
 			deaths.remove(offTask);
 			learned.add(learnedKey(fallTask, offTask.name));
-			return "TASK MISMATCH " + offTask.name + " (npc " + offTask.npcId + "): the " + fallTask + " task's count fell "
-				+ fallFrom + " -> " + fallTo + " as it died, but the table says it does not count"
-				+ (fallWilderness ? " (the task is in the Wilderness)" : "")
-				+ "; counted as on task for the rest of the session";
 		}
-	}
-
-	/** How many tasks the table knows, for the tests. */
-	static int size()
-	{
-		return TARGETS.size();
 	}
 }

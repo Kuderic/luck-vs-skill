@@ -170,12 +170,12 @@ public class ShadowCastStunTest
 		{
 			final List<BossRules.ModifierRule> wound = tracker.applying(INDEX, rules, LEVI, "RANGED", landing, true, nowhere);
 			assertEquals(Collections.singletonList("into the wound"), names(wound));
-			assertEquals(28, ModifierTracker.damage(wound, 0, 44, true));
+			assertEquals(28, ShortForms.damage(wound, 0, 44, true));
 			assertEquals(1.0, ModifierTracker.accuracy(wound, 0.4), 1e-12);
 		}
 		assertTrue(tracker.applying(INDEX, rules, LEVI, "RANGED", lands + 15, true, nowhere).isEmpty());
 		// From the front it is capped at 10.
-		assertEquals(10, ModifierTracker.max(tracker.applying(INDEX, rules, LEVI, "RANGED", lands + 3, false, nowhere), 44));
+		assertEquals(10, ShortForms.max(tracker.applying(INDEX, rules, LEVI, "RANGED", lands + 3, false, nowhere), 44));
 	}
 
 	@Test

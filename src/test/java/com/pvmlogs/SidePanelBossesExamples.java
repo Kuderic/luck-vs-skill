@@ -40,7 +40,7 @@ final class SidePanelBossesExamples
 			f.recordExpected(45, 0.6, 14, 180);
 			for (int k = 0; k < 3; k++)
 			{
-				f.recordTickSpent();
+				ShortForms.recordTickSpent(f);
 			}
 		}
 		f.recordDamageDealt(damage, start + attacks * 2400L, true);

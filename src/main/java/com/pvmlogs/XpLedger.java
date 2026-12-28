@@ -129,7 +129,6 @@ class XpLedger
 			final double perPoint = gains[DEFENCE] > 0 ? 4.0 / 3.0 : 2.0;
 			return gains[MAGIC] - perPoint * highest * multiplier;
 		}
-
 	}
 
 	/** One skill's gain, from StatChanged or a fake drop, on the tick it arrived. */
@@ -596,17 +595,8 @@ class XpLedger
 	}
 
 	/**
-	 * Spends a splat the player is taken to have dealt. {@code certain} says it
-	 * could only have been theirs, which is what the calibration may learn from.
-	 * A zero carries no damage and pays nothing, so it is left out.
-	 */
-	void spend(int amount, int tick, boolean certain)
-	{
-		spend(amount, tick, certain, -1);
-	}
-
-	/**
-	 * As above, for a splat on npc {@code npcId} (T-092): an attack decoded for
+	 * Spends a splat the player is taken to have dealt. {@code certain} says it could only have been theirs, which is what
+	 * the calibration may learn from. A zero pays nothing, so it is left out. {@code npcId} (T-092): an attack decoded for
 	 * another npc that takes any of it is marked mixed, and neither checks nor
 	 * calibrates. -1 for an npc not known.
 	 */

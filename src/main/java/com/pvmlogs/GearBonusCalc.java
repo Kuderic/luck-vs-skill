@@ -2,12 +2,8 @@ package com.pvmlogs;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -24,7 +20,6 @@ import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
 import static com.pvmlogs.GearBonus.NONE;
 import static com.pvmlogs.GearBonus.of;
@@ -915,11 +910,6 @@ class GearBonusCalc
 	{
 		mark.faded();
 		charge.faded();
-	}
-
-	boolean hasMarkOfDarkness()
-	{
-		return mark.isUp();
 	}
 
 	// T-139: the tick the Mark's own message was last seen, so the fallback doesn't take the same cast again.

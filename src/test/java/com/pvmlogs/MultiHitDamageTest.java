@@ -89,14 +89,14 @@ public class MultiHitDamageTest
 		// Torag's hammers, the blades, temotli and tecpatls: "45 -> 22 + 23", each its own accuracy roll.
 		assertArrayEquals(new int[]{22, 23}, CombatCalc.shapeMaxima(OrdinaryShape.SPLIT, 45, 1));
 		final double p = 0.7;
-		final DamageMoments m = CombatCalc.shapeMoments(OrdinaryShape.SPLIT, 45, p, 1, NONE);
+		final DamageMoments m = ShortForms.shapeMoments(OrdinaryShape.SPLIT, 45, p, 1, NONE);
 		assertMatches("split", convolve(landing(roll(22, NONE), p), landing(roll(23, NONE), p)), m);
 		// The same average as one roll to 45; a narrower spread.
 		assertEquals(p * (45 / 2.0 + 1.0 / 23 + 1.0 / 24), m.mean, 1e-12);
-		assertTrue(m.variance() < CombatCalc.shapeMoments(OrdinaryShape.ONE, 45, p, 1, NONE).variance());
+		assertTrue(m.variance() < ShortForms.shapeMoments(OrdinaryShape.ONE, 45, p, 1, NONE).variance());
 		// Each half held to the cap on its own.
 		assertMatches("split capped", convolve(landing(roll(22, 15), p), landing(roll(23, 15), p)),
-			CombatCalc.shapeMoments(OrdinaryShape.SPLIT, 45, p, 1, 15));
+			ShortForms.shapeMoments(OrdinaryShape.SPLIT, 45, p, 1, 15));
 		assertEquals(1 - 0.3 * 0.3, CombatCalc.shapeLandChance(OrdinaryShape.SPLIT, p, 1), 1e-12);
 	}
 
@@ -106,7 +106,7 @@ public class MultiHitDamageTest
 		// "41 splits into 20 and 21"; "the second accuracy check is guaranteed to fail if the first one failed".
 		assertArrayEquals(new int[]{20, 21}, CombatCalc.shapeMaxima(OrdinaryShape.MACUAHUITL, 41, 1));
 		final double p = 0.7;
-		final DamageMoments m = CombatCalc.shapeMoments(OrdinaryShape.MACUAHUITL, 41, p, 1, NONE);
+		final DamageMoments m = ShortForms.shapeMoments(OrdinaryShape.MACUAHUITL, 41, p, 1, NONE);
 		// B1 (Y1 + B2 Y2): with chance 1 - p nothing; else the first roll plus a second that lands with p.
 		final double[] landed = convolve(roll(20, NONE), landing(roll(21, NONE), p));
 		assertMatches("macuahuitl", landing(landed, p), m);
@@ -121,7 +121,7 @@ public class MultiHitDamageTest
 	{
 		assertArrayEquals(new int[]{38, 38}, CombatCalc.shapeMaxima(OrdinaryShape.TWO_FULL, 38, 1));
 		final double p = 0.6;
-		final DamageMoments m = CombatCalc.shapeMoments(OrdinaryShape.TWO_FULL, 38, p, 1, NONE);
+		final DamageMoments m = ShortForms.shapeMoments(OrdinaryShape.TWO_FULL, 38, p, 1, NONE);
 		final double[] arrow = landing(roll(38, NONE), p);
 		assertMatches("dark bow", convolve(arrow, arrow), m);
 		// Twice the one roll master expected.
@@ -137,20 +137,20 @@ public class MultiHitDamageTest
 		final double p = 0.65;
 		final double[] thrown = landing(roll(30, NONE), p);
 		assertMatches("charged", convolve(thrown, thrown),
-			CombatCalc.shapeMoments(OrdinaryShape.TWO_THREE_QUARTERS, 40, p, 1, NONE));
-		assertMatches("uncharged", thrown, CombatCalc.shapeMoments(OrdinaryShape.THREE_QUARTERS, 40, p, 1, NONE));
+			ShortForms.shapeMoments(OrdinaryShape.TWO_THREE_QUARTERS, 40, p, 1, NONE));
+		assertMatches("uncharged", thrown, ShortForms.shapeMoments(OrdinaryShape.THREE_QUARTERS, 40, p, 1, NONE));
 		assertMatches("charged capped", convolve(landing(roll(30, 12), p), landing(roll(30, 12), p)),
-			CombatCalc.shapeMoments(OrdinaryShape.TWO_THREE_QUARTERS, 40, p, 1, 12));
+			ShortForms.shapeMoments(OrdinaryShape.TWO_THREE_QUARTERS, 40, p, 1, 12));
 	}
 
 	@Test
 	public void theScytheAndASingleHitAreAsBefore()
 	{
-		assertEquals(CombatCalc.ordinaryMoments(51, 0.7, 3, NONE).mean,
-			CombatCalc.shapeMoments(OrdinaryShape.SCYTHE, 51, 0.7, 3, NONE).mean, 0);
+		assertEquals(ShortForms.ordinaryMoments(51, 0.7, 3, NONE).mean,
+			ShortForms.shapeMoments(OrdinaryShape.SCYTHE, 51, 0.7, 3, NONE).mean, 0);
 		assertArrayEquals(new int[]{51, 25, 12}, CombatCalc.shapeMaxima(OrdinaryShape.SCYTHE, 51, 3));
-		assertEquals(CombatCalc.ordinaryMoments(46, 0.7, 1, NONE).mean,
-			CombatCalc.shapeMoments(OrdinaryShape.ONE, 46, 0.7, 1, NONE).mean, 0);
+		assertEquals(ShortForms.ordinaryMoments(46, 0.7, 1, NONE).mean,
+			ShortForms.shapeMoments(OrdinaryShape.ONE, 46, 0.7, 1, NONE).mean, 0);
 	}
 
 	// ---- Specials ----
@@ -194,9 +194,9 @@ public class MultiHitDamageTest
 		assertArrayEquals(new int[]{47}, spec.hitMaxima(38));
 		assertTrue(spec.splitsMaxInTwo());
 		assertEquals(2, spec.hits());
-		assertEquals(1.25, spec.getAttackRollMultiplier(), 0);
+		assertEquals(1.25, ShortForms.getAttackRollMultiplier(spec), 0);
 		final double p = 0.8;
-		final DamageMoments m = CombatCalc.specMoments(new int[]{23, 24}, p, 0, 0, NONE, false);
+		final DamageMoments m = ShortForms.specMoments(new int[]{23, 24}, p, 0, 0, NONE, false);
 		assertMatches("blood infusion", convolve(landing(roll(23, NONE), p), landing(roll(24, NONE), p)), m);
 	}
 
@@ -206,7 +206,7 @@ public class MultiHitDamageTest
 		final SpecialAttack spec = SpecialAttack.forItem(ItemID.INFERNAL_TECPATL);
 		assertEquals(SpecialAttack.INFERNAL_TECPATL, spec);
 		assertEquals(4, spec.hits());
-		assertEquals(1.25, spec.getAttackRollMultiplier(), 0);
+		assertEquals(1.25, ShortForms.getAttackRollMultiplier(spec), 0);
 		assertArrayEquals(new int[]{50}, spec.hitMaxima(40));
 		assertEquals(50, spec.maxTotal(40));
 	}
@@ -219,23 +219,23 @@ public class MultiHitDamageTest
 		assertEquals(2, AttackSplats.of(ItemID.DINHS_BULWARK, true, 1, null, true).count);
 		assertEquals(1, AttackSplats.of(ItemID.DINHS_BULWARK, true, 1, null, false).count);
 		// The four-argument form keeps the upper bound the replays were written against.
-		assertEquals(2, AttackSplats.of(ItemID.DINHS_BULWARK, true, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.DINHS_BULWARK, true, 1, null).count);
 	}
 
 	@Test
 	public void theSplatCountsTheModelsAgreeWith()
 	{
 		// Torag's hammers do hit twice in Old School (wiki: "two independently rolled hits per attack").
-		assertEquals(2, AttackSplats.of(ItemID.BARROWS_TORAG_WEAPON, false, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.BARROWS_TORAG_WEAPON, false, 1, null).count);
 		assertTrue(AttackSplats.splitsMaxInTwo(ItemID.BARROWS_TORAG_WEAPON_50));
 		assertTrue(AttackSplats.splitsMaxInTwo(ItemID.INFERNAL_TECPATL));
 		assertTrue(AttackSplats.isMacuahuitl(ItemID.BR_DUAL_MACUAHUITL));
-		assertEquals(4, AttackSplats.of(ItemID.INFERNAL_TECPATL, true, 1, null).count);
-		assertEquals(2, AttackSplats.of(ItemID.TONALZTICS_OF_RALOS_CHARGED, false, 1, null).count);
-		assertEquals(1, AttackSplats.of(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, false, 1, null).count);
+		assertEquals(4, ShortForms.of(ItemID.INFERNAL_TECPATL, true, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.TONALZTICS_OF_RALOS_CHARGED, false, 1, null).count);
+		assertEquals(1, ShortForms.of(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, false, 1, null).count);
 		// The twinflame staff's count follows the same rule as its second hit's damage.
-		assertEquals(2, AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_WAVE).count);
-		assertEquals(1, AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_SURGE).count);
-		assertEquals(1, AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_STRIKE).count);
+		assertEquals(2, ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_WAVE).count);
+		assertEquals(1, ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_SURGE).count);
+		assertEquals(1, ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, Spell.FIRE_STRIKE).count);
 	}
 }

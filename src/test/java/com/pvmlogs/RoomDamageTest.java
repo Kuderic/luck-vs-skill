@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
@@ -47,11 +48,7 @@ public class RoomDamageTest
 	private static HitsplatKind splat(Fight fight, TargetHealth health, int amount, int otherPlayers, int tick)
 	{
 		final HitsplatKind kind = RoomDamage.kindOf(HitsplatKind.of(false, true, TYPE_OTHERS), otherPlayers);
-		if (kind == HitsplatKind.ROOM)
-		{
-			fight.recordRoomDamage(amount);
-		}
-		else if (kind == HitsplatKind.OTHER_PLAYER)
+		if (kind == HitsplatKind.OTHER_PLAYER)
 		{
 			fight.recordOthersDamage(amount);
 		}
@@ -78,19 +75,16 @@ public class RoomDamageTest
 	private static TargetHealth health(int taken)
 	{
 		final TargetHealth h = new TargetHealth();
-		h.setTableMaxHp(INDEX, ARAXXOR, 1020, 100);
+		ShortForms.setTableMaxHp(h, INDEX, ARAXXOR, 1020, 100);
 		h.damage(INDEX, ARAXXOR, taken, 100);
 		return h;
 	}
 
-	/** The fight as saved, less the room's total and its split: what is left is the player's numbers and the others'. */
-	private static JsonObject withoutRoom(Fight f)
+	/** The fight's fields: the player's numbers and the others'. */
+	private static JsonObject fields(Fight f)
 	{
 		final Gson gson = new Gson();
 		final JsonObject o = gson.toJsonTree(f).getAsJsonObject();
-		o.remove("roomDamage");
-		// T-131: and its split by source.
-		o.remove("roomDamageBySource");
 		return o;
 	}
 
@@ -98,15 +92,14 @@ public class RoomDamageTest
 	public void anExplosionOnASoloKillIsTheRooms()
 	{
 		final Fight fight = playersAttacks();
-		final JsonObject before = withoutRoom(fight);
+		final JsonObject before = fields(fight);
 		final TargetHealth health = health(300);
 		assertEquals(720, health.remaining(INDEX, 101));
 
 		assertEquals(HitsplatKind.ROOM, splat(fight, health, 80, 0, 101));
-		assertEquals(80, fight.getRoomDamage());
 		assertEquals(0, fight.getOthersDamage());
 		// The player's numbers are as they were: damage, expected, luck, DPS all come from these fields.
-		assertEquals(before, withoutRoom(fight));
+		assertEquals(before, fields(fight));
 		assertEquals(300, fight.getDamageDealt());
 		// It takes his hitpoints down, so the next attack's expected damage is capped at what is left.
 		assertEquals(640, health.remaining(INDEX, 101));
@@ -120,7 +113,6 @@ public class RoomDamageTest
 		final TargetHealth health = health(300);
 		assertEquals(HitsplatKind.OTHER_PLAYER, splat(fight, health, 80, 1, 101));
 		assertEquals(80, fight.getOthersDamage());
-		assertEquals(0, fight.getRoomDamage());
 		assertEquals(640, health.remaining(INDEX, 101));
 	}
 
@@ -143,16 +135,15 @@ public class RoomDamageTest
 	public void hisOwnCleaveOnceEnraged()
 	{
 		final Fight fight = playersAttacks();
-		final JsonObject before = withoutRoom(fight);
+		final JsonObject before = fields(fight);
 		final TargetHealth health = health(800);
 		int tick = 101;
 		for (int amount = 8; amount <= 12; amount++)
 		{
 			assertEquals(HitsplatKind.ROOM, splat(fight, health, amount, 0, tick++));
 		}
-		assertEquals(50, fight.getRoomDamage());
 		assertEquals(0, fight.getOthersDamage());
-		assertEquals(before, withoutRoom(fight));
+		assertEquals(before, fields(fight));
 		assertEquals(220 - 50, health.remaining(INDEX, tick));
 		// Not enraged, an 8-12 isn't his cleave, but with no other player it's still the room's.
 		assertEquals(HitsplatKind.ROOM, RoomDamage.kindOf(HitsplatKind.OTHER_PLAYER, 0));
@@ -163,39 +154,23 @@ public class RoomDamageTest
 	{
 		// [1021] of the 21:20 log: a 56 with 56 left, the explosion's 80 capped by the hitpoints he had (Araxyte Betrayal).
 		final Fight fight = playersAttacks();
-		final JsonObject before = withoutRoom(fight);
+		final JsonObject before = fields(fight);
 		final TargetHealth health = health(1020 - 56);
 		assertEquals(HitsplatKind.ROOM, splat(fight, health, 56, 0, 101));
 		assertEquals(0, health.remaining(INDEX, 101));
 		// The kill is still the player's: none of their numbers move, and it reads solo.
 		fight.end(true, 60_000L);
-		assertEquals(before.get("damageDealt"), withoutRoom(fight).get("damageDealt"));
+		assertEquals(before.get("damageDealt"), fields(fight).get("damageDealt"));
 		assertEquals(300, fight.getDamageDealt());
-		assertEquals(56, fight.getRoomDamage());
 		assertEquals(0, fight.getOthersDamage());
-	}
-
-	@Test
-	public void anOldFileLoadsWithNoRoomDamage()
-	{
-		final Gson gson = new Gson();
-		final Fight saved = playersAttacks();
-		saved.recordOthersDamage(80);
-		final JsonObject json = gson.toJsonTree(saved).getAsJsonObject();
-		json.remove("roomDamage");
-		final Fight[] loaded = gson.fromJson("[" + json + "]", Fight[].class);
-		assertEquals(0, loaded[0].getRoomDamage());
-		// Left as saved: before T-106 the room's damage was in othersDamage, and it isn't moved.
-		assertEquals(80, loaded[0].getOthersDamage());
-		assertEquals(300, loaded[0].getDamageDealt());
 	}
 
 	@Test
 	public void eachRuleHasASource()
 	{
+		ShortForms.sources("roomDamage").forEach((boss, sources) -> assertFalse(boss, sources.contains(null)));
 		for (BossRules.RoomDamageRule r : araxxor)
 		{
-			assertNotNull(r.name, r.source);
 			assertEquals(r.name, 2, r.amounts.length);
 			assertTrue(r.name, r.amounts[0] > 0 && r.amounts[0] <= r.amounts[1]);
 		}

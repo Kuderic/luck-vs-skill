@@ -186,7 +186,7 @@ public class DamageMomentsTest
 	{
 		final double p = 0.72;
 		final int max = 46;
-		final DamageMoments m = CombatCalc.ordinaryMoments(max, p, 1, Integer.MAX_VALUE);
+		final DamageMoments m = ShortForms.ordinaryMoments(max, p, 1, Integer.MAX_VALUE);
 		// T-156: max/2, and the 0's 1 in max + 1 dealing 1.
 		assertEquals(p * (max / 2.0 + 1.0 / (max + 1)), m.mean, 1e-12);
 		assertMatches("ordinary", landing(successful(0, max, Integer.MAX_VALUE), p), m);
@@ -199,10 +199,10 @@ public class DamageMomentsTest
 		final double p = 0.8;
 		final int max = 46;
 		final int cap = 12;
-		final DamageMoments m = CombatCalc.ordinaryMoments(max, p, 1, cap);
+		final DamageMoments m = ShortForms.ordinaryMoments(max, p, 1, cap);
 		assertEquals(p * (CombatCalc.cappedAverage(max, cap) + 1.0 / (max + 1)), m.mean, 1e-12);
 		assertMatches("capped", landing(successful(0, max, cap), p), m);
-		assertTrue(m.variance() < CombatCalc.ordinaryMoments(max, p, 1, Integer.MAX_VALUE).variance());
+		assertTrue(m.variance() < ShortForms.ordinaryMoments(max, p, 1, Integer.MAX_VALUE).variance());
 	}
 
 	@Test
@@ -210,14 +210,14 @@ public class DamageMomentsTest
 	{
 		// Three hits on a 3x3, each its own accuracy and damage roll, the max halving rounded down: 51, 25, 12.
 		final double p = 0.7;
-		final DamageMoments m = CombatCalc.ordinaryMoments(51, p, 3, Integer.MAX_VALUE);
+		final DamageMoments m = ShortForms.ordinaryMoments(51, p, 3, Integer.MAX_VALUE);
 		// T-156: each hit's own 0 pushed up to 1.
 		assertEquals(p * (51 / 2.0 + 1.0 / 52) + p * (25 / 2.0 + 1.0 / 26) + p * (12 / 2.0 + 1.0 / 13), m.mean, 1e-12);
 		final double[] pmf = convolve(convolve(landing(successful(0, 51, Integer.MAX_VALUE), p),
 			landing(successful(0, 25, Integer.MAX_VALUE), p)), landing(successful(0, 12, Integer.MAX_VALUE), p));
 		assertMatches("scythe", pmf, m);
 		// Capped, each hitsplat is capped on its own, as the average has always had it.
-		final DamageMoments capped = CombatCalc.ordinaryMoments(51, p, 3, 20);
+		final DamageMoments capped = ShortForms.ordinaryMoments(51, p, 3, 20);
 		final double[] cappedPmf = convolve(convolve(landing(successful(0, 51, 20), p), landing(successful(0, 25, 20), p)),
 			landing(successful(0, 12, 20), p));
 		assertMatches("capped scythe", cappedPmf, capped);
@@ -230,7 +230,7 @@ public class DamageMomentsTest
 		final double proc = 0.066;
 		final int ruby = 100;
 		final double p = 0.75;
-		final DamageMoments ordinary = CombatCalc.ordinaryMoments(48, p, 1, Integer.MAX_VALUE);
+		final DamageMoments ordinary = ShortForms.ordinaryMoments(48, p, 1, Integer.MAX_VALUE);
 		final DamageMoments m = CombatCalc.rubyMoments(proc, ruby, ordinary);
 		assertEquals(proc * ruby + (1.0 - proc) * ordinary.mean, m.mean, 0);
 		final double[] fixed = new double[ruby + 1];
@@ -242,7 +242,7 @@ public class DamageMomentsTest
 	public void onyxBolts()
 	{
 		final double proc = 0.11;
-		final DamageMoments ordinary = CombatCalc.ordinaryMoments(50, 0.7, 1, Integer.MAX_VALUE);
+		final DamageMoments ordinary = ShortForms.ordinaryMoments(50, 0.7, 1, Integer.MAX_VALUE);
 		final DamageMoments m = CombatCalc.onyxMoments(proc, ordinary);
 		assertEquals(ordinary.mean * (1.0 + 0.20 * proc), m.mean, 0);
 		assertEquals((1 - proc) * ordinary.second + proc * 1.44 * ordinary.second, m.second, 1e-9);
@@ -254,8 +254,8 @@ public class DamageMomentsTest
 		// A dragon dagger's two hits roll accuracy apart; an abyssal dagger's land together or not at all.
 		final int[] maxima = {30, 30};
 		final double p = 0.65;
-		final DamageMoments apart = CombatCalc.specMoments(maxima, p, 0, 0, Integer.MAX_VALUE, false);
-		final DamageMoments shared = CombatCalc.specMoments(maxima, p, 0, 0, Integer.MAX_VALUE, true);
+		final DamageMoments apart = ShortForms.specMoments(maxima, p, 0, 0, Integer.MAX_VALUE, false);
+		final DamageMoments shared = ShortForms.specMoments(maxima, p, 0, 0, Integer.MAX_VALUE, true);
 		assertEquals(CombatCalc.specAverage(maxima, p, 0, Integer.MAX_VALUE), apart.mean, 0);
 		assertEquals(apart.mean, shared.mean, 0);
 		final double[] one = landing(successful(0, 30, Integer.MAX_VALUE), p);
@@ -341,13 +341,13 @@ public class DamageMomentsTest
 		final MagicDamage sunfire = spell(24, 20);
 		sunfire.tomePercent = 10;
 		sunfire.tenthMinimum = true;
-		final DamageMoments onHit = sunfire.onHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE);
+		final DamageMoments onHit = ShortForms.onHit(sunfire, 1.0, Integer.MAX_VALUE, Integer.MAX_VALUE);
 		assertEquals(sunfire.expectedOnHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE), onHit.mean, 0);
 		assertMatches("sunfire", pmfRoll(2, 30, Integer.MAX_VALUE), onHit);
 		// Landing with the accuracy roll in front: the known case's shape.
 		assertMatches("sunfire landing", landing(pmfRoll(2, 30, Integer.MAX_VALUE), 0.6), onHit.landing(0.6));
 		// Under a cap, as overkillCap holds the attack.
-		assertMatches("sunfire capped", pmfRoll(2, 30, 12), sunfire.onHit(1.0, Integer.MAX_VALUE, 12));
+		assertMatches("sunfire capped", pmfRoll(2, 30, 12), ShortForms.onHit(sunfire, 1.0, Integer.MAX_VALUE, 12));
 	}
 
 	@Test
@@ -363,7 +363,7 @@ public class DamageMomentsTest
 			final int r = Math.max(1, rolled);
 			pmf[r + r * 40 / 100] += 1.0 / 23;
 		}
-		assertMatches("twinflame", pmf, m.onHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE));
+		assertMatches("twinflame", pmf, ShortForms.onHit(m, 1.0, Integer.MAX_VALUE, Integer.MAX_VALUE));
 	}
 
 	@Test
@@ -378,7 +378,7 @@ public class DamageMomentsTest
 			pmf[r] += 0.75 / 21;
 			pmf[r * 130 / 100] += 0.25 / 21;
 		}
-		final DamageMoments onHit = m.onHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE);
+		final DamageMoments onHit = ShortForms.onHit(m, 1.0, Integer.MAX_VALUE, Integer.MAX_VALUE);
 		assertEquals(m.expectedOnHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE), onHit.mean, 0);
 		assertMatches("ahrims", pmf, onHit);
 	}
@@ -394,7 +394,7 @@ public class DamageMomentsTest
 		{
 			pmf[m.afterMark(Math.max(1, rolled))] += 1.0 / 34;
 		}
-		assertMatches("mark", pmf, m.onHit(1.0, Integer.MAX_VALUE, Integer.MAX_VALUE));
+		assertMatches("mark", pmf, ShortForms.onHit(m, 1.0, Integer.MAX_VALUE, Integer.MAX_VALUE));
 	}
 
 	// ---- The percentile ----

@@ -86,7 +86,7 @@ public class HitsplatRerollTest
 		final DamageMoments rerolled = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.ONE, 47, 1.0, 1,
 			Integer.MAX_VALUE, true, 0, 9, 0);
 		assertEquals(4.6, rerolled.mean, EPS);
-		final DamageMoments held = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.ONE, 47, 1.0, 1, 9, true, 0);
+		final DamageMoments held = ShortForms.shapeMoments(CombatCalc.OrdinaryShape.ONE, 47, 1.0, 1, 9, true, 0);
 		assertEquals((1 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9.0 * 39) / 48, held.mean, EPS);
 		assertTrue(held.mean > 8);
 	}
@@ -150,7 +150,7 @@ public class HitsplatRerollTest
 		// About 7.85 an attack, where Eric's 346 clean attacks averaged 7.50 and the cap held at 9 expected 11.7 (the log's 11.72).
 		assertEquals(7.85, m.mean, 0.01);
 		// Without the miss rule and the re-roll, the figure the plugin scored before.
-		final DamageMoments before = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.MACUAHUITL, 47, a, 1, 9, true, 0);
+		final DamageMoments before = ShortForms.shapeMoments(CombatCalc.OrdinaryShape.MACUAHUITL, 47, a, 1, 9, true, 0);
 		assertEquals(11.7, before.mean, 0.05);
 	}
 
@@ -167,8 +167,8 @@ public class HitsplatRerollTest
 			assertEquals(9, cap.capFor(true, true));
 			assertEquals(4, cap.capFor(true, false));
 			assertEquals(4, cap.capFor(false, false));
-			assertTrue(cap.source.contains("MEASURED"));
 		}
+		assertTrue(ShortForms.sources("hitsplatCaps").get("The Hueycoatl").get(0).contains("MEASURED"));
 		for (int head : new int[]{14009, 14011, 14013, 14017, 14018})
 		{
 			assertNull("npc " + head, BossRules.hitsplatCap(RULES.forNpc(head), head));
@@ -199,7 +199,7 @@ public class HitsplatRerollTest
 		final double second = (1 + 1 + 4 + 9 + 27 * 15.0 / 4) / 31;
 		assertEquals(mean, rerolled.mean, EPS);
 		assertEquals(second, rerolled.second, EPS);
-		final DamageMoments held = m.onHit(1.0, 3, Integer.MAX_VALUE);
+		final DamageMoments held = ShortForms.onHit(m, 1.0, 3, Integer.MAX_VALUE);
 		assertEquals((1 + 1 + 2 + 3 * 28.0) / 31, held.mean, EPS);
 	}
 
@@ -222,7 +222,7 @@ public class HitsplatRerollTest
 		final List<double[]> seen = new ArrayList<>();
 		for (CombatCalc.OrdinaryShape shape : CombatCalc.OrdinaryShape.values())
 		{
-			final DamageMoments old = CombatCalc.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0);
+			final DamageMoments old = ShortForms.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0);
 			final DamageMoments now = CombatCalc.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0, Integer.MAX_VALUE, 0);
 			assertEquals(shape + " mean", old.mean, now.mean, EPS);
 			assertEquals(shape + " second", old.second, now.second, EPS);

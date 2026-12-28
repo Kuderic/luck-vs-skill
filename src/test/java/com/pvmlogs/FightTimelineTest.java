@@ -33,7 +33,7 @@ public class FightTimelineTest
 	private static void attack(Fight fight, FightTimeline line, int thrownTick, String key)
 	{
 		fight.recordAttackMade();
-		line.describeLatest(key, 1, null, FightTimeline.Style.MELEE, thrownTick);
+		ShortForms.describeLatest(line, key, 1, null, FightTimeline.Style.MELEE, thrownTick);
 	}
 
 	@Test
@@ -45,14 +45,14 @@ public class FightTimelineTest
 		now = 100;
 		fight.recordDamageDealt(3, 0L, false);
 		line.attributeSplat(Integer.MIN_VALUE);
-		assertEquals(3, line.unattributedDamage());
+		assertEquals(3, ShortForms.unattributedDamage(line));
 		// The first attack booked holds it, with its own splat.
 		now = 103;
 		fight.recordDamageDealt(30, 0L, true);
 		line.attributeSplat(102);
 		attack(fight, line, 102, "Emberlight");
-		assertEquals(0, line.unattributedDamage());
-		assertTrue(line.unmatched().isEmpty());
+		assertEquals(0, ShortForms.unattributedDamage(line));
+		assertTrue(ShortForms.unmatched(line).isEmpty());
 		assertEquals(33, line.latest().damage);
 		assertEquals(1, line.latest().hits);
 		assertEquals(33, fight.getDamageDealt());
@@ -62,7 +62,7 @@ public class FightTimelineTest
 		none.recordDamageDealt(2, 0L, false);
 		alone.attributeSplat(Integer.MIN_VALUE);
 		alone.settle();
-		assertEquals(2, alone.unattributedDamage());
+		assertEquals(2, ShortForms.unattributedDamage(alone));
 	}
 
 	@Test
@@ -76,10 +76,10 @@ public class FightTimelineTest
 		now = 101;
 		fight.recordDamageDealt(30, 0L, true);
 		line.attributeSplat(100);
-		assertEquals(30, line.unattributedDamage());
+		assertEquals(30, ShortForms.unattributedDamage(line));
 		attack(fight, line, 100, "Abyssal tentacle");
 		fight.recordExpected(49, 0.6, 14.7, 270);
-		assertEquals(0, line.unattributedDamage());
+		assertEquals(0, ShortForms.unattributedDamage(line));
 		final FightTimeline.Attack first = line.latest();
 		assertEquals(30, first.damage);
 		assertEquals(1, first.hits);
@@ -98,7 +98,7 @@ public class FightTimelineTest
 		// A special: burning claws, two splats over two ticks.
 		now = 106;
 		attack(fight, line, 105, "Burning claws");
-		line.markLatestSpecial();
+		ShortForms.markLatestSpecial(line);
 		fight.recordExpected(88, 0.6, 30.0, 400);
 		fight.recordDamageDealt(12, 0L, true);
 		line.attributeSplat(105);
@@ -107,30 +107,28 @@ public class FightTimelineTest
 		line.attributeSplat(105);
 		final FightTimeline.Attack special = line.latest();
 		assertTrue(special.special);
-		assertEquals("Burning claws (special)", special.rowKey());
+		assertEquals("Burning claws (special)", ShortForms.rowKey(special));
 		assertEquals(24, special.damage);
 
 		// An AoE splat on another npc joins the latest attack.
-		fight.recordExtraTarget(5, 0L, true, true);
+		fight.recordExtraTarget(5, 0L, true);
 
-		assertEquals(fight.getDamageDealt(), line.totalDamage());
-		assertEquals(fight.getSumExpectedAverageHit(), line.totalExpected(), 1e-9);
-		assertEquals(fight.getSumExpectedDamageVariance(), line.totalVariance(), 1e-9);
+		assertEquals(fight.getDamageDealt(), line.totalDamage);
+		assertEquals(fight.getSumExpectedAverageHit(), line.totalExpected, 1e-9);
+		assertEquals(fight.getSumExpectedDamageVariance(), line.totalVariance, 1e-9);
 		int attributed = 0;
 		for (FightTimeline.Attack a : line.attacks())
 		{
 			attributed += a.damage;
 		}
-		assertEquals(fight.getDamageDealt(), attributed + line.unattributedDamage());
+		assertEquals(fight.getDamageDealt(), attributed + ShortForms.unattributedDamage(line));
 
 		// One state per counted tick, from the first.
-		assertEquals(100, line.startTick());
-		assertEquals(FightTimeline.ATTACK, line.stateAt(1));
-		assertEquals(FightTimeline.COOLDOWN, line.stateAt(2));
-		assertEquals(FightTimeline.COOLDOWN, line.stateAt(5));
-		assertEquals(FightTimeline.SPECIAL, line.stateAt(6));
-		// Copies from an index: what the panel sends a tick at a time.
-		assertEquals(3, line.states(5).length);
+		assertEquals(100, line.startTick);
+		assertEquals(FightTimeline.ATTACK, ShortForms.stateAt(line, 1));
+		assertEquals(FightTimeline.COOLDOWN, ShortForms.stateAt(line, 2));
+		assertEquals(FightTimeline.COOLDOWN, ShortForms.stateAt(line, 5));
+		assertEquals(FightTimeline.SPECIAL, ShortForms.stateAt(line, 6));
 	}
 
 	@Test
@@ -158,7 +156,7 @@ public class FightTimelineTest
 			final Fight fight = fight("Goblin " + i, NpcIds.GOBLIN);
 			first = first == null ? fight : first;
 		}
-		assertEquals(FightTimeline.Store.CAP, store.size());
+		assertEquals(FightTimeline.Store.CAP, store.byFight.size());
 		assertNull(store.of(first));
 		assertNull(first.getTimeline());
 		// A dropped fight goes on counting without its timeline.
@@ -185,9 +183,9 @@ public class FightTimelineTest
 				raid.recordTickSpent(false);
 			}
 		}
-		assertTrue(line.approximateBytes() + " bytes", line.approximateBytes() < 30_000);
+		assertTrue(ShortForms.approximateBytes(line) + " bytes", ShortForms.approximateBytes(line) < 30_000);
 		// At the cap, every fight that size.
-		assertTrue(line.approximateBytes() * FightTimeline.Store.CAP < 1_500_000);
+		assertTrue(ShortForms.approximateBytes(line) * FightTimeline.Store.CAP < 1_500_000);
 	}
 
 	@Test

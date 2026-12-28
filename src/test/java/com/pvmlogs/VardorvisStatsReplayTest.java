@@ -31,7 +31,7 @@ public class VardorvisStatsReplayTest
 		{
 			final MonsterStatsProvider.Parsed data = MonsterStatsProvider.parse(gson, in, rules);
 			final MonsterStatsProvider.MonsterStats base =
-				MonsterStatsProvider.choose(data.versionsById.get(12223), rules.forNpc(12223), -1, -1).stats;
+				ShortForms.choose(data.versionsById.get(12223), rules.forNpc(12223), -1, -1).stats;
 			return MonsterStatsProvider.atHitpoints(rules.forNpc(12223), base, -1, hpLeft);
 		}
 	}

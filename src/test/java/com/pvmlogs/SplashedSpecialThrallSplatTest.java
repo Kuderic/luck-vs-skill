@@ -40,7 +40,7 @@ public class SplashedSpecialThrallSplatTest
 		tracker.notOwnSplat(YAMA, 17332, 1);
 		tracker.tick(17332);
 		tracker.tick(17333);
-		assertEquals(0, tracker.pendingCount());
+		assertEquals(0, tracker.pending.size());
 		assertEquals(0, DrainRule.magicDefenceReduction(tracker.tracked(YAMA).state, TARGET));
 	}
 

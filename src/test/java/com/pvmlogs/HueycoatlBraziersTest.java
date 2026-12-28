@@ -91,9 +91,9 @@ public class HueycoatlBraziersTest
 
 		// The moments: every roll of a 23 and a 24 max through the 1.3, each rounded down: 26.1% more on average, by a
 		// brute-force walk of floor(1.3 x max(1, r)) over r = 0..23 and 0..24.
-		final DamageMoments off = ModifierTracker.moments(Collections.emptyList(), new int[]{23, 24}, 0.87,
+		final DamageMoments off = ShortForms.moments(Collections.emptyList(), new int[]{23, 24}, 0.87,
 			Integer.MAX_VALUE, true);
-		final DamageMoments lit = ModifierTracker.moments(head, new int[]{23, 24}, 0.87, Integer.MAX_VALUE, true);
+		final DamageMoments lit = ShortForms.moments(head, new int[]{23, 24}, 0.87, Integer.MAX_VALUE, true);
 		assertEquals(1.2612198741960565, lit.mean / off.mean, 1e-9);
 	}
 

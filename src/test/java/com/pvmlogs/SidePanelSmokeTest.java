@@ -32,7 +32,7 @@ public class SidePanelSmokeTest
 
 	private static void paint(PvmPerformancePanel panel)
 	{
-		SidePanelProbe.draw(panel.fightTab(), 1);
+		SidePanelProbe.draw(panel.fightTab, 1);
 	}
 
 	@Test
@@ -43,9 +43,9 @@ public class SidePanelSmokeTest
 			final PvmPerformancePanel panel = panel();
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(e.getValue())));
 			paint(panel);
-			assertTrue(e.getKey(), panel.fightTab().getComponentCount() > 0);
+			assertTrue(e.getKey(), panel.fightTab.getComponentCount() > 0);
 			// T-238: before the first attack it's the title alone (no Loadout or Last fight).
-			assertTrue(e.getKey(), panel.fightTab().getPreferredSize().height > (e.getKey().contains("pre-attack") ? 20
+			assertTrue(e.getKey(), panel.fightTab.getPreferredSize().height > (e.getKey().contains("pre-attack") ? 20
 				: 100));
 		}
 	}
@@ -55,7 +55,7 @@ public class SidePanelSmokeTest
 	{
 		for (Map.Entry<String, SidePanelModel.Input> e : SidePanelExamples.states().entrySet())
 		{
-			final BufferedImage img = SidePanelProbe.draw(SidePanelProbe.panel(e.getValue()).fightTab(), 2);
+			final BufferedImage img = SidePanelProbe.draw(SidePanelProbe.panel(e.getValue()).fightTab, 2);
 			assertEquals(e.getKey(), 2 * SidePanelProbe.SIDEBAR, img.getWidth());
 		}
 	}
@@ -64,11 +64,11 @@ public class SidePanelSmokeTest
 	public void aTickUpdatesTheComponentsItHas()
 	{
 		final PvmPerformancePanel panel = panel();
-		final int before = panel.fightTab().builds();
+		final int before = panel.fightTab.builds;
 		final SidePanelModel.Input first = SidePanelExamples.live();
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(first)));
-		assertEquals(before + 1, panel.fightTab().builds());
-		final List<Component> components = all(panel.fightTab());
+		assertEquals(before + 1, panel.fightTab.builds);
+		final List<Component> components = all(panel.fightTab);
 		final String clock = clock(panel);
 
 		// The next tick: a second on the clock and an attack landed. Same sections, so the same components.
@@ -77,25 +77,25 @@ public class SidePanelSmokeTest
 		s.combatTicks += 2;
 		// A thrall hit: the weapon's damage stays the timeline's, so no row is added.
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(next)));
-		assertEquals(before + 1, panel.fightTab().builds());
-		assertEquals(components, all(panel.fightTab()));
+		assertEquals(before + 1, panel.fightTab.builds);
+		assertEquals(components, all(panel.fightTab));
 		assertNotEquals(clock, clock(panel));
 		paint(panel);
 
 		// The kill: new sections, so built again, once.
 		panel.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.dead())));
-		assertEquals(before + 2, panel.fightTab().builds());
+		assertEquals(before + 2, panel.fightTab.builds);
 	}
 
 	/** The header's clock text: the big one, the last text in the header. */
 	private static String clock(PvmPerformancePanel panel)
 	{
-		for (Component k : all(panel.fightTab()))
+		for (Component k : all(panel.fightTab))
 		{
 			// T-202: a room's clock is its kill card's.
 			if (k instanceof SidePanelFight.Head)
 			{
-				return panel.shown().fight.card.clock;
+				return panel.shown.fight.card.clock;
 			}
 		}
 		throw new AssertionError("no clock");

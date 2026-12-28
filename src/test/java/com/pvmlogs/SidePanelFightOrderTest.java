@@ -39,7 +39,7 @@ public class SidePanelFightOrderTest
 		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelExamples.empty(), SidePanelExamples.preAttack(),
 			SidePanelExamples.live(), SidePanelExamples.dead(), SidePanelKillCardExamples.araxxorKill()})
 		{
-			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
 			javax.swing.JButton save = null;
 			for (Component k : SidePanelProbe.components(tab))
 			{
@@ -60,7 +60,7 @@ public class SidePanelFightOrderTest
 	/** The tab's parts in order, with the kill card as "card". */
 	private static List<String> order(SidePanelModel.Input in)
 	{
-		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab();
+		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
 		final List<String> out = new ArrayList<>();
 		for (Component k : tab.getComponents())
 		{
@@ -68,7 +68,7 @@ public class SidePanelFightOrderTest
 			{
 				out.add(((SidePanelFold) k).title.toLowerCase());
 			}
-			else if (k == tab.head())
+			else if (k == tab.head)
 			{
 				out.add("card");
 			}

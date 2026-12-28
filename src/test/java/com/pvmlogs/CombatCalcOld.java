@@ -187,20 +187,20 @@ class CombatCalcOld
 	private GearBonus computeGearBonus(int npcId)
 	{
 		return gearBonuses.compute(gear(), attackStyle(), monsters.get(npcId), npcId, castSpell(),
-			slayerVerdict(npcId).onTask);
+			slayerVerdict(npcId));
 	}
 
 	// What the on-task verdict was worked out from: the slayer varps, the boss id and the npc. Recomputed only when one of
 	// them moves, since the task name comes from the game's tables.
 	private String slayerKey;
-	private SlayerTasks.Verdict slayerVerdictMemo;
+	private boolean slayerVerdictMemo;
 
 	/**
 	 * Whether this npc is the player's slayer task, for the slayer helmet and
 	 * black mask (T-015). Read from the game as RuneLite's Slayer plugin does;
 	 * when it cannot be told, assumed on task, as the old setting's default was.
 	 */
-	SlayerTasks.Verdict slayerVerdict(int npcId)
+	boolean slayerVerdict(int npcId)
 	{
 		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
 		int taskId = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
@@ -211,14 +211,14 @@ class CombatCalcOld
 		final int master = client.getVarbitValue(VarbitID.SLAYER_MASTER);
 		String key = count + "/" + taskId + "/" + bossId + "/" + area + "/" + master + "/" + npcId + "/"
 			+ slayerWatch.learned().size();
-		if (!key.equals(slayerKey) || slayerVerdictMemo == null)
+		if (!key.equals(slayerKey))
 		{
 			slayerKey = key;
 			NPCComposition npc = npcId < 0 ? null : client.getNpcDefinition(npcId);
 			String taskName = count > 0 ? slayerTaskName(taskId, bossId) : null;
 			String areaName = count > 0 && area > 0 ? slayerAreaName(area) : null;
 			slayerWatch.noteTask(taskName, SlayerTasks.inWilderness(master, areaName), count);
-			slayerVerdictMemo = SlayerTasks.verdict(count, taskName, npc == null ? null : npc.getName(), area, master,
+			slayerVerdictMemo = SlayerTasks.onTask(count, taskName, npc == null ? null : npc.getName(), master,
 				areaName, slayerWatch.learned());
 		}
 		return slayerVerdictMemo;
@@ -230,10 +230,8 @@ class CombatCalcOld
 	/**
 	 * Varp SLAYER_COUNT changed. The task is read first, so a count that falls to none on the task's last kill still has
 	 * the task's name to be matched against.
-	 *
-	 * @return a TASK MISMATCH line for the debug log, or null
 	 */
-	String onSlayerCountChanged(int tick)
+	void onSlayerCountChanged(int tick)
 	{
 		int count = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
 		if (count > 0)
@@ -244,30 +242,28 @@ class CombatCalcOld
 			String taskName = slayerTaskName(client.getVarpValue(VarPlayerID.SLAYER_TARGET),
 				client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID));
 			boolean wilderness = SlayerTasks.inWilderness(client.getVarbitValue(VarbitID.SLAYER_MASTER), areaName);
-			String line = slayerWatch.onCount(count, tick);
+			slayerWatch.onCount(count, tick);
 			slayerWatch.noteTask(taskName, wilderness, count);
-			return line;
+			return;
 		}
-		return slayerWatch.onCount(count, tick);
+		slayerWatch.onCount(count, tick);
 	}
 
 	/**
 	 * An NPC despawned dead.
 	 *
 	 * @param mine whether it was the target of the player's fight
-	 * @return a TASK MISMATCH line for the debug log, or null
 	 */
-	String onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
+	void onNpcDiedForSlayer(NPC npc, boolean mine, int tick)
 	{
 		NPCComposition def = npc.getTransformedComposition();
 		String name = def != null ? def.getName() : npc.getName();
-		return slayerWatch.onDeath(npc.getId(), name, mine, tick);
+		slayerWatch.onDeath(name, mine, tick);
 	}
 
-	/** @return a TASK MISMATCH line for the debug log, or null */
-	String onSlayerTick(int tick)
+	void onSlayerTick(int tick)
 	{
-		return slayerWatch.onTick(tick);
+		slayerWatch.check(tick);
 	}
 
 	// The name of Konar's area from the game's tables, as RuneLite's Slayer plugin reads it. Null when they cannot be
@@ -4372,7 +4368,7 @@ class CombatCalcOld
 		{
 			MagicDamage m = new MagicDamage();
 			Spell spell = castSpell();
-			boolean onTask = slayerVerdict(npcId).onTask;
+			boolean onTask = slayerVerdict(npcId);
 			m.base = magicBase(spell, onTask);
 			m.percent = magicDamagePercent(spell);
 			m.weaknessPercent = elementalWeakness(npcId);

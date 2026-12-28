@@ -178,9 +178,7 @@ public class WardensDamageTest
 			}
 			assertNull(mechanic(P3_WARDEN, s[1], 1500));
 		}
-		// Alone (2,020 to 2,080) it is the room's without a rule: the rule names it, and takes no partner's 100.
-		assertEquals("the skull mechanic", RoomDamage.ruleFor(RULES.forNpc(P3_WARDEN).roomDamage, 100, 1500,
-			"back"::equals).name);
+		// Alone (2,020 to 2,080) it is the room's without a rule: the rule takes no partner's 100.
 		assertNull(mechanic(P3_WARDEN, 100, 1500, "away", "back"));
 	}
 
@@ -198,7 +196,6 @@ public class WardensDamageTest
 			tracker.onNpcId(INDEX, P3, P3_WARDEN, r[0] - 1);
 			final BossRules.RoomDamageRule rule = judged(tracker, 200, r[1], r[0]);
 			assertEquals("the skull mechanic", rule.name);
-			assertEquals("skull mechanic", rule.label);
 			assertTrue(rule.evenWithOthers);
 		}
 		// Killing her below 200 with what was left as she comes back: still the mechanic's.
@@ -244,9 +241,6 @@ public class WardensDamageTest
 					r.evenWithOthers);
 			}
 		}
-		// The rule names the splat for a solo raid too, where it was already the room's.
-		assertEquals("the skull mechanic", RoomDamage.ruleFor(RULES.forNpc(P3_WARDEN).roomDamage, 200, 3094,
-			"back"::equals).name);
 	}
 
 	@Test

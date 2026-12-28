@@ -471,7 +471,7 @@ public class SireReplayTest
 			if (start.find())
 			{
 				target = Integer.parseInt(start.group(3));
-				health.setTableMaxHp(target, Integer.parseInt(start.group(2)), Integer.parseInt(start.group(4)), tick);
+				ShortForms.setTableMaxHp(health, target, Integer.parseInt(start.group(2)), Integer.parseInt(start.group(4)), tick);
 				continue;
 			}
 			final Matcher end = END.matcher(line.text);

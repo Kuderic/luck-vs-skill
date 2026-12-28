@@ -63,8 +63,8 @@ public class DamageModifierTest
 	{
 		final List<BossRules.ModifierRule> walking = mods(5889, "RANGED", 100, false, NOWHERE);
 		assertEquals(Collections.singletonList("walking"), names(5889, "MELEE", 100, false, NOWHERE));
-		assertEquals(30, ModifierTracker.max(walking, 61));
-		assertEquals(10, ModifierTracker.damage(walking, 21, 61, true));
+		assertEquals(30, ShortForms.max(walking, 61));
+		assertEquals(10, ShortForms.damage(walking, 21, 61, true));
 		for (int id : new int[]{5886, 5887, 5888, 5890, 5891, 5908})
 		{
 			assertTrue("npc " + id, mods(id, "MELEE", 100, false, NOWHERE).isEmpty());
@@ -126,7 +126,7 @@ public class DamageModifierTest
 			if (npc == 5889)
 			{
 				walked++;
-				assertTrue(log.get(i) + " against max " + max, hit <= ModifierTracker.max(walking, max));
+				assertTrue(log.get(i) + " against max " + max, hit <= ShortForms.max(walking, max));
 			}
 			if (npc == 5890 && hit > max / 2)
 			{
@@ -151,7 +151,7 @@ public class DamageModifierTest
 		assertTrue(names(LEVI, "RANGED", 115, false, NOWHERE).isEmpty());
 		assertTrue(names(LEVI, "RANGED", 99, false, NOWHERE).isEmpty());
 		final List<BossRules.ModifierRule> front = mods(LEVI, "RANGED", 105, false, NOWHERE);
-		assertEquals(10, ModifierTracker.max(front, 44));
+		assertEquals(10, ShortForms.max(front, 44));
 		// Not every spell stuns.
 		tracker.clear();
 		tracker.onPlayerSpell(INDEX, rules(LEVI), "ICE_BARRAGE", 100);
@@ -166,13 +166,13 @@ public class DamageModifierTest
 		final List<BossRules.ModifierRule> ranged = mods(LEVI, "RANGED", 105, true, NOWHERE);
 		assertEquals(Collections.singletonList("into the wound"), names(LEVI, "RANGED", 105, true, NOWHERE));
 		assertEquals(1.0, ModifierTracker.accuracy(ranged, 0.66), 1e-12);
-		assertEquals(28, ModifierTracker.damage(ranged, 3, 44, true));
-		assertEquals(40, ModifierTracker.damage(ranged, 40, 44, true));
+		assertEquals(28, ShortForms.damage(ranged, 3, 44, true));
+		assertEquals(40, ShortForms.damage(ranged, 40, 44, true));
 		// Eric's 33 at [1657] against a 44 max fits.
-		assertTrue(33 >= ModifierTracker.damage(ranged, 0, 44, true));
+		assertTrue(33 >= ShortForms.damage(ranged, 0, 44, true));
 		final List<BossRules.ModifierRule> magic = mods(LEVI, "MAGIC", 105, true, NOWHERE);
 		assertEquals(0.5, ModifierTracker.accuracy(magic, 0.5), 1e-12);
-		assertEquals(88, ModifierTracker.max(magic, 44));
+		assertEquals(88, ShortForms.max(magic, 44));
 		// A hit into the wound breaks the stun.
 		tracker.onModifiersLanded(INDEX, rules(LEVI), Arrays.asList("into the wound"), 106);
 		assertTrue(names(LEVI, "RANGED", 107, true, NOWHERE).isEmpty());
@@ -185,7 +185,7 @@ public class DamageModifierTest
 		tracker.onBossAnim(INDEX, rules(LEVI), 10285, 200);
 		final List<BossRules.ModifierRule> special = mods(LEVI, "RANGED", 201, false, NOWHERE);
 		assertEquals(Collections.singletonList("special"), names(LEVI, "RANGED", 201, false, NOWHERE));
-		assertEquals(29, ModifierTracker.max(special, 44));
+		assertEquals(29, ShortForms.max(special, 44));
 		// A volley animation in its first ticks does not end it; its end animation does.
 		tracker.onBossAnim(INDEX, rules(LEVI), 10278, 201);
 		assertFalse(names(LEVI, "RANGED", 202, false, NOWHERE).isEmpty());
@@ -207,8 +207,8 @@ public class DamageModifierTest
 		final List<BossRules.ModifierRule> ranged = mods(LEVI, "RANGED", 500, false, inside);
 		assertEquals(Collections.singletonList("pathfinder"), names(LEVI, "RANGED", 500, false, inside));
 		assertEquals(1.0, ModifierTracker.accuracy(ranged, 0.6), 1e-12);
-		assertEquals(8, ModifierTracker.damage(ranged, 0, 44, true));
-		assertEquals(88, ModifierTracker.max(mods(LEVI, "MAGIC", 500, false, inside), 44));
+		assertEquals(8, ShortForms.damage(ranged, 0, 44, true));
+		assertEquals(88, ShortForms.max(mods(LEVI, "MAGIC", 500, false, inside), 44));
 		// Thrown from outside, it takes nothing, even if the player then steps in before it lands: the check is the one
 		// asked when it went out.
 		assertTrue(names(LEVI, "RANGED", 500, false, NOWHERE).isEmpty());
@@ -252,7 +252,7 @@ public class DamageModifierTest
 		check(mods(LEVI, "RANGED", 1, true, NOWHERE), new int[]{44}, 1.0);
 		check(mods(LEVI, "RANGED", 1, false, NOWHERE), new int[]{44}, 0.66);
 		// Halving each hit is not halving the mean: 0..39 averages 19.5, but each halved and rounded down averages 9.5.
-		final DamageMoments halved = ModifierTracker.moments(walking, new int[]{39}, 1.0, Integer.MAX_VALUE);
+		final DamageMoments halved = ShortForms.moments(walking, new int[]{39}, 1.0, Integer.MAX_VALUE);
 		assertEquals(380.0 / 40, halved.mean, 1e-9);
 	}
 
@@ -267,7 +267,7 @@ public class DamageModifierTest
 			double sq = 0;
 			// Every outcome with its probability: a miss, or each roll lo..max - or, where a modifier takes the better of two
 			// (T-079, T-083), each pair of them.
-			final double miss = ModifierTracker.damage(mods, 0, max, false);
+			final double miss = ShortForms.damage(mods, 0, max, false);
 			m += (1 - a) * miss;
 			sq += (1 - a) * miss * miss;
 			final int lo = ModifierTracker.rollFloor(mods, max);
@@ -279,7 +279,7 @@ public class DamageModifierTest
 				{
 					final double p = two ? a / ((double) k * k) : a / k;
 					// T-156: a successful 0 is pushed up to 1 before the modifiers.
-					final double v = ModifierTracker.damage(mods, Math.max(1, Math.max(r, s)), max, true);
+					final double v = ShortForms.damage(mods, Math.max(1, Math.max(r, s)), max, true);
 					m += p * v;
 					sq += p * v * v;
 				}
@@ -287,7 +287,7 @@ public class DamageModifierTest
 			mean += m;
 			variance += sq - m * m;
 		}
-		final DamageMoments got = ModifierTracker.moments(mods, maxima, a, Integer.MAX_VALUE);
+		final DamageMoments got = ShortForms.moments(mods, maxima, a, Integer.MAX_VALUE);
 		assertEquals(mean, got.mean, 1e-9);
 		assertEquals(variance, got.variance(), 1e-6);
 	}
@@ -298,7 +298,7 @@ public class DamageModifierTest
 	{
 		assertTrue(tracker.applying(INDEX, null, 12223, "MELEE", 10, true, NOWHERE).isEmpty());
 		assertEquals(0.7, ModifierTracker.accuracy(Collections.emptyList(), 0.7), 1e-12);
-		assertEquals(39, ModifierTracker.max(Collections.emptyList(), 39));
+		assertEquals(39, ShortForms.max(Collections.emptyList(), 39));
 		assertEquals(null, RULES.forNpc(12223).damageModifiers);
 	}
 

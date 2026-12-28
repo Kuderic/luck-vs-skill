@@ -27,7 +27,7 @@ public class SpecialAttackTableTest
 		final Map<Integer, SpecialAttack> byId = new HashMap<>();
 		for (SpecialAttack spec : SpecialAttack.values())
 		{
-			for (int id : spec.getItemIds())
+			for (int id : spec.itemIds)
 			{
 				final SpecialAttack clash = byId.put(id, spec);
 				assertNull(spec.name() + " shares id " + id
@@ -42,8 +42,8 @@ public class SpecialAttackTableTest
 	{
 		for (SpecialAttack spec : SpecialAttack.values())
 		{
-			assertTrue(spec.name(), spec.getItemIds().length > 0);
-			for (int id : spec.getItemIds())
+			assertTrue(spec.name(), spec.itemIds.length > 0);
+			for (int id : spec.itemIds)
 			{
 				assertEquals(spec.name(), spec, SpecialAttack.forItem(id));
 			}
@@ -150,7 +150,7 @@ public class SpecialAttackTableTest
 		})
 		{
 			assertNotNull(spec.name(), spec.getDisplayName());
-			assertTrue(spec.name(), spec.getAttackRollMultiplier() > 0);
+			assertTrue(spec.name(), ShortForms.getAttackRollMultiplier(spec) > 0);
 		}
 	}
 

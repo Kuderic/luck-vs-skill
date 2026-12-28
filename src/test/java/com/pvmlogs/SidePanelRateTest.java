@@ -51,7 +51,7 @@ public class SidePanelRateTest
 			}
 			else
 			{
-				fight.recordTickSpent();
+				ShortForms.recordTickSpent(fight);
 			}
 			for (int i = 0; i < landing.size(); i++)
 			{
@@ -111,11 +111,6 @@ public class SidePanelRateTest
 		// The throw, then the tick it lands on.
 		s.tick(true, "Abyssal tentacle", 5, (int) EACH);
 		s.tick(false, "Abyssal tentacle", 5, 0);
-		final SidePanelModel.Input in = s.input(false);
-		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		// What Numbers reads, unchanged: 30 over the 2 scored ticks so far, 2.5 times the gear's 10.0.
-		assertEquals(25.0, n.expectedDps, 1e-9);
-		assertEquals(2.5, n.expectedDps / 10.0, 1e-9);
 		// The card: the gear's rate.
 		final PanelSnapshot.KillCard c = s.tab(false).card;
 		assertEquals("10.0", c.expDps);
@@ -203,9 +198,8 @@ public class SidePanelRateTest
 		final PanelSnapshot.FightTab after = s.tab(true);
 		assertEquals("10.0", after.card.expDps);
 		assertEquals("10.0", SidePanelWeaponDpsTest.dps(after.damage.rows.get(0), 2));
-		// Numbers is unchanged: 90 over the 12 scored ticks.
+		// Over the 12 scored ticks.
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(s.input(true).scope);
-		assertEquals(90 / (12 * LedgerRows.SECONDS_PER_TICK), n.expectedDps, 1e-9);
 		assertEquals(12 * LedgerRows.SECONDS_PER_TICK, n.scoredClock, 1e-9);
 	}
 

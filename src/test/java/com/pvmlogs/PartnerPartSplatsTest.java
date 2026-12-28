@@ -46,7 +46,7 @@ public class PartnerPartSplatsTest
 		branda.recordDamageDealt(46, 3_000L, true);
 		room.add(branda);
 		final TargetHealth health = new TargetHealth();
-		health.setTableMaxHp(ELDRIC_INDEX, ELDRIC, 600, 1880);
+		ShortForms.setTableMaxHp(health, ELDRIC_INDEX, ELDRIC, 600, 1880);
 		health.damage(ELDRIC_INDEX, ELDRIC, 195, 1925);
 		assertEquals(405, health.remaining(ELDRIC_INDEX, 1925));
 
@@ -67,7 +67,7 @@ public class PartnerPartSplatsTest
 		assertEquals(brandaDot, branda.getDotDamage());
 		// The rest of the kill takes his last 401: 600 counted, where the log's KILL line counted 596.
 		health.damage(ELDRIC_INDEX, ELDRIC, 401, 2060);
-		assertEquals(600, health.damageCounted(ELDRIC_INDEX));
+		assertEquals(600, ShortForms.damageCounted(health, ELDRIC_INDEX));
 	}
 
 	@Test

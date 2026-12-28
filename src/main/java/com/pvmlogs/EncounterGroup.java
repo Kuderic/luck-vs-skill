@@ -10,14 +10,14 @@ final class EncounterGroup
 	// T-236: the tables are data/encounter-groups.json; the reasons behind each row are kept with the old table in the
 	// tests (EncounterGroupOld).
 	private static final String FILE = "encounter-groups.json";
-	private static final Map<Integer, String> GROUPS = buildGroups();
+	static final Map<Integer, String> GROUPS = buildGroups();
 	private static final Set<Integer> IGNORED = GameData.idSet(FILE, "ignored");
 	private static final Set<Integer> UNSCORED = GameData.idSet(FILE, "unscored");
 	private static final Set<Integer> UNATTACKABLE = GameData.idSet(FILE, "unattackable");
 	private static final Set<Integer> ADDS = GameData.idSet(FILE, "adds");
 	private static final Set<Integer> DEFEATED = GameData.idSet(FILE, "defeated");
 	private static final Map<String, DeathClose> CLOSES_ON_DEATH = buildClosesOnDeath();
-	private static final Map<String, Falls> FALLS = buildFalls();
+	static final Map<String, Falls> FALLS = buildFalls();
 	// Groups whose adds are swatted in passing while the boss fight goes on (T-084): a hit on one, or its death, never ends
 	// the boss's fight.
 	private static final Set<String> ADDS_KEEP_BOSS_FIGHT = names("addsKeepBossFight");
@@ -314,18 +314,6 @@ final class EncounterGroup
 		return SCAVENGERS.contains(npcId);
 	}
 
-	/** Every group's name, for the audit test. */
-	static Set<String> groupNames()
-	{
-		return new HashSet<>(GROUPS.values());
-	}
-
-	/** A group's fall rule by its name, or null; for the audit test. */
-	static Falls fallsOf(String group)
-	{
-		return FALLS.get(group);
-	}
-
 	/** The death rule of this NPC's group, or null if its room closes on loot or not at all. */
 	static DeathClose deathClose(int npcId)
 	{
@@ -455,5 +443,4 @@ final class EncounterGroup
 		}
 		return Collections.unmodifiableMap(rules);
 	}
-
 }

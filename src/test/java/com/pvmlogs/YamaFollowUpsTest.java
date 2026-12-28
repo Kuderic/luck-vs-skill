@@ -3,7 +3,6 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import java.util.ArrayDeque;
@@ -31,15 +30,15 @@ public class YamaFollowUpsTest
 		final Deque<Integer> unspent = new ArrayDeque<>();
 		unspent.addLast(7608);
 		unspent.addLast(7613);
-		assertEquals(7608, PvmPerformancePlugin.unspentSpecialFor(unspent, 7608));
+		assertEquals(7608, ShortForms.unspentSpecialFor(unspent, 7608));
 		unspent.remove(7608);
-		assertEquals(7613, PvmPerformancePlugin.unspentSpecialFor(unspent, 7613));
+		assertEquals(7613, ShortForms.unspentSpecialFor(unspent, 7613));
 		unspent.remove(7613);
 		// An ordinary cast after them claims nothing.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.unspentSpecialFor(unspent, 7618));
+		assertEquals(Integer.MIN_VALUE, ShortForms.unspentSpecialFor(unspent, 7618));
 		// The window is the same as before: the fall on the throw's tick or the one before it.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.unspentSpecialFor(Collections.singletonList(7606), 7608));
-		assertEquals(7607, PvmPerformancePlugin.unspentSpecialFor(Collections.singletonList(7607), 7608));
+		assertEquals(Integer.MIN_VALUE, ShortForms.unspentSpecialFor(Collections.singletonList(7606), 7608));
+		assertEquals(7607, ShortForms.unspentSpecialFor(Collections.singletonList(7607), 7608));
 	}
 
 	@Test
@@ -74,7 +73,7 @@ public class YamaFollowUpsTest
 		assertNotNull(ledger.close(8097, NpcID.YAMA_VOIDFLARE, 1.0, null));
 		assertEquals(8097, ledger.attackTickFor(62, 8100));
 		assertTrue(ledger.paidAsShot(62, 8100));
-		assertEquals(8097, PvmPerformancePlugin.shotThrownOn(8100, 8097, 8097));
+		assertEquals(8097, ShortForms.shotThrownOn(8100, 8097, 8097));
 	}
 
 	@Test
@@ -83,7 +82,7 @@ public class YamaFollowUpsTest
 		// The 18:00 log: a cast thrown on 1386 killed a flare on [1389]; the next went out on 1389, three ticks on, its
 		// 71 killing the next flare on [1392]. Against the five-tick due (1391) it was refused, and that flare read
 		// attempts=0.
-		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.shotThrownOn(1392, 1389, 1391));
+		assertEquals(Integer.MIN_VALUE, ShortForms.shotThrownOn(1392, 1389, 1391));
 		assertEquals(1389, PvmPerformancePlugin.shotThrownOn(1392, 1389, 1391, 1386));
 		// A drop on the booked throw's own tick is that attack, landing late: still refused.
 		assertEquals(Integer.MIN_VALUE, PvmPerformancePlugin.shotThrownOn(80, 74, 78, 74));
@@ -153,23 +152,5 @@ public class YamaFollowUpsTest
 		assertTrue(ledger.paidAsShot(49, 971));
 		ledger.spend(49, 971, true, NpcID.YAMA_JUDGE_OF_YAMA);
 		assertFalse(ledger.paidAsShot(49, 971));
-	}
-
-	// ---- 6b. The Judge's fireball on itself ----
-
-	@Test
-	public void theJudgesFireballOnItselfIsANamedRoomSource()
-	{
-		final BossRules.Boss judge = RULES.forNpc(NpcID.YAMA_JUDGE_OF_YAMA);
-		assertNotNull(judge.roomDamage);
-		// [1212]-[1232]: 14-18 every 5 ticks, no other player there.
-		for (int amount = 13; amount <= 18; amount++)
-		{
-			final BossRules.RoomDamageRule rule = RoomDamage.ruleFor(judge.roomDamage, amount, 300, s -> false);
-			assertNotNull("amount " + amount, rule);
-			assertEquals("hit itself", rule.label);
-		}
-		assertNull(RoomDamage.ruleFor(judge.roomDamage, 49, 300, s -> false));
-		assertNotNull(judge.roomDamage.get(0).tip);
 	}
 }

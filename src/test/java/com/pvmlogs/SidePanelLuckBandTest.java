@@ -46,14 +46,14 @@ public class SidePanelLuckBandTest
 	public void luckIsItsBandOnTheCard()
 	{
 		final PvmPerformancePanel kill = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill());
-		assertTrue(SidePanelProbe.drawn(kill.fightTab()).contains("top 19%"));
+		assertTrue(SidePanelProbe.drawn(kill.fightTab).contains("top 19%"));
 		// Live: one word and the marker, no band.
 		final PvmPerformancePanel live = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorLive());
-		for (String s : SidePanelProbe.drawn(live.fightTab()))
+		for (String s : SidePanelProbe.drawn(live.fightTab))
 		{
 			assertFalse(s, s.matches("(top|bottom) \\d+%"));
 		}
-		final PanelSnapshot.KillCard card = live.shown().fight.card;
+		final PanelSnapshot.KillCard card = live.shown.fight.card;
 		assertTrue(card.luckWord.text, card.luckWord.text.matches("lucky|average|unlucky"));
 	}
 
@@ -78,7 +78,7 @@ public class SidePanelLuckBandTest
 		final List<String> tips = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s).fightTab()));
+			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s).fightTab));
 		}
 		assertTrue(tips.size() > 20);
 		for (String t : tips)
@@ -180,8 +180,8 @@ public class SidePanelLuckBandTest
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
 			final PvmPerformancePanel p = SidePanelProbe.panel(s);
-			out.addAll(SidePanelProbe.drawn(p.fightTab()));
-			out.addAll(SidePanelProbe.tips(p.fightTab()));
+			out.addAll(SidePanelProbe.drawn(p.fightTab));
+			out.addAll(SidePanelProbe.tips(p.fightTab));
 		}
 		out.removeIf(s -> s == null);
 		return out;

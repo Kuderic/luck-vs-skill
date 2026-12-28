@@ -204,14 +204,14 @@ enum SpecialAttack
 		}
 	}
 
-	private final int[] itemIds;
+	final int[] itemIds;
 	@Getter
 	private final String displayName;
 	// The attack roll modifier as a RATIONAL rather than a double. The game's own arithmetic is integer, so the roll is
 	// scaled as roll * n / d against the finished roll, which is exact where a double multiply can land a point either
 	// side of it after truncation. Same lesson as fangMaxHit, which is written max - max * 15 / 100 for the same reason.
-	private final int attackRollNumerator;
-	private final int attackRollDenominator;
+	final int attackRollNumerator;
+	final int attackRollDenominator;
 	private final double[] hitMultipliers;
 
 	/**
@@ -242,22 +242,6 @@ enum SpecialAttack
 	{
 		return attackRoll / attackRollDenominator * attackRollNumerator
 			+ attackRoll % attackRollDenominator * attackRollNumerator / attackRollDenominator;
-	}
-
-	/** Every item carrying this special. Package-private for the table's tests. */
-	int[] getItemIds()
-	{
-		return itemIds;
-	}
-
-	/**
-	 * What the special multiplies the attack roll by, as a plain figure. For
-	 * display and for the table's own invariants; {@link #scaleAttackRoll} is
-	 * what the arithmetic uses.
-	 */
-	double getAttackRollMultiplier()
-	{
-		return (double) attackRollNumerator / attackRollDenominator;
 	}
 
 	/**

@@ -16,22 +16,22 @@ public class AttackSplatsTest
 {
 	private static AttackSplats ordinary(int weapon)
 	{
-		return AttackSplats.of(weapon, false, 1, null);
+		return ShortForms.of(weapon, false, 1, null);
 	}
 
 	private static AttackSplats special(int weapon)
 	{
-		return AttackSplats.of(weapon, true, 1, null);
+		return ShortForms.of(weapon, true, 1, null);
 	}
 
 	@Test
 	public void theScytheHitsByTheTargetsSize()
 	{
-		assertEquals(1, AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 1, null).count);
-		assertEquals(2, AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 2, null).count);
-		assertEquals(3, AttackSplats.of(ItemID.SCYTHE_OF_VITUR, false, 3, null).count);
-		assertEquals(3, AttackSplats.of(ItemID.SCYTHE_OF_VITUR_BL, false, 5, null).count);
-		assertEquals(3, AttackSplats.of(ItemID.SCYTHE_OF_VITUR_OR, false, 4, null).count);
+		assertEquals(1, ShortForms.of(ItemID.SCYTHE_OF_VITUR, false, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.SCYTHE_OF_VITUR, false, 2, null).count);
+		assertEquals(3, ShortForms.of(ItemID.SCYTHE_OF_VITUR, false, 3, null).count);
+		assertEquals(3, ShortForms.of(ItemID.SCYTHE_OF_VITUR_BL, false, 5, null).count);
+		assertEquals(3, ShortForms.of(ItemID.SCYTHE_OF_VITUR_OR, false, 4, null).count);
 	}
 
 	@Test
@@ -56,16 +56,16 @@ public class AttackSplatsTest
 	{
 		for (Spell spell : Arrays.asList(Spell.FIRE_BOLT, Spell.WATER_BLAST, Spell.EARTH_WAVE, Spell.WIND_WAVE))
 		{
-			final AttackSplats twin = AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, spell);
+			final AttackSplats twin = ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, spell);
 			assertEquals(spell.name(), 2, twin.count);
 		}
 		for (Spell spell : Arrays.asList(Spell.FIRE_STRIKE, Spell.FIRE_SURGE, Spell.ICE_BARRAGE, Spell.UNDEAD_GRASP))
 		{
-			assertEquals(spell.name(), 1, AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, spell).count);
+			assertEquals(spell.name(), 1, ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, spell).count);
 		}
-		assertEquals(1, AttackSplats.of(ItemID.TWINFLAME_STAFF, false, 1, null).count);
+		assertEquals(1, ShortForms.of(ItemID.TWINFLAME_STAFF, false, 1, null).count);
 		// Another staff casting a wave hits once.
-		assertEquals(1, AttackSplats.of(ItemID.STAFF_OF_FIRE, false, 1, Spell.FIRE_WAVE).count);
+		assertEquals(1, ShortForms.of(ItemID.STAFF_OF_FIRE, false, 1, Spell.FIRE_WAVE).count);
 	}
 
 	@Test
@@ -101,8 +101,8 @@ public class AttackSplatsTest
 			assertEquals(String.valueOf(weapon), 1, ordinary(weapon).count);
 		}
 		// The halberd's second hit is counted on a 1x1 too: the wiki says it "may be hit a second time".
-		assertEquals(2, AttackSplats.of(ItemID.CRYSTAL_HALBERD, true, 1, null).count);
-		assertEquals(2, AttackSplats.of(ItemID.CRYSTAL_HALBERD, true, 3, null).count);
+		assertEquals(2, ShortForms.of(ItemID.CRYSTAL_HALBERD, true, 1, null).count);
+		assertEquals(2, ShortForms.of(ItemID.CRYSTAL_HALBERD, true, 3, null).count);
 	}
 
 	@Test
