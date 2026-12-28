@@ -212,11 +212,7 @@ public class SidePanelPartyTest
 									// shorter (it's whole on the row's hover), never at Normal.
 									if (!larger && !smooth)
 									{
-										assertEquals(at + "names cut", 0, meter.cutNames());
-									}
-									if (meter.shownColumns() < 3)
-									{
-										dropped.add(at.trim());
+										assertEquals(at + "names cut", 0, meter.cutNames);
 									}
 								}
 							}

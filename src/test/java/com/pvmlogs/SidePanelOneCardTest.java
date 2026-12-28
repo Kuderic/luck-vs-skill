@@ -142,7 +142,7 @@ public class SidePanelOneCardTest
 					l.mouseMoved(new MouseEvent(damage, MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
 				}
 			});
-			assertTrue(damage.hovered());
+			assertTrue(damage.hover);
 			final BufferedImage img = SidePanelProbe.draw(fight, 1);
 			// The strip lights; under it, the card's ground as before.
 			assertEquals(SidePanelStyle.CARD_HOVER, at(img, fight, damage, 1, 1));

@@ -133,9 +133,9 @@ public class SidePanelPartyBoardTest
 			// Their own colour, not the others' grey.
 			assertFalse(SidePanelParty.OTHERS.equals(ash.colour));
 			final SidePanelPartyMeter m = meter(t);
-			assertEquals(0, m.cutNames());
+			assertEquals(0, m.cutNames);
 			// "~" before the estimate: damage after, DPS live.
-			assertTrue(m.lastFirst(ASH), m.lastFirst(ASH).startsWith(SidePanelParty.APPROX));
+			assertTrue(m.first(ash), m.first(ash).startsWith(SidePanelParty.APPROX));
 			// Its hover: both figures, that it's an estimate and why.
 			assertTrue(ash.tip, ash.tip.contains(" damage, ~") && ash.tip.contains(" dps."));
 			assertTrue(ash.tip, ash.tip.contains("estimated"));
@@ -164,7 +164,7 @@ public class SidePanelPartyBoardTest
 			final SidePanelPartyMeter after = meter(SidePanelParty.party(four(false)));
 			assertEquals("[dmg, exp, luck]", Arrays.toString(after.headerWords()));
 			// Each word over its column, left to right; the picked word (damage) the first.
-			final List<java.awt.Rectangle> boxes = after.headerBoxes();
+			final List<java.awt.Rectangle> boxes = after.headerBoxes;
 			assertEquals(3, boxes.size());
 			assertTrue(boxes.get(0).x < boxes.get(1).x);
 			assertTrue(boxes.get(1).x < boxes.get(2).x);
@@ -209,7 +209,7 @@ public class SidePanelPartyBoardTest
 			}
 			assertFalse(picked + ": no lit cell", lit);
 			assertTrue(picked + ": muted words", muted);
-			final java.awt.Rectangle box = m.headerBoxes().get(1);
+			final java.awt.Rectangle box = m.headerBoxes.get(1);
 			m.dispatchEvent(new java.awt.event.MouseEvent(m, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, box.x + 1, box.y
 				+ 1, 1, false));
 			assertEquals(picked, m.metric());
@@ -248,7 +248,7 @@ public class SidePanelPartyBoardTest
 		final SidePanelPartyMeter m = meter(live);
 		// A member's DPS: all their damage over their own clock, 90 ticks.
 		final LuckVsSkillUpdate moss = in.members.get(1).figures;
-		assertEquals(String.format(java.util.Locale.ENGLISH, "%.1f", moss.all() / (90 * 0.6)), m.lastFirst(21));
+		assertEquals(String.format(java.util.Locale.ENGLISH, "%.1f", moss.all() / (90 * 0.6)), m.first(live.row(21)));
 		// Sorted by DPS live.
 		for (int i = 1; i < 3; i++)
 		{
@@ -256,7 +256,7 @@ public class SidePanelPartyBoardTest
 		}
 		// Old Tam's: his estimated damage over the fight so far, "~" before it.
 		final int others = SidePanelParty.others(in.othersDamage, in.members);
-		assertEquals("~" + String.format(java.util.Locale.ENGLISH, "%.1f", others / 54.0), m.lastFirst(OLD_TAM));
+		assertEquals("~" + String.format(java.util.Locale.ENGLISH, "%.1f", others / 54.0), m.first(m.shown().stream().filter(r -> r.id == OLD_TAM).findFirst().get()));
 		// Yours is the card's T-200 rate.
 		m.setYours("10.8", null);
 		final PanelSnapshot.PartyRow you = live.row(SidePanelParty.YOU_ID);
@@ -266,7 +266,7 @@ public class SidePanelPartyBoardTest
 		assertTrue(Tips.plain(SidePanelPartyMeter.rowTip(live.row(21), null)).contains(" damage, "));
 		// After: damage; the share is the fill both times.
 		final PanelSnapshot.PartyTab after = SidePanelParty.party(four(false));
-		assertEquals("3,420", meter(after).lastFirst(21));
+		assertEquals("3,420", meter(after).first(after.row(21)));
 		assertEquals(1.0, after.row(21).fill, 1e-9);
 		assertEquals(1.0, live.row(21).fill, 1e-9);
 	}

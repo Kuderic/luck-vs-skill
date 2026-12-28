@@ -130,11 +130,6 @@ class SidePanelFold extends JPanel
 		return !body.isVisible();
 	}
 
-	boolean hovered()
-	{
-		return hover;
-	}
-
 	JComponent body()
 	{
 		return body;

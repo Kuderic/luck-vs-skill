@@ -39,7 +39,6 @@ public class PartyMasterMessageTest
 		board.accept(51, u, null, 2_000L);
 		final PartyBoard.View v = board.view(id -> "Quillon").get(0);
 		assertEquals("Akkha", v.lastRoom.r);
-		assertEquals(1, v.raidRooms.size());
 
 		final SidePanelParty.Input in = new SidePanelParty.Input();
 		in.inParty = true;

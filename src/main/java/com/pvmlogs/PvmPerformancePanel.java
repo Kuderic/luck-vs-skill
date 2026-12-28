@@ -199,7 +199,12 @@ class PvmPerformancePanel extends PluginPanel
 	void onTick()
 	{
 		ticks++;
-		if (!active || plugin == null)
+		if (plugin == null)
+		{
+			return;
+		}
+		table = table();
+		if (!active)
 		{
 			return;
 		}
@@ -252,17 +257,6 @@ class PvmPerformancePanel extends PluginPanel
 			: partyClashed ? null : new SidePanelParty.Input();
 		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
 			: SidePanelParty.party(partyIn))));
-	}
-
-	/**
-	 * Whether this tick builds a snapshot, before its key is compared (T-046). Out of a fight, on a change of what's on
-	 * show (a fight starting or ending, a tab), or when forced (opening, a fold): yes. The same fight still running: with
-	 * "Update during fights" off, not until it ends; on, every {@link #UPDATE_TICKS} ticks with no booking. T-223's rule
-	 * with bookings is {@link SidePanelCadence}'s.
-	 */
-	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long ticksSinceBuild)
-	{
-		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
 	}
 
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
@@ -416,6 +410,45 @@ class PvmPerformancePanel extends PluginPanel
 			}
 		}
 		return all;
+	}
+
+	/** T-320: the party's table on the screen, as of this tick; null for none. Client thread, as the overlay is. */
+	PanelSnapshot.PartyTab table;
+	final LoadoutOverlay.OncePerKey<PanelSnapshot.PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
+
+	/**
+	 * T-320: the party's block for the screen, on the switch's side, whether the side panel is open or not: with someone
+	 * sharing on this fight, from its first attack to 10 seconds after it. Asked each tick, read again only when a
+	 * member's update came in (each sends one every 5 ticks), or the room, its end or the switch changed.
+	 */
+	PanelSnapshot.PartyTab table()
+	{
+		Fight fight = plugin.getDisplayFight();
+		Encounter room = plugin.getDisplayEncounter();
+		PartyBoard board = plugin.getPartyBoard();
+		boolean over = LoadoutOverlay.isOver(fight, room);
+		if (!config.overlayParty() || fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
+			|| over && System.currentTimeMillis() - fight.getEndMillis() > 10_000)
+		{
+			return null;
+		}
+		return tables.get(Arrays.asList(board.revision(), room, over, SidePanelFight.target), () ->
+		{
+			partyState();
+			return table(readParty(fight, room, false), LoadoutOverlay.versusColour(fight));
+		});
+	}
+
+	/** The table for this party: none with no one else sharing on the fight. */
+	static PanelSnapshot.PartyTab table(SidePanelParty.Input in, int tint)
+	{
+		if (in.members.size() < 2)
+		{
+			return null;
+		}
+		PanelSnapshot.PartyTab t = SidePanelParty.party(in).view(SidePanelFight.target);
+		t.tint = tint;
+		return t;
 	}
 
 	/**
@@ -644,7 +677,6 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		return Collections.<Object>singletonList(new Object());
 	}
-
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
 	static Member member(PartyBoard.View v, String scope, long since)

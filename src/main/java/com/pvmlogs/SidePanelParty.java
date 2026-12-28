@@ -301,10 +301,13 @@ final class SidePanelParty
 				}
 				in.othersDamage = (int) in.split[2 * v];
 				in.seconds = in.split[2 * v + 1];
-				views.add(one(in));
+				PartyTab side = one(in);
+				side.side = v == 0 ? " (boss)" : " (adds)";
+				views.add(side);
 			}
 			views.add(t);
 			t.byView = views;
+			t.side = " (all)";
 		}
 		return t;
 	}

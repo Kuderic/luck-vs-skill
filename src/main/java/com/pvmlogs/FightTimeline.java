@@ -81,11 +81,6 @@ final class FightTimeline
 			this.thrownTick = tick;
 		}
 
-		/** The key the panel groups rows by: the attack's name, and whether it was the special. */
-		String rowKey()
-		{
-			return special ? key + " (special)" : key;
-		}
 
 		@Override
 		public String toString()

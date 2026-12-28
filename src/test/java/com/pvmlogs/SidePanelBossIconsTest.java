@@ -263,7 +263,7 @@ public class SidePanelBossIconsTest
 		}
 		// T-236: the groups are data/encounter-groups.json's.
 		int groups = 0;
-		for (String group : EncounterGroup.groupNames())
+		for (String group : new java.util.HashSet<>(EncounterGroup.GROUPS.values()))
 		{
 			groups++;
 			assertTrue("group: " + group, known.containsKey(group));

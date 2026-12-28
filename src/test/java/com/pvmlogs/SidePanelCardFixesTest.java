@@ -79,13 +79,13 @@ public class SidePanelCardFixesTest
 				{
 					l.mouseMoved(new MouseEvent(damage, MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
 				}
-				assertTrue(damage.hovered());
+				assertTrue(damage.hover);
 				assertEquals(Cursor.HAND_CURSOR, damage.getCursor().getType());
 				for (MouseListener l : damage.getMouseListeners())
 				{
 					l.mouseExited(new MouseEvent(damage, MouseEvent.MOUSE_EXITED, 0, 0, -5, -5, 0, false));
 				}
-				assertFalse(damage.hovered());
+				assertFalse(damage.hover);
 				assertEquals(Cursor.DEFAULT_CURSOR, damage.getCursor().getType());
 			});
 			assertEquals(0, layouts);

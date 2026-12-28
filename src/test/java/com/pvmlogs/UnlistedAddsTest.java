@@ -126,12 +126,12 @@ public class UnlistedAddsTest
 		{
 			adds.spawned(1000 + i, 20, 1);
 		}
-		assertEquals(UnlistedAdds.MAX_SPAWNS, adds.spawnsKept());
+		assertEquals(UnlistedAdds.MAX_SPAWNS, adds.spawns.size());
 		// An index taken again by a new spawn is still recorded.
 		adds.spawned(5, 30, 2);
 		assertEquals(30, adds.spawnOf(5).tick);
 		adds.reset(40);
 		assertNull(adds.spawnOf(5));
-		assertEquals(0, adds.spawnsKept());
+		assertEquals(0, adds.spawns.size());
 	}
 }

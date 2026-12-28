@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import java.util.Collections;
@@ -33,7 +34,8 @@ public class AttackNamesTest
 		fight.recordAttackMade();
 		line.describeLatest("Dark Demonbane", 31113, Spell.DARK_DEMONBANE, FightTimeline.Style.MAGIC, 1031);
 		line.markLatestSpecial("Eye of Ayak");
-		assertEquals("Eye of Ayak (special)", line.latest().rowKey());
+		assertEquals("Eye of Ayak", line.latest().key);
+		assertTrue(line.latest().special);
 		// The card's row: "Eye of Ayak", a special.
 		final Map<String, SidePanelModel.WeaponRow> rows = new LinkedHashMap<>();
 		SidePanelWeaponRows.add(rows, line.latest());
@@ -44,7 +46,8 @@ public class AttackNamesTest
 		fight.recordAttackMade();
 		line.describeLatest("Dragon claws", 13652, null, FightTimeline.Style.MELEE, 1035);
 		line.markLatestSpecial(null);
-		assertEquals("Dragon claws (special)", line.latest().rowKey());
+		assertEquals("Dragon claws", line.latest().key);
+		assertTrue(line.latest().special);
 	}
 
 	@Test

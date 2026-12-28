@@ -65,7 +65,7 @@ final class UnlistedAdds
 		}
 	}
 
-	private final Map<Integer, Spawn> spawns = new HashMap<>();
+	final Map<Integer, Spawn> spawns = new HashMap<>();
 	private final Set<Integer> logged = new HashSet<>();
 	private final Set<Integer> accepted = new HashSet<>();
 	private int bossAttackTick = Integer.MIN_VALUE;
@@ -138,11 +138,6 @@ final class UnlistedAdds
 	Spawn spawnOf(int npcIndex)
 	{
 		return spawns.get(npcIndex);
-	}
-
-	int spawnsKept()
-	{
-		return spawns.size();
 	}
 
 	/** The player attacked the boss: what the release counts from. */
