@@ -20,7 +20,7 @@ public class OcellusPhaseFourTest
 	private static List<BossRules.ModifierRule> at(int hp, String style)
 	{
 		final BossRules rules = BossRules.load(new Gson(), null);
-		return new ModifierTracker(null).applying(1, rules.forNpc(OCELLUS).damageModifiers, OCELLUS, style, 100, 102,
+		return new ModifierTracker().applying(1, rules.forNpc(OCELLUS).damageModifiers, OCELLUS, style, 100, 102,
 			false, (id, range) -> false, null, new ModifierTracker.Situation(hp < 0 ? -1 : hp / FULL, null));
 	}
 
