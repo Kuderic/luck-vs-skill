@@ -15,4 +15,4 @@ The bar: grey as far as actual and expected both go, then blue for DPS over expe
 ## C: a table (after Eric said A and B are hard to read)
 ![C](c-the-party-as-a-table.png)
 
-Trial code on `sidepanel/t-318-c`. The solo box is an idea only: not built or costed.
+Trial code on `sidepanel/t-318-c`. The pictures stand in for Discord ones; a member without one is drawn by their colour.
