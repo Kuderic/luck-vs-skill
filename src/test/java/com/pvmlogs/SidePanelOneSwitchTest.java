@@ -54,8 +54,7 @@ public class SidePanelOneSwitchTest
 		assertEquals("11.5", all.dps);
 		assertEquals("10.9", all.expDps);
 		assertTrue(all == t.card);
-		// The header is the room's on every view: the clock and the kill don't change with the switch.
-		assertEquals(all.clock, boss.clock);
+		// The header's names are the room's on every view; the clock is the view's own (T-336).
 		assertEquals(all.boss, adds.boss);
 		// Luck is each view's own, and says what it covers.
 		assertTrue(boss.luckTip, boss.luckTip.endsWith("Luck, not skill, over the time on the boss."));
@@ -63,6 +62,61 @@ public class SidePanelOneSwitchTest
 		assertTrue(boss.dpsTip, boss.dpsTip.contains("Per second of the time on the boss, idle time included"));
 		// Damage follows as before: the boss's Demonbane row is its time on Yama, 673 damage.
 		assertEquals("673", t.damage(BOSS).rows.get(0).damage);
+	}
+
+	/**
+	 * T-336 (Eric, 2026-12-28: his Yama card read 3:13 on "boss" beside a meter at 2:46): each view's clock is the time its
+	 * figures are over, the meter's title's, and all's is the whole kill's.
+	 */
+	@Test
+	public void eachViewsClockIsItsOwnTime()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		final PanelSnapshot.FightTab t = tab(r);
+		final int[] ticks = {114, 25, 139};
+		final int[] damage = {698, 262, 960};
+		final PanelSnapshot.PartyTab meter = SidePanelParty.party(mixedParty(r));
+		for (int v = 0; v < 3; v++)
+		{
+			final PanelSnapshot.KillCard c = t.card(v);
+			assertEquals(LedgerRows.clock(ticks[v]), c.clock);
+			assertEquals(meter.view(v).clock, c.clock);
+			// The DPS shown times the clock is the damage, to the DPS's rounding.
+			final double seconds = ticks[v] * LedgerRows.SECONDS_PER_TICK;
+			assertEquals(damage[v], Double.parseDouble(c.dps) * seconds, 0.05 * seconds + 0.5);
+		}
+	}
+
+	/** Live, on an add: the boss's clock stands, the adds' and the kill's run. Back on the boss, the other way round. */
+	@Test
+	public void aSidesClockStandsWhileYouFightTheOther()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		final List<Fight> fights = r.room.getFights();
+		for (int on : new int[]{ADDS, BOSS})
+		{
+			final PanelSnapshot.FightTab before = live(r);
+			for (int i = 0; i < 10; i++)
+			{
+				ShortForms.recordTickSpent(fights.get(on == BOSS ? 0 : 2));
+			}
+			final PanelSnapshot.FightTab after = live(r);
+			for (int v = 0; v < 3; v++)
+			{
+				assertEquals(on + ", " + v, v == BOSS + ADDS - on, before.card(v).clock.equals(after.card(v).clock));
+			}
+		}
+	}
+
+	private static PanelSnapshot.FightTab live(SidePanelTargetExamples.Room r)
+	{
+		final SidePanelModel.Input in = SidePanelTargetExamples.input(r);
+		for (SidePanelModel.Input part : new SidePanelModel.Input[]{in, in.bossOnly, in.addsOnly})
+		{
+			part.ended = false;
+			part.killed = false;
+		}
+		return SidePanelModel.fight(in);
 	}
 
 	@Test

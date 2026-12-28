@@ -276,7 +276,7 @@ final class SidePanelModel
 
 	/**
 	 * T-105: one side of the switch, its note on hover; a side with nothing scored says so. T-294: with the room's card
-	 * as this side's fights give it, over the time on them.
+	 * as this side's fights give it, over the time on them, which is its clock (T-336).
 	 */
 	static TargetView side(String label, Input p, boolean warning, KillCard room)
 	{
@@ -286,7 +286,7 @@ final class SidePanelModel
 			+ WHOLE_KILL, w("noneScored", p.scoredName)) : new TargetView(label, damage(n, p, warning, null),
 			number(whole(n, p)) + " on the " + p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 		v.card = figures(new KillCard(room.live, room.boss, room.tint, room.icon, room.sub, room.subShort, room.corner,
-			room.clock), p, n, warning, "the time on the " + p.scoredName);
+			time), p, n, warning, "the time on the " + p.scoredName);
 		v.card.what = label;
 		return v;
 	}
