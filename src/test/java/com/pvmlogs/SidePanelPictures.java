@@ -60,8 +60,7 @@ public final class SidePanelPictures
 		{
 			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
 			{
-				SidePanelFight.useTarget(e.getKey().endsWith("adds") && e.getKey().startsWith("u-") ? 1
-					: SidePanelModel.DEFAULT_TARGET);
+				SidePanelFight.target = e.getKey().startsWith("u-") ? 1 : SidePanelModel.DEFAULT_TARGET;
 				final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get());
 				ImageIO.write(SidePanelProbe.draw(p.fightTab(), scale), "png", out.resolve(e.getKey() + "@"
 					+ (int) scale + "x.png").toFile());

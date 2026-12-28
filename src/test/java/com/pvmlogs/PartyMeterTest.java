@@ -653,14 +653,14 @@ public class PartyMeterTest
 		assertEquals(3, sideRows(tab));
 		assertEquals("300", row(tab.last.party, "Brindle").damage);
 		// A new figure is painted, and lays nothing out again.
-		final int builds = tab.builds();
+		final int builds = tab.builds;
 		plugin.board.accept(11, dealt(340, now), "Brindle", now + 2);
 		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
 		{
 			tick(panel);
 		}
 		assertEquals("340", row(tab.last.party, "Brindle").damage);
-		assertEquals(builds, tab.builds());
+		assertEquals(builds, tab.builds);
 
 		// Over: their last figures, then a minute on, the same.
 		fight.end(true, now);
