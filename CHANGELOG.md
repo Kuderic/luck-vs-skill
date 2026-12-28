@@ -1,18 +1,35 @@
 # Changelog
 
-## 1.0.4
-- **One switch for the side panel:** a boss · adds · all switch on the kill card now sets what the card, the party table and the damage rows cover, so their numbers always count the same hits. It opens on the boss.
-- **Parties:** the party table can rank by damage to the boss or to its adds. A member on an older version shows whole-kill numbers marked `~` until they update.
+## 1.1.0
+**The DPS meter**
+- **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row; alone, the row carries your own name. **Show DPS meter** turns it off.
+- **Leave a boss alive** outside a raid and the meter goes after ten seconds. Come back and it returns, with the fight's figures, at your first attack.
+- **Keep DPS meter up** (off by default) leaves the last fight's table up until your next fight's first attack.
+- **The boss** is in its title: name, hitpoints with the share left and a health bar, and the fight's clock.
+- **The bars** are on one scale, with a mark where expected is: lighter past it, with a faint stretch up to it when you're behind. The background follows RuneLite's **Overlay color**.
+- **Put it where you like.** In the lower half of the screen it grows upward, so its bottom edge stays put. Hold Alt and drag an edge to change its width.
+- **In a party the side panel has the same table** under the kill card, and it stays there after the fight. It takes the place of the panel's Party section, with its ranking, luck marks and hovers.
+
+**The side panel and settings**
+- **One switch:** boss · adds · all on the kill card sets what the card, the DPS meter and the damage rows cover, so their numbers always count the same hits. On the boss or on the adds, the card's clock is the time spent on that side, as the meter's is. It opens on the boss.
+- **Simpler:** luck sits beside the clock, sections no longer fold, the text is one size and font, and the panel always updates during fights. **Larger text**, **Smooth font** and **Update during fights** are gone.
+- **Settings:** the switches for the DPS overlay, the DPS meter and party sharing are at the top.
+- **Weapon rows:** weapons of the same style get different shades. A row no longer has a hover; its DPS is on the row.
+- **After a raid** the panel keeps the last room you fought on show. It used to fall back to the room before it.
+
+**Parties**
+- **Who is in your fight:** a party member at their own copy of the same boss (each at your own Doom of Mokhaiotl, say) no longer counts as fighting beside you.
+- **Openers:** a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
+- **Arrows and spells:** another player's shot from your tile just after you switch from a melee weapon is no longer counted as yours.
+- A member on an older version shows whole-kill numbers marked `~` until they update.
+
+**Luck and DPS**
+- **Luck under 1%** reads to a tenth of a percent, down to top or bottom 0.1%.
 - **DPS on the boss:** time spent on a boss's boulders, swarms and other small adds no longer lowers your DPS on the boss.
-- **Parties:** a party member's opening dragon warhammer or Bandos godsword special now counts even when it lands before your own first hit.
-- **Weapon rows:** a weapon row no longer has a hover; its DPS is on the row.
-- **After a raid:** the side panel keeps the last room you fought on show. It used to fall back to the room before it.
-- **The Wardens:** the skull mechanic's damage no longer shows under "others" in the party table, and phase 2 no longer reads as terrible luck on every kill.
-- **Not random:** a fight whose hits can't miss and barely vary now reads "not random" in place of a luck percentage.
+- **The Wardens:** the skull mechanic's damage no longer shows as another player's in the duo and trio raids tested, and phase 2 no longer reads as terrible luck on every kill.
+- **Not random:** a fight whose hits can't miss and barely vary now reads "not random" in place of a luck percentage, and has no +/- on the meter.
 - **The Eye of Ayak:** its special is counted when it is thrown, so it is no longer skipped when your next cast splashes, and a miss is counted too.
 - **Spells:** a spell cast in the middle of a fight that isn't an attack (High Level Alchemy, a teleport) is no longer counted as a missed attack.
-- **Parties:** another player's shot from your tile just after you switch from a melee weapon is no longer counted as yours.
-- **Weapon colours:** weapons of the same style get different shades in the damage rows.
 
 ## 1.0.3
 - **The Moons of Peril:** the Blue, Blood and Eclipse Moons now each get a kill card, luck and a party row, their enraged phase included.

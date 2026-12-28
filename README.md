@@ -1,21 +1,28 @@
 # Luck vs Skill
 
-An accurate DPS box and party DPS meter for bossing, with the luck of every kill. It works out what each attack should do from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and keeps up with the fight.
+A party DPS meter for bossing that measures every player against what they should have hit. It shows DPS beside an accurate expected DPS, how lucky each kill was, your damage by weapon, and a live DPS and max hit box for the gear you're wearing. Expected damage is worked out from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and it keeps up with the fight. Over 136 solo Araxxor kills, the damage dealt came within 1% of what the plugin expected, and lucky and unlucky kills came as often as it predicted.
 
 ## What it shows
-- **The DPS overlay:** your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
-- **Party DPS:** in a RuneLite party, each member's damage, expected damage and luck. Rank by expected to see who did the most with the dice taken out. Members without the plugin are listed with an estimate.
-- **Luck for every kill:** after a boss kill, where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), the seconds that saved or cost, and each weapon's DPS against expected.
+### The DPS meter
+A table on the screen at every boss: damage, DPS, expected DPS and how far you are ahead of or behind it (+/-). In a RuneLite party each member has a row, most DPS first. Members without the plugin are listed with an estimate.
 
-<table>
-<tr>
-<td valign="top"><img src="docs/images/recorded-party-live.png" alt="The side panel 44 seconds into a duo Yama fight: luck so far bottom 18%, Kill DPS 10.2 against 11.5 expected, the party meter with your row and your partner's estimate, and the damage by weapon" width="264"></td>
-<td valign="top"><img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246"></td>
-</tr>
-<tr><td valign="top">The side panel in a live duo fight<br>(the partner's name is covered)</td><td valign="top">The DPS overlay</td></tr>
-</table>
+<img src="docs/images/recorded-dps-meter.webp" alt="The DPS meter through the end of a duo Yama kill: his hitpoints and health bar fall from 30% to nothing, over a row for each player with damage, DPS, expected DPS and the difference. The partner's bar is past its expected mark, yours is short of it" width="584">
 
-The kill card and the party rows explain themselves on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+The last 47 seconds of a duo Yama kill, at six times the speed. The partner's name is covered; `~` marks an estimate.
+
+### The DPS overlay
+Your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
+
+<img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246">
+
+### Luck for every kill
+After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), the seconds that saved or cost, and each weapon's DPS against expected. In a party the meter's table is there too.
+
+<img src="docs/images/recorded-party-kill.webp" alt="The side panel through the end of a duo Yama kill: the clock, your luck and DPS, the party's table and the damage by weapon change as hits land, then the finished kill card reads luck bottom 17%, 18 seconds lost" width="292">
+
+The end of the same kill, at four times the speed. The partner's name is covered.
+
+The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## Privacy
 - **One download:** the OSRS Wiki DPS calculator's monster data, at most once a week.
@@ -33,7 +40,7 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
 ## Changelog
-**1.0.4:** one boss · adds · all switch on the kill card sets what the card, the party table and the damage rows cover; time on a boss's small adds no longer lowers your DPS on the boss; a partner's opening warhammer or godsword special now counts; after a raid the last room stays on show; and spells that aren't attacks no longer count as misses. The rest: [CHANGELOG.md](CHANGELOG.md).
+**1.1.0:** a DPS meter on the screen at every boss, alone or in a party (**Show DPS meter** turns it off, **Keep DPS meter up** leaves it up between fights), with its table under the kill card in a party; a simpler side panel that is always live, and fewer settings; one boss · adds · all switch for the card, the meter and the damage rows; time on a boss's small adds no longer lowers your DPS on the boss; a partner's opening warhammer or godsword special now counts; after a raid the last room stays on show; spells that aren't attacks no longer count as misses; and luck under 1% reads to a tenth of a percent. The rest: [CHANGELOG.md](CHANGELOG.md).
 
 **1.0.3:** the Moons of Peril (Blue, Blood and Eclipse) now each get a kill card, luck and a party row, their enraged phase included; a party member's dragon warhammer or Bandos godsword special now lowers the boss's Defence in your numbers even when they don't run the Special Attack Counter plugin; and the Fractured Archive's Smorks, Dreadnoth the Jellied and Dagon'hai Elder now open a fight.
 

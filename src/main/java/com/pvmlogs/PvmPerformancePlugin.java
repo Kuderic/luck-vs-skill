@@ -37,8 +37,8 @@ import net.runelite.client.util.*;
 @Slf4j
 @PluginDescriptor(
 	name = PvmPerformanceConfig.DISPLAY_NAME,
-	description = "How much of each boss kill was luck and how much was you",
-	tags = {"luck", "skill", "pvm", "boss", "dps", "damage", "accuracy", "uptime", "combat", "performance"},
+	description = "Party DPS meter, per-weapon DPS and luck per boss kill",
+	tags = {"luck", "skill", "pvm", "boss", "dps", "damage", "accuracy", "combat", "performance"},
 	internalName = PvmPerformanceConfig.INTERNAL_NAME
 )
 public class PvmPerformancePlugin extends Plugin
