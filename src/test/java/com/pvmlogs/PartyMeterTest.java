@@ -59,7 +59,7 @@ public class PartyMeterTest
 		assertNotNull(t.rows.stream().filter(r -> r.estimate).findFirst().get().avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "").getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	@Test
@@ -73,7 +73,7 @@ public class PartyMeterTest
 		// No room on show.
 		in.members.clear();
 		assertNull(PvmPerformancePanel.table(in, -1));
-		assertNull(new PartyOverlay(null).draw(G, null, ""));
+		assertNull(new PartyOverlay(null).draw(G, null, "", 0));
 	}
 
 	@Test
@@ -114,16 +114,16 @@ public class PartyMeterTest
 	{
 		final PartyOverlay o = new PartyOverlay(null);
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		final java.awt.Dimension size = o.draw(G, t, "1,645 hp   ");
+		final java.awt.Dimension size = o.draw(G, t, "1,645 hp   ", 0.66);
 		final BufferedImage first = o.picture.value;
 		assertEquals(new java.awt.Dimension(first.getWidth(), first.getHeight()), size);
-		o.draw(G, t, "1,645 hp   ");
+		o.draw(G, t, "1,645 hp   ", 0.66);
 		assertSame(first, o.picture.value);
 		assertEquals(1, o.picture.builds());
 		// The boss's hitpoints moved: painted again, from the same rows.
-		o.draw(G, t, "1,602 hp   ");
+		o.draw(G, t, "1,602 hp   ", 0.66);
 		assertNotSame(first, o.picture.value);
-		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "1,602 hp   ");
+		o.draw(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "1,602 hp   ", 0.66);
 		assertEquals(3, o.picture.builds());
 	}
 
@@ -143,7 +143,7 @@ public class PartyMeterTest
 		{
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
 			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
-				"1,645 hp   ");
+				"1,645 hp   ", 0.66, null);
 			final int height = G.getFontMetrics().getHeight() + 4;
 			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
@@ -172,16 +172,19 @@ public class PartyMeterTest
 		return false;
 	}
 
-	/** Every boss's colour against the title's bar: WCAG's 4.5 to 1 for text. */
+	/** Every boss's colour against both parts of the title's bar: WCAG's 4.5 to 1 for text. */
 	@Test
 	public void everyBosssColourReadsOnTheBar()
 	{
-		for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
+		for (int ground : new int[]{PartyOverlay.BAR, PartyOverlay.LEFT})
 		{
-			final double ratio = (light(e.getValue()) + 0.05) / (light(PartyOverlay.BAR) + 0.05);
-			assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
+			for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
+			{
+				final double ratio = (light(e.getValue()) + 0.05) / (light(ground) + 0.05);
+				assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
+			}
+			assertTrue((light(BossColours.ACCENT) + 0.05) / (light(ground) + 0.05) >= 4.5);
 		}
-		assertTrue((light(BossColours.ACCENT) + 0.05) / (light(PartyOverlay.BAR) + 0.05) >= 4.5);
 	}
 
 	private static double light(int rgb)
@@ -485,10 +488,12 @@ public class PartyMeterTest
 		// Nothing known of him yet.
 		panel.onTick();
 		assertEquals("", panel.hitpoints);
+		assertEquals(0, panel.left, 0);
 		plugin.health.setTableMaxHp(1, 14176, 2500, 100);
 		plugin.health.damage(1, 14176, 855, 100);
 		panel.onTick();
 		assertEquals("1,645 hp   ", panel.hitpoints);
+		assertEquals(0.658, panel.left, 1e-9);
 		// On a Judge: still his, falling to the partner's hits.
 		final Fight judge = new Fight("Judge of Yama", 14180, 2, 200, now, null, 0);
 		hit(judge);
@@ -498,6 +503,7 @@ public class PartyMeterTest
 		plugin.health.damage(1, 14176, 45, 100);
 		panel.onTick();
 		assertEquals("1,600 hp   ", panel.hitpoints);
+		assertEquals(0.64, panel.left, 1e-9);
 		// Over: none.
 		judge.end(true, now);
 		yama.end(true, now);
@@ -506,6 +512,45 @@ public class PartyMeterTest
 		panel.onTick();
 		assertNotNull(panel.table);
 		assertEquals("", panel.hitpoints);
+		assertEquals(0, panel.left, 0);
+	}
+
+	/** Eric, 2026-12-28: "I want an HP Bar, not just hp number": the title's ground, full to what the boss has left. */
+	@Test
+	public void theTitleIsTheBosssHealthBar()
+	{
+		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
+		for (double left : new double[]{1, 0.658, 0.25, 0.001, 0})
+		{
+			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null);
+			// Under the title's text, over the line of the heads: no letter reaches this row.
+			final int y = G.getFontMetrics().getHeight() + 2;
+			final int end = (int) Math.ceil(img.getWidth() * left);
+			for (int x = 1; x < img.getWidth() - 1; x++)
+			{
+				assertEquals(left + " at " + x, 0xFF000000 | (x < end - 1 ? PartyOverlay.LEFT : x < end ? 0xC83C3C
+					: PartyOverlay.BAR), img.getRGB(x, y));
+			}
+		}
+	}
+
+	/** Eric, 2026-12-27, on dragging it to size: the table is as wide as dragged, its text and its rows' height the same. */
+	@Test
+	public void draggedToAWidthItIsThatWide()
+	{
+		final PartyOverlay o = new PartyOverlay(null);
+		assertTrue(o.isResizable());
+		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
+		final java.awt.Dimension own = o.draw(G, t, "", 0);
+		for (int width : new int[]{own.width + 80, own.width - 20})
+		{
+			o.setPreferredSize(new java.awt.Dimension(width, 0));
+			assertEquals(new java.awt.Dimension(width, own.height), o.draw(G, t, "", 0));
+		}
+		// Narrower than its figures need: they stay whole, and the names' column stops at 40 pixels.
+		o.setPreferredSize(new java.awt.Dimension(10, 0));
+		final int least = o.draw(G, t, "", 0).width;
+		assertTrue(least + " of " + own.width, least > 100 && least < own.width);
 	}
 
 	/** The width holds while the hitpoints and the clock change: their digits are measured as noughts. */
@@ -513,10 +558,10 @@ public class PartyMeterTest
 	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		final int width = PartyOverlay.paint(G, t, "3,000 hp   ").getWidth();
+		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", 0.5, null).getWidth();
 		for (String hp : new String[]{"1,111 hp   ", "2,745 hp   ", "3,488 hp   "})
 		{
-			assertEquals(width, PartyOverlay.paint(G, t, hp).getWidth());
+			assertEquals(width, PartyOverlay.paint(G, t, hp, 0.5, null).getWidth());
 		}
 	}
 }

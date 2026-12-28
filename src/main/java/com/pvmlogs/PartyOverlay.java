@@ -24,6 +24,8 @@ class PartyOverlay extends Overlay
 	static final int PAD = 5;
 	/** The title's ground: dark enough that every one of {@link BossColours} reads on it. */
 	static final int BAR = 0x24272D;
+	/** Its part for what the boss has left: as dark, so they read there too; the line at its end is what stands out. */
+	static final int LEFT = 0x560A0C;
 
 	final PvmPerformancePlugin plugin;
 	final LoadoutOverlay.OncePerKey<BufferedImage> picture = new LoadoutOverlay.OncePerKey<>();
@@ -33,6 +35,9 @@ class PartyOverlay extends Overlay
 	{
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
+		// RuneLite's own way: Alt and drag an edge. The names' column takes the width; the text keeps its size.
+		setResizable(true);
+		setMinimumSize(190);
 	}
 
 	@Override
@@ -40,17 +45,17 @@ class PartyOverlay extends Overlay
 	{
 		// Read once: the plugin's stop clears it on another thread.
 		PvmPerformancePanel panel = plugin.panel;
-		return panel == null ? null : draw(graphics, panel.table, panel.hitpoints);
+		return panel == null ? null : draw(graphics, panel.table, panel.hitpoints, panel.left);
 	}
 
-	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints)
+	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints, double left)
 	{
 		if (tab == null)
 		{
 			return null;
 		}
-		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, graphics.getFont()),
-			() -> paint(graphics, tab, hitpoints));
+		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize()),
+			() -> paint(graphics, tab, hitpoints, left, getPreferredSize()));
 		graphics.drawImage(image, 0, 0, null);
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
@@ -62,7 +67,7 @@ class PartyOverlay extends Overlay
 			r.expRate > 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
-	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints)
+	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
@@ -83,7 +88,8 @@ class PartyOverlay extends Overlay
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = Math.max(0, metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
+		int names = saved != null ? Math.max(40 - columns[0], saved.width - width) : Math.max(0,
+			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
 		width += names;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
@@ -91,9 +97,14 @@ class PartyOverlay extends Overlay
 		g.setFont(screen.getFont());
 		fill(g, 0xE0181818, 0, width, image.getHeight());
 		fill(g, 0xFF000000 | BAR, 0, width, height);
+		// The boss's health bar: a bright line where it ends.
+		int end = (int) Math.ceil(width * left);
+		fill(g, 0xFFC83C3C, 0, end, height);
+		fill(g, 0xFF000000 | LEFT, 0, end - 1, height);
 		int y = metrics.getAscent() + 2;
-		text(g, tab.where, PAD, y, tab.tint);
-		text(g, tab.side, PAD + metrics.stringWidth(tab.where), y, -1);
+		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
+		text(g, where, PAD, y, tab.tint);
+		text(g, tab.side, PAD + metrics.stringWidth(where), y, -1);
 		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
 		for (int i = 0; i < lines.size(); i++)
 		{
@@ -112,7 +123,8 @@ class PartyOverlay extends Overlay
 			int right = height + names - PAD;
 			for (int c = 0; c < 5; c++)
 			{
-				String cell = lines.get(i)[c];
+				String cell = c > 0 ? lines.get(i)[c] : LedgerRows.cut(lines.get(i)[0], metrics::stringWidth, columns[0] + names
+					- 2 * PAD);
 				right += columns[c];
 				text(g, cell, c == 0 ? height + PAD - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);

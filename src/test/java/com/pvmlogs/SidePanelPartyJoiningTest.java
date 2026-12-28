@@ -24,7 +24,7 @@ public class SidePanelPartyJoiningTest
 	/** The Party tab rebuilds on the next tick when its shape differs; out of a fight, even a same-shape tick waits. */
 	private static boolean rebuilds(List<Object> before, List<Object> after)
 	{
-		return PvmPerformancePanel.due(false, false, before.equals(after), true, 1) && !before.equals(after);
+		return SidePanelCadenceTest.due(false, false, before.equals(after), true, 1) && !before.equals(after);
 	}
 
 	@Test

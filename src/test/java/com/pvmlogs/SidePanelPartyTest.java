@@ -145,11 +145,11 @@ public class SidePanelPartyTest
 		final PvmPerformancePanel p = panel(SidePanelPartyExamples.toa());
 		final SidePanelPartySection tab = p.partySection();
 		tab.pick(SidePanelParty.Metric.LUCK);
-		assertEquals(SidePanelParty.Metric.LUCK, tab.meter().metric());
+		assertEquals(SidePanelParty.Metric.LUCK, tab.meter().metric);
 		// T-216: the switch is there live too, so a pick stays: the chart and the sort keep following it.
 		p.apply(new PanelSnapshot(null, null, SidePanelParty.party(SidePanelPartyExamples.tobLive())));
 		assertEquals(SidePanelParty.Metric.LUCK, tab.metric());
-		assertEquals(SidePanelParty.Metric.LUCK, tab.meter().metric());
+		assertEquals(SidePanelParty.Metric.LUCK, tab.meter().metric);
 	}
 
 	@Test
@@ -179,7 +179,6 @@ public class SidePanelPartyTest
 	@Test
 	public void everythingFitsAtEverySize()
 	{
-		final List<String> dropped = new ArrayList<>();
 		for (boolean larger : new boolean[]{false, true})
 		{
 			for (boolean smooth : new boolean[]{false, true})
@@ -212,11 +211,7 @@ public class SidePanelPartyTest
 									// shorter (it's whole on the row's hover), never at Normal.
 									if (!larger && !smooth)
 									{
-										assertEquals(at + "names cut", 0, meter.cutNames());
-									}
-									if (meter.shownColumns() < 3)
-									{
-										dropped.add(at.trim());
+										assertEquals(at + "names cut", 0, meter.cutNames);
 									}
 								}
 							}
@@ -229,8 +224,6 @@ public class SidePanelPartyTest
 				}
 			}
 		}
-		// The DPS column gives way only where it must; say where.
-		System.out.println("T-125 DPS column dropped: " + dropped);
 	}
 
 	/** A long raid name keeps its line: the party's DPS shortens, then goes to the tooltip, before the name is cut. */

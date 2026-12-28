@@ -259,17 +259,6 @@ class PvmPerformancePanel extends PluginPanel
 			: SidePanelParty.party(partyIn))));
 	}
 
-	/**
-	 * Whether this tick builds a snapshot, before its key is compared (T-046). Out of a fight, on a change of what's on
-	 * show (a fight starting or ending, a tab), or when forced (opening, a fold): yes. The same fight still running: with
-	 * "Update during fights" off, not until it ends; on, every {@link #UPDATE_TICKS} ticks with no booking. T-223's rule
-	 * with bookings is {@link SidePanelCadence}'s.
-	 */
-	static boolean due(boolean force, boolean fighting, boolean sameShape, boolean live, long ticksSinceBuild)
-	{
-		return SidePanelCadence.due(force, fighting, sameShape, live, ticksSinceBuild, false, ticksSinceBuild, 0);
-	}
-
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
 	List<Object> key(List<Object> shape, Fight fight, Encounter room, boolean pre)
 	{
@@ -445,12 +434,14 @@ class PvmPerformancePanel extends PluginPanel
 			return null;
 		}
 		hitpoints = "";
+		left = 0;
 		for (Fight f : over ? Collections.<Fight>emptyList() : room.getFights())
 		{
 			if (EncounterGroup.lootIsTheKill(f.getTargetId()))
 			{
-				int left = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
-				hitpoints = left < 0 ? "" : number(left) + " hp   ";
+				int hp = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
+				hitpoints = hp < 0 ? "" : number(hp) + " hp   ";
+				left = hp < 0 ? 0 : (double) hp / plugin.health.maxHp(f.getTargetIndex());
 			}
 		}
 		return tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
@@ -466,6 +457,8 @@ class PvmPerformancePanel extends PluginPanel
 	 * fight. The newest fight on a part of the boss, whichever side of the switch is on show, so it stays through an add.
 	 */
 	String hitpoints;
+	/** The same as a share of all it had, for the bar behind the title; 0 where not known. */
+	double left;
 
 	/** The table for this party: none with no one else sharing on the fight. */
 	static PanelSnapshot.PartyTab table(SidePanelParty.Input in, int tint)
