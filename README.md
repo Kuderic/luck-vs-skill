@@ -11,3 +11,8 @@ Drawn offline by the trial code on `sidepanel/t-318-a` and `sidepanel/t-318-b` (
 ![B](b-a-box-of-its-own.png)
 
 The bar: grey as far as actual and expected both go, then blue for DPS over expected, or orange for expected DPS that hasn't come.
+
+## C: a table (after Eric said A and B are hard to read)
+![C](c-the-party-as-a-table.png)
+
+Trial code on `sidepanel/t-318-c`. The solo box is an idea only: not built or costed.
