@@ -56,6 +56,11 @@ public final class SidePanelPictures
 		states.put("u-party-adds", () -> party(true, PartyMeterExamples.yamaDuo()));
 		states.put("v-party-not-sharing", () -> party(true, PartyMeterExamples.yamaWithWren()));
 		states.put("w-party-alone", () -> party(true, PartyMeterExamples.yamaAlone()));
+		// T-332: luck's words under 1%.
+		states.put("x-top-finished", () -> vardorvis(true, 5, 0.996, "+1:18"));
+		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
+		states.put("z-bottom-finished", () -> vardorvis(true, 5, 0.0004, "-1:42"));
+		states.put("z-bottom-live", () -> vardorvis(false, 5, 0.0004, null));
 		for (double scale : new double[]{1, 2})
 		{
 			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
@@ -77,6 +82,10 @@ public final class SidePanelPictures
 		final PanelSnapshot s = fight(in);
 		s.fight.card.luckP = luckP;
 		s.fight.card.luckTime = luckTime;
+		if (!dead && attacks >= 5)
+		{
+			s.fight.card.luckWord = PanelSnapshot.Text.title(SidePanelModel.luckText(luckP), SidePanelModel.luckInk(luckP));
+		}
 		return s;
 	}
 

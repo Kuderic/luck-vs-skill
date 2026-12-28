@@ -295,19 +295,15 @@ final class LedgerRows
 	/**
 	 * {@code bottom N%} under the middle half, {@code top N%} over it,
 	 * {@code average} inside; N is never 0, as a fight can't be luckier than all
-	 * of them.
+	 * of them. T-332 (Eric, 2026-12-28: "Can we get more precision above and below top 1%"): under 1% it's to a tenth, and no
+	 * further than 0.1%, as a kill's damage follows the normal curve only roughly so far out.
 	 */
 	static String band(double percentile)
 	{
-		if (percentile < LOW_QUARTILE)
-		{
-			return "bottom " + Math.max(1, Math.round(100 * percentile)) + "%";
-		}
-		if (percentile > HIGH_QUARTILE)
-		{
-			return "top " + Math.max(1, Math.round(100 * (1 - percentile))) + "%";
-		}
-		return "average";
+		boolean low = percentile < LOW_QUARTILE;
+		double share = low ? percentile : 1 - percentile;
+		return !low && percentile <= HIGH_QUARTILE ? "average" : (low ? "bottom " : "top ") + (share < 0.0095
+			? "" + Math.max(1, Math.round(1000 * share)) / 10.0 : Math.round(100 * share)) + "%";
 	}
 
 	/**

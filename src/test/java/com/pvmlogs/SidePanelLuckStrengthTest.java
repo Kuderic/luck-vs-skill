@@ -73,12 +73,16 @@ public class SidePanelLuckStrengthTest
 			// T-276: the live card reads the band too, so there is no second word to disagree.
 		}
 		// N is never 0, and the edges read as the band says.
-		assertEquals("bottom 1%", SidePanelModel.luckText(0.001));
+		assertEquals("bottom 0.1%", SidePanelModel.luckText(0.001));
 		assertEquals("bottom 25%", SidePanelModel.luckText(0.249));
 		assertEquals("average", SidePanelModel.luckText(0.25));
 		assertEquals("average", SidePanelModel.luckText(0.75));
 		assertEquals("top 25%", SidePanelModel.luckText(0.7501));
-		assertEquals("top 1%", SidePanelModel.luckText(0.9999));
+		assertEquals("top 0.1%", SidePanelModel.luckText(0.9999));
+		// T-332: the sentence on the card's hover counts as finely as the word.
+		assertEquals("Top 0.4%: 996 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0.996));
+		assertEquals("Bottom 0.1%: 1 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0));
+		assertEquals("Top 1%: 99 in 100 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0.99));
 	}
 
 	@Test
@@ -124,7 +128,7 @@ public class SidePanelLuckStrengthTest
 			SidePanelModel.luckWords(0.09, 880, 1000, -14));
 		assertEquals("Average: 50 in 100 rolls of these attacks dealt less.<br>Dealt 101% of expected, 1 s faster.",
 			SidePanelModel.luckWords(0.5, 1010, 1000, 1));
-		// The top is 1%, not 0%; the parts not known are left out.
-		assertEquals("Top 1%: 99 in 100 rolls of these attacks dealt less.", SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
+		// The top is 0.1%, not 0%; the parts not known are left out.
+		assertEquals("Top 0.1%: 999 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
 	}
 }
