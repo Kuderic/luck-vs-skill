@@ -195,9 +195,15 @@ public class PartyMeterTest
 	/** The plugin with a room and a board of its own: what {@link PvmPerformancePanel#onTick} reads. */
 	private static final class Stub extends PvmPerformancePlugin
 	{
-		final Encounter room = SidePanelTargetExamples.yama().room;
+		final Encounter room;
 		final PartyBoard board = new PartyBoard();
-		Fight fight = room.getFights().get(room.getFights().size() - 1);
+		Fight fight;
+
+		Stub(Encounter room)
+		{
+			this.room = room;
+			fight = room.getFights().get(room.getFights().size() - 1);
+		}
 
 		@Override
 		Fight getDisplayFight()
@@ -231,7 +237,7 @@ public class PartyMeterTest
 				return on[0];
 			}
 		};
-		final Stub plugin = new Stub();
+		final Stub plugin = new Stub(SidePanelTargetExamples.yama().room);
 		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, config, null, null);
 		// Nobody has shared.
 		panel.onTick();
@@ -270,5 +276,89 @@ public class PartyMeterTest
 		plugin.fight = new Fight("Yama", 14176, 9, 2500, System.currentTimeMillis(), null, 0);
 		panel.onTick();
 		assertNull(panel.table);
+	}
+
+	/** One attack of yours landing: 20 damage of 25 expected, and its four ticks. */
+	private static void hit(Fight f)
+	{
+		f.recordAttackMade();
+		f.recordExpected(50, 0.5, 25, 200);
+		f.recordDamageDealt(20, 0L, true);
+		for (int i = 0; i < 4; i++)
+		{
+			f.recordTickSpent();
+		}
+	}
+
+	private static String yours(PvmPerformancePanel panel)
+	{
+		return panel.table.row(SidePanelParty.YOU_ID).dmg[0];
+	}
+
+	/**
+	 * The Orchestrator's review of #385: with the only sharing member gone quiet, or gone, no update comes in, and your own
+	 * row still moves every 5 ticks, as the side panel's does.
+	 */
+	@Test
+	public void yourRowMovesOnWithTheOtherMemberQuietOrGone()
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		hit(fight);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
+		{
+		}, null, null);
+		final LuckVsSkillUpdate u = new LuckVsSkillUpdate().part(new double[]{300, 0, 280, 40, 40, -1, 0});
+		u.r = "Vardorvis";
+		u.rs = now;
+		plugin.board.accept(11, u, null, now + 1);
+		panel.onTick();
+		assertEquals("20", yours(panel));
+
+		// Quiet: two more hits, and no update.
+		hit(fight);
+		hit(fight);
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			panel.onTick();
+		}
+		assertEquals("60", yours(panel));
+		assertEquals("300", panel.table.row(11).dmg[0]);
+		// Worked out once in the next five ticks, not each tick.
+		PanelSnapshot.PartyTab shown = panel.table;
+		int built = 0;
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			panel.onTick();
+			built += panel.table == shown ? 0 : 1;
+			shown = panel.table;
+		}
+		assertEquals(1, built);
+
+		// Gone from the party: their last figures stay, and yours go on.
+		plugin.board.part(11);
+		panel.onTick();
+		hit(fight);
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			panel.onTick();
+		}
+		assertEquals("80", yours(panel));
+		assertEquals("300", panel.table.row(11).dmg[0]);
+
+		// Over: the figures are final, so nothing is worked out again.
+		fight.end(true, System.currentTimeMillis());
+		room.end(System.currentTimeMillis());
+		panel.onTick();
+		final PanelSnapshot.PartyTab last = panel.table;
+		assertNotNull(last);
+		for (int i = 0; i < 2 * PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			panel.onTick();
+			assertSame(last, panel.table);
+		}
 	}
 }

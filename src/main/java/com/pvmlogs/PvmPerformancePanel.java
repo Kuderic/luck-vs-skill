@@ -430,7 +430,8 @@ class PvmPerformancePanel extends PluginPanel
 	/**
 	 * T-320: the party's block for the screen, on the switch's side, whether the side panel is open or not: with someone
 	 * sharing on this fight, from its first attack to 10 seconds after it. Asked each tick, read again only when a
-	 * member's update came in (each sends one every 5 ticks), or the room, its end or the switch changed.
+	 * member's update came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS}
+	 * ticks: your own row moves on with every other member quiet or gone.
 	 */
 	PanelSnapshot.PartyTab table()
 	{
@@ -443,7 +444,8 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			return null;
 		}
-		return tables.get(Arrays.asList(board.revision(), room, over, SidePanelFight.target), () ->
+		return tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
+			SidePanelFight.target), () ->
 		{
 			partyState();
 			return table(readParty(fight, room, false), LoadoutOverlay.versusColour(fight));
