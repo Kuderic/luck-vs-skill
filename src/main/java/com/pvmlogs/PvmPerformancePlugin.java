@@ -387,8 +387,8 @@ public class PvmPerformancePlugin extends Plugin
 	private int lastMeleeTick = Integer.MIN_VALUE;
 	/** T-317: the Soulflame horn's Entice's 10 ticks (OSRS Wiki, Soulflame horn). */
 	static final int ENTICE_TICKS = 10;
-	// T-317: the tick of the player's own Entice, until the melee attack it makes certain to land is scored: see
-	// enticedAttack. Integer.MIN_VALUE for none.
+	// T-317: the tick the player was enticed, by their own horn (its energy) or another's (Enticed, resolveEntices),
+	// until the melee attack it makes certain to land is scored: see enticedAttack. Integer.MIN_VALUE for none.
 	private int enticedTick = Integer.MIN_VALUE;
 	// T-317, part 2: the last Entice, for what the client shows around it (EnticeWatch); null before the first.
 	private EnticeWatch enticeWatch;
@@ -399,6 +399,19 @@ public class PvmPerformancePlugin extends Plugin
 	private int[] varChanges;
 	private int varChangesTick = Integer.MIN_VALUE;
 	private int varChangesSeen;
+	// T-317, part 2 (Enticed): the tick the player's own Entice was told by its energy, for the tick's-end line.
+	private int ownEnticeTick = Integer.MIN_VALUE;
+	// T-317, part 2: the tick the enticed graphic last went up on the player, and that graphic's start cycle, so the same
+	// one still showing a tick or two later isn't taken for a second Entice.
+	private int enticedGraphicTick = Integer.MIN_VALUE;
+	private int enticedGraphicCycle;
+	// T-317, part 2: the players whose animation became the horn's on hornsBlownTick. Null until the first.
+	private List<Player> hornsBlown;
+	private int hornsBlownTick = Integer.MIN_VALUE;
+	// T-317, part 2: the game's messages with no sender on tickMessagesTick, for a watch that opens at the tick's end
+	// (another player's Entice is known only then). Names are taken out as they are written. Null until the first.
+	private List<String> tickMessages;
+	private int tickMessagesTick = Integer.MIN_VALUE;
 	// How far behind the attack the observation that proved it was.
 	private int attackObservedLag = MELEE_BOOKING_LAG;
 	// T-136: the attack observed is a splash booked from its XP: nothing will land, so its expectation is booked at once.
@@ -3491,6 +3504,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleGraphicChanged(GraphicChanged event)
 	{
+		// T-317, part 2: the enticed graphic going up on the player (Enticed.By.GRAPHIC); settled at the tick's end.
+		if (event.getActor() != null && event.getActor() == client.getLocalPlayer())
+		{
+			noteEnticedGraphic(event.getActor());
+		}
 		// T-317, part 2: a player's graphics while the watch on an Entice is open: the user's and the others' alike.
 		if (enticeWatch != null && event.getActor() instanceof Player && enticeWatch.open(client.getTickCount()))
 		{
@@ -5276,6 +5294,11 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleAnimationChanged(AnimationChanged event)
 	{
+		// T-317, part 2: a horn being blown, by anyone in view; settled at the tick's end (resolveEntices).
+		if (event.getActor() instanceof Player && event.getActor().getAnimation() == Enticed.HORN_ANIMATION)
+		{
+			noteHornBlown((Player) event.getActor());
+		}
 		// T-317, part 2: the player's own animations while the watch on an Entice is open.
 		if (enticeWatch != null && event.getActor() != null && event.getActor() == client.getLocalPlayer())
 		{
@@ -7498,8 +7521,9 @@ public class PvmPerformancePlugin extends Plugin
 	 * [72579], the blow on [72583] landed), which proves nothing either way. The caller clears the Entice once it has
 	 * scored the attack.
 	 *
-	 * <p>Not seen: an Entice with no other player in range costs no energy (the user's own is free), so its energy
-	 * never falls and nothing says it happened. That waits on the signal {@link EnticeWatch} is looking for.
+	 * <p>The horn "is only usable when in range of at least one other player" (the Wiki), so every Entice costs its
+	 * user energy and the energy tells of each. A player enticed by someone else's horn is told by what they show:
+	 * {@link Enticed}.
 	 *
 	 * @param enticedTick the Entice's tick, {@code Integer.MIN_VALUE} for none
 	 */
@@ -7510,11 +7534,13 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	/**
-	 * T-317, part 2: opens the watch on an Entice ({@link EnticeWatch}) and writes its first line: what the player
-	 * shows on the Entice's tick, the varbits and varps that changed on that tick before the energy's fall, and the
+	 * T-317, part 2: opens the watch on an Entice ({@link EnticeWatch}) and writes its first line: whose it is, what the
+	 * player shows on its tick, the varbits and varps that changed and the game's messages on that tick so far, and the
 	 * graphics of the other players within the horn's three tiles.
+	 *
+	 * @param what "the Entice" for the player's own, or how another's was told
 	 */
-	private void openEnticeWatch(int tick)
+	private void openEnticeWatch(int tick, String what)
 	{
 		enticeWatch = new EnticeWatch(tick);
 		final Player me = client.getLocalPlayer();
@@ -7524,7 +7550,7 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			for (Player p : view.players())
 			{
-				if (p != null && p != me && distanceFromMe(p) <= 3)
+				if (p != null && p != me && distanceFromMe(p) <= Enticed.REACH_TILES)
 				{
 					near.append(near.length() == 0 ? "" : "; ").append("slot ").append(p.getId()).append(" at ")
 						.append(distanceFromMe(p)).append(" tile(s), graphics ").append(EnticeWatch.graphics(p))
@@ -7532,11 +7558,215 @@ public class PvmPerformancePlugin extends Plugin
 				}
 			}
 		}
-		debug.log("%s", enticeWatch.line(tick, String.format("the Entice, tick %d. On me: graphics %s, animation %d. "
-			+ "Changed so far this tick: %s. Players within 3 tiles: %s", tick, EnticeWatch.graphics(me),
-			me == null ? -1 : me.getAnimation(),
+		final StringBuilder said = new StringBuilder();
+		if (tickMessages != null && tickMessagesTick == tick)
+		{
+			final List<String> names = playerNamesInView();
+			for (String message : tickMessages)
+			{
+				said.append(said.length() == 0 ? "" : ", ").append(EnticeWatch.withoutNames(message, names));
+			}
+		}
+		debug.log("%s", enticeWatch.line(tick, String.format("%s, tick %d. On me: graphics %s, animation %d. "
+			+ "Changed so far this tick: %s. Messages so far this tick: %s. Players within 3 tiles: %s", what, tick,
+			EnticeWatch.graphics(me), me == null ? -1 : me.getAnimation(),
 			EnticeWatch.changes(varChanges, varChangesTick == tick ? varChangesSeen : 0),
-			near.length() == 0 ? "none" : near.toString())));
+			said.length() == 0 ? "none" : said.toString(), near.length() == 0 ? "none" : near.toString())));
+	}
+
+	/** T-317, part 2: the names of the players in view, to be taken out of a message before it is logged. */
+	private List<String> playerNamesInView()
+	{
+		final List<String> names = new ArrayList<>();
+		if (client.getTopLevelWorldView() != null)
+		{
+			for (Player p : client.getTopLevelWorldView().players())
+			{
+				names.add(p == null ? null : p.getName());
+			}
+		}
+		return names;
+	}
+
+	/**
+	 * T-317, part 2: the enticed graphic on the player ({@link Enticed#ENTICED_GRAPHIC}). A graphic stays in the list
+	 * for a few ticks and every change of the player's graphics is an event, so one going up is told from one still
+	 * showing by its start cycle; and, should that ever read the same for two, by the five ticks none has been seen to
+	 * last (the horn's own cooldown is four).
+	 */
+	private void noteEnticedGraphic(Actor me)
+	{
+		final ActorSpotAnim spot = Enticed.graphic(me, Enticed.ENTICED_GRAPHIC);
+		final int now = client.getTickCount();
+		if (spot != null && (spot.getStartCycle() != enticedGraphicCycle || (long) now - enticedGraphicTick > 5))
+		{
+			enticedGraphicCycle = spot.getStartCycle();
+			enticedGraphicTick = now;
+		}
+	}
+
+	/** T-317, part 2: a player whose animation became the horn's this tick; settled at the tick's end. */
+	private void noteHornBlown(Player player)
+	{
+		final int now = client.getTickCount();
+		if (hornsBlown == null)
+		{
+			hornsBlown = new ArrayList<>();
+		}
+		if (hornsBlownTick != now)
+		{
+			hornsBlown.clear();
+			hornsBlownTick = now;
+		}
+		hornsBlown.add(player);
+	}
+
+	/** T-317, part 2: a game message with no sender, kept for its tick and written while a watch is open. */
+	private void noteGameMessage(ChatMessage event)
+	{
+		if (event.getMessage() == null || event.getName() != null && !event.getName().isEmpty())
+		{
+			return;
+		}
+		final int now = client.getTickCount();
+		if (tickMessages == null)
+		{
+			tickMessages = new ArrayList<>();
+		}
+		if (tickMessagesTick != now)
+		{
+			tickMessages.clear();
+			tickMessagesTick = now;
+		}
+		final String message = "(" + event.getType() + ") \"" + Text.removeTags(event.getMessage()) + "\"";
+		if (tickMessages.size() < EnticeWatch.MESSAGES_KEPT)
+		{
+			tickMessages.add(message);
+		}
+		if (enticeWatch != null && enticeWatch.open(now))
+		{
+			enticeWatch("message " + EnticeWatch.withoutNames(message, playerNamesInView()));
+		}
+	}
+
+	/** T-317, part 2: the players within the horn's reach of its user, the user left out and this player counted. */
+	private int othersInReachOf(Player horn)
+	{
+		int others = 0;
+		final WorldView view = client.getTopLevelWorldView();
+		if (view != null && horn.getWorldLocation() != null)
+		{
+			for (Player p : view.players())
+			{
+				if (p != null && p != horn && p.getWorldLocation() != null
+					&& horn.getWorldLocation().distanceTo2D(p.getWorldLocation()) <= Enticed.REACH_TILES)
+				{
+					others++;
+				}
+			}
+		}
+		return others;
+	}
+
+	/**
+	 * T-317, part 2: at the tick's end, before anything is booked, what this tick's graphics and animations say of the
+	 * horn ({@link Enticed}).
+	 * <ul>
+	 * <li><b>Enticed by another:</b> by the graphic on the player, or by a horn blown within its reach
+	 * ({@link Enticed#by}). Either sets the enticed tick as the player's own Entice does, so the next melee attack
+	 * thrown on this tick or one of the 10 after it is scored as certain to land ({@link #enticedAttack}); the scoring
+	 * is T-317's and isn't changed. {@code ENTICED BY ANOTHER: ...} says which rule fired. A horn in reach that isn't
+	 * taken is logged too.</li>
+	 * <li><b>The player's own Entice</b> is still told by its energy, as since T-170. The horn can't be used with nobody
+	 * in reach (OSRS Wiki: "only usable when in range of at least one other player"), so every Entice costs energy,
+	 * halved or not; and a horn blown into the wind entices nobody, whatever it shows. This writes, for an Entice, the
+	 * players who show the enticed graphic (the count the energy can't give), and says so if the horn wasn't shown
+	 * on the player or was shown with no energy spent: the two cases that would say which signal is the better.</li>
+	 * </ul>
+	 * The watch opens on each of these, so the log has what the enticed side sees.
+	 */
+	private void resolveEntices()
+	{
+		final int now = client.getTickCount();
+		final boolean horns = hornsBlown != null && hornsBlownTick == now && !hornsBlown.isEmpty();
+		if (enticedGraphicTick != now && ownEnticeTick != now && !horns)
+		{
+			return;
+		}
+		final Player me = client.getLocalPlayer();
+		final boolean blewMine = horns && hornsBlown.contains(me) && Enticed.hornBlown(me);
+		if (ownEnticeTick == now)
+		{
+			final StringBuilder reached = new StringBuilder();
+			int count = 0;
+			final WorldView view = client.getTopLevelWorldView();
+			if (view != null)
+			{
+				for (Player p : view.players())
+				{
+					if (p != null && p != me && Enticed.graphic(p, Enticed.ENTICED_GRAPHIC) != null)
+					{
+						count++;
+						reached.append(reached.length() == 0 ? "" : ", ").append("slot ").append(p.getId()).append(" at ")
+							.append(distanceFromMe(p)).append(" tile(s)");
+					}
+				}
+			}
+			enticeWatch(String.format("at the tick's end: %d player(s) show graphic %d%s; on me graphics %s, animation %d%s",
+				count, Enticed.ENTICED_GRAPHIC, count == 0 ? "" : " (" + reached + ")", EnticeWatch.graphics(me),
+				me == null ? -1 : me.getAnimation(),
+				blewMine ? "" : ": THE HORN NOT SHOWN on me (animation " + Enticed.HORN_ANIMATION + " with graphic "
+					+ Enticed.HORN_GRAPHIC + "), though its energy was spent"));
+		}
+		else if (blewMine)
+		{
+			debug.log("HORN blown by me on tick %d with no energy spent: not taken as an Entice (it is usable only with "
+				+ "another player in reach)", now);
+			openEnticeWatch(now, "my horn blown with no energy spent");
+		}
+
+		Player nearest = null;
+		int tiles = Integer.MAX_VALUE;
+		if (horns)
+		{
+			for (Player p : hornsBlown)
+			{
+				if (p != null && p != me && Enticed.hornBlown(p) && distanceFromMe(p) < tiles)
+				{
+					nearest = p;
+					tiles = distanceFromMe(p);
+				}
+			}
+		}
+		final int others = nearest == null ? 0 : othersInReachOf(nearest);
+		final Enticed.By by = Enticed.by(enticedGraphicTick == now, tiles, others);
+		final String horn = nearest == null ? "no horn seen blown this tick"
+			: "a horn blown by player slot " + nearest.getId() + ", " + tiles + " tile(s) away, " + others
+				+ " player(s) in its reach";
+		switch (by)
+		{
+			case GRAPHIC:
+				debug.log("ENTICED BY ANOTHER: graphic %d on me on tick %d (%s)", Enticed.ENTICED_GRAPHIC, now, horn);
+				break;
+			case HORN:
+				debug.log("ENTICED BY ANOTHER: a horn within %d tile(s) on tick %d (graphic %d not on me, my graphics %s; %s)",
+					tiles, now, Enticed.ENTICED_GRAPHIC, EnticeWatch.graphics(me), horn);
+				break;
+			default:
+				if (nearest == null || tiles > 2 * Enticed.REACH_TILES)
+				{
+					return;
+				}
+				debug.log("HORN not taken on tick %d: graphic %d not on me, and %s", now, Enticed.ENTICED_GRAPHIC,
+					tiles > Enticed.REACH_TILES ? horn + ": out of its reach"
+						: horn + ": more than the " + Enticed.REACHES + " it reaches");
+				openEnticeWatch(now, "a horn not taken as enticing me");
+				return;
+		}
+		// As the player's own Entice: the next melee attack within 10 ticks lands (see enticedAttack).
+		enticedTick = now;
+		openEnticeWatch(now, by == Enticed.By.GRAPHIC ? "enticed by another (the graphic on me)"
+			: "enticed by another (a horn in reach)");
 	}
 
 	/** T-317, part 2: one thing seen while the watch on an Entice is open (EnticeWatch); nothing otherwise. */
@@ -7767,21 +7997,9 @@ public class PvmPerformancePlugin extends Plugin
 
 	private void handleChatMessage(ChatMessage event)
 	{
-		// T-317, part 2: the game's messages while the watch on an Entice is open: no sender, and no player named.
-		if (enticeWatch != null && enticeWatch.open(client.getTickCount())
-			&& (event.getName() == null || event.getName().isEmpty()) && event.getMessage() != null)
-		{
-			final List<String> names = new ArrayList<>();
-			if (client.getTopLevelWorldView() != null)
-			{
-				for (Player p : client.getTopLevelWorldView().players())
-				{
-					names.add(p == null ? null : p.getName());
-				}
-			}
-			enticeWatch("message (" + event.getType() + ") \"" + EnticeWatch.withoutNames(Text.removeTags(event.getMessage()),
-				names) + "\"");
-		}
+		// T-317, part 2: the game's messages with no sender: kept for the tick (a watch may open at its end), and written
+		// while the watch on an Entice is open, with no player named.
+		noteGameMessage(event);
 
 		// T-135: the buffs' messages come as SPAM too, as RuneLite's Timers & Buffs takes them: the Mark of Darkness was
 		// never seen at Yama (Eric's 14:02 log, [7572]), so its +50% and accuracy were missing.
@@ -7963,11 +8181,14 @@ public class PvmPerformancePlugin extends Plugin
 			if (isEntice(combatCalc.equippedWeaponId(), heldBefore,
 				SpecialAttack.forItem(combatCalc.equippedWeaponId()) != null))
 			{
-				debug.log("SPECIAL Entice (Soulflame horn) on tick %d: energy %d -> %d, %d other player(s) enticed; no attack, "
-					+ "nothing booked", specFiredTick, previous / 10, energy / 10, (previous - energy) / 250);
+				// T-317, part 2: how many it reached isn't told by the energy (a liquid adrenaline halves the cost): the
+				// tick's-end line counts the players showing the enticed graphic (resolveEntices).
+				debug.log("SPECIAL Entice (Soulflame horn) on tick %d: energy %d -> %d; no attack, nothing booked",
+					specFiredTick, previous / 10, energy / 10);
 				// T-317: it reaches the user too: their next melee attack within 10 ticks lands (see enticedAttack).
 				enticedTick = specFiredTick;
-				openEnticeWatch(specFiredTick);
+				ownEnticeTick = specFiredTick;
+				openEnticeWatch(specFiredTick, "the Entice");
 				return;
 			}
 			// T-145: the weapon in hand as the energy falls threw it, as DefenceDrain reads it.
@@ -8023,6 +8244,8 @@ public class PvmPerformancePlugin extends Plugin
 	{
 		// T-164: where the player stands, for a hold a loading screen or a death leaves on the next.
 		instancedLastTick = client.isInInstancedRegion();
+		// T-317, part 2: before anything is booked: whether this tick's graphics and animations say the player was enticed.
+		resolveEntices();
 		if (!dartLoaded)
 		{
 			dartLoaded = true;

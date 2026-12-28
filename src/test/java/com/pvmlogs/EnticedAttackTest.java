@@ -325,9 +325,9 @@ public class EnticedAttackTest
 		final String first = lines.get(lines.size() - 1);
 		assertTrue(first, first.contains("ENTICE WATCH +0: the Entice, tick " + TICK + ". On me: graphics none, animation -1. "
 			+ "Changed so far this tick: varbit 9999 -> 1, varp " + VarPlayerID.SA_ENERGY + " -> 750. "
-			+ "Players within 3 tiles: none"));
+			+ "Messages so far this tick: none. Players within 3 tiles: none"));
 		assertTrue(lines.get(lines.size() - 2), lines.get(lines.size() - 2).contains("SPECIAL Entice (Soulflame horn) on tick "
-			+ TICK + ": energy 100 -> 75, 1 other player(s) enticed; no attack, nothing booked"));
+			+ TICK + ": energy 100 -> 75; no attack, nothing booked"));
 	}
 
 	@Test
