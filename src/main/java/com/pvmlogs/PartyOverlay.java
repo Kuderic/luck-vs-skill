@@ -15,7 +15,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
  * T-318, trial C: the party on the screen as a table of its own: you and each member, most DPS first, with damage, DPS,
- * expected DPS and how far ahead of or behind expected. The rows are the side panel's party ({@link
+ * expected DPS and how far ahead of or behind expected, each with their Discord picture. The rows are the side panel's party ({@link
  * PvmPerformancePanel#meter}), on its switch's side. Painted once when those change; a frame only copies the picture.
  */
 class PartyOverlay extends Overlay
@@ -64,6 +64,7 @@ class PartyOverlay extends Overlay
 		lines.add(new String[]{"Player", "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));
 		FontMetrics metrics = screen.getFontMetrics();
+		int height = metrics.getHeight() + 4;
 		// Each column's right edge; the names' is as wide as the title needs.
 		int[] edge = new int[5];
 		for (int c = 0; c < 5; c++)
@@ -72,7 +73,7 @@ class PartyOverlay extends Overlay
 			{
 				edge[c] = Math.max(edge[c], metrics.stringWidth(line[c]));
 			}
-			edge[c] += c == 0 ? PAD : edge[c - 1] + 2 * PAD;
+			edge[c] += c == 0 ? PAD + height : edge[c - 1] + 2 * PAD;
 		}
 		String title = tab.where + tab.side;
 		int more = metrics.stringWidth(title + tab.clock) + 4 * PAD - edge[4];
@@ -81,7 +82,6 @@ class PartyOverlay extends Overlay
 			edge[c] += more;
 		}
 		int width = edge[4] + PAD;
-		int height = metrics.getHeight() + 4;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1), BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
@@ -101,11 +101,18 @@ class PartyOverlay extends Overlay
 			{
 				g.setColor(new Color(row.you ? 0x2E6496 : 0x4A4A4A));
 				g.fillRect(0, (i + 1) * height, (int) (width * row.rate / rows.get(0).rate), height - 1);
+				// Their Discord picture, as the side panel has it; their colour there where RuneLite has none.
+				g.setColor(row.colour);
+				g.fillRect(0, (i + 1) * height, height - 1, height - 1);
+				if (row.avatar != null)
+				{
+					g.drawImage(SidePanelPartyMeter.scale(row.avatar, height - 1), 0, (i + 1) * height, null);
+				}
 			}
 			for (int c = 0; c < 5; c++)
 			{
 				String cell = lines.get(i)[c];
-				text(g, cell, c == 0 ? PAD : edge[c] - metrics.stringWidth(cell), y, row == null ? Color.LIGHT_GRAY : c < 4
+				text(g, cell, c == 0 ? height + PAD - 1 : edge[c] - metrics.stringWidth(cell), y, row == null ? Color.LIGHT_GRAY : c < 4
 					? Color.WHITE : new Color((cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb));
 			}
 		}

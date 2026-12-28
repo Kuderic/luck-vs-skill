@@ -1,6 +1,7 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
@@ -25,6 +26,21 @@ public class PartyMeterTest
 		// Not sharing: estimated from the splats seen, with no expected.
 		final PanelSnapshot.PartyRow wren = t.rows.stream().filter(r -> r.estimate).findFirst().get();
 		assertArrayEquals(new String[]{"Wren", wren.dmg[0], wren.rateText, "", ""}, PartyOverlay.cells(wren));
+	}
+
+	@Test
+	public void eachRowHasItsPictureOrItsColour()
+	{
+		final PanelSnapshot.PartyTab t = SidePanelParty.party(PartyMeterExamples.maidenFive()).view(0);
+		for (long id : new long[]{SidePanelParty.YOU_ID, 11, 12})
+		{
+			assertNotNull(t.row(id).avatar);
+		}
+		assertNotNull(t.rows.stream().filter(r -> r.estimate).findFirst().get().avatar);
+		final Graphics2D g = new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		final int height = g.getFontMetrics().getHeight() + 4;
+		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
+		assertEquals(t.row(14).colour.getRGB(), PartyOverlay.paint(g, t).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	@Test

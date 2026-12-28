@@ -55,6 +55,8 @@ final class PartyMeterExamples
 		in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, 0, "Yama", part(1120, 96, 1262, 240),
 			part(170, 0, 158, 30), true));
 		in.members.add(member(11, "Brindle", 0, "Yama", part(1430, 0, 1204, 240), part(150, 0, 166, 30), true));
+		in.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
+		in.members.get(1).avatar = SidePanelPartyExamples.picture(6, 'B');
 		return in;
 	}
 
@@ -69,7 +71,11 @@ final class PartyMeterExamples
 		in.members.add(member(11, "Brindle", 0, room, part(1010, 0, 1034, 130), part(120, 0, 112, 25), true));
 		in.members.add(member(12, "Moss Pike", 1, room, part(890, 0, 902, 130), part(95, 0, 88, 25), false));
 		in.members.add(member(14, "Corvane Ashe", 2, room, part(742, 0, 881, 130), part(140, 0, 126, 25), true));
-		in.unshared.add(new SidePanelParty.Unshared(13, "Wren", null));
+		in.unshared.add(new SidePanelParty.Unshared(13, "Wren", SidePanelPartyExamples.picture(2, 'W')));
+		// Corvane Ashe has none, so is drawn by colour.
+		in.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
+		in.members.get(1).avatar = SidePanelPartyExamples.picture(6, 'B');
+		in.members.get(2).avatar = SidePanelPartyExamples.picture(4, 'M');
 		in.inFight = new HashSet<>(Arrays.asList(11L, 12L, 13L, 14L));
 		return in;
 	}
