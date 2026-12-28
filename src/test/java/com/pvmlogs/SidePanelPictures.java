@@ -56,6 +56,13 @@ public final class SidePanelPictures
 		states.put("u-party-adds", () -> party(true, PartyMeterExamples.yamaDuo()));
 		states.put("v-party-not-sharing", () -> party(true, PartyMeterExamples.yamaWithWren()));
 		states.put("w-party-alone", () -> party(true, PartyMeterExamples.yamaAlone()));
+		// T-334: Brindle well short of expected, in the panel's table.
+		states.put("v-party-short", () ->
+		{
+			final PanelSnapshot s = fight(SidePanelKillCardExamples.vardorvisLive());
+			s.fight.party = SidePanelParty.party(PartyMeterExamples.wellShort(false));
+			return s;
+		});
 		// T-332: luck's words under 1%.
 		states.put("x-top-finished", () -> vardorvis(true, 5, 0.996, "+1:18"));
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
