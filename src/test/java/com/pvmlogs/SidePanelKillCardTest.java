@@ -63,7 +63,7 @@ public class SidePanelKillCardTest
 		assertEquals("-16 s", v.luckTime);
 		assertTrue(v.luckTip, v.luckTip.contains("Dealt 88% of expected, 16 s slower."));
 		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
-		assertTrue(drawn.toString(), drawn.contains("+10 s"));
+		assertTrue(drawn.toString(), drawn.contains("luck · +10 s"));
 		assertTrue(SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill())).toString(),
 			String.join("\n", SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill()))).contains("81 in 100 rolls"));
 	}
@@ -202,9 +202,11 @@ public class SidePanelKillCardTest
 			SidePanelKillCardExamples.araxxorLive()})
 		{
 			final List<String> drawn = SidePanelProbe.drawn(tab(in).head());
-			final int luck = drawn.indexOf("Luck");
+			final int luck = indexStarting(drawn, "luck");
 			final int dps = indexStarting(drawn, "Kill DPS");
 			assertTrue(drawn.toString(), luck >= 0 && dps > luck);
+			// T-319: the label "Luck" went with its box; "luck" is under the band.
+			assertFalse(drawn.toString(), drawn.contains("Luck"));
 			assertFalse(drawn.toString(), drawn.contains("Skill"));
 			assertFalse(drawn.toString(), drawn.contains("Fix next"));
 		}
@@ -290,11 +292,9 @@ public class SidePanelKillCardTest
 		// Tools under it, with Save log (#295).
 		assertEquals(Arrays.asList("Damage", "Tools"), titles);
 		assertFalse(tab.damage().isFolded());
-		// Its share bar's names, largest first: the largest on the left, the rest on the right.
+		// T-319: the share bar has no names under it; the rows below say them.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
-		final int left = drawn.indexOf("tentacle");
-		// T-276: a special's part of the bar reads "spec", not the weapon's name a second time.
-		assertTrue(drawn.toString(), left >= 0 && "crossbow · spec".equals(drawn.get(left + 1)));
+		assertFalse(drawn.toString(), drawn.contains("tentacle") || drawn.contains("crossbow · spec"));
 		// Its row ends "(spec)", whole when the weapon's name gives way.
 		final int hammer = drawn.indexOf(" (spec)");
 		assertTrue(drawn.toString(), hammer > 0 && drawn.get(hammer - 1).startsWith("Dragon warham"));
@@ -305,6 +305,31 @@ public class SidePanelKillCardTest
 		final List<String> claws = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.vardorvisKill()));
 		assertFalse(claws.toString(), claws.toString().contains("expected"));
 		assertTrue(claws.toString(), claws.toString().contains("exp 88 · 2 specs"));
+	}
+
+	/** T-319: a row's share is a line under its text in its colour, over the track's; nothing is behind the text. */
+	@Test
+	public void aRowsShareIsABarUnderItsText()
+	{
+		final SidePanelFight.Rows rows = tab(SidePanelKillCardExamples.araxxorKill()).rows;
+		final java.awt.image.BufferedImage img = SidePanelProbe.draw(rows, 1);
+		final int left = 43;
+		final int right = rows.getWidth() - SidePanelStyle.CARD_PAD_H;
+		for (int i = 0; i < rows.rows().size(); i++)
+		{
+			final PanelSnapshot.Source s = rows.rows().get(i);
+			final int y = rows.top(i) + SidePanelFight.Rows.rowHeight() - 6;
+			int filled = 0;
+			for (int x = left; x < right; x++)
+			{
+				final int rgb = img.getRGB(x, y);
+				assertTrue(rgb == s.colour.getRGB() || rgb == SidePanelStyle.TRACK.getRGB());
+				filled += rgb == s.colour.getRGB() ? 1 : 0;
+			}
+			assertEquals(s.name, s.shareFraction * (right - left), filled, 0.51);
+			// Above the text, the row is its section's ground from edge to edge.
+			assertEquals(img.getRGB(1, rows.top(i)), img.getRGB(right, rows.top(i)));
+		}
 	}
 
 	@Test

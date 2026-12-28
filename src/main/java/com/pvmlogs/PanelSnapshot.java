@@ -399,7 +399,7 @@ final class PanelSnapshot
 		}
 	}
 
-	/** A Damage row: name, damage, its sub-line and share, the share painted behind it, its details on hover. */
+	/** A Damage row: name, damage, its sub-line and share, its share under them as a bar (T-319). */
 	static final class Source
 	{
 		final String name;

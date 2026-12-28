@@ -334,10 +334,13 @@ class SidePanelFold extends JPanel
 		}
 	}
 
-	/** Shares across a bar, in their colours, the last running to its end; the track under any gap. */
+	/**
+	 * Shares across a bar, in their colours, a pixel of the card between them (T-319), the last running to its end; the
+	 * track with none.
+	 */
 	static void bar(Graphics2D g, int x, int y, int w, int h, double[] shares, Color[] colours)
 	{
-		g.setColor(TRACK);
+		g.setColor(shares.length == 0 ? TRACK : CARD);
 		g.fillRect(x, y, w, h);
 		double total = 0;
 		for (double f : shares)
@@ -351,7 +354,7 @@ class SidePanelFold extends JPanel
 			acc += shares[i];
 			int end = i == shares.length - 1 ? x + w : x + (int) Math.round(acc / Math.max(1e-9, total) * w);
 			g.setColor(colours[i]);
-			g.fillRect(at, y, Math.max(0, end - at), h);
+			g.fillRect(at, y, Math.max(1, end - at - (end < x + w ? 1 : 0)), h);
 			at = end;
 		}
 	}
