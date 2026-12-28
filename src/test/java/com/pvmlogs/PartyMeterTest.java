@@ -23,6 +23,9 @@ public class PartyMeterTest
 	private static final java.awt.Color GROUND = net.runelite.client.ui.overlay.components.ComponentConstants
 		.STANDARD_BACKGROUND_COLOR;
 
+	/** A row of the screen's table, and its title without the strip. */
+	private static final int HEIGHT = G.getFontMetrics().getHeight() + PartyOverlay.PAD;
+
 	@After
 	public void theSwitchBack()
 	{
@@ -66,9 +69,10 @@ public class PartyMeterTest
 			assertNotNull(row(t, name).avatar);
 		}
 		assertNotNull(row(t, "Wren").avatar);
-		final int height = G.getFontMetrics().getHeight() + 4;
+		final int height = HEIGHT;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null, GROUND, PartyOverlay.PAD).getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null, GROUND, PartyOverlay.PAD)
+			.getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	/**
@@ -117,9 +121,9 @@ public class PartyMeterTest
 		}
 		assertEquals("Vardorvis", panel.table.where);
 		assertEquals("20", yours(panel));
-		assertEquals("680 hp   ", panel.hitpoints);
+		assertEquals("680 hp · 97%   ", panel.hitpoints);
 		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null, GROUND, PartyOverlay.PAD).getHeight()
-			== 3 * (G.getFontMetrics().getHeight() + 4) + PartyOverlay.STRIP);
+			== 3 * HEIGHT + PartyOverlay.STRIP + 2 + 2 * PartyOverlay.EDGE);
 		// Until the party has been looked for at the fight, nobody of it is taken as there.
 		assertTrue(panel.readParty(fight, room).inFight.isEmpty());
 	}
@@ -208,8 +212,8 @@ public class PartyMeterTest
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
 			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
 				"1,645 hp   ", 0.66, null, GROUND, PartyOverlay.PAD);
-			final int height = G.getFontMetrics().getHeight() + 4;
-			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
+			final int height = HEIGHT;
+			final int name = PartyOverlay.EDGE + PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
 			// The switch's side and the clock are white.
 			assertTrue(has(img, name + 1, img.getWidth(), height, 0xFFFFFFFF));
@@ -265,7 +269,7 @@ public class PartyMeterTest
 	@Test
 	public void theBarsAreOnOneScaleWithAMarkAtExpected()
 	{
-		final int height = G.getFontMetrics().getHeight() + 4;
+		final int height = HEIGHT;
 		final SidePanelParty.Input below = PartyMeterExamples.yamaDuo();
 		below.split = null;
 		below.members.remove(1);
@@ -293,28 +297,90 @@ public class PartyMeterTest
 				.max().getAsDouble();
 			// On a black ground, along each row's top line, which no figure reaches.
 			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK, PartyOverlay.PAD);
-			final int full = img.getWidth() - 2;
+			final int full = img.getWidth() - 2 * PartyOverlay.EDGE;
 			for (int i = 0; i < rows.size(); i++)
 			{
 				final PanelSnapshot.PartyRow r = rows.get(i);
 				final int bar = (int) (full / most * r.rate);
-				final int mark = (int) (full / most * r.expRate) - 2;
-				final int own = r.you ? r.colour.getRGB() : 0xFF4A4A4A;
+				final int mark = (int) (full / most * r.expRate);
+				final java.awt.Color own = r.you ? r.colour : new java.awt.Color(0x4A4A4A);
 				for (int x = height; x < full; x++)
 				{
-					final int got = img.getRGB(x, (i + 2) * height + PartyOverlay.STRIP);
-					final int ground = x < bar ? own : 0xFF000000;
-					if (r.luckP >= 0 && x >= mark && x < mark + 2)
+					final java.awt.Color got = new java.awt.Color(img.getRGB(x + PartyOverlay.EDGE, (i + 2) * height
+						+ PartyOverlay.STRIP + PartyOverlay.EDGE));
+					// T-331: the row's colour up to expected; past it a lighter shade, short of it a dim one up to the mark.
+					final boolean luck = r.luckP >= 0;
+					final java.awt.Color want = x < (luck ? Math.min(bar, mark) : bar) ? own : !luck || x >= Math.max(bar, mark)
+						? java.awt.Color.BLACK : x < bar ? SidePanelStyle.towardWhite(own, 0.2)
+						: new java.awt.Color(own.getRed() * 96 / 255, own.getGreen() * 96 / 255, own.getBlue() * 96 / 255);
+					final String at = r.name + " at " + x;
+					if (luck && x >= mark - 2 && x < mark)
 					{
-						assertTrue(r.name + " at " + x, light(got) > light(ground) + 0.2);
+						assertTrue(at, light(got.getRGB()) > light(want.getRGB()) + 0.2);
+						continue;
 					}
-					else
-					{
-						assertEquals(r.name + " at " + x, ground, got);
-					}
+					assertEquals(at, want.getRed(), got.getRed(), 1);
+					assertEquals(at, want.getGreen(), got.getGreen(), 1);
+					assertEquals(at, want.getBlue(), got.getBlue(), 1);
 				}
 			}
 		}
+	}
+
+	/** T-331 (Eric's first solo run, 2026-12-28): nothing on RuneLite's two lines, and room at the title and the last row. */
+	@Test
+	public void nothingTouchesTheEdge()
+	{
+		for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaAlone(), PartyMeterExamples.maidenFive()})
+		{
+			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(in, 0x00FF00), "1,645 hp · 66%   ", 0.66, null,
+				GROUND, PartyOverlay.PAD);
+			final int w = img.getWidth();
+			final int h = img.getHeight();
+			final BufferedImage box = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+			new net.runelite.client.ui.overlay.components.BackgroundComponent(GROUND, new java.awt.Rectangle(w, h), true)
+				.render(box.createGraphics());
+			for (int x = 0; x < w; x++)
+			{
+				for (int y = 0; y < h; y++)
+				{
+					// The two lines, and three pixels of ground under the last row.
+					if (x < 2 || x >= w - 2 || y < 2 || y >= h - 5)
+					{
+						assertEquals(x + ", " + y, box.getRGB(x, y), img.getRGB(x, y));
+					}
+				}
+			}
+			// The title's text: clear of the top line and, its clock, of the right one.
+			assertTrue(!has(img, 2, w - 2, 5, 0xFFFFFFFF) && !has(img, w - 2 - PartyOverlay.PAD, w - 2, HEIGHT, 0xFFFFFFFF));
+		}
+	}
+
+	/** T-331: alone there is no Player head, and with no picture (out of a party) no square: the name starts at the edge. */
+	@Test
+	public void aloneWithNoPictureThereIsNoSquare()
+	{
+		final int[] widths = new int[2];
+		for (int i = 0; i < 2; i++)
+		{
+			final SidePanelParty.Input in = PartyMeterExamples.yamaAlone();
+			in.members.get(0).avatar = i == 0 ? null : SidePanelPartyExamples.picture(1, 'Y');
+			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(in, -1);
+			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, GROUND, PartyOverlay.PAD);
+			widths[i] = img.getWidth();
+			final int heads = HEIGHT + PartyOverlay.STRIP + PartyOverlay.EDGE;
+			// Left of the Damage head: nothing in the heads' line.
+			for (int x = 2; x < (i == 0 ? 0 : HEIGHT) + 30; x++)
+			{
+				for (int y = heads; y < heads + HEIGHT; y++)
+				{
+					assertEquals(img.getRGB(2, heads), img.getRGB(x, y));
+				}
+			}
+			// The bar's own blue at the row's left end, or the picture.
+			assertEquals(i == 0, img.getRGB(3, heads + HEIGHT + 1) == SidePanelParty.YOU.getRGB());
+		}
+		assertEquals(HEIGHT, widths[1] - widths[0]);
 	}
 
 	/** T-328: RuneLite's Overlay color, as the DPS box has it: the standard one at first, and a change shows at once. */
@@ -323,7 +389,7 @@ public class PartyMeterTest
 	{
 		final PartyOverlay o = new PartyOverlay(null);
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		final int height = G.getFontMetrics().getHeight() + 4;
+		final int height = HEIGHT;
 		for (java.awt.Color c : new java.awt.Color[]{null, new java.awt.Color(20, 34, 64, 200),
 			new java.awt.Color(200, 200, 200, 110)})
 		{
@@ -721,8 +787,8 @@ public class PartyMeterTest
 		for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaDuo(), PartyMeterExamples.yamaWithWren(),
 			PartyMeterExamples.maidenFive(), big})
 		{
-			assertEquals(SidePanelStyle.CONTENT_WIDTH, PartyOverlay.paint((Graphics2D) g.create(), PvmPerformancePanel.table(in, -1),
-				"", 0, new java.awt.Dimension(SidePanelStyle.CONTENT_WIDTH, 0), SidePanelStyle.CARD, 3).getWidth());
+			assertEquals(SidePanelStyle.CONTENT_WIDTH + 2 * PartyOverlay.EDGE, PartyOverlay.paint((Graphics2D) g.create(), PvmPerformancePanel.table(in, -1),
+				"", 0, new java.awt.Dimension(SidePanelStyle.CONTENT_WIDTH + 2 * PartyOverlay.EDGE, 0), SidePanelStyle.CARD, 3).getWidth());
 		}
 	}
 
@@ -855,7 +921,7 @@ public class PartyMeterTest
 		ShortForms.setTableMaxHp(plugin.health, 1, 14176, 2500, 100);
 		plugin.health.damage(1, 14176, 855, 100);
 		panel.onTick();
-		assertEquals("1,645 hp   ", panel.hitpoints);
+		assertEquals("1,645 hp · 66%   ", panel.hitpoints);
 		assertEquals(0.658, panel.left, 1e-9);
 		// On a Judge: still his, falling to the partner's hits.
 		final Fight judge = new Fight("Judge of Yama", 14180, 2, 200, now, null, 0);
@@ -865,7 +931,7 @@ public class PartyMeterTest
 		ShortForms.setTableMaxHp(plugin.health, 2, 14180, 200, 100);
 		plugin.health.damage(1, 14176, 45, 100);
 		panel.onTick();
-		assertEquals("1,600 hp   ", panel.hitpoints);
+		assertEquals("1,600 hp · 64%   ", panel.hitpoints);
 		assertEquals(0.64, panel.left, 1e-9);
 		// Over: none.
 		judge.end(true, now);
@@ -884,18 +950,18 @@ public class PartyMeterTest
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
 		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null, GROUND, PartyOverlay.PAD);
-		final int height = G.getFontMetrics().getHeight() + 4;
+		final int height = HEIGHT;
 		for (double left : new double[]{1, 0.658, 0.05, 0.001, 0})
 		{
 			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null, GROUND, PartyOverlay.PAD);
-			final int end = (int) Math.ceil(img.getWidth() * left);
+			final int end = (int) Math.ceil((img.getWidth() - 4) * left) + 2;
 			// Inside RuneLite's edge, two lines since T-328.
 			for (int x = 2; x < img.getWidth() - 2; x++)
 			{
 				for (int y = 0; y < img.getHeight(); y++)
 				{
 					// Every pixel outside the strip is as it is with no bar: the text, and the rows under it.
-					final boolean strip = left > 0 && y >= height && y < height + PartyOverlay.STRIP;
+					final boolean strip = left > 0 && y >= height + 2 && y < height + 2 + PartyOverlay.STRIP;
 					assertEquals(left + " at " + x + ", " + y, strip ? x < end ? 0xFFF04848 : 0xFF5A2226
 						: none.getRGB(x, y), img.getRGB(x, y));
 				}

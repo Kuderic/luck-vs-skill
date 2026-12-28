@@ -351,8 +351,8 @@ class PvmPerformancePanel extends PluginPanel
 			if (EncounterGroup.lootIsTheKill(f.getTargetId()))
 			{
 				int hp = plugin.health.remaining(f.getTargetIndex(), plugin.tick());
-				hitpoints = hp < 0 ? "" : number(hp) + " hp   ";
 				left = hp < 0 ? 0 : (double) hp / plugin.health.maxHp(f.getTargetIndex());
+				hitpoints = hp < 0 ? "" : number(hp) + " hp · " + Math.round(100 * left) + "%   ";
 			}
 		}
 		if (!late || room != seenRoom)

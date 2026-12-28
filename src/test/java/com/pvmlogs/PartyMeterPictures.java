@@ -42,8 +42,9 @@ public final class PartyMeterPictures
 	}
 
 	private static void scene(Path out, String name, Fight fight, String attack, SidePanelParty.Input in,
-		String hp, double left) throws Exception
+		int hitpoints, double left) throws Exception
 	{
+		final String hp = LedgerRows.number(hitpoints) + " hp · " + Math.round(100 * left) + "%   ";
 		final LoadoutOverlay.Loadout l = LedgerExamples.loadout();
 		l.attack = attack;
 		l.versus = fight.getTargetName();
@@ -100,11 +101,11 @@ public final class PartyMeterPictures
 		width = args.length > 1 ? Integer.parseInt(args[1]) : 0;
 		Files.createDirectories(out);
 		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo(),
-			"2,500 hp   ", 1);
+			2500, 1);
 		scene(out, "araxxor", new Fight("Araxxor", 13668, 1, 1020, 1_000L, null, 0), "Abyssal tentacle",
-			PartyMeterExamples.yamaDuo(), "512 hp   ", 0.502);
+			PartyMeterExamples.yamaDuo(), 512, 0.502);
 		scene(out, "maiden", new Fight("The Maiden of Sugadinti", 8360, 1, 3500, 1_000L, RaidType.THEATRE_OF_BLOOD, 1),
-			"Scythe of vitur", PartyMeterExamples.maidenFive(), "175 hp   ", 0.05);
+			"Scythe of vitur", PartyMeterExamples.maidenFive(), 175, 0.05);
 		// The Wardens' phase 2: hits that can't miss and barely vary, so no member has a percentile.
 		final SidePanelParty.Input flat = PartyMeterExamples.yamaDuo();
 		flat.split = null;
@@ -116,7 +117,7 @@ public final class PartyMeterPictures
 			m.figures.e = m.figures.d * 1.02;
 		});
 		scene(out, "wardens", new Fight("Elidinis' Warden", 11755, 1, 2235, 1_000L, RaidType.TOMBS_OF_AMASCUT, 2),
-			"Tumeken's shadow", flat, "1,120 hp   ", 0.5);
+			"Tumeken's shadow", flat, 1120, 0.5);
 		// T-326: alone, and three with one not sharing.
 		final SidePanelParty.Input alone = PartyMeterExamples.yamaDuo();
 		alone.members.remove(1);
@@ -124,21 +125,25 @@ public final class PartyMeterPictures
 		alone.members.get(0).avatar = null;
 		alone.othersDamage = 0;
 		alone.split = null;
-		scene(out, "alone", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, "418 hp   ", 0.597);
+		scene(out, "alone", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, 418, 0.597);
+		// T-331: the same in a party of one, where RuneLite has your picture.
+		alone.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
+		scene(out, "alone-picture", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, 418, 0.597);
+		alone.members.get(0).avatar = null;
 		// T-328: the same, ahead of expected.
 		alone.members.get(0).figures.d += 330;
-		scene(out, "alone-above", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, "418 hp   ", 0.597);
+		scene(out, "alone-above", new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, 418, 0.597);
 		final SidePanelParty.Input trio = PartyMeterExamples.yamaDuo();
 		trio.unshared.add(new SidePanelParty.Unshared(13, "Wren", SidePanelPartyExamples.picture(2, 'W')));
 		trio.othersDamage += 1_020;
 		trio.split[0] += 1_020;
-		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, "1,645 hp   ", 0.658);
+		scene(out, "trio", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", trio, 1645, 0.658);
 		// T-328: RuneLite's Overlay color, a dark blue and a light, see-through grey.
 		for (Color c : new Color[]{new Color(20, 34, 64, 200), new Color(200, 200, 200, 110)})
 		{
 			ground = c;
 			scene(out, "ground-" + c.getBlue(), new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight",
-				PartyMeterExamples.yamaDuo(), "1,645 hp   ", 0.658);
+				PartyMeterExamples.yamaDuo(), 1645, 0.658);
 		}
 	}
 }

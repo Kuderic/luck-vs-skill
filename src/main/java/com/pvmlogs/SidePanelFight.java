@@ -145,8 +145,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 					Graphics2D g = (Graphics2D) g0.create();
 					textHints(g);
 					g.setFont(Type.SMALL.font);
-					g.translate(0, -h - PartyOverlay.STRIP);
-					PartyOverlay.paint(g, last.party.view(target), "", 0, getSize(), CARD, 3);
+					g.translate(-PartyOverlay.EDGE, -h - PartyOverlay.STRIP - PartyOverlay.EDGE);
+					PartyOverlay.paint(g, last.party.view(target), "", 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3);
 				}
 			};
 			party.setPreferredSize(new Dimension(0, h * (others(t) + 2)));
