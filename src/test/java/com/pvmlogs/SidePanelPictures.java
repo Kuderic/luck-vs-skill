@@ -78,6 +78,7 @@ public final class SidePanelPictures
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
 		states.put("z-bottom-finished", () -> vardorvis(true, 5, 0.0004, "-1:42"));
 		states.put("z-bottom-live", () -> vardorvis(false, 5, 0.0004, null));
+		clocks(out);
 		for (double scale : new double[]{1, 2})
 		{
 			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
@@ -135,6 +136,33 @@ public final class SidePanelPictures
 		in.solo = true;
 		in.maxHp = 700;
 		return in;
+	}
+
+	/** T-336: a finished kill with adds on each side of the switch, and the meter's title and table for the same side. */
+	private static void clocks(Path out) throws IOException
+	{
+		final Encounter room = SidePanelTargetExamples.yama().room;
+		final Encounter[] parts = SidePanelModel.parts(room);
+		for (int v = 0; v < 3; v++)
+		{
+			SidePanelFight.target = v;
+			final SidePanelParty.Input in = PartyMeterExamples.yamaDuo();
+			// Both players for the whole kill, so the titles' times are this room's; party() halves what it's given.
+			in.seconds = 2 * room.getCombatTicks() * LedgerRows.SECONDS_PER_TICK;
+			in.split[1] = 2 * parts[0].getCombatTicks() * LedgerRows.SECONDS_PER_TICK;
+			in.split[3] = 2 * parts[1].getCombatTicks() * LedgerRows.SECONDS_PER_TICK;
+			final PanelSnapshot s = party(false, in);
+			final PanelSnapshot.PartyTab meter = s.fight.party.view(v);
+			meter.tint = BossColours.of("Yama");
+			ImageIO.write(SidePanelProbe.draw(SidePanelProbe.panel(s).fightTab, 2), "png", out.resolve("clock-card-" + v
+				+ ".png").toFile());
+			final java.awt.Graphics2D g = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+				.createGraphics();
+			g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
+			ImageIO.write(PartyOverlay.paint(g, meter, "", 0, null, new java.awt.Color(70, 61, 50),
+				PartyOverlay.PAD), "png", out.resolve("clock-meter-" + v + ".png").toFile());
+		}
+		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}
 
 	/** Yama, still going, with one member sharing: the switch and Damage. */
