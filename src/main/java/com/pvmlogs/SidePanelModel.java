@@ -109,6 +109,8 @@ final class SidePanelModel
 		FightTimeline.View view;
 		/** T-046: the Damage rows the panel kept for {@link #view}; null to add up the view's attacks here. */
 		List<WeaponRow> weaponRows;
+		/** T-329: the party's table, as the panel last read it for this room. */
+		PanelSnapshot.PartyTab party;
 		/** T-200: {@link SidePanelWeaponRows#rateTicks} of {@link #view}, read by {@link #ready} before the view goes. */
 		int rateTicks;
 	}
@@ -250,6 +252,7 @@ final class SidePanelModel
 				new Text(LedgerRows.clock(0), UNSCORED, Type.CLOCK), icon);
 			return t;
 		}
+		t.party = in.party;
 		t.state = !in.ended ? State.LIVE : in.killed ? State.DEAD : State.ENDED;
 		Numbers n = new Numbers(in.scope);
 		boolean warning = in.warning != null;

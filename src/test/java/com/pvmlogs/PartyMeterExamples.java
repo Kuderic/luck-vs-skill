@@ -68,6 +68,27 @@ final class PartyMeterExamples
 		return in;
 	}
 
+	/** You alone at Yama. */
+	static SidePanelParty.Input yamaAlone()
+	{
+		final SidePanelParty.Input in = yamaDuo();
+		in.members.remove(1);
+		in.othersDamage = 0;
+		in.split[0] = 0;
+		in.split[2] = 0;
+		return in;
+	}
+
+	/** The duo, and Wren, seen there and not sharing. */
+	static SidePanelParty.Input yamaWithWren()
+	{
+		final SidePanelParty.Input in = yamaDuo();
+		in.unshared.add(new SidePanelParty.Unshared(13, "Wren", SidePanelPartyExamples.picture(2, 'W')));
+		in.othersDamage += 1_020;
+		in.split[0] += 1_020;
+		return in;
+	}
+
 	/** Five at the Maiden: Moss Pike on a version from before the split (his whole-room figures, "~"), Wren not sharing. */
 	static SidePanelParty.Input maidenFive()
 	{

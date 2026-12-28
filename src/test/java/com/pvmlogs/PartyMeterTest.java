@@ -68,7 +68,7 @@ public class PartyMeterTest
 		assertNotNull(row(t, "Wren").avatar);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		// Corvane Ashe is fourth by DPS, two lines down for the title and the heads, and has no picture.
-		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null, GROUND).getRGB(height / 2, 5 * height + height / 2));
+		assertEquals(row(t, "Corvane Ashe").colour.getRGB(), PartyOverlay.paint(G, t, "", 0, null, GROUND, PartyOverlay.PAD).getRGB(height / 2, 5 * height + height / 2));
 	}
 
 	/**
@@ -118,7 +118,7 @@ public class PartyMeterTest
 		assertEquals("Vardorvis", panel.table.where);
 		assertEquals("20", yours(panel));
 		assertEquals("680 hp   ", panel.hitpoints);
-		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null, GROUND).getHeight()
+		assertTrue(PartyOverlay.paint(G, panel.table, panel.hitpoints, panel.left, null, GROUND, PartyOverlay.PAD).getHeight()
 			== 3 * (G.getFontMetrics().getHeight() + 4) + PartyOverlay.STRIP);
 		// Until the party has been looked for at the fight, nobody of it is taken as there.
 		assertTrue(panel.readParty(fight, room).inFight.isEmpty());
@@ -207,7 +207,7 @@ public class PartyMeterTest
 		{
 			rgb[i] = LoadoutOverlay.versusColour(fights[i]);
 			final BufferedImage img = PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), rgb[i]),
-				"1,645 hp   ", 0.66, null, GROUND);
+				"1,645 hp   ", 0.66, null, GROUND, PartyOverlay.PAD);
 			final int height = G.getFontMetrics().getHeight() + 4;
 			final int name = PartyOverlay.PAD + G.getFontMetrics().stringWidth("Yama");
 			assertTrue(fights[i].getTargetName(), has(img, 0, name, height, 0xFF000000 | rgb[i]));
@@ -247,7 +247,7 @@ public class PartyMeterTest
 		final Graphics2D g = scene.createGraphics();
 		g.setColor(java.awt.Color.WHITE);
 		g.fillRect(0, 0, 200, 60);
-		g.drawImage(PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "", 0, null, GROUND), 0, 0,
+		g.drawImage(PartyOverlay.paint(G, PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1), "", 0, null, GROUND, PartyOverlay.PAD), 0, 0,
 			null);
 		final double title = light(scene.getRGB(3, 3)) + 0.05;
 		for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
@@ -286,7 +286,7 @@ public class PartyMeterTest
 				.collect(Collectors.toList());
 			final double most = rows.stream().mapToDouble(r -> Math.max(r.rate, r.expRate)).max().getAsDouble();
 			// On a black ground, along each row's top line, which no figure reaches.
-			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK);
+			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK, PartyOverlay.PAD);
 			final int full = img.getWidth() - 2;
 			for (int i = 0; i < rows.size(); i++)
 			{
@@ -388,6 +388,13 @@ public class PartyMeterTest
 		PartyBoard getPartyBoard()
 		{
 			return board;
+		}
+
+		// No boss rules here, for the side panel's own read (T-329).
+		@Override
+		String getStatsWarning(Fight f)
+		{
+			return null;
 		}
 
 		@Override
@@ -592,6 +599,146 @@ public class PartyMeterTest
 		}
 	}
 
+	// ---- T-329 (Eric, 2026-12-28: "I like your pick, meter's table in the side panel") ----
+
+	/** The rows of the side panel's table, heads included; 0 with none. */
+	private static int sideRows(SidePanelFight tab)
+	{
+		final int h = SidePanelStyle.Type.SMALL.metrics.getHeight() + 4;
+		return SidePanelFight.others(tab.last) < 1 ? 0 : tab.getComponent(1).getPreferredSize().height / h;
+	}
+
+	private static void tick(PvmPerformancePanel panel) throws Exception
+	{
+		panel.onTick();
+		javax.swing.SwingUtilities.invokeAndWait(() ->
+		{
+		});
+	}
+
+	/**
+	 * Under the card with the meter off too, live and after the ten seconds, as it was then: the partner's next kill of the
+	 * same boss, and their leaving, change nothing. Alone there's none.
+	 */
+	@Test
+	public void theSidePanelKeepsTheTableAsLongAsItsCard() throws Exception
+	{
+		final long now = System.currentTimeMillis();
+		final Fight fight = new Fight("Vardorvis", 12223, 1, 700, now, null, 0);
+		hit(fight);
+		final Encounter room = new Encounter("Vardorvis", null, now);
+		room.add(fight);
+		final Stub plugin = new Stub(room);
+		final PvmPerformancePanel panel = new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
+		{
+			@Override
+			public boolean overlayParty()
+			{
+				return false;
+			}
+		}, null);
+		panel.active = true;
+		final SidePanelFight tab = panel.fightTab;
+		tick(panel);
+		assertNotNull(tab.last.card);
+		assertEquals(0, sideRows(tab));
+
+		plugin.board.accept(11, dealt(300, now), "Brindle", now + 1);
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			tick(panel);
+		}
+		assertNull(panel.table);
+		assertEquals(3, sideRows(tab));
+		assertEquals("300", row(tab.last.party, "Brindle").damage);
+		// A new figure is painted, and lays nothing out again.
+		final int builds = tab.builds();
+		plugin.board.accept(11, dealt(340, now), "Brindle", now + 2);
+		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
+		{
+			tick(panel);
+		}
+		assertEquals("340", row(tab.last.party, "Brindle").damage);
+		assertEquals(builds, tab.builds());
+
+		// Over: their last figures, then a minute on, the same.
+		fight.end(true, now);
+		room.end(now);
+		plugin.board.accept(11, dealt(360, now), "Brindle", now + 3);
+		tick(panel);
+		assertEquals("360", row(tab.last.party, "Brindle").damage);
+		fight.end(true, now - 60_000);
+		tick(panel);
+		final PanelSnapshot.FightTab shown = tab.last;
+		plugin.board.accept(11, dealt(25, now), "Brindle", now + 4);
+		tick(panel);
+		plugin.board.part(11);
+		tick(panel);
+		// Not even a new snapshot: nothing on show changed.
+		assertSame(shown, tab.last);
+		assertEquals("360", row(tab.last.party, "Brindle").damage);
+		assertEquals(3, sideRows(tab));
+	}
+
+	/** The switch moves the card, Damage and the table together, at the click, after the fight as in it. */
+	@Test
+	public void theSidePanelsTableFollowsTheSwitchAtOnce()
+	{
+		final PanelSnapshot s = new PanelSnapshot(SidePanelModel.fight(SidePanelTargetExamples.input(
+			SidePanelTargetExamples.yama())));
+		// As the plugin gives it: the side that was picked when it was read.
+		s.fight.party = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
+		final PvmPerformancePanel p = SidePanelProbe.panel(s);
+		final String[] theirs = {"1,430", "150", "1,580"};
+		for (int v : new int[]{1, 2, 0})
+		{
+			p.fightTab.pick(v);
+			assertEquals(theirs[v], row(s.fight.party.view(v), "Brindle").damage);
+			assertEquals(3, sideRows(p.fightTab));
+			SidePanelProbe.draw(p.fightTab, 1);
+		}
+	}
+
+	/** At the panel's narrowest every figure has its place, however long the names and with the marks of an older version. */
+	@Test
+	public void theSidePanelsTableFitsItsWidth()
+	{
+		final SidePanelParty.Input big = PartyMeterExamples.maidenFive();
+		big.members.forEach(m -> m.figures.d *= 3);
+		final Graphics2D g = new BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB).createGraphics();
+		SidePanelStyle.textHints(g);
+		g.setFont(SidePanelStyle.Type.SMALL.font);
+		for (SidePanelParty.Input in : new SidePanelParty.Input[]{PartyMeterExamples.yamaDuo(), PartyMeterExamples.yamaWithWren(),
+			PartyMeterExamples.maidenFive(), big})
+		{
+			assertEquals(SidePanelStyle.CONTENT_WIDTH, PartyOverlay.paint((Graphics2D) g.create(), PvmPerformancePanel.table(in, -1),
+				"", 0, new java.awt.Dimension(SidePanelStyle.CONTENT_WIDTH, 0), SidePanelStyle.CARD, 3).getWidth());
+		}
+	}
+
+	/** It has the rows and no title: no boss's name in his colour, no health bar, and the heads at the top. */
+	@Test
+	public void theSidePanelsTableHasNoTitle()
+	{
+		final PanelSnapshot s = new PanelSnapshot(SidePanelModel.fight(SidePanelTargetExamples.input(
+			SidePanelTargetExamples.yama())));
+		s.fight.party = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), 0x00FF00);
+		final PvmPerformancePanel p = SidePanelProbe.panel(s);
+		SidePanelProbe.draw(p.fightTab, 1);
+		final java.awt.Component c = p.fightTab.getComponent(1);
+		final BufferedImage img = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_RGB);
+		c.paint(img.createGraphics());
+		final int h = img.getHeight() / 3;
+		for (int argb : new int[]{0xFF00FF00, 0xFFF04848, 0xFF5A2226})
+		{
+			assertTrue(!has(img, 0, img.getWidth(), img.getHeight(), argb));
+		}
+		// Brindle's bar starts right under the heads, and yours under that.
+		assertEquals(SidePanelStyle.CARD.getRGB(), img.getRGB(h + 2, h - 1));
+		assertEquals(0xFF4A4A4A, img.getRGB(h + 2, h));
+		assertEquals(SidePanelParty.YOU.getRGB(), img.getRGB(h + 2, 2 * h));
+	}
+
 	private static PvmPerformancePanel panel(Stub plugin)
 	{
 		return new PvmPerformancePanel(plugin, new PvmPerformanceConfig()
@@ -726,11 +873,11 @@ public class PartyMeterTest
 	public void theBosssHealthBarIsAStripUnderTheTitle()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null, GROUND);
+		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null, GROUND, PartyOverlay.PAD);
 		final int height = G.getFontMetrics().getHeight() + 4;
 		for (double left : new double[]{1, 0.658, 0.05, 0.001, 0})
 		{
-			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null, GROUND);
+			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null, GROUND, PartyOverlay.PAD);
 			final int end = (int) Math.ceil(img.getWidth() * left);
 			// Inside RuneLite's edge, two lines since T-328.
 			for (int x = 2; x < img.getWidth() - 2; x++)
@@ -772,10 +919,10 @@ public class PartyMeterTest
 	public void theTableKeepsItsWidthAsTheTitlesDigitsChange()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.maidenFive(), -1);
-		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", 0.5, null, GROUND).getWidth();
+		final int width = PartyOverlay.paint(G, t, "3,000 hp   ", 0.5, null, GROUND, PartyOverlay.PAD).getWidth();
 		for (String hp : new String[]{"1,111 hp   ", "2,745 hp   ", "3,488 hp   "})
 		{
-			assertEquals(width, PartyOverlay.paint(G, t, hp, 0.5, null, GROUND).getWidth());
+			assertEquals(width, PartyOverlay.paint(G, t, hp, 0.5, null, GROUND, PartyOverlay.PAD).getWidth());
 		}
 	}
 }

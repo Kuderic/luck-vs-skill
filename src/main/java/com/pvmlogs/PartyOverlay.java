@@ -59,7 +59,7 @@ class PartyOverlay extends OverlayPanel
 			return null;
 		}
 		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize(),
-			getPreferredColor()), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor()));
+			getPreferredColor()), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor(), PAD));
 		graphics.drawImage(image, 0, 0, null);
 		return new Dimension(image.getWidth(), image.getHeight());
 	}
@@ -71,13 +71,14 @@ class PartyOverlay extends OverlayPanel
 			r.luckP >= 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
+	/** The table, on a picture of its own; T-329: with less than {@link #PAD} round a figure, straight on the side panel. */
 	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved,
-		Color ground)
+		Color ground, int pad)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
 		rows.sort(Comparator.comparingDouble(r -> -r.rate));
 		List<String[]> lines = new ArrayList<>();
-		lines.add(new String[]{"Player", "Damage", "DPS", "Exp", "+/-"});
+		lines.add(new String[]{"Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));
 		FontMetrics metrics = screen.getFontMetrics();
 		int height = metrics.getHeight() + 4;
@@ -87,17 +88,17 @@ class PartyOverlay extends OverlayPanel
 		{
 			for (String[] line : lines)
 			{
-				columns[c] = Math.max(columns[c], metrics.stringWidth(line[c]) + 2 * PAD);
+				columns[c] = Math.max(columns[c], metrics.stringWidth(line[c]) + 2 * pad);
 			}
 			width += columns[c];
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = saved != null ? Math.max(40 - columns[0], saved.width - width) : Math.max(0,
-			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * PAD - width);
+		int names = saved != null ? Math.max(24 - columns[0], saved.width - width) : Math.max(0,
+			metrics.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
 		width += names;
 		BufferedImage image = new BufferedImage(width, height * (lines.size() + 1) + STRIP, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = image.createGraphics();
+		Graphics2D g = pad < PAD ? screen : image.createGraphics();
 		g.setRenderingHints(screen.getRenderingHints());
 		g.setFont(screen.getFont());
 		fill(g, ground.getRGB(), 0, width, image.getHeight());
@@ -109,10 +110,10 @@ class PartyOverlay extends OverlayPanel
 		// One scale for every row's bar and its mark at expected: the largest of them all is the full width.
 		double scale = (width - 2) / rows.stream().mapToDouble(r -> Math.max(r.rate, r.expRate)).max().getAsDouble();
 		int y = metrics.getAscent() + 2;
-		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * PAD - metrics.stringWidth(tab.side + clock));
-		text(g, where, PAD, y, tab.tint);
-		text(g, tab.side, PAD + metrics.stringWidth(where), y, -1);
-		text(g, clock, width - PAD - metrics.stringWidth(clock), y, -1);
+		String where = LedgerRows.cut(tab.where, metrics::stringWidth, width - 4 * pad - metrics.stringWidth(tab.side + clock));
+		text(g, where, pad, y, tab.tint);
+		text(g, tab.side, pad + metrics.stringWidth(where), y, -1);
+		text(g, clock, width - pad - metrics.stringWidth(clock), y, -1);
 		for (int i = 0; i < lines.size(); i++)
 		{
 			int top = (i + 1) * height + STRIP;
@@ -133,13 +134,13 @@ class PartyOverlay extends OverlayPanel
 					g.drawImage(scale(row.avatar, height - 1), 0, top, null);
 				}
 			}
-			int right = height + names - PAD;
+			int right = height + names - pad;
 			for (int c = 0; c < 5; c++)
 			{
 				String cell = c > 0 ? lines.get(i)[c] : LedgerRows.cut(lines.get(i)[0], metrics::stringWidth, columns[0] + names
-					- 2 * PAD);
+					- 2 * pad);
 				right += columns[c];
-				text(g, cell, c == 0 ? height + PAD - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
+				text(g, cell, c == 0 ? height + pad - 1 : right - metrics.stringWidth(cell), top + y, i == 0 ? 0xC0C0C0 : c < 4
 					? -1 : (cell.startsWith("-") ? LedgerRows.Colour.COST : LedgerRows.Colour.BETTER).rgb);
 			}
 		}
@@ -166,11 +167,14 @@ class PartyOverlay extends OverlayPanel
 		g.fillRect(0, y, width, height);
 	}
 
-	/** Text with the game's shadow; -1 is white. */
+	/** Text with the game's shadow, none in the side panel's own font; -1 is white. */
 	static void text(Graphics2D g, String text, int x, int y, int rgb)
 	{
-		g.setColor(Color.BLACK);
-		g.drawString(text, x + 1, y + 1);
+		if (g.getFont() != SidePanelStyle.Type.SMALL.font)
+		{
+			g.setColor(Color.BLACK);
+			g.drawString(text, x + 1, y + 1);
+		}
 		g.setColor(new Color(rgb));
 		g.drawString(text, x, y);
 	}

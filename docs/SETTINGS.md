@@ -5,7 +5,7 @@ Every setting of Luck vs Skill, in the order RuneLite's settings panel shows the
 | Section | Setting | Default | What it does |
 |---|---|---|---|
 | At the top | Show DPS overlay | on | The box itself. Drag it anywhere. |
-| | Show DPS meter | on | A table of your damage, DPS and expected DPS at a boss, and how far ahead of or behind expected you are, with the boss's health, from your first attack to ten seconds after the fight. In a RuneLite party, a row for each member in the fight too, `~` marking one who isn't sharing: theirs is estimated. Drag it anywhere; hold Alt and drag an edge to change its width. The bars are on one scale, and the mark on a row is its expected DPS. The background is RuneLite's own **Overlay color** setting. |
+| | Show DPS meter | on | A table of your damage, DPS and expected DPS at a boss, and how far ahead of or behind expected you are, with the boss's health, from your first attack to ten seconds after the fight. In a RuneLite party, a row for each member in the fight too, `~` marking one who isn't sharing: theirs is estimated. Drag it anywhere; hold Alt and drag an edge to change its width. The bars are on one scale, and the mark on a row is its expected DPS. The background is RuneLite's own **Overlay color** setting. In a party the side panel has the same table under the kill card, with this on or off. |
 | | Share with my RuneLite party | on | Send your own figures to your RuneLite party ([what's sent](PRIVACY.md)). |
 | DPS overlay | Always show | on | Keep it up outside fights, against the last monster you fought. |
 | | Idle after (s) | 60 | With Always show on: this long after your last attack the box shows only your attack, max hit and spec. Off: the box hides this long after the fight ends. 0: never. |

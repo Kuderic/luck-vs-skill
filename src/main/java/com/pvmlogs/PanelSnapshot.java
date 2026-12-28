@@ -28,7 +28,7 @@ final class PanelSnapshot
 		final String where;
 		final String clock;
 		final List<PartyRow> rows;
-		/** T-294: the tabs for the switch's sides, boss, adds and all; null with no switch. */
+		/** T-294: the tabs for the switch's sides, boss, adds and all, on each of them; null with no switch. */
 		List<PartyTab> byView;
 		/** T-318: the switch's side this is, for the heading; empty with no switch. */
 		String side = "";
@@ -262,6 +262,8 @@ final class PanelSnapshot
 		String healed;
 		/** The empty state's line; null otherwise. */
 		String empty;
+		/** T-329: the party's table for the card's fight. */
+		PartyTab party;
 
 		/** Damage as the switch shows it. */
 		Sources damage(int target)
