@@ -263,6 +263,7 @@ final class SidePanelPartyExamples
 		in.ended = ended;
 		in.killed = ended;
 		// In a party: the label reads "party" (T-132).
+		in.inParty = true;
 		return SidePanelModel.fight(in);
 	}
 

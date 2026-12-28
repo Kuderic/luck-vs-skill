@@ -129,8 +129,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * nothing while the panel is closed, or when nothing on show changed; while a
 	 * fight runs, builds on the tick an attack of the player's is booked, at most
 	 * every 3 ticks, and otherwise every {@link #UPDATE_TICKS} ticks (T-046,
-	 * T-223: {@link SidePanelCadence}), and with "Update during fights" off not
-	 * until its end.
+	 * T-223: {@link SidePanelCadence}).
 	 */
 	void onTick()
 	{
@@ -159,8 +158,7 @@ class PvmPerformancePanel extends PluginPanel
 		// T-223: the expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's damage
 		// and expected damage are in. Attacks made is bumped at the throw for a projectile or a cast, a tick or two early.
 		// T-248: the room's fights', not the trip's (the session totals go in T-245).
-		if (!cadence.due(ticks, samples(display), force, fighting, sameShape,
-			config == null || config.panelLive()))
+		if (!cadence.due(ticks, samples(display), force, fighting, sameShape))
 		{
 			return;
 		}
