@@ -296,8 +296,8 @@ public class PartyMeterTest
 	}
 
 	/**
-	 * The Orchestrator's review of #385: with the only sharing member gone quiet, or gone, no update comes in, and your own
-	 * row still moves every 5 ticks, as the side panel's does.
+	 * The Orchestrator's review of #385: with the only sharing member gone quiet no update comes in, and your own row still
+	 * moves every 5 ticks, as the side panel's does. One who leaves keeps their row while another shares.
 	 */
 	@Test
 	public void yourRowMovesOnWithTheOtherMemberQuietOrGone()
@@ -338,9 +338,13 @@ public class PartyMeterTest
 		}
 		assertEquals(1, built);
 
-		// Gone from the party: their last figures stay, and yours go on.
-		plugin.board.part(11);
+		// Another shares; then the first leaves the party: their last figures stay, and yours go on.
+		final LuckVsSkillUpdate second = new LuckVsSkillUpdate().part(new double[]{150, 0, 160, 40, 40, -1, 0});
+		second.r = "Vardorvis";
+		second.rs = now;
+		plugin.board.accept(12, second, null, now + 2);
 		panel.onTick();
+		plugin.board.part(11);
 		hit(fight);
 		for (int i = 0; i < PvmPerformancePanel.UPDATE_TICKS; i++)
 		{
@@ -348,6 +352,7 @@ public class PartyMeterTest
 		}
 		assertEquals("80", yours(panel));
 		assertEquals("300", panel.table.row(11).dmg[0]);
+		assertEquals("150", panel.table.row(12).dmg[0]);
 
 		// Over: the figures are final, so nothing is worked out again.
 		fight.end(true, System.currentTimeMillis());
@@ -360,5 +365,10 @@ public class PartyMeterTest
 			panel.onTick();
 			assertSame(last, panel.table);
 		}
+
+		// The last one sharing leaves too: nobody to compare with, so no table.
+		plugin.board.part(12);
+		panel.onTick();
+		assertNull(panel.table);
 	}
 }
