@@ -21,8 +21,6 @@ public final class PartyMeterPictures
 {
 	/** A width dragged to; 0 for none. */
 	private static int width;
-	/** The hitpoints as a strip under the title, not its ground. */
-	private static boolean strip;
 
 	private PartyMeterPictures()
 	{
@@ -78,14 +76,7 @@ public final class PartyMeterPictures
 					{
 						overlay.setPreferredSize(new Dimension(width, 0));
 					}
-					final Dimension table = overlay.draw(g, tab, hp, strip ? 0 : left);
-					if (strip)
-					{
-						// The other form (the queue's 00:25 note), for Eric to choose from: drawn here alone.
-						final int title = g.getFontMetrics().getHeight() + 4;
-						g.setColor(new Color(0xC83C3C));
-						g.fillRect(1, title - 3, (int) Math.ceil((table.width - 2) * left), 3);
-					}
+					final Dimension table = overlay.draw(g, tab, hp, left);
 					w = Math.max(dps.width, table.width) + 12;
 					h = dps.height + 2 + table.height + 12;
 					g.dispose();
@@ -100,13 +91,12 @@ public final class PartyMeterPictures
 	{
 		final Path out = Paths.get(args[0]);
 		width = args.length > 1 ? Integer.parseInt(args[1]) : 0;
-		strip = args.length > 2;
 		Files.createDirectories(out);
 		scene(out, "yama", new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight", PartyMeterExamples.yamaDuo(),
-			"1,645 hp   ", 0.658);
+			"2,500 hp   ", 1);
 		scene(out, "araxxor", new Fight("Araxxor", 13668, 1, 1020, 1_000L, null, 0), "Abyssal tentacle",
 			PartyMeterExamples.yamaDuo(), "512 hp   ", 0.502);
 		scene(out, "maiden", new Fight("The Maiden of Sugadinti", 8360, 1, 3500, 1_000L, RaidType.THEATRE_OF_BLOOD, 1),
-			"Scythe of vitur", PartyMeterExamples.maidenFive(), "2,745 hp   ", 0.784);
+			"Scythe of vitur", PartyMeterExamples.maidenFive(), "175 hp   ", 0.05);
 	}
 }

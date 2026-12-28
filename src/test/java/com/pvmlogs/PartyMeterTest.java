@@ -172,19 +172,16 @@ public class PartyMeterTest
 		return false;
 	}
 
-	/** Every boss's colour against both parts of the title's bar: WCAG's 4.5 to 1 for text. */
+	/** Every boss's colour against the title's bar: WCAG's 4.5 to 1 for text. */
 	@Test
 	public void everyBosssColourReadsOnTheBar()
 	{
-		for (int ground : new int[]{PartyOverlay.BAR, PartyOverlay.LEFT})
+		for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
 		{
-			for (java.util.Map.Entry<String, Integer> e : BossColours.COLOURS.entrySet())
-			{
-				final double ratio = (light(e.getValue()) + 0.05) / (light(ground) + 0.05);
-				assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
-			}
-			assertTrue((light(BossColours.ACCENT) + 0.05) / (light(ground) + 0.05) >= 4.5);
+			final double ratio = (light(e.getValue()) + 0.05) / (light(PartyOverlay.BAR) + 0.05);
+			assertTrue(e.getKey() + " " + ratio, ratio >= 4.5);
 		}
+		assertTrue((light(BossColours.ACCENT) + 0.05) / (light(PartyOverlay.BAR) + 0.05) >= 4.5);
 	}
 
 	private static double light(int rgb)
@@ -515,22 +512,29 @@ public class PartyMeterTest
 		assertEquals(0, panel.left, 0);
 	}
 
-	/** Eric, 2026-12-28: "I want an HP Bar, not just hp number": the title's ground, full to what the boss has left. */
+	/** Eric, 2026-12-28: "I want an HP Bar, not just hp number": a strip under the title's text, clear of it. */
 	@Test
-	public void theTitleIsTheBosssHealthBar()
+	public void theBosssHealthBarIsAStripUnderTheTitle()
 	{
 		final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.yamaDuo(), -1);
-		for (double left : new double[]{1, 0.658, 0.25, 0.001, 0})
+		final BufferedImage none = PartyOverlay.paint(G, t, "1,645 hp   ", 0, null);
+		final int height = G.getFontMetrics().getHeight() + 4;
+		for (double left : new double[]{1, 0.658, 0.05, 0.001, 0})
 		{
 			final BufferedImage img = PartyOverlay.paint(G, t, "1,645 hp   ", left, null);
-			// Under the border and over the text's ascent: no letter of any font reaches this row.
-			final int y = 1;
 			final int end = (int) Math.ceil(img.getWidth() * left);
 			for (int x = 1; x < img.getWidth() - 1; x++)
 			{
-				assertEquals(left + " at " + x, 0xFF000000 | (x < end - 1 ? PartyOverlay.LEFT : x < end ? 0xC83C3C
-					: PartyOverlay.BAR), img.getRGB(x, y));
+				for (int y = 0; y < img.getHeight(); y++)
+				{
+					// Every pixel outside the strip is as it is with no bar: the text, and the rows under it.
+					final boolean strip = left > 0 && y >= height && y < height + PartyOverlay.STRIP;
+					assertEquals(left + " at " + x + ", " + y, strip ? x < end ? 0xFFF04848 : 0xFF5A2226
+						: none.getRGB(x, y), img.getRGB(x, y));
+				}
 			}
+			// The same height with it and without, so the rows don't move when his hitpoints become known.
+			assertEquals(none.getHeight(), img.getHeight());
 		}
 	}
 
