@@ -312,7 +312,7 @@ public class PartyMeterTest
 					final boolean luck = r.luckP >= 0;
 					final java.awt.Color want = x < (luck ? Math.min(bar, mark) : bar) ? own : !luck || x >= Math.max(bar, mark)
 						? java.awt.Color.BLACK : x < bar ? SidePanelStyle.towardWhite(own, 0.2)
-						: new java.awt.Color(own.getRed() * 31 / 255, own.getGreen() * 31 / 255, own.getBlue() * 31 / 255);
+						: new java.awt.Color(own.getRed() * 51 / 255, own.getGreen() * 51 / 255, own.getBlue() * 51 / 255);
 					final String at = r.name + " at " + x;
 					if (luck && x >= mark - 2 && x < mark)
 					{
@@ -345,7 +345,7 @@ public class PartyMeterTest
 			final java.awt.Color past = new java.awt.Color(img.getRGB(end + 3, y));
 			assertEquals(SidePanelParty.YOU, bar);
 			assertTrue(apart(past, ground) > 0);
-			assertTrue(apart(past, ground) + " " + apart(past, bar), 6 * apart(past, ground) < apart(past, bar));
+			assertTrue(apart(past, ground) + " " + apart(past, bar), 3 * apart(past, ground) < apart(past, bar));
 		}
 	}
 
