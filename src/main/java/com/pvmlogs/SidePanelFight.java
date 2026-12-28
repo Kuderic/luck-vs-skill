@@ -675,7 +675,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		{
 			int notes = (empty == null ? 0 : 1) + (healed == null ? 0 : 1);
 			return new Dimension(CONTENT_WIDTH, top(list.size()) + notes * (noteHeight()
-				+ ROW_GAP) + (notes > 0 ? 1 : 6));
+				+ ROW_GAP) + 6);
 		}
 
 		@Override
@@ -710,7 +710,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				row(g, list.get(i), top(i), w);
 			}
-			int y = top(list.size());
+			// 10 px from the last row's bar to the line over a note (Eric, 2026-12-28), about what's under the line.
+			int y = top(list.size()) + 5;
 			for (String note : new String[]{empty, healed})
 			{
 				if (note != null)

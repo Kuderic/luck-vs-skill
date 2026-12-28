@@ -213,6 +213,26 @@ public class SidePanelAlignmentTest
 		under("a row", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab().damage());
 	}
 
+	/** Eric, 2026-12-28: "a bit more padding between the last weapon row and boss healed": 10 px from the bar to the line. */
+	@Test
+	public void theLineOverBossHealedIsClearOfTheLastRow()
+	{
+		for (boolean larger : new boolean[]{false, true})
+		{
+			SidePanelStyle.setText(larger, larger);
+			final SidePanelFight.Rows rows = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
+				SidePanelKillCardExamples.vardorvisKill())), larger, larger).fightTab().rows;
+			final java.awt.image.BufferedImage img = SidePanelProbe.draw(rows, 1);
+			final int bar = rows.top(rows.rows().size() - 1) + SidePanelFight.Rows.rowHeight() - 4;
+			int line = bar;
+			while (img.getRGB(60, line) != SidePanelStyle.DIVIDER_ON_CARD.getRGB())
+			{
+				line++;
+			}
+			assertEquals(10, line - bar);
+		}
+	}
+
 	private static void under(String what, SidePanelFold section)
 	{
 		final java.awt.image.BufferedImage img = SidePanelProbe.draw(section, 1);
