@@ -213,7 +213,7 @@ final class SidePanelProbe
 		return null;
 	}
 
-	/** Every state the Fight tab has: the spec's eight, the kill card's, the switch's, and a party's. */
+	/** Every state the Fight tab has: the spec's eight, the kill card's, the switch's, and a raid room's in a party. */
 	static Map<String, PanelSnapshot> states()
 	{
 		final Map<String, PanelSnapshot> m = new LinkedHashMap<>();
@@ -226,8 +226,7 @@ final class SidePanelProbe
 		m.put("weapons", new PanelSnapshot(SidePanelModel.fight(SidePanelExamples.sireWeapons())));
 		m.put("switch", new PanelSnapshot(SidePanelModel.fight(SidePanelTargetExamples.input(
 			SidePanelTargetExamples.araxxor()))));
-		final SidePanelParty.Input party = SidePanelPartyExamples.toaYouAndBrindle();
-		m.put("party", new PanelSnapshot(SidePanelPartyMemberViewTest.yours(party), null, SidePanelParty.party(party)));
+		m.put("party", new PanelSnapshot(SidePanelPartyExamples.toaYourPanels()));
 		return m;
 	}
 }

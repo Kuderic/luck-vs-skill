@@ -49,8 +49,6 @@ class PvmPerformancePanel extends PluginPanel
 	final PvmPerformanceConfig config;
 	final ClientThread clientThread;
 	final SidePanelFight fightTab;
-	/** T-176: the party, on the Fight tab. */
-	final SidePanelPartySection partySection;
 
 	// Swing's thread writes these, the client thread reads them.
 	volatile boolean active;
@@ -79,7 +77,7 @@ class PvmPerformancePanel extends PluginPanel
 	 */
 	static void reopenOnce(Folds stored)
 	{
-		for (String id : new String[]{"damage", SidePanelPartySection.PARTY})
+		for (String id : new String[]{"damage"})
 		{
 			if (!stored.isFolded(id + ".reopened"))
 			{
@@ -133,9 +131,7 @@ class PvmPerformancePanel extends PluginPanel
 				requestUpdate();
 			}
 		};
-		partySection = new SidePanelPartySection(folds);
-		fightTab = new SidePanelFight(new Actions(), folds, icons, partySection);
-		fightTab.repick = () -> party(shown);
+		fightTab = new SidePanelFight(new Actions(), folds, icons);
 		JScrollPane scroll = new JScrollPane(fightTab, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -216,17 +212,8 @@ class PvmPerformancePanel extends PluginPanel
 
 		// T-068 part 2 (T-070): over by the overlay's rule, the room's, so an add's or one titan's death isn't the end.
 		boolean over = LoadoutOverlay.isOver(fight, display);
-		// T-125: the party's board changes whatever the player is doing.
-		PartyBoard board = plugin.getPartyBoard();
 		boolean fighting = fight != null && !over && !pre;
-		List<Object> shape = Arrays.asList(fight, over, pre, room, raid,
-			// T-130 review: during your fight, a member's update waits for the next snapshot (every 5 ticks), as your own
-			// figures do: members' updates come at their own ticks, so a 4-man party's would build nearly every tick.
-			board == null || fighting ? 0L : board.revision(),
-			// T-129: joining or leaving a party, or a member coming or going, rebuilds the party's block at once, in or out
-			// of a fight. T-167: with each member's picture and name, from the same read. One read of the members a tick:
-			// out of a party, none (isInParty is a field).
-			partyState());
+		List<Object> shape = Arrays.asList(fight, over, pre, room, raid);
 		boolean force = dirty;
 		boolean sameShape = shape.equals(lastShape);
 		// T-223: the expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's damage
@@ -249,14 +236,7 @@ class PvmPerformancePanel extends PluginPanel
 		cadence.built(ticks);
 		// T-218: the read and its copy here; the build on Swing's thread, off the game's.
 		SidePanelModel.Input in = ready(read(fight, room, raid, pre));
-		// T-176: the party with the Fight tab, in a party or with the board holding anyone (the dev loopback's echo
-		// too); out of one, an empty party, so the party's block goes.
-		// A read that clashed with a member coming or going (rare) keeps what's shown, and reads again next tick.
-		SidePanelParty.Input partyIn = partyMembers != null || board != null && !board.isEmpty()
-			? readParty(fight, room, pre)
-			: partyClashed ? null : new SidePanelParty.Input();
-		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in), null, partyIn == null ? null
-			: SidePanelParty.party(partyIn))));
+		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in))));
 	}
 
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
@@ -388,29 +368,13 @@ class PvmPerformancePanel extends PluginPanel
 		return monsterStats == null ? null : versionName(monsterStats.rules(), fights, maxHp);
 	}
 
-	// ---- T-125: the party (on the Fight tab since T-176) ----
+	// ---- T-125: the party, for the table on the screen (T-320) ----
 
 	/** Each member's colour, by the order they were first seen, kept while the board has anyone on it. Client thread. */
 	final Map<Long, Integer> partySlots = new java.util.HashMap<>();
-	/** The members seen on the scope on show, so one who leaves stays as a muted row. Client thread. */
+	/** The members seen on the scope on show, so one who leaves keeps their row. Client thread. */
 	final Map<Long, Member> partySeen = new java.util.LinkedHashMap<>();
 	Object partySeenScope;
-
-	/** T-209: the party members in any of these rooms' fights; null when none was fought in a party. */
-	Set<Long> inFight(List<Encounter> rooms)
-	{
-		Set<Long> all = null;
-		for (Encounter r : rooms)
-		{
-			Set<Long> seen = plugin.partyInFight(r);
-			if (seen != null)
-			{
-				all = all == null ? new HashSet<>() : all;
-				all.addAll(seen);
-			}
-		}
-		return all;
-	}
 
 	/** T-320: the party's table on the screen, as of this tick; null for none. Client thread, as the overlay is. */
 	PanelSnapshot.PartyTab table;
@@ -428,6 +392,10 @@ class PvmPerformancePanel extends PluginPanel
 		Encounter room = plugin.getDisplayEncounter();
 		PartyBoard board = plugin.getPartyBoard();
 		boolean over = LoadoutOverlay.isOver(fight, room);
+		if (board.isEmpty())
+		{
+			partySlots.clear();
+		}
 		if (!config.overlayParty() || fight == null || board.isEmpty() || LoadoutOverlay.isBeforeFirstAttack(fight, room)
 			|| over && System.currentTimeMillis() - fight.getEndMillis() > 10_000)
 		{
@@ -445,11 +413,7 @@ class PvmPerformancePanel extends PluginPanel
 			}
 		}
 		return tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
-			SidePanelFight.target), () ->
-		{
-			partyState();
-			return table(readParty(fight, room, false), LoadoutOverlay.versusColour(fight));
-		});
+			SidePanelFight.target), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
 	}
 
 	/**
@@ -479,62 +443,43 @@ class PvmPerformancePanel extends PluginPanel
 
 	/**
 	 * T-125: the party's input. The player's own row is {@link PartyShare#build}'s, the same as what they send; the
-	 * members' are the board's, for the room on show (by its name, updated since it started) or summed over the raid.
-	 * Client thread.
+	 * members' are the board's, for the room on show (by its name, updated since it started). Client thread.
 	 */
-	SidePanelParty.Input readParty(Fight fight, Encounter room, boolean pre)
+	SidePanelParty.Input readParty(Fight fight, Encounter room)
 	{
 		SidePanelParty.Input in = new SidePanelParty.Input();
 		PartyService party = instance(plugin, PartyService.class);
-		in.inParty = party != null && party.isInParty();
-		// T-129, T-130: the party's size, and which party it is.
-		in.partySize = in.inParty ? party.getMembers().size() : 0;
-		in.partyKey = in.inParty ? party.getPartyId() : 0;
-		PartyBoard board = plugin.getPartyBoard();
-		if (board == null)
-		{
-			return in;
-		}
-		List<PartyBoard.View> views = board.view(id ->
+		List<PartyBoard.View> views = plugin.getPartyBoard().view(id ->
 		{
 			PartyMember m = member(party, id);
 			return m == null ? null : m.getDisplayName();
 		});
-		in.shared = views.size();
-		if (in.inParty && partyMembers != null)
+		PartyMember me = member(party, Long.MIN_VALUE);
+		List<PartyMember> members = party == null || !party.isInParty() ? null : copy(party.getMembers());
+		if (members != null)
 		{
-			// T-167: the members who haven't shared, from this tick's read for the party key (no read of its own).
+			// T-167: the members who haven't shared.
 			Set<Long> onBoard = new HashSet<>();
 			for (PartyBoard.View v : views)
 			{
 				onBoard.add(v.memberId);
 			}
-			PartyMember me = member(party, Long.MIN_VALUE);
-			List<Unshared> all = new ArrayList<>(partyMembers.size());
-			for (PartyMember m : partyMembers)
+			List<Unshared> all = new ArrayList<>();
+			for (PartyMember m : members)
 			{
 				all.add(new Unshared(m.getMemberId(), m.getDisplayName(), m.getAvatar()));
 			}
 			in.unshared.addAll(unshared(all, me == null ? Long.MIN_VALUE : me.getMemberId(), onBoard));
 		}
-		if (views.isEmpty())
-		{
-			partySlots.clear();
-		}
 		for (PartyBoard.View v : views)
 		{
 			partySlots.computeIfAbsent(v.memberId, k -> partySlots.size());
 		}
-		if (fight == null || pre || room == null)
-		{
-			return in;
-		}
-		Numbers n = new Numbers(of(room));
-		in.seconds = n.clock;
-		in.live = !roomEnded(room, fight);
+		in.seconds = new Numbers(of(room)).clock;
+		boolean live = !roomEnded(room, fight);
 		in.scope = room.getName();
-		// T-209: who of the party was in the fight, for others' split (and T-208's rows).
-		in.inFight = inFight(Collections.singletonList(room));
+		// T-209: who of the party was in the fight, for others' split.
+		in.inFight = plugin.partyInFight(room);
 		for (Fight f : room.getFights())
 		{
 			in.othersDamage += f.getOthersDamage();
@@ -559,16 +504,15 @@ class PvmPerformancePanel extends PluginPanel
 		// room first read once it's over has every member's last figures.
 		if (room != seenRoom || ticks - seenTick >= 10)
 		{
-			stood = new int[][]{room == seenRoom ? stood[1] : in.live ? new int[3] : seen, seen};
+			stood = new int[][]{room == seenRoom ? stood[1] : live ? new int[3] : seen, seen};
 			seenRoom = room;
 			seenTick = ticks;
 		}
 		in.stood = stood[0];
 		// The player's own row, as they send it; it has an id of its own: the dev loopback's echo is a member with the
 		// player's party id.
-		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(in.live ? LuckVsSkillUpdate.LIVE
+		Member you = new Member(YOU_ID, YOU_NAME, true, PartyShare.build(live ? LuckVsSkillUpdate.LIVE
 			: LuckVsSkillUpdate.ROOM_END, room, FightTimeline.room(room, plugin.getTimelines()).attacks, 0));
-		PartyMember me = member(party, Long.MIN_VALUE);
 		you.avatar = me == null ? null : me.getAvatar();
 		in.members.add(you);
 		// The party's: the room on show by its name, sent since it started.
@@ -596,81 +540,15 @@ class PvmPerformancePanel extends PluginPanel
 			present.add(v.memberId);
 			partySeen.put(v.memberId, m);
 		}
-		// One who left the party with the scope still on show stays, muted, with their last figures.
+		// One who left the party with the scope still on show stays, with their last figures.
 		for (Member gone : partySeen.values())
 		{
 			if (!present.contains(gone.id))
 			{
-				gone.left = true;
 				in.members.add(gone);
 			}
 		}
 		return in;
-	}
-
-	/**
-	 * T-167: the party's members as the last party key read them (the Fight tab's, each tick it shows), for its list of
-	 * members who haven't shared; null out of a party, or after a read that clashed. Client thread.
-	 */
-	List<PartyMember> partyMembers;
-	/** T-176: this tick's read of the members clashed with one coming or going: the party's block stays as it was. */
-	boolean partyClashed;
-
-	/**
-	 * T-129: whether the player is in a party, which, and its members, as they stand; two reads of PartyService. T-167:
-	 * with each member's picture and name, so one arriving later rebuilds the tab, and the members kept for its list.
-	 */
-	List<Object> partyState()
-	{
-		partyMembers = null;
-		partyClashed = false;
-		PartyService party = instance(plugin, PartyService.class);
-		if (party == null || !party.isInParty())
-		{
-			return Collections.emptyList();
-		}
-		List<PartyMember> members = copy(party.getMembers());
-		if (members == null)
-		{
-			// A member came or went mid-read: a change, so the tab builds now and reads them again next tick.
-			partyClashed = true;
-			return changing();
-		}
-		partyMembers = members;
-		List<Long> ids = new ArrayList<>(members.size());
-		List<Object> looks = new ArrayList<>(members.size() * 2);
-		for (PartyMember m : members)
-		{
-			ids.add(m.getMemberId());
-			looks.add(look(m.getAvatar(), m.getDisplayName()));
-		}
-		return partyState(true, party.getPartyId(), ids, looks);
-	}
-
-	/**
-	 * T-167: a member's picture and name in the party key, without holding either: the picture's identity, the name's
-	 * hash (the key is never written anywhere, but a name needn't sit in it).
-	 */
-	static List<Integer> look(BufferedImage avatar, String name)
-	{
-		return Arrays.asList(avatar == null ? 0 : System.identityHashCode(avatar), name == null ? 0 : name.hashCode());
-	}
-
-	/**
-	 * T-129: the party key: whether in one, which, and who's in it; T-167: with each member's {@link #look}, so a picture
-	 * or name arriving later rebuilds the tab. Equal while none of those changed.
-	 */
-	static List<Object> partyState(boolean inParty, long partyId, List<Long> members, List<Object> looks)
-	{
-		if (!inParty)
-		{
-			return Collections.emptyList();
-		}
-		List<Object> out = new ArrayList<>(members.size() + 2);
-		out.add(partyId);
-		out.addAll(members);
-		out.add(new ArrayList<>(looks));
-		return out;
 	}
 
 	/**
@@ -695,7 +573,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 	}
 
-	/** T-130 review: PartyService's lookups walk the same list: null on a clash, and the next tick builds again. */
+	/** T-130 review: PartyService's lookups walk the same list: null on a clash, and the next read has it. */
 	PartyMember member(PartyService party, long id)
 	{
 		try
@@ -704,15 +582,8 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		catch (ConcurrentModificationException e)
 		{
-			dirty = true;
 			return null;
 		}
-	}
-
-	/** T-130 review: a party key equal to no other, so the tick that hit a member list mid-change builds. */
-	static List<Object> changing()
-	{
-		return Collections.<Object>singletonList(new Object());
 	}
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */
@@ -760,7 +631,6 @@ class PvmPerformancePanel extends PluginPanel
 			return false;
 		}
 		restyles++;
-		partySection.restyle();
 		fightTab.restyle();
 		revalidate();
 		repaint();
@@ -775,24 +645,8 @@ class PvmPerformancePanel extends PluginPanel
 	/** Shows a snapshot (spec 5.1 step 2). Swing's thread only. */
 	void apply(PanelSnapshot snapshot)
 	{
-		// T-176: the party first, so the Fight tab places its blocks as this snapshot has them. T-216: your live DPS
-		// for your row in the party's meter.
-		PanelSnapshot.FightTab fight = snapshot.fight != null ? snapshot.fight : shown == null ? null : shown.fight;
-		shown = new PanelSnapshot(fight, null, snapshot.party);
-		party(shown);
-		if (fight != null)
-		{
-			fightTab.apply(fight);
-		}
-	}
-
-	/** The party's block for the snapshot, the switch's side of it (T-294); your live DPS from the card's. */
-	void party(PanelSnapshot s)
-	{
-		PanelSnapshot.KillCard card = s == null || s.fight == null ? null : s.fight.card(SidePanelFight.target);
-		partySection.setYours(card == null || !card.live ? null : card.dps, card == null || !card.live ? null
-			: card.expDps);
-		partySection.apply(s == null ? null : s.party);
+		shown = snapshot;
+		fightTab.apply(snapshot.fight);
 	}
 
 	PanelSnapshot shown()
@@ -803,12 +657,6 @@ class PvmPerformancePanel extends PluginPanel
 	SidePanelFight fightTab()
 	{
 		return fightTab;
-	}
-
-	/** T-176: the party's blocks on the Fight tab. */
-	SidePanelPartySection partySection()
-	{
-		return partySection;
 	}
 
 	/** The buttons' actions, passed on to the plugin. */

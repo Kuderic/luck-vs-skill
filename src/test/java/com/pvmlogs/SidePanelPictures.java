@@ -37,11 +37,7 @@ public final class SidePanelPictures
 		states.put("b-after-a-kill", () -> fight(SidePanelKillCardExamples.araxxorKill()));
 		states.put("e-weapon-rows", () -> fight(SidePanelExamples.sireWeapons()));
 		states.put("f-before-the-first-kill", () -> fight(SidePanelExamples.empty()));
-		states.put("g-with-a-party", () ->
-		{
-			final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-			return new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null, SidePanelParty.party(in));
-		});
+		states.put("g-with-a-party", () -> new PanelSnapshot(SidePanelPartyExamples.toaYourPanels()));
 		// T-319: the card's other states.
 		states.put("h-vardorvis-lucky", () -> vardorvis(true, 5, 0.94, "+18 s"));
 		states.put("i-vardorvis-unlucky", () -> fight(SidePanelKillCardExamples.vardorvisKill()));
@@ -116,7 +112,7 @@ public final class SidePanelPictures
 		return in;
 	}
 
-	/** Yama, still going, with one member sharing: the switch, the party and Damage. */
+	/** Yama, still going, with one member sharing: the switch and Damage. */
 	private static PanelSnapshot duo()
 	{
 		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
@@ -127,17 +123,7 @@ public final class SidePanelPictures
 			part.killed = false;
 		}
 		in.inParty = true;
-		final SidePanelParty.Input p = SidePanelOneSwitchTest.mixedParty(r);
-		p.members.remove(2);
-		p.unshared.clear();
-		p.live = true;
-		p.partySize = 2;
-		p.othersDamage = 1210;
-		p.split[0] = 940;
-		p.split[2] = 270;
-		p.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
-		p.members.get(1).avatar = SidePanelPartyExamples.picture(6, 'B');
-		return new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(p));
+		return fight(in);
 	}
 
 	private static PanelSnapshot fight(SidePanelModel.Input in)

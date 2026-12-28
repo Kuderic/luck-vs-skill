@@ -85,7 +85,7 @@ public final class ReadmePictures
 	{
 		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
 		panel.setText(true, true);
-		panel.apply(new PanelSnapshot(SidePanelModel.fight(in), null, SidePanelParty.party(new SidePanelParty.Input())));
+		panel.apply(new PanelSnapshot(SidePanelModel.fight(in)));
 		// T-280: the card and Damage, cut above Tools, so it sits beside the party picture at about its height.
 		return upTo(panel.fightTab(), 1);
 	}
@@ -418,9 +418,9 @@ public final class ReadmePictures
 	}
 
 	/**
-	 * T-280: the Fight tab with the party under the card, cut above Damage (the kill card's picture shows the weapon
-	 * rows). A ToA room at Zebak, three members each running the plugin, so every row has its damage, expected and luck,
-	 * each from its own played fight; nobody outside the party hit the boss. Invented names and letter pictures.
+	 * T-280, T-325: the party's table. A ToA room at Zebak, three members each running the plugin, so every row has its
+	 * damage, expected and luck, each from its own played fight; nobody outside the party hit the boss. Invented names and
+	 * letter pictures.
 	 */
 	static BufferedImage party()
 	{
@@ -436,7 +436,6 @@ public final class ReadmePictures
 			x.fight.end(true, 1_000L + 129_000L);
 		}
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
 		in.scope = "Zebak";
 		in.seconds = new LedgerRows.Numbers(LedgerRows.of(b[0].room)).clock;
 		in.members.add(SidePanelPartyExamples.row(SidePanelParty.YOU_ID, "you", true, 0, b[0], false));
@@ -445,10 +444,17 @@ public final class ReadmePictures
 		in.members.get(0).avatar = SidePanelPartyExamples.picture(1, 'Y');
 		in.members.get(1).avatar = SidePanelPartyExamples.picture(4, 'M');
 		in.members.get(2).avatar = SidePanelPartyExamples.picture(6, 'B');
-		in.partyKey = 7;
-		final PvmPerformancePanel panel = SidePanelProbe.panel(new PanelSnapshot(
-			SidePanelPartyExamples.yourPanels(b[0], true), null, SidePanelParty.party(in)), true, true);
-		return upTo(panel.fightTab(), 1);
+		// The table on the screen (T-320), at the game's font and the pictures' scale.
+		final java.awt.Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
+		final BufferedImage table = PartyOverlay.paint(g, PvmPerformancePanel.table(in, BossColours.of("Tombs of Amascut")), "", 0,
+			null);
+		final BufferedImage img = new BufferedImage((int) (table.getWidth() * SCALE), (int) (table.getHeight() * SCALE),
+			BufferedImage.TYPE_INT_ARGB);
+		final java.awt.Graphics2D out = img.createGraphics();
+		out.drawImage(table, 0, 0, img.getWidth(), img.getHeight(), null);
+		out.dispose();
+		return img;
 	}
 
 	/** The tab at {@link #SCALE}, cut below its section {@code last} (0 is the card) with the gap the top has. */

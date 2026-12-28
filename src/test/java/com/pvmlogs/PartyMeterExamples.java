@@ -10,6 +10,12 @@ final class PartyMeterExamples
 	{
 	}
 
+	/** The table's row by its name; null for none. */
+	static PanelSnapshot.PartyRow row(PanelSnapshot.PartyTab t, String name)
+	{
+		return t.rows.stream().filter(r -> r.name.equals(name)).findFirst().orElse(null);
+	}
+
 	private static double[] part(int damage, int other, double expected, int ticks)
 	{
 		return new double[]{damage, other, expected, ticks, ticks, luck(damage, expected), 0};
@@ -43,10 +49,7 @@ final class PartyMeterExamples
 		int addOthers)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
-		in.live = true;
 		in.scope = room;
-		in.partySize = size;
 		in.seconds = (bossTicks + addTicks) * 0.6;
 		in.othersDamage = bossOthers + addOthers;
 		in.split = new double[]{bossOthers, bossTicks * 0.6, addOthers, addTicks * 0.6};
@@ -57,7 +60,6 @@ final class PartyMeterExamples
 	static SidePanelParty.Input yamaDuo()
 	{
 		final SidePanelParty.Input in = input("Yama", 2, 240, 30, 1430, 150);
-		in.shared = 1;
 		in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, 0, "Yama", part(1120, 96, 1262, 240),
 			part(170, 0, 158, 30), true));
 		in.members.add(member(11, "Brindle", 0, "Yama", part(1430, 0, 1204, 240), part(150, 0, 166, 30), true));
@@ -71,7 +73,6 @@ final class PartyMeterExamples
 	{
 		final String room = "The Maiden of Sugadinti";
 		final SidePanelParty.Input in = input(room, 5, 130, 25, 1010 + 890 + 742 + 655, 120 + 95 + 140 + 60);
-		in.shared = 3;
 		in.members.add(member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, 0, room, part(948, 0, 871, 130),
 			part(110, 0, 121, 25), true));
 		in.members.add(member(11, "Brindle", 0, room, part(1010, 0, 1034, 130), part(120, 0, 112, 25), true));

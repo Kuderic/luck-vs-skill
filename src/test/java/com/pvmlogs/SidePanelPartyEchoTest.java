@@ -10,7 +10,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * T-169 (Eric, 2026-11-05: "Party damage shows 0 for other player in the raid when they are in my party but don't have
  * luck vs skill installed"): the dev loopback's echo is your own figures, shown for testing, and never counted. Others
- * isn't less it, and no total, share or rank counts it twice.
+ * isn't less it, and no other row changes for it.
  */
 public class SidePanelPartyEchoTest
 {
@@ -40,9 +40,7 @@ public class SidePanelPartyEchoTest
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.zebakDuoWithEcho());
 		// T-216: the partner, alone, is the estimate row by name.
 		final PanelSnapshot.PartyRow partner = row(t, "Ash Kettle");
-		assertTrue(partner.estimate);
-		assertEquals("~1,381", partner.dmg[0]);
-		assertTrue(partner.tip, partner.tip.contains("Ash Kettle"));
+		assertEquals("~1,381", partner.damage);
 		assertEquals(1_381, SidePanelParty.others(1_381, SidePanelPartyExamples.zebakDuoWithEcho().members));
 		// Before T-169 the echo's 1,634 was taken from it: 0.
 		final SidePanelParty.Input before = SidePanelPartyExamples.zebakDuoWithEcho();
@@ -51,7 +49,7 @@ public class SidePanelPartyEchoTest
 	}
 
 	@Test
-	public void theTotalSharesAndRanksAreUnchangedByTheEcho()
+	public void theOtherRowsAreUnchangedByTheEcho()
 	{
 		for (SidePanelParty.Input[] pair : new SidePanelParty.Input[][]{
 			{SidePanelPartyExamples.zebakDuoWithEcho(), withoutEcho(SidePanelPartyExamples.zebakDuoWithEcho())},
@@ -60,34 +58,19 @@ public class SidePanelPartyEchoTest
 		{
 			final PanelSnapshot.PartyTab on = SidePanelParty.party(pair[0]);
 			final PanelSnapshot.PartyTab off = SidePanelParty.party(pair[1]);
-			final String at = pair[1].scope + ": ";
-			// The header's party DPS is the total over the time.
-			assertEquals(at, off.partyDps, on.partyDps);
-			// The Fight tab's line: your rank, of the members counted, and your share.
-			assertEquals(at, SidePanelPartyExamples.fightLine(off), SidePanelPartyExamples.fightLine(on));
-			// Every row but the echo's reads as it did, in the same order.
-			final List<PanelSnapshot.PartyRow> counted = new ArrayList<>();
-			for (PanelSnapshot.PartyRow r : on.rows)
-			{
-				if (!r.echo)
-				{
-					counted.add(r);
-				}
-			}
-			assertEquals(at, off.rows.size(), counted.size());
+			final List<PanelSnapshot.PartyRow> counted = new ArrayList<>(on.rows);
+			counted.removeIf(r -> r.name.equals(PartyBoard.ECHO_NAME));
+			assertEquals(on.rows.size() - 1, counted.size());
+			assertEquals(off.rows.size(), counted.size());
 			for (int i = 0; i < counted.size(); i++)
 			{
 				final PanelSnapshot.PartyRow a = off.rows.get(i);
 				final PanelSnapshot.PartyRow b = counted.get(i);
-				assertEquals(at + a.name, a.name, b.name);
-				assertEquals(at + a.name, String.join("|", a.dmg), String.join("|", b.dmg));
+				assertEquals(a.name, b.name);
+				assertEquals(a.name, a.damage + a.rateText + a.expRateText, b.damage + b.rateText + b.expRateText);
 			}
-			// The echo reads as you do, in your place.
-			final PanelSnapshot.PartyRow you = row(on, SidePanelParty.YOU_NAME);
-			final PanelSnapshot.PartyRow echo = row(on, PartyBoard.ECHO_NAME);
-			assertTrue(echo.echo);
-			assertFalse(echo.others);
-			assertEquals(at, String.join("|", you.dmg), String.join("|", echo.dmg));
+			// The echo reads as you do.
+			assertEquals(row(on, SidePanelParty.YOU_NAME).damage, row(on, PartyBoard.ECHO_NAME).damage);
 		}
 	}
 
@@ -97,12 +80,6 @@ public class SidePanelPartyEchoTest
 		// The ToA room: others is the non-sharing member's 1,830, as before T-169.
 		final SidePanelParty.Input toa = SidePanelPartyExamples.toa();
 		assertEquals(1_830, SidePanelParty.others(toa.othersDamage, toa.members));
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(toa);
-		assertEquals("you 2nd of 3 · 29%", SidePanelPartyExamples.fightLine(t));
-		for (PanelSnapshot.PartyRow r : t.rows)
-		{
-			assertFalse(r.name, r.echo);
-		}
 	}
 
 	@Test
@@ -114,18 +91,6 @@ public class SidePanelPartyEchoTest
 		assertTrue(SidePanelParty.echo(-1, PartyBoard.LOCAL_NAME, Long.MIN_VALUE));
 		assertFalse(SidePanelParty.echo(9, "Ash Kettle", 42));
 		assertFalse(SidePanelParty.echo(9, "Ash Kettle", Long.MIN_VALUE));
-	}
-
-	@Test
-	public void soloWithTheEchoHasNoOthers()
-	{
-		// Nobody else hit: no others row, and you're 1st of 1 at 100%.
-		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelPartyExamples.withEcho());
-		for (PanelSnapshot.PartyRow r : t.rows)
-		{
-			assertFalse(r.name, r.others);
-		}
-		assertEquals("you 1st of 1 · 100%", SidePanelPartyExamples.fightLine(t));
 	}
 
 	/** {@code in} with the dev echo of your own figures added, as the loopback shows it. */

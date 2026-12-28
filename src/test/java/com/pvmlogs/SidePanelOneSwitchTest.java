@@ -108,9 +108,6 @@ public class SidePanelOneSwitchTest
 	static SidePanelParty.Input mixedParty(SidePanelTargetExamples.Room r)
 	{
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
-		in.partySize = 4;
-		in.shared = 3;
 		in.scope = "Yama";
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(LedgerRows.of(r.room));
 		in.seconds = n.clock;
@@ -144,23 +141,21 @@ public class SidePanelOneSwitchTest
 		assertTrue(whole.view(ALL) == whole);
 		final PanelSnapshot.PartyTab boss = whole.view(BOSS);
 		// Brindle's boss figures, as his update sends them: 940 over his 114 ticks on Yama.
-		final PanelSnapshot.PartyRow brindle = boss.row(11);
-		assertEquals("940", brindle.dmg[0]);
-		assertEquals("13.7", brindle.dmg[1]);
+		final PanelSnapshot.PartyRow brindle = PartyMeterExamples.row(boss, "Brindle");
+		assertEquals("940", brindle.damage);
+		assertEquals("13.7", brindle.rateText);
 		// Yours: the boss part of your own room.
-		assertEquals("698", boss.row(SidePanelParty.YOU_ID).dmg[0]);
-		// Moss Pike's version sends whole-kill figures only: shown, marked, and said on hover.
-		final PanelSnapshot.PartyRow moss = boss.row(12);
-		assertEquals("~880", moss.dmg[0]);
-		assertEquals("~905", moss.expText);
-		assertTrue(SidePanelPartyMeter.rowTip(moss, null).endsWith("<br>" + SidePanelStyle.w("wholeOnly")));
-		assertEquals("880", whole.row(12).dmg[0]);
-		assertFalse(SidePanelPartyMeter.rowTip(whole.row(12), null).contains(SidePanelStyle.w("wholeOnly")));
+		assertEquals("698", PartyMeterExamples.row(boss, SidePanelParty.YOU_NAME).damage);
+		// Moss Pike's version sends whole-kill figures only: shown, and marked.
+		final PanelSnapshot.PartyRow moss = PartyMeterExamples.row(boss, "Moss Pike");
+		assertEquals("~880", moss.damage);
+		assertTrue(moss.expRateText, moss.expRateText.startsWith("~"));
+		assertEquals("880", PartyMeterExamples.row(whole, "Moss Pike").damage);
 		// The adds' side: Brindle's 270 in 15 s.
-		assertEquals("270", whole.view(ADDS).row(11).dmg[0]);
-		assertEquals("18.0", whole.view(ADDS).row(11).dmg[1]);
-		// The party's line is each side's: on the boss, over the viewer's time on it.
-		assertTrue(boss.partyDps, !boss.partyDps.equals(whole.partyDps));
+		assertEquals("270", PartyMeterExamples.row(whole.view(ADDS), "Brindle").damage);
+		assertEquals("18.0", PartyMeterExamples.row(whole.view(ADDS), "Brindle").rateText);
+		// The clock is each side's: on the boss, the viewer's time on it.
+		assertFalse(boss.clock, boss.clock.equals(whole.clock));
 	}
 
 	@Test
@@ -170,36 +165,14 @@ public class SidePanelOneSwitchTest
 		final PanelSnapshot.PartyTab whole = SidePanelParty.party(in);
 		// Wren's estimate on each side: the others' damage there less the members' (Moss Pike's whole figures count
 		// on every side, as his row shows them).
-		assertEquals("~690", estimate(whole).dmg[0]);
-		assertEquals("~600", estimate(whole.view(BOSS)).dmg[0]);
-		assertEquals("~0", estimate(whole.view(ADDS)).dmg[0]);
+		assertEquals("~690", estimate(whole).damage);
+		assertEquals("~600", estimate(whole.view(BOSS)).damage);
+		assertEquals("~0", estimate(whole.view(ADDS)).damage);
 	}
 
-	/** Wren's row: an estimate is an others row, which {@code PartyTab.row} leaves out. */
 	static PanelSnapshot.PartyRow estimate(PanelSnapshot.PartyTab t)
 	{
-		for (PanelSnapshot.PartyRow r : t.rows)
-		{
-			if (r.id == 13)
-			{
-				return r;
-			}
-		}
-		throw new AssertionError("no estimate");
-	}
-
-	@Test
-	public void theSectionShowsThePickedSide()
-	{
-		final PvmPerformancePanel panel = new PvmPerformancePanel(null, null, null, null);
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
-		panel.apply(new PanelSnapshot(tab(r), null, SidePanelParty.party(mixedParty(r))));
-		assertEquals(SidePanelModel.DEFAULT_TARGET, SidePanelFight.target());
-		assertEquals("~880", panel.partySection().shown.row(12).dmg[0]);
-		panel.fightTab().pick(ALL);
-		assertEquals("880", panel.partySection().shown.row(12).dmg[0]);
-		panel.fightTab().pick(ADDS);
-		assertEquals("270", panel.partySection().shown.row(11).dmg[0]);
+		return PartyMeterExamples.row(t, "Wren");
 	}
 
 	// ---- the message: old and new read each other ----

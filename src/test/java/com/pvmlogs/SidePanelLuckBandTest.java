@@ -43,7 +43,7 @@ public class SidePanelLuckBandTest
 	}
 
 	@Test
-	public void luckIsItsBandOnTheCardAndTheParty()
+	public void luckIsItsBandOnTheCard()
 	{
 		final PvmPerformancePanel kill = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill());
 		assertTrue(SidePanelProbe.drawn(kill.fightTab()).contains("top 19%"));
@@ -55,9 +55,6 @@ public class SidePanelLuckBandTest
 		}
 		final PanelSnapshot.KillCard card = live.shown().fight.card;
 		assertTrue(card.luckWord.text, card.luckWord.text.matches("lucky|average|unlucky"));
-		// T-247: the band reads in the party row's luck words.
-		final PanelSnapshot.PartyTab party = SidePanelParty.party(SidePanelPartyExamples.toa());
-		assertTrue(party.rows.get(0).luckWords, party.rows.get(0).luckWords.startsWith("top 12% ("));
 	}
 
 	@Test

@@ -32,8 +32,7 @@ import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 /**
- * The Fight tab (spec section 3.1; T-248, edition D): a raid's room/raid switch, the kill card (or a raid's title), the
- * party, the boss data warning, Damage with its rows, and before the first kill one line and Tools. Its parts are built
+ * The Fight tab (spec section 3.1; T-248, edition D): the kill card (or a raid's title), the boss data warning, Damage with its rows, and before the first kill one line and Tools. Its parts are built
  * when the tab's shape changes (a fight starting or ending, a row more); otherwise an update sets their figures and
  * repaints, laying nothing out (T-046). Swing's thread only.
  */
@@ -50,7 +49,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 	final Actions actions;
 	final Folds folds;
 	final SidePanelIcons icons;
-	final SidePanelPartySection party;
 	/** T-099: Damage's switch, boss, adds or all, for the session. */
 	static volatile int target = DEFAULT_TARGET;
 	FightTab last;
@@ -60,16 +58,13 @@ final class SidePanelFight extends JPanel implements Scrollable
 	Rows rows;
 	SidePanelFold damage;
 	Switch targets;
-	/** T-294: the party's side shown again on a pick, before this tab's; null for none. */
-	Runnable repick;
 
-	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons, SidePanelPartySection party)
+	SidePanelFight(Actions actions, Folds folds, SidePanelIcons icons)
 	{
 		super(new SidePanelStack(BLOCK_GAP));
 		this.actions = actions;
 		this.folds = folds;
 		this.icons = icons == null ? SidePanelIcons.NONE : icons;
-		this.party = party;
 		setBackground(PANEL);
 		setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, 10, SIDE_BORDER));
 	}
@@ -80,7 +75,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		last = t;
 		Sources d = t.damage(target);
 		String s = t.state + "|" + (t.card != null) + (t.header != null) + (t.warning != null)
-			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null) + party.placement();
+			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null);
 		if (!s.equals(shape))
 		{
 			shape = s;
@@ -166,10 +161,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 			head = new Head(icons);
 			add(head);
 		}
-		if (!party.placement().isEmpty())
-		{
-			add(party.top());
-		}
 		if (t.warning != null)
 		{
 			banner(t);
@@ -194,7 +185,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 					words[i] = t.byTarget.get(i).label.toLowerCase(java.util.Locale.ENGLISH);
 					tips[i] = w("show." + words[i]);
 				}
-				// T-294: on the card's clock line, since it governs the card, Party and Damage.
+				// T-294: on the card's clock line, since it governs the card, Damage and the party's table.
 				targets = new Switch(words, tips, target, this::pick);
 				head.add(targets);
 			}
@@ -243,14 +234,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return b;
 	}
 
-	/** T-099: the switch clicked: every update shows that view from now on, this one at once; T-294 the party's too. */
+	/** T-099: the switch clicked: every update shows that view from now on, this one at once; T-294 the party's table too, at the next tick. */
 	void pick(int view)
 	{
 		target = view;
-		if (repick != null)
-		{
-			repick.run();
-		}
 		if (last != null)
 		{
 			apply(last);
@@ -669,7 +656,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return barHeight() + ROW_GAP + i * (rowHeight() + ROW_GAP);
 		}
 
-		/** Eric, 2026-12-27: 12 px clear under the last row's bar, or under the last note's words, as Party has. */
+		/** Eric, 2026-12-27: 12 px clear under the last row's bar, or under the last note's words. */
 		@Override
 		public Dimension getPreferredSize()
 		{

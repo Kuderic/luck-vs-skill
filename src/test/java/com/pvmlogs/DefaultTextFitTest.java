@@ -18,8 +18,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * T-231 (Eric, 2026-12-07): a new install starts with Larger text and Smooth font both on. This draws the side panel in
- * that look at 100% and 125% scaling: the Fight tab's kill card (live, after the kill, with every badge, a PB) and the
- * party section.
+ * that look at 100% and 125% scaling: the Fight tab's kill card (live, after the kill, with every badge, a PB) and a
+ * raid room in a party.
  * <ul>
  * <li>Every view keeps inside the sidebar's width.</li>
  * <li>The Fight tab cuts no figure (a text with a digit: a clock, damage, a percentage, a KC) that the old default look
@@ -48,7 +48,7 @@ public class DefaultTextFitTest
 		views.put("card-after", t -> fight(SidePanelKillCardExamples.araxxorKill(), t));
 		views.put("card-badges", t -> fight(SidePanelKillCardExamples.allBadges(), t));
 		views.put("card-pb", t -> fight(SidePanelKillCardExamples.pbKill(), t));
-		views.put("party", t -> party(SidePanelPartyExamples.toaYouAndBrindle(), t));
+		views.put("raid-room", t -> SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyExamples.toaYourPanels()), t[0], t[1]));
 
 		final List<String> problems = new ArrayList<>();
 		for (Map.Entry<String, Function<boolean[], PvmPerformancePanel>> v : views.entrySet())
@@ -123,11 +123,5 @@ public class DefaultTextFitTest
 	private static PvmPerformancePanel fight(SidePanelModel.Input in, boolean[] text)
 	{
 		return SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(in)), text[0], text[1]);
-	}
-
-	private static PvmPerformancePanel party(SidePanelParty.Input in, boolean[] text)
-	{
-		return SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
-			SidePanelParty.party(in)), text[0], text[1]);
 	}
 }

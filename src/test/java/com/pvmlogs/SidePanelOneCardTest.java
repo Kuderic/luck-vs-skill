@@ -24,14 +24,12 @@ import org.junit.Test;
  */
 public class SidePanelOneCardTest
 {
-	/** The Fight tab, solo and with the party under the card. */
+	/** The Fight tab, with one card and with the switch on it. */
 	private static Map<String, SidePanelFight> tabs()
 	{
 		final Map<String, SidePanelFight> out = new LinkedHashMap<>();
 		out.put("Fight", SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab());
-		final SidePanelParty.Input in = SidePanelPartyExamples.toaYouAndBrindle();
-		out.put("Party", SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
-			SidePanelParty.party(in)), false, false).fightTab());
+		out.put("Switch", SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor())).fightTab());
 		return out;
 	}
 
@@ -89,8 +87,8 @@ public class SidePanelOneCardTest
 				}
 			}
 		}
-		// T-238: Damage, and the party's sections.
-		assertTrue(String.valueOf(checked), checked >= 3);
+		// Damage and Tools on each.
+		assertTrue(String.valueOf(checked), checked == 4);
 	}
 
 	@Test

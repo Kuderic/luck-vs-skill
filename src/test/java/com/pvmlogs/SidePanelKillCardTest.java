@@ -145,10 +145,7 @@ public class SidePanelKillCardTest
 		// T-294: the weapon rows' hover is gone; live luck says what it covers as the finished card does.
 		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
 		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck, not skill, over the whole kill: boss and adds."));
-		for (String key : new String[]{"expectedHow", "fromTheirs", "wholeOnly"})
-		{
-			assertTrue(key, SidePanelStyle.w(key).length() <= 56);
-		}
+		assertTrue(SidePanelStyle.w("expectedHow").length() <= 56);
 	}
 
 	/** T-276: every tooltip the panel builds is plain text before {@code tip}, so no tag shows as text on hover. */

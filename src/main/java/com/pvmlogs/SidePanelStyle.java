@@ -124,12 +124,6 @@ final class SidePanelStyle
 			(int) Math.round(c.getBlue() + (255 - c.getBlue()) * share));
 	}
 
-	/** A colour at a share of its opacity, for the curve's bands and the rows' share bars. */
-	static Color alpha(Color c, double opacity)
-	{
-		return new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) Math.round(255 * opacity));
-	}
-
 	/** Which of the four type roles a text is in (spec section 2, "Type"). */
 	enum Type
 	{

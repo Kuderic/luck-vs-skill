@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,7 +17,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
  * T-320: the party on the screen, a table: you and each member, most DPS first, with their Discord picture, damage, DPS,
- * expected DPS and how far ahead of or behind expected. The rows are the side panel's party ({@link
+ * expected DPS and how far ahead of or behind expected. The rows are the party's ({@link
  * PvmPerformancePanel#table}), on its switch's side. Painted once when those change; a frame only copies the picture.
  */
 class PartyOverlay extends Overlay
@@ -63,7 +64,7 @@ class PartyOverlay extends Overlay
 	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected: empty with no luck to measure. */
 	static String[] cells(PartyRow r)
 	{
-		return new String[]{r.name, r.dmg[0], r.rateText, r.expRateText,
+		return new String[]{r.name, r.damage, r.rateText, r.expRateText,
 			r.luckP >= 0 ? String.format("%+d%%", Math.round(100 * r.rate / r.expRate - 100)) : ""};
 	}
 
@@ -111,11 +112,11 @@ class PartyOverlay extends Overlay
 			{
 				PartyRow row = rows.get(i - 1);
 				fill(g, row.you ? 0xFF2E6496 : 0xFF4A4A4A, top, (int) (width * row.rate / rows.get(0).rate), height - 1);
-				// Their Discord picture, as the side panel has it; their colour there where RuneLite has none.
+				// Their Discord picture; their colour where RuneLite has none.
 				fill(g, row.colour.getRGB(), top, height - 1, height - 1);
 				if (row.avatar != null)
 				{
-					g.drawImage(SidePanelPartyMeter.scale(row.avatar, height - 1), 0, top, null);
+					g.drawImage(scale(row.avatar, height - 1), 0, top, null);
 				}
 			}
 			int right = height + names - PAD;
@@ -133,6 +134,18 @@ class PartyOverlay extends Overlay
 		g.drawRect(0, 0, width - 1, image.getHeight() - 1);
 		g.dispose();
 		return image;
+	}
+
+	/** A picture scaled to {@code px} square, smoothly. */
+	static BufferedImage scale(BufferedImage src, int px)
+	{
+		BufferedImage out = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+		g.drawImage(src, 0, 0, px, px, null);
+		g.dispose();
+		return out;
 	}
 
 	static void fill(Graphics2D g, int argb, int y, int width, int height)

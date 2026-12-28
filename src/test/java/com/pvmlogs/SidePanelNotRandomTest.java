@@ -136,9 +136,8 @@ public class SidePanelNotRandomTest
 		assertEquals(-1, u.part(u.ad).p, 0);
 		assertEquals(0, u.part(u.ad).ls, 0);
 		final PanelSnapshot.PartyTab t = SidePanelParty.party(SidePanelOneSwitchTest.mixedParty(yama));
-		final PanelSnapshot.PartyRow adds = t.view(1).row(SidePanelParty.YOU_ID);
-		assertTrue(Double.isNaN(adds.luckP));
-		assertEquals("", adds.luckWords);
-		assertFalse(Double.isNaN(t.view(0).row(SidePanelParty.YOU_ID).luckP));
+		final PanelSnapshot.PartyRow adds = PartyMeterExamples.row(t.view(1), SidePanelParty.YOU_NAME);
+		assertTrue(adds.luckP < 0);
+		assertTrue(PartyMeterExamples.row(t.view(0), SidePanelParty.YOU_NAME).luckP >= 0);
 	}
 }

@@ -96,8 +96,8 @@ public class PartyBetweenTargetsTest
 		}
 		final LuckVsSkillUpdate theirs = live(room);
 		// 100 damage over their 15 ticks (9 s), whether the viewer's room is 9 s old or 90.
-		assertEquals(100 / 9.0, SidePanelParty.rate(theirs, 9.0), 0.001);
-		assertEquals(SidePanelParty.rate(theirs, 9.0), SidePanelParty.rate(theirs, 90.0), 0.0);
+		assertEquals(100 / 9.0, SidePanelParty.rate(theirs.all(), theirs, 9.0), 0.001);
+		assertEquals(SidePanelParty.rate(theirs.all(), theirs, 9.0), SidePanelParty.rate(theirs.all(), theirs, 90.0), 0.0);
 		assertEquals(SidePanelParty.rate(theirs.e, theirs, 9.0), SidePanelParty.rate(theirs.e, theirs, 90.0), 0.0);
 	}
 

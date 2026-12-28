@@ -41,17 +41,15 @@ public class PartyMasterMessageTest
 		assertEquals("Akkha", v.lastRoom.r);
 
 		final SidePanelParty.Input in = new SidePanelParty.Input();
-		in.inParty = true;
 		in.scope = "Akkha";
 		in.seconds = 61 * LedgerRows.SECONDS_PER_TICK;
 		in.members.add(new SidePanelParty.Member(51, "Quillon", false, v.lastRoom));
-		final PanelSnapshot.PartyRow row = SidePanelParty.party(in).row(51);
+		final PanelSnapshot.PartyRow row = PartyMeterExamples.row(SidePanelParty.party(in), "Quillon");
 		// All their damage, the weapon's and the thrall's: 550 + 40; expected the same way, 547.5 + 40.
-		assertEquals("590", row.dmg[0]);
-		assertEquals("588", row.expText);
-		assertEquals(587.5, row.expected, 1e-9);
+		assertEquals("590", row.damage);
+		assertEquals("16.1", row.expRateText);
+		assertEquals(587.5, row.expRate * in.seconds, 1e-9);
 		assertEquals(0.51, row.luckP, 1e-9);
-		assertTrue(row.luckWords, row.luckWords.startsWith(SidePanelModel.luckText(0.51) + " ("));
 	}
 
 	/**

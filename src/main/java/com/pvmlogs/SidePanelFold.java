@@ -68,7 +68,6 @@ class SidePanelFold extends JPanel
 	final String title;
 	final Folds folds;
 	final JComponent body;
-	JComponent hintComponent;
 	String hint = "";
 	String tip;
 	boolean hover;
@@ -145,11 +144,6 @@ class SidePanelFold extends JPanel
 		boolean fold = body.isVisible();
 		folds.setFolded(id, fold);
 		body.setVisible(!fold);
-		if (hintComponent != null)
-		{
-			// T-105: the switch hides while folded; the chevron says it opens.
-			hintComponent.setVisible(!fold);
-		}
 		revalidate();
 		repaint();
 	}
@@ -159,14 +153,6 @@ class SidePanelFold extends JPanel
 	{
 		hint = h == null ? "" : h;
 		repaint();
-	}
-
-	/** T-105: a control in the hint's place (Damage's boss · adds · all, the party's metric); its clicks are its own. */
-	void setHintComponent(JComponent c)
-	{
-		hintComponent = c;
-		add(c);
-		c.setVisible(!isFolded());
 	}
 
 	/** T-126: the header's own tooltip, before "Click to fold" or "Click to open"; null for that alone. */
@@ -204,14 +190,7 @@ class SidePanelFold extends JPanel
 	int stripHeight()
 	{
 		boolean withSummary = isFolded() && !summary.isEmpty();
-		return STRIP_TOP + line() + (!isFolded() ? 2 : withSummary ? 3 : 6);
-	}
-
-	/** The strip's line: the title's, or the switch's where it's taller (Larger text). */
-	int line()
-	{
-		return Math.max(Type.TITLE.lineHeight(), hintComponent == null || !hintComponent.isVisible() ? 0
-			: hintComponent.getPreferredSize().height);
+		return STRIP_TOP + Type.TITLE.lineHeight() + (!isFolded() ? 2 : withSummary ? 3 : 6);
 	}
 
 	int summaryHeight()
@@ -259,12 +238,6 @@ class SidePanelFold extends JPanel
 	{
 		int strip = stripHeight();
 		body.setBounds(0, strip, getWidth(), isFolded() ? 0 : body.getPreferredSize().height);
-		if (hintComponent != null)
-		{
-			Dimension d = hintComponent.getPreferredSize();
-			hintComponent.setBounds(getWidth() - CARD_PAD_H - d.width, STRIP_TOP + (line() - d.height) / 2,
-				d.width, d.height);
-		}
 	}
 
 	@Override
@@ -283,18 +256,14 @@ class SidePanelFold extends JPanel
 			g.fillRect(0, 0, w, strip);
 		}
 		int line = Type.TITLE.lineHeight();
-		int top = STRIP_TOP + line() - line;
+		int top = STRIP_TOP;
 		chevron(g, pad, STRIP_TOP, 7, line, isFolded());
 		int titleX = pad + 7 + 4;
 		int right = w - pad;
-		if (hintComponent == null && !hint.isEmpty())
+		if (!hint.isEmpty())
 		{
 			right -= text(g, hint, Type.SMALL, SECONDARY, right, top + line
 				- Type.SMALL.lineHeight(), w / 2, true) + 6;
-		}
-		else if (hintComponent != null && hintComponent.isVisible())
-		{
-			right = hintComponent.getX() - 6;
 		}
 		text(g, title, Type.TITLE, VALUE, titleX, top, right - titleX, false);
 		if (isFolded() && !summary.isEmpty())

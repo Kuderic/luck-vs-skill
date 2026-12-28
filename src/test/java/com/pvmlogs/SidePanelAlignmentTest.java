@@ -12,7 +12,7 @@ import org.junit.Test;
 
 /**
  * T-207 (Eric, 2026-11-10 22:28, after his Yama kill): the card's live track level with the kill's; luck's seconds
- * never cut off; the two switches drawn as segmented controls, each with the hand and a tooltip per choice.
+ * never cut off; the switch drawn as a segmented control, with the hand and a tooltip per choice.
  */
 public class SidePanelAlignmentTest
 {
@@ -141,71 +141,24 @@ public class SidePanelAlignmentTest
 		assertEquals(0, layouts);
 	}
 
-	private static PvmPerformancePanel party(boolean larger)
-	{
-		final SidePanelParty.Input in = SidePanelPartyExamples.toa();
-		return SidePanelProbe.panel(new PanelSnapshot(SidePanelPartyMemberViewTest.yours(in), null,
-			SidePanelParty.party(in)), larger, false);
-	}
-
 	@Test
-	public void bothSwitchesShowTheHandAndATooltipPerChoice()
+	public void theSwitchShowsTheHandAndATooltipPerChoice()
 	{
 		final SidePanelFight tab = SidePanelProbe.panel(SidePanelTargetExamples.input(SidePanelTargetExamples.araxxor()))
 			.fightTab();
 		hoverAndCheck(tab.targets(), new String[]{"Show the boss only", "Show the adds only",
 			"Show the boss and the adds together"});
-		final PvmPerformancePanel party = party(false);
-		final SidePanelPartySection.MetricSwitch metric = SidePanelProbe.find(party.partySection().top(),
-			SidePanelPartySection.MetricSwitch.class);
-		// T-247: expected between damage and luck.
-		assertEquals("[dmg, exp, luck]", metric.words().toString());
-		hoverAndCheck(metric, SidePanelPartySection.MetricSwitch.TIPS);
-		// A click picks it.
-		final Rectangle r = metric.pill(2);
-		for (java.awt.event.MouseListener l : metric.getMouseListeners())
-		{
-			l.mouseClicked(new MouseEvent(metric, MouseEvent.MOUSE_CLICKED, 0L, 0, r.x + 2, r.y + 2, 1, false));
-		}
-		assertEquals(SidePanelParty.Metric.LUCK, party.partySection().metric());
-		assertEquals(2, metric.picked());
 	}
 
+	/** Eric, 2026-12-27: "Could use some padding at the bottom of damage and party": 12 px clear, whatever it ends on. */
 	@Test
-	public void bothSwitchesFitTheHeaderAtLarger()
+	public void damageEndsTwelvePixelsUnderItsLastRow()
 	{
-		for (boolean larger : new boolean[]{false, true})
-		{
-			SidePanelStyle.setText(larger, false);
-			final SidePanelPartySection.MetricSwitch metric = SidePanelProbe.find(party(larger).partySection().top(),
-				SidePanelPartySection.MetricSwitch.class);
-			final Rectangle at = metric.getBounds();
-			assertEquals(larger + "", metric.getPreferredSize().width, at.width);
-			assertTrue(larger + " " + at, at.x + at.width <= metric.getParent().getWidth() - SidePanelStyle.CARD_PAD_H);
-		}
-	}
-
-	/** Eric, 2026-12-27: "Could use some padding at the bottom of damage and party": 12 px clear, whatever each ends on. */
-	@Test
-	public void partyAndDamageEndTwelvePixelsUnderTheirLastRow()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
 		for (int view = 0; view < 3; view++)
 		{
 			SidePanelFight.useTarget(view);
-			// With one member away, Party ends on their line; with all there, on a row.
-			for (boolean away : new boolean[]{false, true})
-			{
-				final SidePanelParty.Input in = SidePanelOneSwitchTest.mixedParty(r);
-				if (away)
-				{
-					in.inFight.remove(13L);
-				}
-				final SidePanelFight tab = SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
-					SidePanelTargetExamples.input(r)), null, SidePanelParty.party(in)), true, true).fightTab();
-				under(view + " party, away " + away, SidePanelProbe.find(tab.party.top(), SidePanelFold.class));
-				under(view + " damage", tab.damage());
-			}
+			under(view + " damage", SidePanelProbe.panel(new PanelSnapshot(SidePanelModel.fight(
+				SidePanelTargetExamples.input(SidePanelTargetExamples.yama()))), true, true).fightTab().damage());
 		}
 		SidePanelFight.useTarget(SidePanelModel.DEFAULT_TARGET);
 		// Damage ending on "Boss healed", then on a row.
