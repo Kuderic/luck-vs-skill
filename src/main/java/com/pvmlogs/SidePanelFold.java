@@ -207,12 +207,6 @@ class SidePanelFold extends JPanel
 			return new Dimension(widthNow(), lines(widthNow()).size() * (type.lineHeight + leading()) - leading());
 		}
 
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
-
 		/** Small text's lines stand 2 px apart. */
 		int leading()
 		{

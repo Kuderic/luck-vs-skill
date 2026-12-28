@@ -182,6 +182,7 @@ class PvmPerformancePanel extends PluginPanel
 	{
 		List<Object> key = new ArrayList<>(shape);
 		key.add(fight == null ? null : plugin.getStatsWarning(fight));
+		key.add(party);
 		if (!pre)
 		{
 			Scope s = room == null ? null : of(room);
@@ -231,6 +232,7 @@ class PvmPerformancePanel extends PluginPanel
 			return in;
 		}
 		in.kind = Kind.ROOM;
+		in.party = party;
 		fillRoom(in, room);
 		in.version = version(room.getFights(), in.maxHp);
 		charts(in, room, FightTimeline.room(room, plugin.getTimelines()));
@@ -317,10 +319,14 @@ class PvmPerformancePanel extends PluginPanel
 	/** T-320: the party's table on the screen, as of this tick; null for none. Client thread, as the overlay is. */
 	PanelSnapshot.PartyTab table;
 	final LoadoutOverlay.OncePerKey<PanelSnapshot.PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
+	/** T-329: the table as last read, for the side panel. */
+	PanelSnapshot.PartyTab party;
 
 	/**
 	 * T-320, T-326: the DPS meter on the screen, on the switch's side, whether the side panel is open or not, in a party or
-	 * alone: from your first attack to 10 seconds after the fight. Asked each tick, read again only when a member's update
+	 * alone: from your first attack to 10 seconds after the fight. T-329: the side panel's copy is read
+	 * whether it's open or the meter is on, and kept as it was at those 10 seconds, so a member's next kill of the same
+	 * boss doesn't change it. Asked each tick, read again only when a member's update
 	 * came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
 	 */
 	PanelSnapshot.PartyTab table()
@@ -333,8 +339,8 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			partySlots.clear();
 		}
-		if (!config.overlayParty() || fight == null || room == null || LoadoutOverlay.isBeforeFirstAttack(fight, room)
-			|| over && System.currentTimeMillis() - fight.getEndMillis() > 10_000)
+		boolean late = over && System.currentTimeMillis() - fight.getEndMillis() > 10_000;
+		if (fight == null || room == null || LoadoutOverlay.isBeforeFirstAttack(fight, room))
 		{
 			return null;
 		}
@@ -349,8 +355,12 @@ class PvmPerformancePanel extends PluginPanel
 				left = hp < 0 ? 0 : (double) hp / plugin.health.maxHp(f.getTargetIndex());
 			}
 		}
-		return tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
-			SidePanelFight.target), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
+		if (!late || room != seenRoom)
+		{
+			party = tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
+				SidePanelFight.target), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
+		}
+		return late || !config.overlayParty() ? null : party;
 	}
 
 	/**

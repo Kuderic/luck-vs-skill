@@ -197,6 +197,7 @@ final class SidePanelParty
 				in.seconds = in.split[2 * v + 1];
 				PartyTab side = one(in, v);
 				side.side = v == 0 ? " (boss)" : " (adds)";
+				side.byView = views;
 				views.add(side);
 			}
 			views.add(t);

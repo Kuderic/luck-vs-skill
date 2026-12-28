@@ -13,7 +13,6 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
@@ -73,7 +72,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		last = t;
 		Sources d = t.damage(target);
 		String s = t.state + "|" + (t.card != null) + (t.header != null) + (t.warning != null)
-			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null);
+			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null) + others(t);
 		if (!s.equals(shape))
 		{
 			shape = s;
@@ -98,6 +97,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		// One paint pass for the whole update (T-046): with the tab dirty, every part's repaint joins it.
 		repaint();
+	}
+
+	/** T-329: the party's rows besides yours; with none there's no table, as the card has your figures. */
+	static int others(FightTab t)
+	{
+		return t.party == null ? 0 : t.party.view(target).rows.size() - 1;
 	}
 
 	/** The rows with a share, largest first: the share bar's order. */
@@ -127,6 +132,25 @@ final class SidePanelFight extends JPanel implements Scrollable
 		{
 			head = new Head(icons);
 			add(head);
+		}
+		if (others(t) > 0)
+		{
+			// T-329: the DPS meter's table, painted as the screen's is, its title out of sight over the top.
+			int h = Type.SMALL.metrics.getHeight() + 4;
+			JComponent party = new JComponent()
+			{
+				@Override
+				protected void paintComponent(Graphics g0)
+				{
+					Graphics2D g = (Graphics2D) g0.create();
+					textHints(g);
+					g.setFont(Type.SMALL.font);
+					g.translate(0, -h - PartyOverlay.STRIP);
+					PartyOverlay.paint(g, last.party.view(target), "", 0, getSize(), CARD, 3);
+				}
+			};
+			party.setPreferredSize(new Dimension(0, h * (others(t) + 2)));
+			add(party);
 		}
 		if (t.warning != null)
 		{
@@ -167,10 +191,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		// T-238: Tools in every state, under the rest, so a debug log can be saved after a kill too.
 		JPanel tools = new JPanel(new SidePanelStack(4));
 		tools.setOpaque(false);
-		JPanel buttons = new JPanel(new GridLayout(1, 1));
-		buttons.setOpaque(false);
-		buttons.add(button("Save log", SAVE_TIP));
-		tools.add(buttons);
+		tools.add(button("Save log", SAVE_TIP));
 		tools.add(new Words("", SECONDARY));
 		add(new SidePanelFold("Tools", tools));
 		revalidate();
@@ -267,12 +288,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		public Dimension getPreferredSize()
 		{
 			return new Dimension(CONTENT_WIDTH, tab == null ? 0 : height(tab));
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
 		}
 
 		static int headH()

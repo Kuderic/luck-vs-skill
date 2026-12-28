@@ -49,10 +49,18 @@ public final class SidePanelPictures
 		states.put("o-before-the-first-attack", () -> fight(SidePanelExamples.preAttack()));
 		states.put("p-five-weapons", () -> fight(fiveWeapons()));
 		states.put("q-live-duo-with-adds", SidePanelPictures::duo);
+		// T-329: the party's table under the card.
+		states.put("r-party-duo-live", () -> party(true, PartyMeterExamples.yamaDuo()));
+		states.put("s-party-duo-after", () -> party(false, PartyMeterExamples.yamaDuo()));
+		states.put("t-party-five", () -> party(true, PartyMeterExamples.maidenFive()));
+		states.put("u-party-adds", () -> party(true, PartyMeterExamples.yamaDuo()));
+		states.put("v-party-not-sharing", () -> party(true, PartyMeterExamples.yamaWithWren()));
+		states.put("w-party-alone", () -> party(true, PartyMeterExamples.yamaAlone()));
 		for (double scale : new double[]{1, 2})
 		{
 			for (Map.Entry<String, Supplier<PanelSnapshot>> e : states.entrySet())
 			{
+				SidePanelFight.target = e.getKey().startsWith("u-") ? 1 : SidePanelModel.DEFAULT_TARGET;
 				final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue().get());
 				ImageIO.write(SidePanelProbe.draw(p.fightTab, scale), "png", out.resolve(e.getKey() + "@"
 					+ (int) scale + "x.png").toFile());
@@ -115,6 +123,51 @@ public final class SidePanelPictures
 		}
 		in.inParty = true;
 		return fight(in);
+	}
+
+	/** Yama's card, live or after the kill, with this party's table: your row from the card's own room, the rest half as long. */
+	private static PanelSnapshot party(boolean live, SidePanelParty.Input party)
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		final PanelSnapshot s;
+		if (live)
+		{
+			s = duo();
+		}
+		else
+		{
+			final SidePanelModel.Input in = SidePanelTargetExamples.input(r);
+			in.inParty = true;
+			s = fight(in);
+		}
+		final SidePanelParty.Member you = new SidePanelParty.Member(SidePanelParty.YOU_ID, SidePanelParty.YOU_NAME, true,
+			PartyShare.build(LuckVsSkillUpdate.LIVE, r.room, null, 0));
+		you.avatar = party.members.get(0).avatar;
+		party.members.set(0, you);
+		for (SidePanelParty.Member m : party.members.subList(1, party.members.size()))
+		{
+			final LuckVsSkillUpdate u = m.figures;
+			u.d /= 2;
+			u.o /= 2;
+			u.e /= 2;
+			u.st /= 2;
+			u.ct /= 2;
+			for (double[] side : new double[][]{u.b, u.ad})
+			{
+				for (int i = 0; side != null && i < 5; i++)
+				{
+					side[i] = Math.floor(side[i] / 2);
+				}
+			}
+		}
+		party.othersDamage /= 2;
+		party.seconds /= 2;
+		for (int i = 0; i < 4; i++)
+		{
+			party.split[i] /= 2;
+		}
+		s.fight.party = SidePanelParty.party(party);
+		return s;
 	}
 
 	private static PanelSnapshot fight(SidePanelModel.Input in)
