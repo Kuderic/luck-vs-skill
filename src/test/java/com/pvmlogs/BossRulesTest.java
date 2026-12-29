@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import net.runelite.client.util.Filepath;
 import org.junit.Test;
 
-// The bundled boss rules, checked against the DPS calculator they were ported from (weirdgloop/osrs-dps-calc@c446f2e,
+// The bundled boss rules, checked against the DPS calculator they were ported from (weirdgloop/osrs-dps-calc@69eb3b4,
 // src/lib/scaling/Vardorvis.ts and constants.ts).
 public class BossRulesTest
 {
@@ -29,7 +29,7 @@ public class BossRulesTest
 	{
 		final BossRules rules = bundled();
 		assertTrue(rules.size() >= 9);
-		assertTrue(rules.provenance(), rules.provenance().startsWith("weirdgloop/osrs-dps-calc@c446f2e"));
+		assertTrue(rules.provenance(), rules.provenance().startsWith("weirdgloop/osrs-dps-calc@69eb3b4"));
 	}
 
 	/** VARDORVIS_IDS in the calculator's constants. */
@@ -126,7 +126,7 @@ public class BossRulesTest
 		assertEquals("not yet", rules.forNpc(99999).unmodelled);
 		// Everything else is still the bundled rules.
 		assertNotNull(rules.forNpc(13668));
-		assertTrue(rules.provenance().startsWith("weirdgloop/osrs-dps-calc@c446f2e"));
+		assertTrue(rules.provenance().startsWith("weirdgloop/osrs-dps-calc@69eb3b4"));
 	}
 
 	@Test
