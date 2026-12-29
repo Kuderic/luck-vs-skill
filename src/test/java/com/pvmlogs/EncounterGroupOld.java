@@ -32,7 +32,9 @@ final class EncounterGroupOld
 			// T-227: Doom of Mokhaiotl's larvae and the volatile earth of her shockwave, broken between her attacks.
 			"Doom of Mokhaiotl",
 			// T-290: the Moons' adds (the frozen weapons, the clones and shield), swatted in passing.
-			"Blood Moon", "Blue Moon", "Eclipse Moon")));
+			"Blood Moon", "Blue Moon", "Eclipse Moon",
+			// T-341: both Nightmares' husks, parasites and sleepwalkers.
+			"The Nightmare", "Phosani's Nightmare")));
 
 	// Bosses the hiscores' list names otherwise or not at all (T-089), so each kill stays a fight of its own rather than
 	// joining a run of monsters: the Barrows brothers (the list has only "Barrows Chests"), the Gauntlet's Hunllefs (listed
@@ -410,6 +412,7 @@ final class EncounterGroupOld
 			NpcID.NIGHTMARE_CHALLENGE_PHASE_05,
 			NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_01, NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_02,
 			NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_03, NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_04,
+			NpcID.NIGHTMARE_CHALLENGE_DYING,
 			NpcID.NIGHTMARE_TOTEM_1_READY, NpcID.NIGHTMARE_TOTEM_1_CHARGED,
 			NpcID.NIGHTMARE_TOTEM_2_READY, NpcID.NIGHTMARE_TOTEM_2_CHARGED,
 			NpcID.NIGHTMARE_TOTEM_3_READY, NpcID.NIGHTMARE_TOTEM_3_CHARGED,
@@ -423,7 +426,13 @@ final class EncounterGroupOld
 			NpcID.NIGHTMARE_INITIAL, NpcID.NIGHTMARE_BLAST,
 			NpcID.NIGHTMARE_PHASE_01, NpcID.NIGHTMARE_PHASE_02, NpcID.NIGHTMARE_PHASE_03,
 			NpcID.NIGHTMARE_WEAK_PHASE_01, NpcID.NIGHTMARE_WEAK_PHASE_02,
-			NpcID.NIGHTMARE_WEAK_PHASE_03);
+			NpcID.NIGHTMARE_WEAK_PHASE_03,
+			// T-341: her dying form and what it turns into (her loot comes on it), and her adds.
+			NpcID.NIGHTMARE_DYING, NpcID.NIGHTMARE_DEAD,
+			NpcID.NIGHTMARE_SLEEPWALKER_1, NpcID.NIGHTMARE_SLEEPWALKER_2, NpcID.NIGHTMARE_SLEEPWALKER_3,
+			NpcID.NIGHTMARE_SLEEPWALKER_4, NpcID.NIGHTMARE_SLEEPWALKER_5, NpcID.NIGHTMARE_SLEEPWALKER_6,
+			NpcID.NIGHTMARE_PARASITE, NpcID.NIGHTMARE_PARASITE_WEAK, NpcID.NIGHTMARE_HUSK_MAGIC,
+			NpcID.NIGHTMARE_HUSK_RANGED);
 
 		// T-136: and his Void Flares, or attacking one ended his room (Eric's first Yama log, 2026-10-31: kill 1 split, a
 		// 16-tick kill saved).
@@ -773,6 +782,11 @@ final class EncounterGroupOld
 			NpcID.NIGHTMARE_CHALLENGE_HUSK_MAGIC, NpcID.NIGHTMARE_CHALLENGE_HUSK_RANGED,
 			NpcID.NIGHTMARE_CHALLENGE_PARASITE, NpcID.NIGHTMARE_CHALLENGE_PARASITE_WEAK,
 			NpcID.NIGHTMARE_CHALLENGE_SLEEPWALKER,
+			// T-341: The Nightmare's.
+			NpcID.NIGHTMARE_SLEEPWALKER_1, NpcID.NIGHTMARE_SLEEPWALKER_2, NpcID.NIGHTMARE_SLEEPWALKER_3,
+			NpcID.NIGHTMARE_SLEEPWALKER_4, NpcID.NIGHTMARE_SLEEPWALKER_5, NpcID.NIGHTMARE_SLEEPWALKER_6,
+			NpcID.NIGHTMARE_PARASITE, NpcID.NIGHTMARE_PARASITE_WEAK, NpcID.NIGHTMARE_HUSK_MAGIC,
+			NpcID.NIGHTMARE_HUSK_RANGED,
 			NpcID.NIGHTMARE_TOTEM_1_READY, NpcID.NIGHTMARE_TOTEM_1_CHARGED,
 			NpcID.NIGHTMARE_TOTEM_2_READY, NpcID.NIGHTMARE_TOTEM_2_CHARGED,
 			NpcID.NIGHTMARE_TOTEM_3_READY, NpcID.NIGHTMARE_TOTEM_3_CHARGED,
@@ -846,6 +860,11 @@ final class EncounterGroupOld
 			NpcID.NIGHTMARE_CHALLENGE_HUSK_MAGIC, NpcID.NIGHTMARE_CHALLENGE_HUSK_RANGED,
 			NpcID.NIGHTMARE_CHALLENGE_PARASITE, NpcID.NIGHTMARE_CHALLENGE_PARASITE_WEAK,
 			NpcID.NIGHTMARE_CHALLENGE_SLEEPWALKER,
+			// T-341: The Nightmare's.
+			NpcID.NIGHTMARE_SLEEPWALKER_1, NpcID.NIGHTMARE_SLEEPWALKER_2, NpcID.NIGHTMARE_SLEEPWALKER_3,
+			NpcID.NIGHTMARE_SLEEPWALKER_4, NpcID.NIGHTMARE_SLEEPWALKER_5, NpcID.NIGHTMARE_SLEEPWALKER_6,
+			NpcID.NIGHTMARE_PARASITE, NpcID.NIGHTMARE_PARASITE_WEAK, NpcID.NIGHTMARE_HUSK_MAGIC,
+			NpcID.NIGHTMARE_HUSK_RANGED,
 			// The Sire's respiratory systems: a demonbane weapon destroys one on any successful hit, and anything else deals at
 			// least half its max hit (wiki, Abyssal Sire/Strategies). Scored by the ordinary model they read as huge luck: in
 			// Eric's kills of 2026-10-27, 36 of the 48 fights on them closed on exactly 50, their full hitpoints, and the 21 of
@@ -920,6 +939,8 @@ final class EncounterGroupOld
 			// A totem is only open once the shield behind it is broken.
 			NpcID.NIGHTMARE_TOTEM_1_DORMANT, NpcID.NIGHTMARE_TOTEM_2_DORMANT,
 			NpcID.NIGHTMARE_TOTEM_3_DORMANT, NpcID.NIGHTMARE_TOTEM_4_DORMANT,
+			// T-341: both Nightmares dying, and The Nightmare's 378 after it, until her loot.
+			NpcID.NIGHTMARE_CHALLENGE_DYING, NpcID.NIGHTMARE_DYING, NpcID.NIGHTMARE_DEAD,
 			// Akkha vanishes for his memory blast. That these two ids are what he wears while gone is a guess from the name, and
 			// free either way: if he despawns instead, the fight ends on its own and counts nothing.
 			NpcID.AKKHA_ENRAGE_DUMMY, NpcID.AKKHA_SHADOW_ENRAGE_DUMMY,
@@ -1003,10 +1024,12 @@ final class EncounterGroupOld
 			NpcID.NIGHTMARE_CHALLENGE_PHASE_03, NpcID.NIGHTMARE_CHALLENGE_PHASE_04,
 			NpcID.NIGHTMARE_CHALLENGE_PHASE_05,
 			NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_01, NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_02,
-			NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_03, NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_04);
+			NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_03, NpcID.NIGHTMARE_CHALLENGE_WEAK_PHASE_04,
+			NpcID.NIGHTMARE_CHALLENGE_DYING);
 		oneBoss(rules, "The Nightmare", NpcID.NIGHTMARE_INITIAL, NpcID.NIGHTMARE_BLAST,
 			NpcID.NIGHTMARE_PHASE_01, NpcID.NIGHTMARE_PHASE_02, NpcID.NIGHTMARE_PHASE_03,
-			NpcID.NIGHTMARE_WEAK_PHASE_01, NpcID.NIGHTMARE_WEAK_PHASE_02, NpcID.NIGHTMARE_WEAK_PHASE_03);
+			NpcID.NIGHTMARE_WEAK_PHASE_01, NpcID.NIGHTMARE_WEAK_PHASE_02, NpcID.NIGHTMARE_WEAK_PHASE_03,
+			NpcID.NIGHTMARE_DYING, NpcID.NIGHTMARE_DEAD);
 		oneBoss(rules, "Yama", NpcID.YAMA);
 		// The Tombs.
 		oneBoss(rules, "Zebak", NpcID.TOA_ZEBAK, NpcID.TOA_ZEBAK_ENRAGED);
