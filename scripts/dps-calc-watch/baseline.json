@@ -1,7 +1,7 @@
 {
  "about": "Monsters the DPS calc watcher already knows about, so it reports only new ones. Regenerate with: python3 scripts/dps-calc-watch/watch.py --write-baseline",
- "calcCommit": "c446f2e1027a5d0f7ced0d961f3e5ee22fecf2e7",
- "calcDate": "2026-10-26",
+ "calcCommit": "69eb3b45194c34c35a7f6aa976baea4f9b925ac4",
+ "calcDate": "2026-11-23",
  "statFields": ["size", "skills", "offensive", "defensive", "attributes", "weakness", "immunities"],
  "placeholder": [
   {"id": 12223, "name": "Vardorvis", "version": "Awakened", "hp": 1400, "atk": 420},

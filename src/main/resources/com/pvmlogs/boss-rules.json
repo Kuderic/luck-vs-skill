@@ -3,8 +3,8 @@
   "portedFrom": {
     "repo": "weirdgloop/osrs-dps-calc",
     "paths": ["src/lib/scaling", "src/lib/constants.ts"],
-    "commit": "c446f2e1027a5d0f7ced0d961f3e5ee22fecf2e7",
-    "date": "2026-10-26"
+    "commit": "69eb3b45194c34c35a7f6aa976baea4f9b925ac4",
+    "date": "2026-11-23"
   },
   "bosses": [
     {
@@ -307,7 +307,7 @@
     {
       "name": "Bork",
       "npcIds": [16640],
-      "unmodelled": "Each phase adds magic resistance and flat armour (DPS calc scaling/Phases.ts). Phases are not tracked.",
+      "unmodelled": "His flat armour (8 to 14) and magic resistance (0 to 6) grow as the Smorks lose health, and while he is stunned he has neither and melee can't miss. None of this is tracked.",
       "defenceDrain": {
         "defenceFloorPercent": 60,
         "carryAcrossActors": true,
@@ -419,7 +419,7 @@
     {
       "name": "Baboons",
       "npcIds": [11709, 11712, 11710, 11713, 11711, 11714, 11715, 11717],
-      "notes": "T-229. The Path of Apmeken's baboons. The Baboon Thrall (11718) and the Volatile Baboon (11716) have no such rule on the wiki. The Brawler's magic defence rolls off its Defence (wiki, the DPS calc), which a certain hit makes moot.",
+      "notes": "T-229. The Path of Apmeken's baboons. The Baboon Thrall (11718) and the Volatile Baboon (11716) have no such rule on the wiki. The Brawler's magic defence rolls off its Defence (wiki, the DPS calc), which a certain hit makes moot. T-338: since 2026-11-12 the DPS calc (cc149e9) counts them as Tombs monsters, so its raid level scales their defence rolls; ours stay as they are. In Eric's logs from 2026-11-04 on (raid levels to 360), 28 of 41 attacks outside a certain hit landed, against 27.4 expected unscaled and 16.7 scaled.",
       "damageModifiers": {
         "modifiers": [
           {"name": "magic takes the max", "npcIds": [11709, 11712], "styles": ["MAGIC"], "guaranteedMax": true, "source": "T-229. OSRS Wiki, read 2026-12-06: Baboon Brawler: 'When attacking them with magic, they will take damage equal to the player's maximum hit' (29 May 2024)."},
@@ -828,10 +828,30 @@
     {
       "name": "Ocellus, phase 3",
       "npcIds": [16677],
+      "unmodelled": "The halved damage while he destroys a quadrant, his lower defences while airborne in phase 3, his Defence reset to 166 in phase 4, and the faster, weaker attacks after a dodged void chain are not tracked.",
       "defenceDrain": {
         "defenceFloorPercent": 60,
         "carryAcrossActors": true,
         "source": "OSRS Wiki, read 2026-10-28: Ocellus: minimum 150 of 250 in phase 3; 'Ocellus will no longer restore his Defence when moving to a new quadrant during P3' (Jagex, 28 Oct 2026). Jagex, 'The Fractured Archive - Out Today' and the 21 Oct 2026 hotfix: 'a 60% cap on their Defence Reduction, meaning an NPC with 100 Defence could have it reduced down to 60' for the Archive Guardian, Bork, Ezekiel, Moia, Xarth and Ocellus; in game from 28 Oct 2026 ('Halloween Event 2026, TFA Tweaks & More!': 'Fixed an issue where 60% Defence Reduction caps were not in place'), so logs of 21-27 Oct can show deeper drains."
+      },
+      "damageModifiers": {
+        "modifiers": [
+          {
+            "name": "phase 4, ranged",
+            "npcIds": [16677],
+            "hpAtMost": 0.25,
+            "attackTypes": ["RANGED"],
+            "defenceRoll": [164, 314],
+            "source": "T-338. The DPS calc (69eb3b4, 2026-11-23): Ocellus's phase 4 has light, standard and heavy ranged defence 100, where monsters.json's Phase 3 has 250. OSRS Wiki, read 2026-12-28: The Fractured Archive/Strategies: his ranged and magic defences drop to +100 in phase 4, which begins 'Once only one quadrant remains'; he destroys one at 75%, 50% and 25% health. The signal, worked out from those: his hitpoints at or below a quarter when the attack goes out. No id marks phase 4 (16677 throughout in the gamevals), and no log of ours has him yet, so the few attacks between a quarter and his return from the charge are a guess. A roll is (level + 9) x (bonus + 64), so the bonus alone moves it by 164/314 at any Defence."
+          },
+          {
+            "name": "phase 4, magic",
+            "npcIds": [16677],
+            "hpAtMost": 0.25,
+            "magicDefenceChange": -100,
+            "source": "T-338. The DPS calc (69eb3b4, 2026-11-23): Ocellus's phase 4 has magic defence 100, where monsters.json's Phase 3 has 200. OSRS Wiki, read 2026-12-28: The Fractured Archive/Strategies: his ranged and magic defences drop to +100 in phase 4, which begins 'Once only one quadrant remains'; he destroys one at 75%, 50% and 25% health. The signal, worked out from those: his hitpoints at or below a quarter when the attack goes out. No id marks phase 4 (16677 throughout in the gamevals), and no log of ours has him yet, so the few attacks between a quarter and his return from the charge are a guess. 200 to 100 is -100."
+          }
+        ]
       }
     }
   ]
