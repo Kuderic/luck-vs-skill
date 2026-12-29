@@ -2680,7 +2680,11 @@ public class PvmPerformancePlugin extends Plugin
 			// Already landed: capped at what was left just before its splat (T-103), a thrall's in the tick between included.
 			final double[] at = cappedAtLanding(maxHit, expectedChances, averageHit, variance, capThen,
 				fight.getTargetIndex());
-			fight.recordExpected(maxHit, expectedChances, at[0], at[1], shown);
+			// T-341: nothing is expected of a blow that landed on her with the totems up, as of a shot (resolvePendingSample).
+			if (!phaseInvulnerable(fight.getTargetIndex()))
+			{
+				fight.recordExpected(maxHit, expectedChances, at[0], at[1], shown);
+			}
 		}
 		else
 		{
@@ -2827,13 +2831,16 @@ public class PvmPerformancePlugin extends Plugin
 	 * T-229: whether the npc on this index takes nothing as an attack lands: its hitpoints on one of its phase thresholds
 	 * while one of the npcs that phase brings is alive (Akkha with a shadow up). Eric's log of 2026-12-01: 8 shots landed
 	 * 0 on Akkha at 896, 672, 448 or 224 of 1120 with a shadow out, scored at 152 expected.
+	 *
+	 * <p>T-341: or while either Nightmare wears a weak form, her totems up (a rule with no thresholds that names her own
+	 * ids). Never for an attack that dealt damage: the blow that breaks her shield can show on the tick she changes.
 	 */
 	private boolean phaseInvulnerable(int npcIndex)
 	{
 		final NPC npc = npcIndex < 0 ? null : client.getTopLevelWorldView().npcs().byIndex(npcIndex);
 		final BossRules.PhaseCaps caps = npc == null ? null
 			: CombatCalc.phaseCaps(monsterStats == null ? null : monsterStats.rules(), npc.getId());
-		if (caps == null || caps.invulnerableWhileNpcs == null
+		if (caps == null || burstLanded.contains(npcIndex)
 			|| !BossRules.PhaseCaps.onThreshold(health.capRemaining(npcIndex, tick()), fightHitpoints(npc),
 			caps.percents))
 		{
@@ -5980,7 +5987,9 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return false;
 		}
-		if (npc.getCombatLevel() > 0 || npcManager.getHealth(npc.getId()) != null)
+		// T-341: a Nightmare's totem has no combat level, no hitpoints in RuneLite's table, and "Charge" for its option.
+		if (npc.getCombatLevel() > 0 || npcManager.getHealth(npc.getId()) != null
+			|| EncounterGroup.isNightmareTotem(npc.getId()))
 		{
 			return true;
 		}
