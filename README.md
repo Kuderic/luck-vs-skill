@@ -1,12 +1,16 @@
 # Luck vs Skill
 
+The Plugin Hub has a smaller edition of Luck vs Skill, with the party DPS meter, the DPS overlay and luck for every kill ([its own page](https://github.com/Kuderic/luck-vs-skill/tree/slim#readme)). This page describes the full version, which isn't on the hub; its other features are planned for the hub in later updates.
+
 A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills, for you and your RuneLite party. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
 It works out what each of your attacks should have done, from your gear, levels, boosts and prayers against the boss's defence, and compares that with what you actually hit. The gap between your kill and a perfect one splits into two parts: **Luck** (the dice) and **Skill** (the time you weren't attacking, or were attacking without the right setup).
 
+The code is written with Claude Code; I design it, test it in my own PvM sessions and maintain it. More under [How it's made](#how-its-made).
+
 <img src="docs/images/recorded-kill-257.webp" alt="Video: the side panel through the end of an Alchemical Hydra kill: the card and damage update as the hits land, then the luck roll settles on average, grade A, 2:02 against a usual 2:14" width="242">
 
-An Alchemical Hydra kill on the side panel: the last hits land (at double speed), then the kill, 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill-257.gif">GIF</a>).
+An Alchemical Hydra kill on the side panel: the last hits land (sped up), then the kill, 2:02 against a usual 2:14, grade A (<a href="docs/images/recorded-kill-257.gif">GIF</a>).
 
 ## Bossing with friends
 In a RuneLite party, the Fight tab opens on a **Party** section above your own card.
@@ -18,7 +22,7 @@ In a RuneLite party, the Fight tab opens on a **Party** section above your own c
 - **Members who don't run the plugin** are listed by name and picture, and the damage nobody shared is split among those who were in the fight, as an estimate.
 - **How sharing works:** each member's plugin sends only their own figures, through RuneLite's own party service, to the party they joined. It's on by default; one setting, **Share with my RuneLite party**, turns it off. Exactly what's sent is under [What it sends](#what-it-sends).
 
-The picture is drawn by the plugin's own code from a made-up room with invented names.
+The names in this picture are made up.
 
 ## What it shows
 
@@ -60,7 +64,7 @@ During the fight the card updates as your hits land: the clock, your luck so far
 
 <table>
 <tr>
-<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra, from a recording: personal bests, grades against the last 50, badges, and the kills with their luck and grades" width="242"></td>
+<td><img src="docs/images/recorded-history.png" alt="The side panel's History tab at the Alchemical Hydra: personal bests, grades against the last 50, badges, and the kills with their luck and grades" width="242"></td>
 <td><img src="docs/images/panel-trip.png" alt="The side panel's Trip tab" width="242"></td>
 </tr>
 <tr><td>History</td><td>Trip</td></tr>
@@ -85,7 +89,7 @@ After a kill at a boss with attack rules, Skill gains an **avoidable eating** li
 <img src="docs/images/overlay-ruled-kill.png" alt="The fight overlay after a Vardorvis kill, with avoidable eating and avoidable damage taken">
 
 ### The DPS overlay
-Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
+Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's max hit, accuracy and expected damage. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
 
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor, with its special attack">
 
@@ -102,7 +106,7 @@ Nothing about the boss's attacks or when to do anything, and no comparison with 
 
 The side panel draws its text in your system's font, a size larger, so it stays sharp at Windows' 125% and 150% scaling: **Smooth font** and **Larger text**, under the plugin's Side panel settings. Turn both off for the game's own RuneScape font at its usual size.
 
-The videos and the History picture are recorded from a real Alchemical Hydra trip on the release candidate, the side panel only. The other pictures are drawn by the plugin's own code (see Developing) from made-up example fights, over a plain dark backdrop, in the RuneScape font at its usual size (the look with Smooth font and Larger text off): the overlays are see-through in game, and the boss icons, the game's own, don't show in the drawn ones.
+Apart from the Alchemical Hydra's, the pictures show made-up fights, with **Smooth font** and **Larger text** off. In the game the overlays are see-through, and the side panel shows boss icons.
 
 ## What it sends
 One download, your own numbers to your RuneLite party if you're in one, and nothing uploaded anywhere else.
@@ -121,9 +125,9 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - Boss icons come from the game client itself.
 
 ## Known limits
-- **Checked against real kills** (read in debug logs, each kill's damage reconciled with the boss's hitpoints): Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus, and the Tombs of Amascut's Kephri, Ba-Ba, Zebak and the Wardens.
-- **Fixed in 1.0 and waiting for a check in a log:** Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha.
-- Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
+- **Checked against real kills:** Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus, and the Tombs of Amascut's Kephri, Ba-Ba, Zebak and the Wardens.
+- **Fixed in 1.0, not yet checked against a real kill:** Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha.
+- Every other boss comes from the OSRS Wiki and the DPS calculator, and hasn't been checked against real kills yet.
 - **In the Tombs with a party,** a boss's hitpoints are read from its health bar; a monster without one is counted at its one-player hitpoints.
 - **Not modelled:**
   - the Awakened Desert Treasure II mechanics beyond their stats (the Awakened Leviathan's stun and pathfinder, for example);
@@ -131,10 +135,17 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - burn from burning claws in *expected* damage (it's counted once it lands);
   - the Theatre of Blood hasn't been checked; shields and poise there (Verzik's first phase) may count as damage.
 - **Guessed, where no source says:** what counts as behind the Leviathan for a back shot, and how its 33% reduction rounds; how fast drained Defence comes back (mostly from a wiki user's measurements), and that it starts coming back at the first drain.
-- **Thralls:** a zombie thrall's timing hasn't been confirmed in a log, and in a group where teammates summon at the same moment, a teammate's thrall could be taken for yours.
+- **Thralls:** a zombie thrall's timing hasn't been confirmed yet, and in a group where teammates summon at the same moment, a teammate's thrall could be taken for yours.
 - **Rules about the boss's attacks** (for avoidable damage, avoidable eating and Flawless) exist for Vardorvis only.
 - **Grades** need a few kills at a boss to mean much: the first 10 use fixed bands.
 - **The Alchemical Hydra's allowances** (her form changes, lightning and fire) were measured from one player's 91 kills.
+
+## How it's made
+The code for Luck vs Skill is written with Claude Code. I've put a lot of my own time into designing, testing and improving it: I play OSRS, I use the plugin in my own PvM sessions, and when a number doesn't look right I chase it down.
+
+The project has gone through over 400 pull requests and has a suite of more than 1,500 automated tests. Combat calculations are cross-checked against real in-game debug logs and the OSRS Wiki's DPS calculator.
+
+I take accuracy seriously and I maintain the plugin. If you see a wrong number or something unexpected, please [open an issue](https://github.com/Kuderic/luck-vs-skill/issues/new/choose) with a saved debug log so I can look into it.
 
 ## Where it came from
 Luck vs Skill began as a fork of Arodab's [PvM Performance Tracker](https://github.com/Arodab/pvm-performance-tracker), and builds on his combat model. It fixed the build against current RuneLite and counts thrall hits apart from your own ([Arodab's issue #1](https://github.com/Arodab/pvm-performance-tracker/issues/1)).
@@ -168,7 +179,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
 
-**History repair (T-138, one-off):** with RuneLite closed, `.\gradlew.bat historyRepair` lists the Yama kills saved split before T-136 and changes nothing; add `-Papply` to stitch them, after a backup beside `history.json` (`-ParaxxorSolo` also marks the Araxxor kills saved before T-106 solo).
+**History repair (one-off):** with RuneLite closed, `.\gradlew.bat historyRepair` lists the Yama kills that early builds saved split and changes nothing; add `-Papply` to stitch them, after a backup beside `history.json` (`-ParaxxorSolo` also marks as solo the Araxxor kills that early builds saved as group kills).
 
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
