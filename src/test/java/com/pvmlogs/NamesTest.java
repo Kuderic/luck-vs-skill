@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.plugins.PluginDescriptor;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -64,6 +65,19 @@ public class NamesTest
 	{
 		assertEquals(GROUP, PvmPerformanceConfig.GROUP);
 		assertEquals(GROUP, PvmPerformanceConfig.class.getAnnotation(ConfigGroup.class).value());
+	}
+
+	/**
+	 * T-342: RuneLite saves an overlay's place, size and corner under its name, the class's simple name unless it says
+	 * otherwise. Customizable XP Drops has a PartyOverlay too, one that can't be moved, so every start of the client deleted
+	 * the DPS meter's place. A change here loses every player's.
+	 */
+	@Test
+	public void theMetersPlaceIsSavedUnderANameOfItsOwn()
+	{
+		final PartyOverlay meter = new PartyOverlay(null);
+		assertEquals("LuckVsSkillMeter", meter.getName());
+		assertNotEquals(PartyOverlay.class.getSimpleName(), meter.getName());
 	}
 
 	/** With one, RuneLite would move {@code ~/.runelite/<it>/} into this plugin's folder the first time it starts. */

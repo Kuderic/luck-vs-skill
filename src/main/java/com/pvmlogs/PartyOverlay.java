@@ -47,6 +47,16 @@ class PartyOverlay extends OverlayPanel
 		setPreferredColor(ComponentConstants.STANDARD_BACKGROUND_COLOR);
 	}
 
+	/**
+	 * T-342: what RuneLite saves the meter's place, size and corner under. Never changed: that would lose every player's.
+	 * The class's own name, the default, is also Customizable XP Drops', whose overlay can't move, so RuneLite deleted it.
+	 */
+	@Override
+	public String getName()
+	{
+		return "LuckVsSkillMeter";
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
