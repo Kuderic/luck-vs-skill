@@ -1,6 +1,6 @@
 # Luck vs Skill
 
-The Plugin Hub has a smaller edition of Luck vs Skill, with the party DPS meter, the DPS overlay and luck for every kill ([its own page](https://github.com/Kuderic/luck-vs-skill/tree/slim#readme)). This page describes the full version, which isn't on the hub; its other features are planned to return there in later updates.
+The Plugin Hub has a smaller edition of Luck vs Skill, with the party DPS meter, the DPS overlay and luck for every kill ([its own page](https://github.com/Kuderic/luck-vs-skill/tree/slim#readme)). This page describes the full version, which isn't on the hub; its other features are planned for the hub in later updates.
 
 A RuneLite plugin for bossing. After every kill it tells you how much of your time was luck and how much was you, for any boss, and grades your skill against your own kills, for you and your RuneLite party. There's no account to make, and nothing about you is uploaded; in a RuneLite party, only your own numbers go to its members (see [What it sends](#what-it-sends)).
 
@@ -89,7 +89,7 @@ After a kill at a boss with attack rules, Skill gains an **avoidable eating** li
 <img src="docs/images/overlay-ruled-kill.png" alt="The fight overlay after a Vardorvis kill, with avoidable eating and avoidable damage taken">
 
 ### The DPS overlay
-Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
+Your current weapon's DPS, max hit and accuracy against the monster it names, and its special attack's max hit, accuracy and expected damage. It stays up outside fights too, against the last monster you fought, whatever Bosses only says; after a minute without an attack it shrinks to what needs no monster: the max hit and the special's. To show it only in fights, turn off **Always show DPS overlay** in the plugin's Overlays settings.
 
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor, with its special attack">
 
@@ -179,7 +179,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
 
 **Tests:** `.\gradlew.bat test` on Windows, or `./gradlew test` on Linux and macOS (JDK 11 or newer). CI runs them on every push and pull request.
 
-**History repair (T-138, one-off):** with RuneLite closed, `.\gradlew.bat historyRepair` lists the Yama kills saved split before T-136 and changes nothing; add `-Papply` to stitch them, after a backup beside `history.json` (`-ParaxxorSolo` also marks the Araxxor kills saved before T-106 solo).
+**History repair (one-off):** with RuneLite closed, `.\gradlew.bat historyRepair` lists the Yama kills that early builds saved split and changes nothing; add `-Papply` to stitch them, after a backup beside `history.json` (`-ParaxxorSolo` also marks as solo the Araxxor kills that early builds saved as group kills).
 
 **Panel timing:** `./gradlew run -PrepaintTiming` adds the side panel's whole repaint pass to the debug log's `PERF` lines.
 
