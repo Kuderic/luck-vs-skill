@@ -83,11 +83,13 @@ final class EncounterGroup
 		return GROUPS.get(npcId);
 	}
 
-	/** Whether two NPCs are parts of the same thing. */
+	/** Whether two NPCs are parts of the same thing. T-341: a totem is a part of either Nightmare, who share its ids. */
 	static boolean sameGroup(int npcId, int otherId)
 	{
 		final String group = GROUPS.get(npcId);
-		return group != null && group.equals(GROUPS.get(otherId));
+		return group != null && group.equals(GROUPS.get(otherId))
+			|| isNightmareTotem(npcId) && nightmareBossName(otherId) != null
+			|| isNightmareTotem(otherId) && nightmareBossName(npcId) != null;
 	}
 
 	/**

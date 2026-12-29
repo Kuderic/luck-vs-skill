@@ -365,6 +365,10 @@
         "defenceFloor": 120,
         "regenTicks": 5,
         "source": "OSRS Wiki, read 2026-10-28: The Nightmare: 'her Defence level cannot be reduced below 120, and she will restore her defence stat back at the rate of 20 defence per minute' (one level every 5 ticks). DPS calc floor 120 agrees."
+      },
+      "phaseCaps": {
+        "invulnerableWhileNpcs": [9428, 9429, 9430],
+        "source": "T-341. That she takes nothing with the totems up is from Eric, who plays her (2026-12-29), and the OSRS Wiki, read 2026-12-29: The Nightmare/Strategies: once the shield is down, attacks on her 'will have no effect'. NOT MEASURED: no log shows a hit on her there yet. No percents: at any hitpoints, while she wears one of these forms herself. An attack that did deal damage keeps its expectation. The blast form (9431, the sleepwalkers) is left out: neither source says whether she can be hit then."
       }
     },
     {
@@ -374,6 +378,10 @@
         "defenceFloor": 120,
         "regenTicks": 5,
         "source": "OSRS Wiki, read 2026-10-28: Phosani's Nightmare/Strategies: 'minimum of 120, and she recovers drained levels every 3 seconds (5 ticks)'. DPS calc floor 120 agrees."
+      },
+      "phaseCaps": {
+        "invulnerableWhileNpcs": [9419, 9420, 9421, 11155],
+        "source": "T-341. That she takes nothing with the totems up is from Eric, who plays her (2026-12-29), and the OSRS Wiki, read 2026-12-29: The Nightmare/Strategies says it of The Nightmare; Phosani's Nightmare/Strategies describes the same phase and doesn't say it outright. NOT MEASURED: no log shows a hit on her there yet. No percents: at any hitpoints, while she wears one of these forms herself. An attack that did deal damage keeps its expectation. The blast form (9422, the sleepwalkers) is left out: neither source says whether she can be hit then."
       }
     },
     {
