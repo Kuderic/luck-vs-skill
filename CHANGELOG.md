@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+- **Ocellus's last phase** (from a quarter of his hitpoints down) uses his lower ranged and magic defences, as the OSRS Wiki and its DPS calculator give them. Ranged and magic attacks there were expected to miss too often, so luck read too high. This is worked out from the wiki and not yet checked against a real kill.
+- **Bork and Ocellus:** the side panel's warning says which parts of those fights aren't counted yet.
+- **The README** says how the plugin is made.
+
 ## 1.1.0
 **The DPS meter**
 - **On the screen in every boss fight,** alone or in a RuneLite party, from your first attack to ten seconds after the fight: damage, DPS, expected DPS and how far ahead of or behind expected (+/-), most DPS first. In a party, each member in the fight has a row; alone, the row carries your own name. **Show DPS meter** turns it off.
