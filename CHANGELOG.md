@@ -1,6 +1,13 @@
 # Changelog
 
 ## 1.1.1
+- **The DPS meter keeps the place you gave it** after a restart. It was lost at every start of the client for anyone who also runs Customizable XP Drops, whose overlay shared an internal name with it. Place it once more after this update.
+- **The Nightmare and Phosani's Nightmare.** These changes haven't been seen in a client yet:
+  - The Nightmare's next kill no longer has the last one's figures added to it.
+  - Damage to the totems counts.
+  - Nothing is expected of a hit on her while the totems are up, so luck no longer reads low there.
+  - A hit on a husk, a parasite or a sleepwalker no longer ends her fight.
+- **Akkha:** a melee hit for 0 while he can't be hurt, with a shadow up, expects nothing, as a ranged or magic attack already did.
 - **Ocellus's last phase** (from a quarter of his hitpoints down) uses his lower ranged and magic defences, as the OSRS Wiki and its DPS calculator give them. Ranged and magic attacks there were expected to miss too often, so luck read too high. This is worked out from the wiki and not yet checked against a real kill.
 - **Bork and Ocellus:** the side panel's warning says which parts of those fights aren't counted yet.
 - **The README** says how the plugin is made.
