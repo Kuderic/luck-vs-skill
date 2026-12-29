@@ -2,27 +2,36 @@
 
 A party DPS meter for bossing that measures every player against what they should have hit. It shows DPS beside an accurate expected DPS, how lucky each kill was, your damage by weapon, and a live DPS and max hit box for the gear you're wearing. Expected damage is worked out from your gear, levels, boosts and prayers against the monster's defence, as the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, and it keeps up with the fight. Over 136 solo Araxxor kills, the damage dealt came within 1% of what the plugin expected, and lucky and unlucky kills came as often as it predicted.
 
+The code is written with Claude Code; I design it, test it in my own PvM sessions and maintain it. More under [How it's made](#how-its-made).
+
 ## What it shows
 ### The DPS meter
 A table on the screen at every boss: damage, DPS, expected DPS and how far you are ahead of or behind it (+/-). In a RuneLite party each member has a row, most DPS first. Members without the plugin are listed with an estimate.
 
 <img src="docs/images/recorded-dps-meter.webp" alt="The DPS meter through the end of a duo Yama kill: his hitpoints and health bar fall from 30% to nothing, over a row for each player with damage, DPS, expected DPS and the difference. The partner's bar is past its expected mark, yours is short of it" width="584">
 
-The last 47 seconds of a duo Yama kill, at six times the speed. The partner's name is covered; `~` marks an estimate.
+The end of a duo Yama kill, sped up. `~` marks an estimate.
 
 ### The DPS overlay
-Your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's. It follows drained Defence, the boss's phase and raid scaling. It works against any monster.
+Your weapon's DPS, max hit and accuracy against the monster you're fighting, and the same for its special attack. The numbers change as the boss's Defence is drained and its phase changes, and they count raid scaling. It works against any monster.
 
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246">
 
 ### Luck for every kill
-After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), the seconds that saved or cost, and each weapon's DPS against expected. In a party the meter's table is there too.
+After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), how many seconds your luck saved or cost you, and each weapon's DPS against expected. In a party the meter's table is there too.
 
 <img src="docs/images/recorded-party-kill.webp" alt="The side panel through the end of a duo Yama kill: the clock, your luck and DPS, the party's table and the damage by weapon change as hits land, then the finished kill card reads luck bottom 17%, 18 seconds lost" width="292">
 
-The end of the same kill, at four times the speed. The partner's name is covered.
+The same kill in the side panel, sped up.
 
-The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+Hover over the kill card to see what each number means. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+
+## How it's made
+The code for Luck vs Skill is written with Claude Code. I've put a lot of my own time into designing, testing and improving it: I play OSRS, I use the plugin in my own PvM sessions, and when a number doesn't look right I chase it down.
+
+The project has gone through over 400 pull requests and has a suite of more than 1,500 automated tests. Combat calculations are cross-checked against real in-game debug logs and the OSRS Wiki's DPS calculator.
+
+I take accuracy seriously and I maintain the plugin. If you see a wrong number or something unexpected, please [open an issue](https://github.com/Kuderic/luck-vs-skill/issues/new/choose) with a saved debug log so I can look into it.
 
 ## Privacy
 - **One download:** the OSRS Wiki DPS calculator's monster data, at most once a week.
@@ -31,13 +40,13 @@ The kill card explains itself on hover. Settings: [docs/SETTINGS.md](docs/SETTIN
 
 ## Known limits
 - A thrall's, recoil's, vengeance's and cannon's damage counts as yours (a thrall's expected damage is added, so luck stays about right).
-- Defence drained by someone outside your RuneLite party is seen for the warhammer and Bandos godsword only.
+- When someone outside your RuneLite party drains a boss's Defence, only the dragon warhammer and Bandos godsword are counted.
 - Only bosses get a kill card.
 
 The full list: [docs/LIMITS.md](docs/LIMITS.md).
 
 ## Planned
-Returning from the full version in later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
+These features of the full version are planned for later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
 
 ## Changelog
 **1.1.0:** a DPS meter on the screen at every boss, alone or in a party (**Show DPS meter** turns it off, **Keep DPS meter up** leaves it up between fights), with its table under the kill card in a party; a simpler side panel that is always live, and fewer settings; one boss · adds · all switch for the card, the meter and the damage rows; time on a boss's small adds no longer lowers your DPS on the boss; a partner's opening warhammer or godsword special now counts; after a raid the last room stays on show; spells that aren't attacks no longer count as misses; and luck under 1% reads to a tenth of a percent. The rest: [CHANGELOG.md](CHANGELOG.md).
