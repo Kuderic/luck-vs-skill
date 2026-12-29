@@ -100,6 +100,7 @@
     {"id": 9420, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_02"},
     {"id": 9421, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_03"},
     {"id": 11155, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_04"},
+    {"id": 9424, "name": "NIGHTMARE_CHALLENGE_DYING"},
     {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"},
     {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"},
     {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
@@ -117,7 +118,7 @@
   },
   {
    "name": "The Nightmare",
-   "note": "The Nightmare, whose totems these also are. Her own forms are grouped so her phases do not split the room.",
+   "note": "The Nightmare, whose totems these also are. Her own forms are grouped so her phases do not split the room. T-341: her dying form (9433) and what it turns into (378) too: her loot comes on 378, and closes the room only if that id is hers.",
    "npcs": [
     {"id": 9432, "name": "NIGHTMARE_INITIAL"},
     {"id": 9431, "name": "NIGHTMARE_BLAST"},
@@ -126,7 +127,19 @@
     {"id": 9427, "name": "NIGHTMARE_PHASE_03"},
     {"id": 9428, "name": "NIGHTMARE_WEAK_PHASE_01"},
     {"id": 9429, "name": "NIGHTMARE_WEAK_PHASE_02"},
-    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"}
+    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"},
+    {"id": 9433, "name": "NIGHTMARE_DYING"},
+    {"id": 378, "name": "NIGHTMARE_DEAD"},
+    {"id": 9446, "name": "NIGHTMARE_SLEEPWALKER_1"},
+    {"id": 9447, "name": "NIGHTMARE_SLEEPWALKER_2"},
+    {"id": 9448, "name": "NIGHTMARE_SLEEPWALKER_3"},
+    {"id": 9449, "name": "NIGHTMARE_SLEEPWALKER_4"},
+    {"id": 9450, "name": "NIGHTMARE_SLEEPWALKER_5"},
+    {"id": 9451, "name": "NIGHTMARE_SLEEPWALKER_6"},
+    {"id": 9452, "name": "NIGHTMARE_PARASITE"},
+    {"id": 9453, "name": "NIGHTMARE_PARASITE_WEAK"},
+    {"id": 9454, "name": "NIGHTMARE_HUSK_MAGIC"},
+    {"id": 9455, "name": "NIGHTMARE_HUSK_RANGED"}
    ]
   },
   {
@@ -673,6 +686,16 @@
   {"id": 9468, "name": "NIGHTMARE_CHALLENGE_PARASITE"},
   {"id": 9469, "name": "NIGHTMARE_CHALLENGE_PARASITE_WEAK"},
   {"id": 9470, "name": "NIGHTMARE_CHALLENGE_SLEEPWALKER"},
+  {"id": 9446, "name": "NIGHTMARE_SLEEPWALKER_1"},
+  {"id": 9447, "name": "NIGHTMARE_SLEEPWALKER_2"},
+  {"id": 9448, "name": "NIGHTMARE_SLEEPWALKER_3"},
+  {"id": 9449, "name": "NIGHTMARE_SLEEPWALKER_4"},
+  {"id": 9450, "name": "NIGHTMARE_SLEEPWALKER_5"},
+  {"id": 9451, "name": "NIGHTMARE_SLEEPWALKER_6"},
+  {"id": 9452, "name": "NIGHTMARE_PARASITE"},
+  {"id": 9453, "name": "NIGHTMARE_PARASITE_WEAK"},
+  {"id": 9454, "name": "NIGHTMARE_HUSK_MAGIC"},
+  {"id": 9455, "name": "NIGHTMARE_HUSK_RANGED"},
   {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"},
   {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"},
   {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
@@ -732,6 +755,16 @@
   {"id": 9468, "name": "NIGHTMARE_CHALLENGE_PARASITE"},
   {"id": 9469, "name": "NIGHTMARE_CHALLENGE_PARASITE_WEAK"},
   {"id": 9470, "name": "NIGHTMARE_CHALLENGE_SLEEPWALKER"},
+  {"id": 9446, "name": "NIGHTMARE_SLEEPWALKER_1"},
+  {"id": 9447, "name": "NIGHTMARE_SLEEPWALKER_2"},
+  {"id": 9448, "name": "NIGHTMARE_SLEEPWALKER_3"},
+  {"id": 9449, "name": "NIGHTMARE_SLEEPWALKER_4"},
+  {"id": 9450, "name": "NIGHTMARE_SLEEPWALKER_5"},
+  {"id": 9451, "name": "NIGHTMARE_SLEEPWALKER_6"},
+  {"id": 9452, "name": "NIGHTMARE_PARASITE"},
+  {"id": 9453, "name": "NIGHTMARE_PARASITE_WEAK"},
+  {"id": 9454, "name": "NIGHTMARE_HUSK_MAGIC"},
+  {"id": 9455, "name": "NIGHTMARE_HUSK_RANGED"},
   {"id": 5914, "name": "ABYSSALSIRE_LUNG"},
   {"id": 5915, "name": "ABYSSALSIRE_LUNG_DYING"},
   {"id": 5916, "name": "ABYSSALSIRE_SPAWN"},
@@ -771,6 +804,9 @@
   {"id": 9437, "name": "NIGHTMARE_TOTEM_2_DORMANT"},
   {"id": 9440, "name": "NIGHTMARE_TOTEM_3_DORMANT"},
   {"id": 9443, "name": "NIGHTMARE_TOTEM_4_DORMANT"},
+  {"id": 9424, "name": "NIGHTMARE_CHALLENGE_DYING"},
+  {"id": 9433, "name": "NIGHTMARE_DYING"},
+  {"id": 378, "name": "NIGHTMARE_DEAD"},
   {"id": 11796, "name": "AKKHA_ENRAGE_DUMMY"},
   {"id": 11799, "name": "AKKHA_SHADOW_ENRAGE_DUMMY"},
   {"id": 8364, "name": "TOB_MAIDEN_DYING_A"},
@@ -937,7 +973,8 @@
     {"id": 9419, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_01"},
     {"id": 9420, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_02"},
     {"id": 9421, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_03"},
-    {"id": 11155, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_04"}
+    {"id": 11155, "name": "NIGHTMARE_CHALLENGE_WEAK_PHASE_04"},
+    {"id": 9424, "name": "NIGHTMARE_CHALLENGE_DYING"}
    ]
   },
   {
@@ -951,7 +988,9 @@
     {"id": 9427, "name": "NIGHTMARE_PHASE_03"},
     {"id": 9428, "name": "NIGHTMARE_WEAK_PHASE_01"},
     {"id": 9429, "name": "NIGHTMARE_WEAK_PHASE_02"},
-    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"}
+    {"id": 9430, "name": "NIGHTMARE_WEAK_PHASE_03"},
+    {"id": 9433, "name": "NIGHTMARE_DYING"},
+    {"id": 378, "name": "NIGHTMARE_DEAD"}
    ]
   },
   {
@@ -1228,7 +1267,9 @@
   "Scorpia",
   "Scurrius",
   "Vorkath",
-  "Doom of Mokhaiotl"
+  "Doom of Mokhaiotl",
+  "The Nightmare",
+  "Phosani's Nightmare"
  ],
  "alsoBosses": [
   "ahrim the blighted",
