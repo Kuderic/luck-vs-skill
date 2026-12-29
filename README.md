@@ -13,7 +13,7 @@ A table on the screen at every boss: damage, DPS, expected DPS and how far you a
 The end of a duo Yama kill, sped up. `~` marks an estimate.
 
 ### The DPS overlay
-Your weapon's DPS, max hit and accuracy against the monster you're fighting, and the same for its special attack. The numbers change as the boss's Defence is drained and its phase changes, and they count raid scaling. It works against any monster.
+Your weapon's DPS, max hit and accuracy against the monster you're fighting, and its special attack's max hit, accuracy and expected damage. The numbers follow the boss's drained Defence and its phase, and include raid scaling. It works against any monster.
 
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246">
 
