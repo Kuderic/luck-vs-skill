@@ -91,7 +91,10 @@ final class EncounterGroupOld
 	static boolean sameGroup(int npcId, int otherId)
 	{
 		final String group = GROUPS.get(npcId);
-		return group != null && group.equals(GROUPS.get(otherId));
+		return group != null && group.equals(GROUPS.get(otherId))
+			// T-341: a totem is a part of either Nightmare.
+			|| isNightmareTotem(npcId) && nightmareBossName(otherId) != null
+			|| isNightmareTotem(otherId) && nightmareBossName(npcId) != null;
 	}
 
 	/**

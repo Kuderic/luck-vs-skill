@@ -240,6 +240,31 @@
   {
    "npc": {"id": 13487, "name": "PMOON_ECLIPSE_BOSS_INVIS"},
    "as": {"id": 13012, "name": "PMOON_BOSS_ECLIPSE_MOON_VIS"}
+  },
+  {
+   "note": "T-341: the Nightmares' totems. The data has only the first one's ids; the four are alike.",
+   "npc": {"id": 9438, "name": "NIGHTMARE_TOTEM_2_READY"},
+   "as": {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"}
+  },
+  {
+   "npc": {"id": 9441, "name": "NIGHTMARE_TOTEM_3_READY"},
+   "as": {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"}
+  },
+  {
+   "npc": {"id": 9444, "name": "NIGHTMARE_TOTEM_4_READY"},
+   "as": {"id": 9435, "name": "NIGHTMARE_TOTEM_1_READY"}
+  },
+  {
+   "npc": {"id": 9439, "name": "NIGHTMARE_TOTEM_2_CHARGED"},
+   "as": {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"}
+  },
+  {
+   "npc": {"id": 9442, "name": "NIGHTMARE_TOTEM_3_CHARGED"},
+   "as": {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"}
+  },
+  {
+   "npc": {"id": 9445, "name": "NIGHTMARE_TOTEM_4_CHARGED"},
+   "as": {"id": 9436, "name": "NIGHTMARE_TOTEM_1_CHARGED"}
   }
  ]
 }

@@ -370,12 +370,12 @@ class BossRules
 			return left - below;
 		}
 
-		/** Whether {@code left} of {@code full} sits on one of the thresholds. */
+		/** Whether {@code left} of {@code full} sits on one of the thresholds; always, for a rule with none (T-341). */
 		static boolean onThreshold(int left, int full, int[] percents)
 		{
 			if (left <= 0 || full <= 0 || percents == null)
 			{
-				return false;
+				return percents == null;
 			}
 			for (int p : percents)
 			{

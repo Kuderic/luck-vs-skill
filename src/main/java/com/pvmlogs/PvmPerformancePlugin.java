@@ -4348,7 +4348,14 @@ public class PvmPerformancePlugin extends Plugin
 		}
 		// Only an ordinary one-splat attack's max can be checked against a single splat (T-056).
 		final boolean checkable = !special && combatCalc.maxIsOneSplat();
-		if (attackObservedLag == MELEE_BOOKING_LAG || attackObservedSplash)
+		final boolean landed = attackObservedLag == MELEE_BOOKING_LAG || attackObservedSplash;
+		if (landed && phaseInvulnerable(fight.getTargetIndex()))
+		{
+			// T-341: nothing is expected of a blow that landed on her with the totems up, as of a shot (resolvePendingSample).
+			nullAttack(fight);
+			debug.log(INVULNERABLE_LINE, attackTick);
+		}
+		else if (landed)
 		{
 			maxHits.scored(fight, fight.getTargetIndex(), client.getTickCount(), maxHit, checkable,
 				combatCalc.wornNow(), checkable ? combatCalc.blowpipeDartInUse() : null);
@@ -4510,13 +4517,16 @@ public class PvmPerformancePlugin extends Plugin
 	 * T-229: whether the npc on this index takes nothing as an attack lands: its hitpoints on one of its phase thresholds
 	 * while one of the npcs that phase brings is alive (Akkha with a shadow up). Eric's log of 2026-12-01: 8 shots landed
 	 * 0 on Akkha at 896, 672, 448 or 224 of 1120 with a shadow out, scored at 152 expected.
+	 *
+	 * <p>T-341: or while either Nightmare wears a weak form, her totems up (a rule with no thresholds that names her own
+	 * ids). Never for an attack that dealt damage: the blow that breaks her shield can show on the tick she changes.
 	 */
 	private boolean phaseInvulnerable(int npcIndex)
 	{
 		final NPC npc = npcIndex < 0 ? null : client.getTopLevelWorldView().npcs().byIndex(npcIndex);
 		final BossRules.PhaseCaps caps = npc == null ? null
 			: CombatCalc.phaseCaps(monsterStats == null ? null : monsterStats.rules(), npc.getId());
-		if (caps == null || caps.invulnerableWhileNpcs == null
+		if (caps == null || caps.invulnerableWhileNpcs == null || burstLanded.contains(npcIndex)
 			|| !BossRules.PhaseCaps.onThreshold(health.capRemaining(npcIndex, client.getTickCount()), fightHitpoints(npc),
 			caps.percents))
 		{
@@ -4829,6 +4839,19 @@ public class PvmPerformancePlugin extends Plugin
 		}
 	}
 
+	private static final String INVULNERABLE_LINE = "INVULNERABLE as the attack thrown on tick %d landed (on a phase "
+		+ "threshold with its phase's npcs alive, or a Nightmare with her totems up): no damage and nothing expected";
+
+	/** An attack that could deal nothing, off the fight's and the trip's resolved attempts. */
+	private void nullAttack(Fight fight)
+	{
+		fight.recordAttackNulled();
+		if (fight.isScored())
+		{
+			trip(fight).recordAttackNulled();
+		}
+	}
+
 	// An attack landed on this NPC, so the oldest thing waiting on it resolved. A splash counts: it landed for nought,
 	// which is a real miss.
 	private void resolvePendingSample(int npcIndex)
@@ -4853,15 +4876,9 @@ public class PvmPerformancePlugin extends Plugin
 			{
 				if (sample.fight != null)
 				{
-					sample.fight.recordAttackNulled();
-					if (sample.fight.isScored())
-					{
-						trip(sample.fight).recordAttackNulled();
-					}
+					nullAttack(sample.fight);
 				}
-				debug.log(invulnerable
-					? "INVULNERABLE as the attack thrown on tick %d landed (on a phase threshold, its phase's npcs alive): no "
-					+ "damage and nothing expected"
+				debug.log(invulnerable ? INVULNERABLE_LINE
 					: poiseFull ? "POISE FULL as the attack thrown on tick %d landed: no damage and nothing expected"
 					: "CORE CLOSED before the attack thrown on tick %d landed: it landed nowhere, no damage and nothing expected",
 					sample.madeTick);
@@ -9282,7 +9299,9 @@ public class PvmPerformancePlugin extends Plugin
 		{
 			return false;
 		}
-		if (npc.getCombatLevel() > 0 || npcManager.getHealth(npc.getId()) != null)
+		// T-341: a Nightmare's totem has no combat level, no hitpoints in RuneLite's table, and "Charge" for its option.
+		if (npc.getCombatLevel() > 0 || npcManager.getHealth(npc.getId()) != null
+			|| EncounterGroup.isNightmareTotem(npc.getId()))
 		{
 			return true;
 		}
