@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.runelite.api.gameval.SpriteID;
 import org.junit.Test;
 
 /**
@@ -77,7 +78,7 @@ public class DamageRowsTest
 		final PanelSnapshot.Sources burn = damage(SidePanelTargetExamples.meleeAndBurn());
 		final PanelSnapshot.Sources venom = damage(SidePanelTargetExamples.rangedPoisonAndVenom());
 		final Color[] own = {colour(thrall, "Thrall"), colour(burn, "Burn"), colour(venom, "Poison"), colour(venom, "Venom")};
-		assertEquals(Arrays.asList(new Color(0xA94BE3), new Color(0xF5834F), new Color(0x12BF5B), new Color(0x1F7A55)),
+		assertEquals(Arrays.asList(SidePanelStyle.LUCK, new Color(0xF5834F), new Color(0x12BF5B), new Color(0x1F7A55)),
 			Arrays.asList(own));
 		for (Color c : own)
 		{
@@ -89,5 +90,21 @@ public class DamageRowsTest
 		{
 			assertEquals(PINK, SidePanelStyle.dealt(kind));
 		}
+	}
+
+	/** Eric, 2026-12-30: "Can we use the burn, venom, etc hitsplat images instead of a little colored box". */
+	@Test
+	public void burnPoisonAndVenomShowTheGamesHitsplat()
+	{
+		final List<PanelSnapshot.Source> venom = damage(SidePanelTargetExamples.rangedPoisonAndVenom()).rows;
+		assertEquals(SpriteID.Hitmark.BURN_DAMAGE, damage(SidePanelTargetExamples.meleeAndBurn()).rows.get(1).spriteId);
+		assertEquals(SpriteID.Hitmark.HITSPLAT_DARK_GREEN_VENOM, venom.get(1).spriteId);
+		assertEquals(SpriteID.Hitmark.HITSPLAT_GREEN_POISON, venom.get(3).spriteId);
+		// What has no hitsplat of its own keeps the square.
+		final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 80);
+		in.scoredDotByKind = null;
+		final List<PanelSnapshot.Source> rows = SidePanelModel.fight(in).damage.rows;
+		assertEquals("Damage over time", rows.get(1).name);
+		assertEquals(-1, rows.get(1).spriteId);
 	}
 }

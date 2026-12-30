@@ -542,7 +542,7 @@ final class SidePanelModel
 			if (in.thrall > 0 || unmatched == 0 && unmatchedExpected >= 0.5)
 			{
 				rows.add(new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
-					number(in.thrall), (double) in.thrall / Math.max(1, whole), dealt("thrall"), -1, 1270));
+					number(in.thrall), (double) in.thrall / Math.max(1, whole), LUCK, -1, 1270));
 			}
 			if (unmatched != 0)
 			{
@@ -560,7 +560,8 @@ final class SidePanelModel
 			{
 				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
 					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
-					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1, -1));
+					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1,
+					Integer.parseInt(SidePanelStyle.WORDS.getProperty("sprite." + kind, "-1"))));
 			}
 		}
 		if (rows.isEmpty())
