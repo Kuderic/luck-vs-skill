@@ -9,11 +9,11 @@ import com.pvmlogs.PanelSnapshot.FightTab;
 import com.pvmlogs.PanelSnapshot.KillCard;
 import com.pvmlogs.PanelSnapshot.Source;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -64,6 +64,28 @@ final class SidePanelFight extends JPanel implements Scrollable
 		this.icons = icons == null ? SidePanelIcons.NONE : icons;
 		setBackground(PANEL);
 		setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, 10, SIDE_BORDER));
+	}
+
+	/** T-347 (Eric: "Lets' do B"): each card's border and the shadow under it, in the gaps, so no card's size changes. */
+	@Override
+	protected void paintComponent(Graphics g)
+	{
+		super.paintComponent(g);
+		for (Component c : getComponents())
+		{
+			// The line before a fight's first attack isn't a card.
+			if (c != head || last.card != null)
+			{
+				Rectangle r = c.getBounds();
+				// The shadow's steps, each a pixel wider and lower and a shade lighter, and the border last, over them. Solid
+				// colours: see-through ones made a paint five times as slow (T-218's budget).
+				for (int i = 6; i > 0; i--)
+				{
+					g.setColor(i > 1 ? new Color(0x10101 * (11 + 4 * i)) : TRACK);
+					g.fillRect(r.x - i, r.y - 1, r.width + 2 * i, r.height + 1 + i);
+				}
+			}
+		}
 	}
 
 	/** Shows the snapshot: its parts built again only when its shape changed. */
@@ -157,7 +179,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		if (t.unscoredNote != null)
 		{
-			JPanel note = SidePanelFold.card(0);
+			JPanel note = card(0);
 			note.setBackground(NOTE_CARD);
 			note.add(new Words(t.unscoredNote, BODY));
 			add(note);
@@ -183,13 +205,14 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		if (t.empty != null)
 		{
-			JPanel first = SidePanelFold.card(6);
+			JPanel first = card(6);
 			first.add(new Words(t.empty, SECONDARY));
 			add(first);
 		}
 		// T-238: Tools in every state, under the rest, so a debug log can be saved after a kill too.
 		JPanel tools = new JPanel(new SidePanelStack(4));
 		tools.setOpaque(false);
+		tools.setBorder(new EmptyBorder(0, CARD_PAD_H, 0, CARD_PAD_H));
 		tools.add(button("Save log", SAVE_TIP));
 		tools.add(new Words("", SECONDARY));
 		add(new SidePanelFold("Tools", tools));
@@ -202,7 +225,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		b.setBackground(WARNING_FILL);
 		b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(WARNING_EDGE),
 			new EmptyBorder(5, 6, 5, 6)));
-		b.setToolTipText(SidePanelStyle.tip(t.warningWhy));
+		b.setToolTipText(tip(t.warningWhy));
 		b.add(new Words(LedgerRows.WARNING_TEXT, WARNING, Type.TITLE));
 		b.add(new Words(t.warning, SECONDARY));
 		b.add(button("Save debug log", SAVE_TIP));
@@ -215,8 +238,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 		b.setFont(Type.SMALL.font);
 		b.setForeground(VALUE);
 		b.setFocusPainted(false);
-		b.setMargin(new Insets(4, 4, 3, 4));
-		b.setToolTipText(SidePanelStyle.tip(tip));
+		// T-347: a raised edge: the cards' border on top, a light line inside it, and a dark line under it.
+		b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createBevelBorder(0, TRACK, SEGMENT_TRACK, new Color(0x111111),
+			TRACK), new EmptyBorder(3, 4, 2, 4)));
+		b.setToolTipText(tip(tip));
 		b.addActionListener(e -> actions.saveDebugLog());
 		return b;
 	}
@@ -298,7 +323,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		@Override
 		public void doLayout()
 		{
-			for (java.awt.Component s : getComponents())
+			for (Component s : getComponents())
 			{
 				Dimension d = s.getPreferredSize();
 				s.setBounds(PAD_X, TILE_EDGE + 16 + headH(), d.width, d.height);
@@ -313,7 +338,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				return null;
 			}
-			return SidePanelStyle.tip(clockBox.contains(e.getPoint()) ? c.live ? "Fight time so far." : null
+			return tip(clockBox.contains(e.getPoint()) ? c.live ? "Fight time so far." : null
 				: luckBox.contains(e.getPoint()) ? c.luckTip : dpsBox.contains(e.getPoint()) ? c.dpsTip : null);
 		}
 
@@ -468,14 +493,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				{
 					return;
 				}
-				int a = x + (int) Math.round(0.25 * room);
-				int b = x + (int) Math.round(0.75 * room);
-				g.setColor(LUCK_TRACK_DIM);
-				g.fillRect(x, ty, a - x, TRACK_H);
-				g.setColor(LUCK_TRACK_NORMAL);
-				g.fillRect(a, ty, b - a, TRACK_H);
-				g.setColor(LUCK_TRACK_BRIGHT);
-				g.fillRect(b, ty, x + room - b, TRACK_H);
+				bar(g, x, ty, room, TRACK_H, 0, new double[]{1, 2, 1}, LUCK_TRACK_DIM, LUCK_TRACK_NORMAL, LUCK_TRACK_BRIGHT);
 				if (Double.isNaN(at))
 				{
 					return;
@@ -583,7 +601,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 
 		static int rowHeight()
 		{
-			return 17 + Type.BODY.lineHeight + small();
+			return 19 + Type.BODY.lineHeight + small();
 		}
 
 		static int noteHeight()
@@ -620,7 +638,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 				f[i] = shown.get(i).shareFraction;
 				c[i] = shown.get(i).colour;
 			}
-			bar(g, pad, CARD_PAD_V, w - 2 * pad, BAR, f, c);
+			bar(g, pad, CARD_PAD_V, w - 2 * pad, BAR, Math.min(1, f.length), f, c);
 			subs.clear();
 			// T-277: the rate rows' one form, the first that fits all of them (each form shorter than the last).
 			FontMetrics fm = Type.SMALL.metrics;
@@ -647,10 +665,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 					g.fillRect(pad, y - ROW_GAP / 2, w - 2 * pad, 1);
 					if (note == healed)
 					{
-						SidePanelFold.text(g, healed, Type.SMALL, BODY, w - pad,
+						text(g, healed, Type.SMALL, BODY, w - pad,
 							y + CARD_PAD_V, w / 2, true);
 					}
-					SidePanelFold.text(g, note == healed ? "Boss healed" : note, Type.SMALL, note == healed
+					text(g, note == healed ? "Boss healed" : note, Type.SMALL, note == healed
 						? BODY : MUTED, pad, y + CARD_PAD_V, w - 2 * pad, false);
 					y += noteHeight() + ROW_GAP;
 				}
@@ -680,15 +698,15 @@ final class SidePanelFight extends JPanel implements Scrollable
 			int r = w - CARD_PAD_H;
 			int top = y + 2 + 2;
 			int body = Type.BODY.lineHeight;
-			int dw = SidePanelFold.text(g, s.damage, Type.TITLE, VALUE, r, top, w / 2,
+			int dw = text(g, s.damage, Type.TITLE, VALUE, r, top, w / 2,
 				true);
 			// T-276: a special's "(spec)" stays whole; the weapon's name gives way.
 			String tail = s.name.endsWith(SPEC) ? SPEC : "";
 			int room = r - dw - 6 - x;
 			int tw = Type.BODY.metrics.stringWidth(tail);
-			SidePanelFold.text(g, tail, Type.BODY, VALUE, x + SidePanelFold.text(g, s.name.substring(0, s.name.length()
+			text(g, tail, Type.BODY, VALUE, x + text(g, s.name.substring(0, s.name.length()
 				- tail.length()), Type.BODY, VALUE, x, top, room - tw, false), top, tw, false);
-			int sw = SidePanelFold.text(g, s.share, Type.SMALL, SECONDARY, r,
+			int sw = text(g, s.share, Type.SMALL, SECONDARY, r,
 				top + body + 3, w / 2, true);
 			FontMetrics fm = Type.SMALL.metrics;
 			String sub = s.rate && form > 0 ? s.subShort.get(Math.min(form, s.subShort.size()) - 1) : s.sub;
@@ -697,12 +715,9 @@ final class SidePanelFight extends JPanel implements Scrollable
 				sub = s.subShort.get(k);
 			}
 			subs.add(sub);
-			SidePanelFold.text(g, sub, Type.SMALL, SECONDARY, x, top + body + 3,
+			text(g, sub, Type.SMALL, SECONDARY, x, top + body + 3,
 				r - sw - 6 - x, false);
-			g.setColor(TRACK);
-			g.fillRect(x, y + h - 6, r - x, 2);
-			g.setColor(s.colour);
-			g.fillRect(x, y + h - 6, (int) Math.round((r - x) * Math.min(1, s.shareFraction)), 2);
+			bar(g, x, y + h - 8, r - x, 4, 0, new double[]{s.shareFraction, Math.max(0, 1 - s.shareFraction)}, s.colour, null);
 		}
 	}
 

@@ -264,7 +264,8 @@ public class PartyMeterTest
 
 	/**
 	 * T-328 (Eric, 2026-12-28: "the bar is always 100% width, does this make sense?"): one scale for the table, the largest
-	 * DPS or expected DPS its full width, and a mark at a row's expected where it has a +/-.
+	 * DPS or expected DPS its full width, and a mark at a row's expected where it has a +/-. T-347 (Eric: "A"): the bar's top
+	 * line lighter and its bottom one darker, as far as the damage goes; none on the hint short of expected.
 	 */
 	@Test
 	public void theBarsAreOnOneScaleWithAMarkAtExpected()
@@ -295,7 +296,7 @@ public class PartyMeterTest
 				.collect(Collectors.toList());
 			final double most = rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate))
 				.max().getAsDouble();
-			// On a black ground, along each row's top line, which no figure reaches.
+			// On a black ground, along each row's second line, its top one and its bottom one, which no figure reaches.
 			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, java.awt.Color.BLACK, PartyOverlay.PAD);
 			final int full = img.getWidth() - 2 * PartyOverlay.EDGE;
 			for (int i = 0; i < rows.size(); i++)
@@ -304,27 +305,38 @@ public class PartyMeterTest
 				final int bar = (int) (full / most * r.rate);
 				final int mark = (int) (full / most * r.expRate);
 				final java.awt.Color own = r.you ? r.colour : new java.awt.Color(0x4A4A4A);
-				for (int x = height; x < full; x++)
+				for (int line : new int[]{1, 0, height - 2})
 				{
-					final java.awt.Color got = new java.awt.Color(img.getRGB(x + PartyOverlay.EDGE, (i + 2) * height
-						+ PartyOverlay.STRIP + PartyOverlay.EDGE));
-					// T-331: the row's colour up to expected; past it a lighter shade, short of it a dim one up to the mark.
-					final boolean luck = r.luckP >= 0;
-					final java.awt.Color want = x < (luck ? Math.min(bar, mark) : bar) ? own : !luck || x >= Math.max(bar, mark)
-						? java.awt.Color.BLACK : x < bar ? SidePanelStyle.towardWhite(own, 0.1)
-						: new java.awt.Color(own.getRed() * 31 / 255, own.getGreen() * 31 / 255, own.getBlue() * 31 / 255);
-					final String at = r.name + " at " + x;
-					if (luck && x >= mark - 2 && x < mark)
+					for (int x = height; x < full; x++)
 					{
-						assertTrue(at, light(got.getRGB()) > light(want.getRGB()) + 0.2);
-						continue;
+						final java.awt.Color got = new java.awt.Color(img.getRGB(x + PartyOverlay.EDGE, (i + 2) * height
+							+ PartyOverlay.STRIP + PartyOverlay.EDGE + line));
+						// T-331: the row's colour up to expected; past it a lighter shade, short of it a dim one up to the mark.
+						final boolean luck = r.luckP >= 0;
+						final java.awt.Color plain = x < (luck ? Math.min(bar, mark) : bar) ? own : !luck || x >= Math.max(bar, mark)
+							? java.awt.Color.BLACK : x < bar ? SidePanelStyle.towardWhite(own, 0.1)
+							: new java.awt.Color(own.getRed() * 31 / 255, own.getGreen() * 31 / 255, own.getBlue() * 31 / 255);
+						final java.awt.Color want = x >= bar || line == 1 ? plain : line == 0 ? over(255, 0.28, plain) : over(0, 0.36, plain);
+						final String at = r.name + " at " + x + ", " + line;
+						if (luck && x >= mark - 2 && x < mark)
+						{
+							assertTrue(at, light(got.getRGB()) > light(want.getRGB()) + 0.2);
+							continue;
+						}
+						assertEquals(at, want.getRed(), got.getRed(), 1);
+						assertEquals(at, want.getGreen(), got.getGreen(), 1);
+						assertEquals(at, want.getBlue(), got.getBlue(), 1);
 					}
-					assertEquals(at, want.getRed(), got.getRed(), 1);
-					assertEquals(at, want.getGreen(), got.getGreen(), 1);
-					assertEquals(at, want.getBlue(), got.getBlue(), 1);
 				}
 			}
 		}
+	}
+
+	/** A see-through grey over a colour. */
+	private static java.awt.Color over(int grey, double share, java.awt.Color c)
+	{
+		return new java.awt.Color((int) Math.round(c.getRed() + (grey - c.getRed()) * share),
+			(int) Math.round(c.getGreen() + (grey - c.getGreen()) * share), (int) Math.round(c.getBlue() + (grey - c.getBlue()) * share));
 	}
 
 	/**
@@ -339,7 +351,7 @@ public class PartyMeterTest
 		{
 			final PanelSnapshot.PartyTab t = PvmPerformancePanel.table(PartyMeterExamples.wellShort(true), -1);
 			final BufferedImage img = PartyOverlay.paint(G, t, "", 0, null, ground, PartyOverlay.PAD);
-			final int y = 2 * HEIGHT + PartyOverlay.STRIP + PartyOverlay.EDGE;
+			final int y = 2 * HEIGHT + PartyOverlay.STRIP + PartyOverlay.EDGE + 1;
 			final int end = (int) ((img.getWidth() - 2 * PartyOverlay.EDGE) * 5.8 / 8.2) + PartyOverlay.EDGE;
 			final java.awt.Color bar = new java.awt.Color(img.getRGB(end - 3, y));
 			final java.awt.Color past = new java.awt.Color(img.getRGB(end + 3, y));
@@ -696,7 +708,7 @@ public class PartyMeterTest
 			null, GROUND, PartyOverlay.PAD);
 		assertEquals(title + 6 * row + 3 * PartyOverlay.EDGE, img.getHeight());
 		// Brindle, first by DPS: the bar starts a title and the heads down.
-		assertEquals(0xFF4A4A4A, img.getRGB(PartyOverlay.EDGE + row + 2, PartyOverlay.EDGE + title + row));
+		assertEquals(0xFF4A4A4A, img.getRGB(PartyOverlay.EDGE + row + 2, PartyOverlay.EDGE + title + row + 1));
 	}
 
 	// ---- T-335 (Eric, 2026-12-28: "TP'ing out from the vardorvis boss fight makes the dps meter stay up") ----
@@ -1163,8 +1175,11 @@ public class PartyMeterTest
 		}
 		// Brindle's bar starts right under the heads, and yours under that.
 		assertEquals(SidePanelStyle.CARD.getRGB(), img.getRGB(h + 2, h - 1));
-		assertEquals(0xFF4A4A4A, img.getRGB(h + 2, h));
-		assertEquals(SidePanelParty.YOU.getRGB(), img.getRGB(h + 2, 2 * h));
+		assertEquals(0xFF4A4A4A, img.getRGB(h + 2, h + 1));
+		assertEquals(SidePanelParty.YOU.getRGB(), img.getRGB(h + 2, 2 * h + 1));
+		// T-347: a bar's first line is lighter and its last one darker, as on the screen.
+		assertEquals(0xFF7C7C7C, img.getRGB(h + 2, h));
+		assertEquals(0xFF2F2F2F, img.getRGB(h + 2, 2 * h - 2));
 	}
 
 	private static PvmPerformancePanel panel(Stub plugin)

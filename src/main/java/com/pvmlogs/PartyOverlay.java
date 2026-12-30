@@ -158,6 +158,9 @@ class PartyOverlay extends OverlayPanel
 				fill(g, bar < mark ? c.getRGB() & 0x1FFFFFFF : SidePanelStyle.towardWhite(c, 0.1).getRGB(), top,
 					Math.max(bar, mark), height - 1);
 				fill(g, c.getRGB(), top, Math.min(bar, mark), height - 1);
+				// T-347 (Eric: "A"): a light line along the bar's top and a dark one along its bottom; none past it, on the hint.
+				fill(g, 0x47FFFFFF, top, bar, 1);
+				fill(g, 0x5C000000, top + height - 2, bar, 1);
 				if (row.luckP >= 0)
 				{
 					// See-through, so a figure it stands behind still reads.
