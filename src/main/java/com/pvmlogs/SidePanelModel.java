@@ -50,7 +50,7 @@ final class SidePanelModel
 	}
 
 	/** What a weapon row adds up while its attacks are grouped ({@link SidePanelWeaponRows}). */
-	static final class WeaponRow
+	static final class WeaponRow implements Cloneable
 	{
 		String name;
 		boolean special;
@@ -63,9 +63,25 @@ final class SidePanelModel
 		int landed;
 		double landedExpected;
 		int landedKnown;
+		/** T-350: the most one attack dealt, of the most one could, and the variance; NaN with any unknown. */
+		int best;
+		int maxHit;
+		double variance;
 		int itemId = -1;
 		Spell spell;
 		FightTimeline.Style style = FightTimeline.Style.UNKNOWN;
+
+		WeaponRow copy()
+		{
+			try
+			{
+				return (WeaponRow) clone();
+			}
+			catch (CloneNotSupportedException e)
+			{
+				throw new AssertionError(e);
+			}
+		}
 	}
 
 	/** Everything the Fight tab needs, read on the client thread. */
@@ -529,7 +545,25 @@ final class SidePanelModel
 		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
 			share, w.special ? towardWhite(shade, 0.7) : shade, sprite >= 0 ? -1 : w.itemId, sprite);
 		s.rate = dps != null;
+		s.detail = () -> detail(w, name, warning);
 		return s;
+	}
+
+	/**
+	 * T-350 (Eric: "Let's do C"): a weapon row's box, from {@code words.properties}' {@code hover}: its attacks and what they did
+	 * against expected. A figure that isn't known is NaN, and {@code hoverGone} takes it out, its whole line where it's the
+	 * actual one. Under "Boss data unsure" what was expected isn't, nor luck, as on the row; nor is luck where hits barely
+	 * vary (T-309).
+	 */
+	static String detail(WeaponRow w, String name, boolean warning)
+	{
+		double known = w.expectedKnown && !warning ? 1 : Double.NaN;
+		double expected = known * w.expected;
+		double each = 100. / w.landedKnown;
+		return w("hover", name, w.special ? "Specs" : "Attacks", w.attacks, each * w.landed, known * each * w.landedExpected,
+			1. * w.damage / w.landed, expected / w.landedExpected, w.damage, expected, w.best, known * w.maxHit,
+			w.variance > 0.0004 * expected * expected ? luckText(DamageMoments.percentile(w.damage, expected, w.variance)) : "NaN")
+			.replaceAll(w("hoverGone"), "");
 	}
 
 	/** T-112 item 6: RuneLite's special weapon with this item id, or null. */

@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,9 +91,8 @@ public class SidePanelFooterTest
 			}
 		}
 		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab;
-		for (Component c : new Component[]{tab.damage, tab.rows})
-		{
-			assertNull(((javax.swing.JComponent) c).getToolTipText());
-		}
+		assertNull(tab.damage.getToolTipText());
+		// The share bar, over the weapon rows with a box of their own (T-350).
+		assertNull(tab.rows.getToolTipText(new java.awt.event.MouseEvent(tab.rows, 0, 0, 0, 90, 8, 0, false)));
 	}
 }

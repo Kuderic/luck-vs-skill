@@ -16,6 +16,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -28,8 +29,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.Scrollable;
-import javax.swing.SwingConstants;
+import javax.swing.JToolTip;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -37,7 +37,7 @@ import javax.swing.border.EmptyBorder;
  * when the tab's shape changes (a fight starting or ending, a row more); otherwise an update sets their figures and
  * repaints, laying nothing out (T-046). Swing's thread only.
  */
-final class SidePanelFight extends JPanel implements Scrollable
+final class SidePanelFight extends JPanel
 {
 	/** The buttons' actions, passed on to the plugin. */
 	interface Actions
@@ -548,6 +548,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		Rows(SidePanelIcons icons)
 		{
 			this.icons = icons;
+			setToolTipText("");
 		}
 
 		void set(List<Source> rows, String empty, String healed)
@@ -607,6 +608,27 @@ final class SidePanelFight extends JPanel implements Scrollable
 		static int noteHeight()
 		{
 			return 2 * CARD_PAD_V + small();
+		}
+
+		/** T-350: the box of the weapon row under the mouse; none over the share bar, nor on a row that isn't a weapon's. */
+		@Override
+		public String getToolTipText(MouseEvent e)
+		{
+			int i = Math.floorDiv(e.getY() - top(0), top(1) - top(0));
+			return i < 0 || i >= list.size() ? null : list.get(i).detail.get();
+		}
+
+		/** The box's own look, its words' colours in its HTML, not the client's. */
+		@Override
+		public JToolTip createToolTip()
+		{
+			JToolTip t = super.createToolTip();
+			t.setFont(Type.SMALL.font);
+			t.setBackground(new Color(0x141414));
+			t.setBorder(BorderFactory.createLineBorder(SEGMENT_ON));
+			// Smooth, as the panel's own text (textHints); the client's setting leaves a small font rough.
+			t.putClientProperty(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+			return t;
 		}
 
 		int top(int i)
@@ -719,37 +741,5 @@ final class SidePanelFight extends JPanel implements Scrollable
 				r - sw - 6 - x, false);
 			bar(g, x, y + h - 8, r - x, 4, 0, new double[]{s.shareFraction, Math.max(0, 1 - s.shareFraction)}, s.colour, null);
 		}
-	}
-
-	// ---- Scrollable: the tab is as wide as the scroll pane's view, never wider ----
-
-	@Override
-	public Dimension getPreferredScrollableViewportSize()
-	{
-		return getPreferredSize();
-	}
-
-	@Override
-	public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction)
-	{
-		return 16;
-	}
-
-	@Override
-	public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction)
-	{
-		return orientation == SwingConstants.VERTICAL ? visibleRect.height - 16 : visibleRect.width;
-	}
-
-	@Override
-	public boolean getScrollableTracksViewportWidth()
-	{
-		return true;
-	}
-
-	@Override
-	public boolean getScrollableTracksViewportHeight()
-	{
-		return false;
 	}
 }

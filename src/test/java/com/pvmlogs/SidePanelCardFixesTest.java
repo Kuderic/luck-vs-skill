@@ -35,6 +35,11 @@ public class SidePanelCardFixesTest
 		{
 			tips++;
 			assertTrue(tip, tip.startsWith("<html>"));
+			if (tip.contains("<table"))
+			{
+				// T-350: a weapon's box, a table in columns of its own (WeaponBoxTest).
+				continue;
+			}
 			for (String line : tip.replaceAll("</?html>", "").split("<br>"))
 			{
 				// An address has no space to break at.

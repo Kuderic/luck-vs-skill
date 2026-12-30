@@ -70,6 +70,8 @@ final class FightTimeline
 		 * -1 until an expectation brings them, or with none.
 		 */
 		double landedChance = -1;
+		/** T-350: how many targets' chances are in {@link #landedChance}: one, or each a barrage was thrown at. */
+		int parts;
 		int maxHit = -1;
 		int biggest;
 		/** T-110: its weapon's attack speed in ticks as thrown, or 0 when not told. */
@@ -148,6 +150,7 @@ final class FightTimeline
 			if (landedChance >= 0)
 			{
 				attack.landedChance = Math.max(0, attack.landedChance) + landedChance;
+				attack.parts++;
 			}
 		}
 		expectFor = null;

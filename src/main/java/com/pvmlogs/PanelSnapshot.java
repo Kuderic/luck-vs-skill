@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 import java.awt.image.BufferedImage;
 
 /**
@@ -189,6 +190,8 @@ final class PanelSnapshot
 		final int spriteId;
 		/** T-277: the line is a weapon's rate, which every such row shows in one form. */
 		boolean rate;
+		/** T-350: a weapon row's box, worked out when the mouse asks; null for a row with none. */
+		Supplier<String> detail = () -> null;
 
 		Source(String name, String sub, List<String> subShort, String damage, double shareFraction, Color colour,
 			int itemId, int spriteId)
