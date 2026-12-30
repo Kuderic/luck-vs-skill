@@ -6947,10 +6947,10 @@ public class PvmPerformancePlugin extends Plugin
 		return attackName;
 	}
 
-	/** The equipped weapon's special attack, or null if it has none that hits. */
+	/** For the DPS box: the equipped weapon's special attack, or null if it has none that hits, or with Show spec off (T-348). */
 	SpecialAttack getSpecialAttack()
 	{
-		return specialAttack;
+		return config.overlayShowSpec() ? specialAttack : null;
 	}
 
 	/** Whether this is a boss's name on the hiscores' list (T-027: the overlays also ask it of the room's name). */

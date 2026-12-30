@@ -11,6 +11,7 @@ Every setting of Luck vs Skill, in the order RuneLite's settings panel shows the
 | DPS overlay | Always show | on | Keep it up outside fights, against the last monster you fought. |
 | | Idle after (s) | 60 | With Always show on: this long after your last attack the box shows only your attack, max hit and spec. Off: the box hides this long after the fight ends. 0: never. |
 | | Bosses only | off | On: the box shows only while fighting a boss, or anything in a boss's room. Off: it also works against any monster you hit, though a drain on an ordinary monster isn't followed. Always show (on) keeps the box up either way. |
+| | Show spec | on | The box's **Spec** section: your weapon's special attack, with its max hit, and in a fight its accuracy and expected damage. Off: the box leaves it out, in a fight and idle. The side panel still has your specials. |
 | Data & debugging | Debug logging | off | Write everything the plugin sees to a file, for chasing a problem. |
 
 
