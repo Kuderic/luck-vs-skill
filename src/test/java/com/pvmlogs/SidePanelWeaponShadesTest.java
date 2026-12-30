@@ -127,7 +127,7 @@ public class SidePanelWeaponShadesTest
 			* (1 - a)), (int) (c.getBlue() * a + ground.getBlue() * (1 - a)));
 	}
 
-	private static double contrast(Color a, Color b)
+	static double contrast(Color a, Color b)
 	{
 		final double x = luminance(a);
 		final double y = luminance(b);

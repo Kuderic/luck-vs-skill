@@ -2,6 +2,7 @@ package com.pvmlogs;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.runelite.api.HitsplatID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 
@@ -164,6 +165,35 @@ final class SidePanelTargetExamples
 			f.thrallAttack(DamageMoments.capped(3, 3));
 			thrallHit(r, f, i < 48 ? new int[]{3, 0, 2, 1}[i % 4] : 0);
 		}
+		return r;
+	}
+
+	/** T-346: two melee weapons and a special, with a burn that dealt more than the second weapon. Made up. */
+	static Room meleeAndBurn()
+	{
+		final FightTimeline.Style melee = FightTimeline.Style.MELEE;
+		final Room r = room("Vardorvis", new Leg("Vardorvis", NpcID.VARDORVIS, 1,
+			weapon("Emberlight", ItemID.EMBERLIGHT, melee, 4, SidePanelTimelineExamples.hits(24, 0, 31, 18, 42, 0, 27), 20, 51,
+				0.7, 0),
+			new SidePanelTimelineExamples.Stretch("Burning claws", ItemID.BONE_CLAWS, melee, true, 4, new int[]{38, 21}, 31,
+				60, 0.8, 0),
+			weapon("Soulreaper axe", ItemID.SOULREAPER, melee, 5, SidePanelTimelineExamples.hits(5, 35, 0, 41), 24, 62, 0.7,
+				0)));
+		fights(r).get(0).recordDotDamage(138, HitsplatID.BURN);
+		return r;
+	}
+
+	/** T-346: two ranged weapons, venom that dealt more than the second, and poison. Made up. */
+	static Room rangedPoisonAndVenom()
+	{
+		final FightTimeline.Style ranged = FightTimeline.Style.RANGED;
+		final Room r = room("Sarachnis", new Leg("Sarachnis", NpcID.SARACHNIS, 1,
+			weapon("Toxic blowpipe", ItemID.TOXIC_BLOWPIPE_LOADED, ranged, 2, SidePanelTimelineExamples.hits(32, 0, 14, 21, 9), 10,
+				28, 0.8, 0),
+			weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, ranged, 4, SidePanelTimelineExamples.hits(6, 22, 0, 17), 14, 38,
+				0.8, 0)));
+		fights(r).get(0).recordDotDamage(96, HitsplatID.VENOM);
+		fights(r).get(0).recordDotDamage(41, HitsplatID.POISON);
 		return r;
 	}
 

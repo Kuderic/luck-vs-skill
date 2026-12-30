@@ -42,7 +42,7 @@ public class SidePanelDpsTest
 		assertTrue(card(t).dpsTip, card(t).dpsTip.contains("5.6 DPS: weapon 5.0, burn 0.6."));
 		// Luck and damage against expected stay the weapon's, the burn a row of its own.
 		assertEquals("688 · exp 778", t.damage.hint.text);
-		assertEquals("80", t.damage.rows.get(2).damage);
+		assertEquals("80", t.damage.rows.get(1).damage);
 		assertEquals(-14.35, n.luck, 0.01);
 	}
 
@@ -102,13 +102,13 @@ public class SidePanelDpsTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
 		assertEquals("1,043 · exp 1,095", t.damage.hint.text);
 		assertEquals(Arrays.asList("Bow of faerdhinen 704, 6.7 dps · exp 7.0", "Eye of ayak 224, 6.9 dps · exp 7.3",
-			"Eye of ayak (spec) 43, exp 46 · 2 specs", "Thrall 72, exp 75"),
+			"Thrall 72, exp 75", "Eye of ayak (spec) 43, exp 46 · 2 specs"),
 			t.damage.rows.stream().map(s -> s.name + " " + s.damage + ", " + s.sub).collect(Collectors.toList()));
 		// A thrall's spell has its picture; RuneLite has the lesser ghost's and no greater one's.
-		assertEquals(SpriteID.SPELL_RESURRECT_LESSER_GHOST, t.damage.rows.get(3).spriteId);
+		assertEquals(SpriteID.SPELL_RESURRECT_LESSER_GHOST, t.damage.rows.get(2).spriteId);
 		// Boss data unsure: its expected is hidden, as the weapons' is.
 		assertEquals("", SidePanelModel.damage(new LedgerRows.Numbers(LedgerRows.of(r.room)),
-			SidePanelTargetExamples.input(r), true).rows.get(3).sub);
+			SidePanelTargetExamples.input(r), true).rows.get(2).sub);
 	}
 
 	/** Each side of the switch by its own fights' thrall. */

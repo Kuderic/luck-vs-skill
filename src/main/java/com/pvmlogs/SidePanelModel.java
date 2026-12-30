@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -523,7 +524,6 @@ final class SidePanelModel
 					shades.put(w.name, shades.merge(w.style, styleColour(w), (a, b) -> a.darker()));
 				}
 			}
-			weapons.sort((a, b) -> b.damage - a.damage);
 			int held = 0;
 			double heldExpected = 0;
 			for (WeaponRow w : weapons)
@@ -542,7 +542,7 @@ final class SidePanelModel
 			if (in.thrall > 0 || unmatched == 0 && unmatchedExpected >= 0.5)
 			{
 				rows.add(new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
-					number(in.thrall), (double) in.thrall / Math.max(1, whole), MUTED, -1, 1270));
+					number(in.thrall), (double) in.thrall / Math.max(1, whole), dealt("thrall"), -1, 1270));
 			}
 			if (unmatched != 0)
 			{
@@ -560,13 +560,15 @@ final class SidePanelModel
 			{
 				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
 					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
-					whole <= 0 ? 0 : (double) damage / whole, SidePanelStyle.DOT, -1, -1));
+					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1, -1));
 			}
 		}
 		if (rows.isEmpty())
 		{
 			return null;
 		}
+		// T-346: by damage whatever dealt it, as added where equal; what no attack holds (the one row of its colour) last.
+		rows.sort(Comparator.comparingDouble(r -> r.colour == UNSCORED ? 1 : -r.shareFraction));
 		String all = number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName : "");
 		if (warning || n.expected <= 0)
 		{

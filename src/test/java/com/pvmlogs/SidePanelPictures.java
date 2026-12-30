@@ -81,6 +81,9 @@ public final class SidePanelPictures
 			in.killed = false;
 			return fight(in);
 		});
+		// T-346: a burn, a venom and a poison among the weapons.
+		states.put("w-melee-burn", () -> fight(SidePanelTargetExamples.input(SidePanelTargetExamples.meleeAndBurn())));
+		states.put("w-ranged-venom", () -> fight(SidePanelTargetExamples.input(SidePanelTargetExamples.rangedPoisonAndVenom())));
 		// T-332: luck's words under 1%.
 		states.put("x-top-finished", () -> vardorvis(true, 5, 0.996, "+1:18"));
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
