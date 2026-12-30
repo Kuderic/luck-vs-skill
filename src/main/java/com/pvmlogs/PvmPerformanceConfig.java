@@ -144,6 +144,19 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
+	// T-348 (Eric, 2026-12-30: "Let's have a setting to hide spec in the dps box").
+	@ConfigItem(
+		keyName = "overlayShowSpec",
+		name = "Show spec",
+		description = "The rows for your weapon's special attack.",
+		position = 3,
+		section = OVERLAYS_SECTION
+	)
+	default boolean overlayShowSpec()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",

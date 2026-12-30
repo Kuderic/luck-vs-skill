@@ -123,7 +123,7 @@ public class SettingsLayoutTest
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
 			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "shareWithParty",
-			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly",
+			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayShowSpec",
 			"debugLogging"), keys());
 	}
 
@@ -153,6 +153,7 @@ public class SettingsLayoutTest
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
 		assertEquals("Idle after (s)", names.get("overlayDpsIdleSeconds"));
 		assertEquals("Bosses only", names.get("overlayBossesOnly"));
+		assertEquals("Show spec", names.get("overlayShowSpec"));
 		assertEquals("Debug logging", names.get("debugLogging"));
 		// T-124.
 		assertEquals("Share with my RuneLite party", names.get("shareWithParty"));
@@ -175,6 +176,8 @@ public class SettingsLayoutTest
 		// T-231 (Eric, 2026-12-07): on for new installs.
 		assertTrue(d.overlayAlwaysDps());
 		assertEquals(60, d.overlayDpsIdleSeconds());
+		// T-348: the Spec section stays until it's unticked.
+		assertTrue(d.overlayShowSpec());
 		assertFalse(d.debugLogging());
 		// T-124: on, as RuneLite's DPS Counter shares when it's on (flagged for Eric).
 		assertTrue(d.shareWithParty());
