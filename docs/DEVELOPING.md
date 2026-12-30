@@ -16,7 +16,7 @@ These are the steps that work on Windows. Run them in PowerShell, from the repo 
    .\gradlew.bat run
    ```
 4. **Log in:** in the client's sidebar, open the Jagex account panel → **Add Jagex Account** → sign in → pick your character → **Play Now**. If an old `.runelite\credentials.properties` exists, delete it first.
-5. **Capture a debug log:** turn on **Debug logging** in the plugin's settings, and everything from then on goes to a file. Or press **Save log** at the bottom of the side panel, or **Save debug log** on a boss-data warning, for the last few thousand lines.
+5. **Capture a debug log:** turn on **Debug logging** in the plugin's settings, and everything from then on goes to a file. Or press **Save log** under the Damage card in the side panel, or **Save debug log** on a boss-data warning, for the last few thousand lines.
 6. **Find the files** in `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`: `pvm-debug-recent-*.log` (the button) and `pvm-debug-*.log` (the setting).
 
 **Party echo (testing the party meter alone):** set `LUCKVSSKILL_PARTY_ECHO=true` before `run` (PowerShell: `$env:LUCKVSSKILL_PARTY_ECHO="true"`) to see your own figures back as "You (echo)". Off by default, since in a real party it shows your damage twice.

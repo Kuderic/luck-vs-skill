@@ -24,7 +24,7 @@ After a boss kill, the side panel shows where your damage fell among the ways th
 
 The same kill in the side panel, sped up.
 
-Mouse over a weapon in the Damage card for its attacks and luck, and for its hit rate, average hit, damage and biggest hit beside what was expected. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+Click a weapon in the Damage card and its row opens with its attacks and luck, and its hit rate, average hit, damage and biggest hit beside what was expected. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## How it's made
 The code for Luck vs Skill is written with Claude Code. I've put a lot of my own time into designing, testing and improving it: I play OSRS, I use the plugin in my own PvM sessions, and when a number doesn't look right I chase it down.
@@ -49,7 +49,7 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 These features of the full version are planned for later updates: kill history and personal bests, Skill grading, the in-fight overlay and CSV export.
 
 ## Changelog
-**1.2.0:** your thrall's damage has a row of its own; thrall, burn, poison and venom each have a colour, always under your weapons; mousing over a weapon shows its figures beside what was expected; the side panel and the DPS meter's bars have edges; a setting hides the DPS overlay's Spec section; and Save log is at the bottom of the side panel, with a link for feedback.
+**1.2.0:** your thrall's damage has a row of its own; thrall, burn, poison and venom each have a colour, always under your weapons; clicking a weapon opens its figures beside what was expected; luck shows from your first attack; the DPS meter updates as your hit lands, for you and your party; the side panel and the DPS meter's bars have edges; a setting hides the DPS overlay's Spec section; and Save log is under the Damage card, with a link for feedback.
 
 **1.1.1:** the DPS meter keeps its place after a restart, also beside Customizable XP Drops (place it once more after this update); at The Nightmare and Phosani's Nightmare, damage to the totems counts, a hit on her while they're up expects nothing, and The Nightmare's kills no longer run into each other (the Nightmares' changes haven't been seen in a client yet); a melee hit for 0 on Akkha while he can't be hurt expects nothing; Ocellus's last phase uses his lower ranged and magic defences (from the OSRS Wiki, not yet checked against a real kill), so luck there no longer reads too high; the warnings at Bork and Ocellus say what isn't counted yet.
 

@@ -8,7 +8,7 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - **What GitHub sees:** your IP address, as with any download. Nothing about your account goes with it.
   - **The copy** is kept in your data folder. If the download fails, the plugin uses the copy it has.
 - **Your RuneLite party** (on by default): only while you're in a party, and only through RuneLite's own party service to that party's members. Turn off **Share with my RuneLite party** and nothing is sent; others' numbers still show.
-  - **During a boss fight,** at most every 5 ticks, and once as the room ends:
+  - **During a boss fight,** as each of your hits is counted (at most every 2 ticks), every 5 ticks while none lands, and once as the room ends:
     - the room's name and start, and the raid's name if you're in one;
     - your damage and its expected damage, and other damage of yours (burn, poison and the like);
     - your attacks, combat ticks and the kill;
