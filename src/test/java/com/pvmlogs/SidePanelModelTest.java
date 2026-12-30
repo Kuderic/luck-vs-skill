@@ -31,8 +31,8 @@ public class SidePanelModelTest
 		assertEquals("-14 s", t.card.luckTime);
 		assertEquals("Burn", t.damage.rows.get(2).name);
 		assertEquals("80", t.damage.rows.get(2).damage);
-		// T-134: the DPS counts the burn; its hover keeps the weapon's alone.
-		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("weapon 5.0, burn 0.6"));
+		// T-134: the DPS counts the burn.
+		assertEquals("5.6", t.card.dps);
 	}
 
 	// ---- the time budget (spec section 4) ----
@@ -67,7 +67,6 @@ public class SidePanelModelTest
 		final PanelSnapshot.FightTab t = tab(SidePanelExamples.unscoredAdds());
 		assertNotNull(t.unscoredNote);
 		assertTrue(t.unscoredNote, t.unscoredNote.contains("(1:21)"));
-		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("burn 0.1"));
 	}
 
 

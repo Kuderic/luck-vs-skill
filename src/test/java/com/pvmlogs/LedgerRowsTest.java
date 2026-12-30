@@ -214,21 +214,16 @@ public class LedgerRowsTest
 	// ---- formats ----
 
 	@Test
-	public void luckAndTheAverageReadInWordsNotSigns()
+	public void lucksTimeIsRoundedHalfAwayFromZero()
 	{
-		// Eric, 2026-10-26: "+10 s" read as ten seconds added to the kill. Positive is time saved.
-		assertEquals("14 s faster", LedgerRows.fasterOrSlower(14.4));
-		assertEquals("14 s slower", LedgerRows.fasterOrSlower(-14.35));
-		assertEquals("8 s slower", LedgerRows.fasterOrSlower(-7.54));
-		assertEquals("13 s faster", LedgerRows.fasterOrSlower(13.46));
-		// Half away from zero.
-		assertEquals("3 s faster", LedgerRows.fasterOrSlower(2.5));
-		assertEquals("3 s slower", LedgerRows.fasterOrSlower(-2.5));
-		assertEquals("1 s faster", LedgerRows.fasterOrSlower(0.5));
-		assertEquals("1 s slower", LedgerRows.fasterOrSlower(-0.5));
-		assertEquals("even", LedgerRows.fasterOrSlower(0.49));
-		assertEquals("even", LedgerRows.fasterOrSlower(-0.49));
-		assertEquals("even", LedgerRows.fasterOrSlower(-0.0));
+		assertEquals("+14 s", SidePanelModel.luckTime(14.4));
+		assertEquals("-14 s", SidePanelModel.luckTime(-14.35));
+		assertEquals("+3 s", SidePanelModel.luckTime(2.5));
+		assertEquals("-3 s", SidePanelModel.luckTime(-2.5));
+		assertEquals("+1 s", SidePanelModel.luckTime(0.5));
+		assertEquals("-1 s", SidePanelModel.luckTime(-0.5));
+		assertEquals("±0 s", SidePanelModel.luckTime(0.49));
+		assertEquals("±0 s", SidePanelModel.luckTime(-0.49));
 	}
 
 	@Test

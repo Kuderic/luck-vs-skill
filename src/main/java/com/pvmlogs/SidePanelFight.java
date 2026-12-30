@@ -14,6 +14,7 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import net.runelite.client.util.LinkBrowser;
 import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -114,7 +116,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			if (d != null)
 			{
-				damage.setHint(d.hint.text, d.tooltip);
+				damage.setHint(d.hint.text);
 			}
 		}
 		// One paint pass for the whole update (T-046): with the tab dirty, every part's repaint joins it.
@@ -209,13 +211,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 			first.add(new Words(t.empty, SECONDARY));
 			add(first);
 		}
-		// T-238: Tools in every state, under the rest, so a debug log can be saved after a kill too.
-		JPanel tools = new JPanel(new SidePanelStack(4));
-		tools.setOpaque(false);
-		tools.setBorder(new EmptyBorder(0, CARD_PAD_H, 0, CARD_PAD_H));
-		tools.add(button("Save log", SAVE_TIP));
-		tools.add(new Words("", SECONDARY));
-		add(new SidePanelFold("Tools", tools));
 		revalidate();
 	}
 
@@ -228,11 +223,26 @@ final class SidePanelFight extends JPanel implements Scrollable
 		b.setToolTipText(tip(t.warningWhy));
 		b.add(new Words(LedgerRows.WARNING_TEXT, WARNING, Type.TITLE));
 		b.add(new Words(t.warning, SECONDARY));
-		b.add(button("Save debug log", SAVE_TIP));
+		b.add(button("Save debug log", SAVE_TIP, actions::saveDebugLog));
 		add(b);
 	}
 
-	JButton button(String text, String tip)
+	/** T-349: under the scrolling cards, whatever they show (T-238): a line, Save log and where to report what's wrong. */
+	JPanel footer()
+	{
+		JPanel buttons = new JPanel(new GridLayout(1, 0, BLOCK_GAP, 0));
+		buttons.setOpaque(false);
+		buttons.add(button("Save log", SAVE_TIP, actions::saveDebugLog));
+		buttons.add(button("GitHub", w("issues"), () -> LinkBrowser.browse(w("issues"))));
+		JPanel f = new JPanel(new SidePanelStack(BLOCK_GAP));
+		f.setBackground(PANEL);
+		f.setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, BLOCK_GAP, SIDE_BORDER));
+		f.add(new Words(w("feedback"), MUTED));
+		f.add(buttons);
+		return f;
+	}
+
+	JButton button(String text, String tip, Runnable action)
 	{
 		JButton b = new JButton(text);
 		b.setFont(Type.SMALL.font);
@@ -242,7 +252,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createBevelBorder(0, TRACK, SEGMENT_TRACK, new Color(0x111111),
 			TRACK), new EmptyBorder(3, 4, 2, 4)));
 		b.setToolTipText(tip(tip));
-		b.addActionListener(e -> actions.saveDebugLog());
+		b.addActionListener(e -> action.run());
 		return b;
 	}
 
@@ -271,8 +281,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		static final Graphics2D MEASURE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		final SidePanelIcons icons;
 		FightTab tab;
-		final Rectangle luckBox = new Rectangle();
-		final Rectangle dpsBox = new Rectangle();
 		final Rectangle clockBox = new Rectangle();
 		/** Where the luck marker was painted, for tests; -1 for none. */
 		int markerX = -1;
@@ -338,8 +346,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			{
 				return null;
 			}
-			return tip(clockBox.contains(e.getPoint()) ? c.live ? "Fight time so far." : null
-				: luckBox.contains(e.getPoint()) ? c.luckTip : dpsBox.contains(e.getPoint()) ? c.dpsTip : null);
+			return c.live && clockBox.contains(e.getPoint()) ? tip("Fight time so far.") : null;
 		}
 
 		@Override
@@ -460,7 +467,10 @@ final class SidePanelFight extends JPanel implements Scrollable
 				// The clock, large; T-319: luck on its right, its band (live, its word) over its seconds, both down to the line's end.
 				int lineH = Math.max(big(), title() + small());
 				int clockW = text(c.clock, Type.CLOCK, VALUE, left - 1, y + lineH - big() - 2, right - left) + 6;
-				box(owner == null ? null : owner.clockBox, 0, y, left + clockW, lineH);
+				if (owner != null)
+				{
+					owner.clockBox.setBounds(0, y, left + clockW, lineH);
+				}
 				boolean rolled = !c.live && !Double.isNaN(c.luckP);
 				Text word = rolled ? Text.title(luckText(c.luckP), luckInk(c.luckP)) : c.luckWord.text.isEmpty()
 					? Text.small("rolling", SECONDARY) : c.luckWord;
@@ -470,7 +480,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 					y + lineH - small(), room);
 				// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
 				track(left, y + lineH + 9, right - left, c.luckP, rolled ? VALUE : luckInk(c.luckP));
-				box(owner == null ? null : owner.luckBox, 0, y, w, lineH + 9 + TRACK_H + 4);
 				y += lineH + 9 + TRACK_H + 9;
 				// T-199, T-275, T-319: the DPS line as Damage's header, its label left and its figures right; always there, so the
 				// height holds.
@@ -482,7 +491,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 					r -= textRight(" · exp ", Type.SMALL, SECONDARY, r, y, r - left);
 				}
 				textRight(c.dps == null ? LedgerRows.UNKNOWN : c.dps, Type.SMALL, VALUE, r, y, r - left);
-				box(owner == null ? null : owner.dpsBox, 0, y - 2, w, small() + 4);
 				return y + small() + 9;
 			}
 
@@ -502,14 +510,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 				g.setColor(marker);
 				g.fillRect(mx, ty - 2, 2, TRACK_H + 4);
 				owner.markerX = mx;
-			}
-
-			void box(Rectangle r, int x, int top, int bw, int bh)
-			{
-				if (r != null)
-				{
-					r.setBounds(x, top, bw, bh);
-				}
 			}
 
 			String fitted(String text, List<String> shorter, int room)

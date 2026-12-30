@@ -34,7 +34,6 @@ final class LedgerRows
 	 */
 	static final Pattern SPELL = Pattern.compile(".+ \\(([^()]+)\\)");
 	/** Luck, or this kill against your average, that rounds to no seconds either way. */
-	static final String EVEN = "even";
 
 	LedgerRows()
 	{
@@ -304,24 +303,6 @@ final class LedgerRows
 		double share = low ? percentile : 1 - percentile;
 		return !low && percentile <= HIGH_QUARTILE ? "average" : (low ? "bottom " : "top ") + (share < 0.0095
 			? "" + Math.max(1, Math.round(1000 * share)) / 10.0 : Math.round(100 * share)) + "%";
-	}
-
-	/**
-	 * Seconds saved or lost, in words: {@code 10 s faster}, {@code 14 s slower},
-	 * {@code even}. A sign on a time was ambiguous (Eric, 2026-10-26): "+10 s"
-	 * read as ten seconds added to the kill, when it meant the rolls saved ten.
-	 * Positive is time saved. Rounded half away from zero. Luck and comparisons
-	 * with a kill's time stay in seconds (T-117's update, Eric 2026-10-30 10:04);
-	 * time spent not attacking is in ticks ({@link #withTicks}).
-	 */
-	static String fasterOrSlower(double secondsSaved)
-	{
-		long r = roundHalfAway(secondsSaved);
-		if (r == 0)
-		{
-			return EVEN;
-		}
-		return Math.abs(r) + " s " + (r > 0 ? "faster" : "slower");
 	}
 
 	static long roundHalfAway(double v)

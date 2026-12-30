@@ -1,8 +1,6 @@
 package com.pvmlogs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -48,20 +46,4 @@ public class LateThrowTest
 		return new FightTimeline.View(1579, states, attacks);
 	}
 
-	@Test
-	public void theDpsLineSaysWhatItDividesBy()
-	{
-		final SidePanelModel.Input in = SidePanelExamples.dead();
-		final String tip = SidePanelModel.fight(in).card.dpsTip;
-		// T-275, T-277: the card's line is per second of the whole kill; the weapon rows' rates and the DPS overlay's are
-		// while attacking, and the line's hover says so.
-		final String line = "Per second of the whole kill, idle time included; the weapon rows and the DPS overlay are"
-			+ " while attacking.";
-		assertTrue(tip, tip.contains(line));
-		// Under the boss-data warning, expected is hidden: only what it divides by.
-		in.warning = "unsure";
-		final String hidden = SidePanelModel.fight(in).card.dpsTip;
-		assertTrue(hidden, hidden.contains(line + "<br>"));
-		assertFalse(hidden, hidden.contains("Exp "));
-	}
 }

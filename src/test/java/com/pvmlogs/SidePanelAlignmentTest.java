@@ -71,23 +71,23 @@ public class SidePanelAlignmentTest
 		}
 	}
 
-	/** T-319: the clock keeps its own hover; the rest of its line and the track under both are luck's; then the DPS line. */
+	/** T-349 (Eric: "We can remove the tooltip over the damage and luck bar", then "over dps"): the live clock's hover alone. */
 	@Test
-	public void eachPartOfTheCardAnswersItsOwnHover()
+	public void onlyTheLiveClockHasAHover()
 	{
 		for (boolean live : new boolean[]{false, true})
 		{
 			final SidePanelFight.Head h = head(live ? SidePanelKillCardExamples.araxxorLive()
 				: SidePanelKillCardExamples.araxxorKill());
-			final PanelSnapshot.KillCard c = h.tab.card(SidePanelFight.target);
 			final int y = h.clockBox.y + h.clockBox.height / 2;
 			assertEquals(live ? "Fight time so far." : null, Tips.plain(tip(h, h.clockBox.width / 2, y)));
-			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, h.getWidth() - 20, y));
-			// The track runs under the clock too, and its marker is in luck's box.
-			assertEquals(SidePanelStyle.tip(c.luckTip), tip(h, 20, h.luckBox.y + h.luckBox.height - 6));
-			assertTrue(h.luckBox.contains(h.markerX, h.luckBox.y + h.luckBox.height - 6));
-			assertEquals(SidePanelStyle.tip(c.dpsTip), tip(h, 20, (int) h.dpsBox.getCenterY()));
-			assertFalse(h.luckBox.intersects(h.dpsBox));
+			// Luck beside it, its track, and the DPS line down to the card's end.
+			assertEquals(null, tip(h, h.getWidth() - 20, y));
+			for (int under = h.clockBox.y + h.clockBox.height; under < h.getHeight(); under++)
+			{
+				assertEquals(null, tip(h, 20, under));
+				assertEquals(null, tip(h, h.getWidth() - 20, under));
+			}
 		}
 	}
 

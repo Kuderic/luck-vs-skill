@@ -80,8 +80,8 @@ public class SidePanelOneCardTest
 				}
 			}
 		}
-		// Damage and Tools on each.
-		assertTrue(String.valueOf(checked), checked == 4);
+		// Damage on each (T-349: Tools is no card any more).
+		assertTrue(String.valueOf(checked), checked == 2);
 	}
 
 	@Test

@@ -32,14 +32,13 @@ public class SidePanelDpsTest
 	// ---- The card's DPS line ----
 
 	@Test
-	public void withDamageOverTimeTheTileCountsItAndSaysTheWeaponsAlone()
+	public void withDamageOverTimeTheTileCountsIt()
 	{
 		final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 80);
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		// 688 weapon and 80 burn over 2:16.8 (T-255: was the thrall's 80, which now counts as the weapon's).
 		assertEquals("5.6", card(t).dps);
-		assertTrue(card(t).dpsTip, card(t).dpsTip.contains("5.6 DPS: weapon 5.0, burn 0.6."));
 		// Luck and damage against expected stay the weapon's, the burn a row of its own.
 		assertEquals("688 · exp 778", t.damage.hint.text);
 		assertEquals("80", t.damage.rows.get(2).damage);
@@ -47,7 +46,7 @@ public class SidePanelDpsTest
 	}
 
 	@Test
-	public void withOtherDamageTheTooltipListsEachPart()
+	public void withVenomTheTileCountsIt()
 	{
 		final SidePanelModel.Input in = SidePanelExamples.dead();
 		final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
@@ -57,7 +56,6 @@ public class SidePanelDpsTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		// (688 + 30) / 136.8 (T-255: the thrall's and recoil's parts are gone).
 		assertEquals("5.2", card(t).dps);
-		assertTrue(card(t).dpsTip, card(t).dpsTip.contains("5.2 DPS: weapon 5.0, venom 0.2."));
 	}
 
 	/**
@@ -180,12 +178,11 @@ public class SidePanelDpsTest
 	}
 
 	@Test
-	public void withoutOtherDamageItsTheWeaponsAndSaysSo()
+	public void withoutOtherDamageItsTheWeapons()
 	{
 		final SidePanelModel.Input in = SidePanelExamples.dead();
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 		assertEquals("5.0", card(t).dps);
-		assertFalse(card(t).dpsTip, card(t).dpsTip.contains("weapon 5"));
 	}
 
 	// ---- Compared with expected: the same other damage on both sides ----
