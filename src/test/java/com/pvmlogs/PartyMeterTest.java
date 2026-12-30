@@ -1163,8 +1163,11 @@ public class PartyMeterTest
 		}
 		// Brindle's bar starts right under the heads, and yours under that.
 		assertEquals(SidePanelStyle.CARD.getRGB(), img.getRGB(h + 2, h - 1));
-		assertEquals(0xFF4A4A4A, img.getRGB(h + 2, h));
-		assertEquals(SidePanelParty.YOU.getRGB(), img.getRGB(h + 2, 2 * h));
+		assertEquals(0xFF4A4A4A, img.getRGB(h + 2, h + 1));
+		assertEquals(SidePanelParty.YOU.getRGB(), img.getRGB(h + 2, 2 * h + 1));
+		// T-347: here, not on the screen's meter, a bar's first line is lighter and its last one darker.
+		assertEquals(0xFF818181, img.getRGB(h + 2, h));
+		assertEquals(0xFF313131, img.getRGB(h + 2, 2 * h - 2));
 	}
 
 	private static PvmPerformancePanel panel(Stub plugin)

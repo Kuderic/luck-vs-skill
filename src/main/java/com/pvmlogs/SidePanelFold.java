@@ -51,7 +51,7 @@ class SidePanelFold extends JPanel
 	@Override
 	public String getToolTipText(MouseEvent e)
 	{
-		return e.getY() < getInsets().top ? SidePanelStyle.tip(tip) : null;
+		return e.getY() < getInsets().top ? tip(tip) : null;
 	}
 
 	@Override
@@ -73,12 +73,15 @@ class SidePanelFold extends JPanel
 	static List<String> drawn;
 
 	/**
-	 * Shares across a bar, in their colours, a pixel of the card between them (T-319), the last running to its end; the
-	 * track with none.
+	 * Shares across a bar, in their colours, the last running to its end. {@code gap}: 1 for a pixel of the card between
+	 * them (T-319), 0 for none, on the track. A last share with no colour is the track left empty.
 	 */
-	static void bar(Graphics2D g, int x, int y, int w, int h, double[] shares, Color[] colours)
+	static void bar(Graphics2D g, int x, int y, int w, int h, int gap, double[] shares, Color... colours)
 	{
-		g.setColor(shares.length == 0 ? TRACK : CARD);
+		// T-347: a dark line round it.
+		g.setColor(new Color(0x111111));
+		g.fillRect(x - 1, y - 1, w + 2, h + 2);
+		g.setColor(gap > 0 ? CARD : TRACK);
 		g.fillRect(x, y, w, h);
 		double total = 0;
 		for (double f : shares)
@@ -91,8 +94,17 @@ class SidePanelFold extends JPanel
 		{
 			acc += shares[i];
 			int end = i == shares.length - 1 ? x + w : x + (int) Math.round(acc / Math.max(1e-9, total) * w);
-			g.setColor(colours[i]);
-			g.fillRect(at, y, Math.max(1, end - at - (end < x + w ? 1 : 0)), h);
+			int part = Math.max(gap, end - at - (end < x + w ? gap : 0));
+			if (colours[i] != null)
+			{
+				g.setColor(colours[i]);
+				g.fillRect(at, y, part, h);
+				// T-347: its top line lighter, its bottom one darker.
+				g.setColor(towardWhite(colours[i], 0.3));
+				g.fillRect(at, y, part, 1);
+				g.setColor(colours[i].darker());
+				g.fillRect(at, y + h - 1, part, 1);
+			}
 			at = end;
 		}
 	}
@@ -335,7 +347,7 @@ class SidePanelFold extends JPanel
 		{
 			int i = at(e.getX());
 			String own = i < 0 ? null : tips[i];
-			return SidePanelStyle.tip(own == null ? note : note == null ? own : own + "<br>" + note);
+			return tip(own == null ? note : note == null ? own : own + "<br>" + note);
 		}
 
 		void set(int p, String n)
