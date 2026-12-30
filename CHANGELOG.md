@@ -3,9 +3,10 @@
 ## 1.2.0
 - **A row for your thrall.** With a thrall out, its damage has a row of its own, so a weapon's row is the weapon alone.
 - **Colours on the Damage card:** your thrall, burn, poison and venom each have a colour of their own. They are always under your weapons, by damage. Burn, poison and venom rows show the game's own hitsplat.
+- **A box on each weapon.** Mouse over a weapon in the Damage card for its attacks and luck, and for its hit rate, average hit, damage and biggest hit beside what was expected.
 - **Edges:** the side panel's cards and bars have a thin border and a little shading. The DPS meter's bars have a light edge on top and a dark one below.
 - **Show spec,** a new setting, hides the Spec section of the DPS overlay when you turn it off.
-- **Save log** moved to the bottom of the side panel, with a link for feedback.
+- **Save log** moved to the bottom of the side panel, with a link for feedback. Its hover says that no names or personal information are saved.
 - **Three hovers are gone:** the ones on Damage, luck and DPS.
 
 ## 1.1.1
