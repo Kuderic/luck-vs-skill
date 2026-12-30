@@ -3,6 +3,7 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import java.awt.BorderLayout;
 import java.awt.Container;
 import java.util.ArrayList;
@@ -65,6 +66,28 @@ public class SidePanelFooterTest
 			assertEquals(1, line.lines(line.getWidth()).size());
 			assertEquals(SidePanelStyle.MUTED, line.colour);
 		}
+	}
+
+	/** T-351 (Eric): the hover on Save log and on the warning box's Save debug log says the file names nobody. */
+	@Test
+	public void saveLogsHoverSaysNoNamesAreSaved()
+	{
+		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelExamples.unsure());
+		for (JButton b : Arrays.asList(buttons(footer(p)).get(0), buttons(p.fightTab).get(0)))
+		{
+			assertTrue(b.getText(), Tips.plain(b.getToolTipText()).endsWith("No names or personal information are saved in it."));
+		}
+	}
+
+	/** T-350: the cards take the sidebar's width by rule, however wide a card would like to be. */
+	@Test
+	public void theCardsAreNeverWiderThanTheSidebar()
+	{
+		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelExamples.unsure());
+		p.fightTab.setPreferredSize(new java.awt.Dimension(900, 1200));
+		SidePanelProbe.whole(p, 600, 1);
+		assertEquals(p.fightTab.getParent().getWidth(), p.fightTab.getWidth());
+		assertTrue(p.fightTab.getWidth() <= p.getWidth());
 	}
 
 	/** Save log saves, from the footer and from the warning box. */
