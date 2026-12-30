@@ -78,6 +78,28 @@ public class ThrallBooksNoBlowTest
 		assertFalse(meleePaid(2, 13518).paidExactly(3, 13519));
 	}
 
+	/**
+	 * T-345: Eric's log of 2026-12-25 at Araxxor ([18636]): a blow paid 7, and on the next tick the thrall's 3 lands ahead of
+	 * it. Booking still takes the 3 for part of the blow, as above; the thrall's tally doesn't.
+	 */
+	@Test
+	public void besideABiggerBlowItIsTheThrallsInTheTallyAlone()
+	{
+		final XpLedger ledger = new XpLedger();
+		ledger.add(Skill.STRENGTH, 47);
+		ledger.add(Skill.HITPOINTS, 15);
+		ledger.close(18636, NpcID.ARAXXOR, 1.675, null);
+		assertTrue(ledger.paidExactly(3, 18637));
+		assertFalse(ledger.paid(3, 18637, false));
+		assertTrue(PvmPerformancePlugin.thralls(3, true, ledger.paid(3, 18637, false)));
+		// A small blow of his own finishes its award: his on both.
+		final XpLedger small = meleePaid(2, 100);
+		assertTrue(small.paidExactly(2, 101));
+		assertTrue(small.paid(2, 101, false));
+		// What it can't tell: the dual macuahuitl's 1 of a 1 and a 1, paid as one 2.
+		assertFalse(meleePaid(2, 13518).paid(1, 13519, false));
+	}
+
 	@Test
 	public void notPartOfACastsAwardWhileItFlies()
 	{

@@ -39,11 +39,21 @@ final class SidePanelTargetExamples
 	{
 		final Encounter room;
 		final FightTimeline.Store store;
+		/** Whose timelines they are, for its own routing of a splat (T-345). */
+		final PvmPerformancePlugin plugin;
 
 		Room(Encounter room, FightTimeline.Store store)
 		{
 			this.room = room;
+			this.plugin = null;
 			this.store = store;
+		}
+
+		Room(Encounter room, PvmPerformancePlugin plugin)
+		{
+			this.room = room;
+			this.plugin = plugin;
+			this.store = plugin.getTimelines();
 		}
 	}
 
@@ -51,7 +61,8 @@ final class SidePanelTargetExamples
 	static Room room(String name, Leg... legs)
 	{
 		final int[] clock = {0};
-		final FightTimeline.Store store = new FightTimeline.Store();
+		final PvmPerformancePlugin plugin = new PvmPerformancePlugin();
+		final FightTimeline.Store store = plugin.getTimelines();
 		store.setClock(() -> clock[0]);
 		final Encounter room = new Encounter(name, null, SidePanelExamples.at(14, 0));
 		int t = 0;
@@ -96,7 +107,7 @@ final class SidePanelTargetExamples
 			f.end(true, SidePanelExamples.at(14, 0) + t * 600L);
 			room.add(f);
 		}
-		return new Room(room, store);
+		return new Room(room, plugin);
 	}
 
 	static SidePanelTimelineExamples.Stretch weapon(String name, int item, FightTimeline.Style style, int speed,
@@ -129,6 +140,38 @@ final class SidePanelTargetExamples
 				ItemID.ZARYTE_XBOW, FightTimeline.Style.RANGED, 5, new int[]{48, 48, 48}, 38, 48, 0.95, 1)),
 			new Leg("Araxxor", NpcID.ARAXXOR, index, weapon("Noxious halberd", ItemID.NOXIOUS_HALBERD,
 				FightTimeline.Style.MELEE, 5, SidePanelTimelineExamples.hits(14, 45, 0, 36, 52, 21), 27.5, 61, 0.62, 0)));
+	}
+
+	/**
+	 * T-345, shaped on Eric's Akkha (2026-12-30): 1,043 dealt of 1,095 expected with a thrall out, whose 50 attacks have 75
+	 * of the expected. The hits, and that 72 of the damage is the thrall's, are made up.
+	 */
+	static Room akkhaWithAThrall()
+	{
+		final FightTimeline.Style magic = FightTimeline.Style.MAGIC;
+		final Room r = room("Akkha", new Leg("Akkha", NpcID.AKKHA_MELEE, 1,
+			weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, FightTimeline.Style.RANGED, 4,
+				SidePanelTimelineExamples.hits(40, 0, 31, 22, 0, 14, 35, 9, 27, 0, 34), 16.75, 41, 0.8, 0),
+			weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, FightTimeline.Style.RANGED, 4,
+				new int[]{10, 0, 6, 0}, 16.75, 41, 0.8, 0),
+			new SidePanelTimelineExamples.Stretch("Eye of ayak", ItemID.EYE_OF_AYAK, magic, true, 5, new int[]{43, 0}, 23,
+				57, 0.8, 0),
+			weapon("Eye of ayak", ItemID.EYE_OF_AYAK, magic, 3,
+				SidePanelTimelineExamples.hits(18, 0, 19, 9, 27, 0, 15, 8, 17, 17), 237 / 18., 38, 0.7, 0)));
+		final Fight f = fights(r).get(0);
+		for (int i = 0; i < 50; i++)
+		{
+			f.thrallAttack(DamageMoments.capped(3, 3));
+			thrallHit(r, f, i < 48 ? new int[]{3, 0, 2, 1}[i % 4] : 0);
+		}
+		return r;
+	}
+
+	/** A thrall's splat on the fight, as the plugin routes it: the fight's damage, and no attack's. */
+	static void thrallHit(Room r, Fight f, int amount)
+	{
+		f.recordDamageDealt(amount, 0L, false);
+		r.plugin.attributeForTimeline(f, f.getTargetIndex(), amount);
 	}
 
 	/** The Sire: Emberlight on him in his forms, the respiratory systems (not scored) between. */

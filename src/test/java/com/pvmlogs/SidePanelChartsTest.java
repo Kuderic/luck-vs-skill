@@ -167,7 +167,7 @@ public class SidePanelChartsTest
 			in.view = view;
 
 			// The rows as shown: weapon rows, plus "not matched" exactly when damage is (T-258: expected alone shows none).
-			final PanelSnapshot.Sources sources = SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false, null);
+			final PanelSnapshot.Sources sources = SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false);
 			final boolean unmatched = sources.rows.stream().anyMatch(s -> s.name.equals("Not matched to an attack"));
 			assertEquals(what + " unmatched row", ShortForms.unattributedDamage(line) != 0, unmatched);
 			// So the rows, the unmatched one included, add up to the fight's damage and expected damage.
@@ -208,7 +208,7 @@ public class SidePanelChartsTest
 		final SidePanelTimelineExamples.Built kill = SidePanelTimelineExamples.kill();
 		final SidePanelModel.Input in = SidePanelTimelineExamples.input(kill, true);
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
-		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false, null);
+		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false);
 		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 688."));
 		assertEquals("Abyssal tentacle", d.rows.get(0).name);
 		assertEquals("612", d.rows.get(0).damage);

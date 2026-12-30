@@ -443,6 +443,9 @@ class Fight
 		sumExpectedDamageVariance += roll.variance();
 	}
 
+	/** T-345: of the damage dealt, what the thrall's splats did, as the plugin tells them (PvmPerformancePlugin). */
+	int thrall;
+
 	/** An attack thrown at this fight's target. */
 	void recordAttackMade()
 	{

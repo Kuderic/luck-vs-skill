@@ -35,7 +35,7 @@ public class SidePanelWeaponShadesTest
 	{
 		final SidePanelModel.Input in = SidePanelTargetExamples.input(SidePanelTargetExamples.hydra(false));
 		in.weaponRows = new ArrayList<>(Arrays.asList(used));
-		return colour(name, SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false, null).rows);
+		return colour(name, SidePanelModel.damage(new LedgerRows.Numbers(in.scope), in, false).rows);
 	}
 
 	private static Color colour(String name, List<PanelSnapshot.Source> rows)
