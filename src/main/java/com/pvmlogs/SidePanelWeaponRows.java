@@ -58,7 +58,7 @@ final class SidePanelWeaponRows
 		Map<String, WeaponRow> rows = new LinkedHashMap<>();
 		for (Map.Entry<String, WeaponRow> e : settled.entrySet())
 		{
-			rows.put(e.getKey(), copy(e.getValue()));
+			rows.put(e.getKey(), e.getValue().copy());
 		}
 		for (int i = settledCount; i < attacks.size(); i++)
 		{
@@ -210,18 +210,19 @@ final class SidePanelWeaponRows
 		w.damage += a.damage;
 		// T-085: the time spent on it, and its details.
 		w.ticks += ticks;
-		if (a.hits > 0)
-		{
-			w.landed++;
-		}
+		// T-350: a barrage's landings and chances are both a target's, so the two compare; its max is one target's too.
+		w.landed += a.hits;
+		w.best = Math.max(w.best, a.parts > 1 ? a.biggest : a.damage);
+		w.maxHit = Math.max(w.maxHit, a.maxHit);
 		if (a.landedChance >= 0)
 		{
 			w.landedExpected += a.landedChance;
-			w.landedKnown++;
+			w.landedKnown += a.parts;
 		}
 		if (a.mean >= 0)
 		{
 			w.expected += a.mean;
+			w.variance += a.variance < 0 ? Double.NaN : a.variance;
 			w.expectedKnown = true;
 		}
 		if (a.itemId >= 0)
@@ -236,24 +237,5 @@ final class SidePanelWeaponRows
 		{
 			w.style = a.style;
 		}
-	}
-
-	static WeaponRow copy(WeaponRow r)
-	{
-		WeaponRow c = new WeaponRow();
-		c.name = r.name;
-		c.special = r.special;
-		c.attacks = r.attacks;
-		c.damage = r.damage;
-		c.expected = r.expected;
-		c.expectedKnown = r.expectedKnown;
-		c.ticks = r.ticks;
-		c.landed = r.landed;
-		c.landedExpected = r.landedExpected;
-		c.landedKnown = r.landedKnown;
-		c.itemId = r.itemId;
-		c.spell = r.spell;
-		c.style = r.style;
-		return c;
 	}
 }
