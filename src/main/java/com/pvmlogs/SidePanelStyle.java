@@ -79,7 +79,6 @@ final class SidePanelStyle
 	static final Color MELEE = new Color(0xE06C75);
 	static final Color RANGED = new Color(0x8BD45A);
 	static final Color MAGIC = new Color(0x6E9BFF);
-	static final Color DOT = new Color(0xE6A0D4);
 	/** T-188: luck's own colour on the kill card and in its words, always: violet, apart from skill's. */
 	static final Color LUCK = new Color(0xB48CFF);
 	/**
@@ -113,6 +112,12 @@ final class SidePanelStyle
 	static final int CARD_PAD_V = 6;
 	static final int CARD_PAD_H = 7;
 	static final int TILE_EDGE = 2;
+
+	/** T-346: the colour of what dealt damage beside the weapons, from {@code words.properties}: pink for a kind without one. */
+	static Color dealt(String kind)
+	{
+		return Color.decode(WORDS.getProperty("dealt." + kind, "#E6A0D4"));
+	}
 
 	/** A colour mixed {@code share} of the way toward white: a special's colour from its style's (spec section 2). */
 	static Color towardWhite(Color c, double share)

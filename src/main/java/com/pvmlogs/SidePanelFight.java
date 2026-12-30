@@ -105,7 +105,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		return t.party == null ? 0 : t.party.view(target).rows.size() - 1;
 	}
 
-	/** The rows with a share, largest first: the share bar's order. */
+	/** The rows with a share, in their order: the share bar's. */
 	static List<Source> shares(List<Source> rows)
 	{
 		List<Source> shown = new ArrayList<>();
@@ -116,7 +116,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 				shown.add(r);
 			}
 		}
-		shown.sort((a, b) -> Double.compare(b.shareFraction, a.shareFraction));
 		return shown;
 	}
 
