@@ -399,25 +399,11 @@ final class SidePanelModel
 		}
 		boolean spread = !Double.isNaN(n.percentile);
 		c.luckP = n.percentile;
-		if (!spread)
-		{
-			c.luckWord = Text.small(n.expected <= 0 ? "no data" : n.flat ? "not random" : "no spread", MUTED);
-		}
-		if (live)
-		{
-			// T-198, T-276, T-277: luck so far as the finished card reads it, "top 5%", from the fifth attack; before it
-			// (one hit swings it by tens of points) "calculating", the bar with no marker.
-			if (in.scope.attacksMade() < 5)
-			{
-				c.luckWord = Text.small("calculating", MUTED);
-				c.luckP = Double.NaN;
-			}
-			else if (spread)
-			{
-				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
-			}
-		}
-		else if (!Double.isNaN(n.luck))
+		// T-276, T-353 (Eric: "just show luck straight away"): live, luck so far as the finished card reads it, from the first
+		// attack.
+		c.luckWord = spread ? Text.title(luckText(n.percentile), luckInk(n.percentile))
+			: Text.small(n.expected <= 0 ? "no data" : n.flat ? "not random" : "no spread", MUTED);
+		if (!live && !Double.isNaN(n.luck))
 		{
 			c.luckTime = luckTime(n.luck);
 		}
@@ -545,25 +531,25 @@ final class SidePanelModel
 		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
 			share, w.special ? towardWhite(shade, 0.7) : shade, sprite >= 0 ? -1 : w.itemId, sprite);
 		s.rate = dps != null;
-		s.detail = () -> detail(w, name, warning);
+		s.detail = detail(w, warning);
 		return s;
 	}
 
 	/**
-	 * T-350 (Eric: "Let's do C"): a weapon row's box, from {@code words.properties}' {@code hover}: its attacks and what they did
-	 * against expected. A figure that isn't known is NaN, and {@code hoverGone} takes it out, its whole line where it's the
+	 * T-350, T-353: a weapon row's figures, from {@code words.properties}' {@code detail}: a line each, its name, actual and
+	 * expected with tabs between. A figure that isn't known is NaN, and {@code detailGone} takes it out, its whole line where it's the
 	 * actual one. Under "Boss data unsure" what was expected isn't, nor luck, as on the row; nor is luck where hits barely
 	 * vary (T-309).
 	 */
-	static String detail(WeaponRow w, String name, boolean warning)
+	static String detail(WeaponRow w, boolean warning)
 	{
 		double known = w.expectedKnown && !warning ? 1 : Double.NaN;
 		double expected = known * w.expected;
 		double each = 100. / w.landedKnown;
-		return w("hover", name, w.special ? "Specs" : "Attacks", w.attacks, each * w.landed, known * each * w.landedExpected,
+		return w("detail", w.special ? "Specs" : "Attacks", w.attacks, each * w.landed, known * each * w.landedExpected,
 			1. * w.damage / w.landed, expected / w.landedExpected, w.damage, expected, w.best, known * w.maxHit,
 			w.variance > 0.0004 * expected * expected ? luckText(DamageMoments.percentile(w.damage, expected, w.variance)) : "NaN")
-			.replaceAll(w("hoverGone"), "");
+			.replaceAll(w("detailGone"), "");
 	}
 
 	/** T-112 item 6: RuneLite's special weapon with this item id, or null. */

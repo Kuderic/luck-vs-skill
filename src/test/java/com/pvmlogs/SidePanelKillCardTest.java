@@ -63,11 +63,11 @@ public class SidePanelKillCardTest
 
 	/**
 	 * T-276 (Eric, 2026-12-15: "like top 5% or bottom 5%"): live, the card's luck reads as the finished card's for the same
-	 * roll, in the same ink, from the fifth attack; before it, T-277's "calculating" and no marker (one hit moves it by
-	 * tens of points).
+	 * roll, in the same ink. T-353 (Eric, 2026-12-30: "lets remove calculating luck for the first 5 hits and just show luck
+	 * straight away"): from the first attack.
 	 */
 	@Test
-	public void liveLuckReadsAsTheFinishedCardFromTheFifthAttack()
+	public void liveLuckReadsAsTheFinishedCardFromTheFirstAttack()
 	{
 		// sd √5,000 ≈ 70.7 about 403.2 expected: 520 is the top 5%, 286 the bottom 5%.
 		final Object[][] rolls = {{520, "top 5%", SidePanelStyle.LUCK_BRIGHT}, {428, "average", SidePanelStyle.LUCK},
@@ -77,32 +77,37 @@ public class SidePanelKillCardTest
 			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
 			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
 			s.damage = (int) r[0];
-			s.attacksMade = 5;
-			final PanelSnapshot.KillCard c = SidePanelModel.fight(in).card;
-			assertEquals(r[1], c.luckWord.text);
-			assertEquals(r[2], c.luckWord.colour);
-			assertEquals(SidePanelModel.luckText(c.luckP), c.luckWord.text);
-			s.attacksMade = 4;
-			final PanelSnapshot.KillCard early = SidePanelModel.fight(in).card;
-			assertEquals("calculating", early.luckWord.text);
-			assertEquals(SidePanelStyle.MUTED, early.luckWord.colour);
-			assertTrue(Double.isNaN(early.luckP));
+			for (int attacks : new int[]{1, 4, 5})
+			{
+				s.attacksMade = attacks;
+				final PanelSnapshot.KillCard c = SidePanelModel.fight(in).card;
+				assertEquals(r[1], c.luckWord.text);
+				assertEquals(r[2], c.luckWord.colour);
+				assertEquals(SidePanelModel.luckText(c.luckP), c.luckWord.text);
+			}
 		}
 	}
 
 	/**
-	 * T-277 (Eric, 2026-12-15: "i DON'T LIKE how the luck bar is missing at the start and says rolling"): the live tile at
-	 * 0, 4 and 5 attacks: "calculating" with the bar and no marker, then the band and the marker; the tile keeps its
-	 * height.
+	 * T-277 (Eric, 2026-12-15: "i DON'T LIKE how the luck bar is missing at the start and says rolling"): the live tile with
+	 * its first attack in the air, then landed (T-353: luck from there on), then at five: the bar always, the band and the
+	 * marker once a hit is in; the tile keeps its height.
 	 */
 	@Test
-	public void theLiveLuckTileKeepsItsBarAndSaysCalculating()
+	public void theLiveLuckTileKeepsItsBarAndHasLuckFromTheFirstHit()
 	{
 		int height = -1;
-		for (int attacks : new int[]{0, 4, 5})
+		for (int attacks : new int[]{0, 1, 5})
 		{
 			final SidePanelModel.Input in = SidePanelKillCardExamples.araxxorLive();
-			((LedgerExamples.FakeScope) in.scope).attacksMade = attacks;
+			final LedgerExamples.FakeScope s = (LedgerExamples.FakeScope) in.scope;
+			s.attacksMade = Math.max(1, attacks);
+			if (attacks == 0)
+			{
+				s.damage = 0;
+				s.expectedDamage = 0;
+				s.damageVariance = 0;
+			}
 			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
 			final SidePanelFight.Head head = SidePanelProbe.panel(new PanelSnapshot(t)).fightTab.head;
 			final java.awt.image.BufferedImage img = SidePanelProbe.draw(head, 1);
@@ -115,8 +120,8 @@ public class SidePanelKillCardTest
 				}
 			}
 			assertTrue(attacks + ": the bar", bar);
-			assertEquals(attacks + ": the word", attacks < 5 ? "calculating" : "average", t.card.luckWord.text);
-			assertEquals(attacks + ": the marker", attacks < 5, head.markerX < 0);
+			assertEquals(attacks + ": the word", attacks < 1 ? "no data" : "average", t.card.luckWord.text);
+			assertEquals(attacks + ": the marker", attacks < 1, head.markerX < 0);
 			assertTrue(height < 0 || height == head.getPreferredSize().height);
 			height = head.getPreferredSize().height;
 		}

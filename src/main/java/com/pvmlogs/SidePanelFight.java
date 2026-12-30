@@ -16,26 +16,26 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import net.runelite.client.util.LinkBrowser;
 import java.util.Map;
+import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.JToolTip;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 /**
- * The Fight tab (spec section 3.1; T-248, edition D): the kill card (or a raid's title), the boss data warning, Damage with its rows, and before the first kill one line and Tools. Its parts are built
+ * The Fight tab (spec section 3.1; T-248, edition D): the kill card (or a raid's title), the boss data warning, Damage with its rows, and before the first kill one line; under them "Looks wrong?". Its parts are built
  * when the tab's shape changes (a fight starting or ending, a row more); otherwise an update sets their figures and
  * repaints, laying nothing out (T-046). Swing's thread only.
  */
@@ -60,6 +60,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 	Rows rows;
 	SidePanelFold damage;
 	Switch targets;
+	/** T-353: "Looks wrong?" and its buttons, after the last card in every state; no card itself. */
+	final JPanel feedback = new JPanel(new SidePanelStack(BLOCK_GAP));
 
 	SidePanelFight(Actions actions, SidePanelIcons icons)
 	{
@@ -68,6 +70,13 @@ final class SidePanelFight extends JPanel implements Scrollable
 		this.icons = icons == null ? SidePanelIcons.NONE : icons;
 		setBackground(PANEL);
 		setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, 10, SIDE_BORDER));
+		JPanel buttons = new JPanel(new GridLayout(1, 0, BLOCK_GAP, 0));
+		buttons.setOpaque(false);
+		buttons.add(button("Save log", SAVE_TIP, actions::saveDebugLog));
+		buttons.add(button("GitHub", w("issues"), () -> LinkBrowser.browse(w("issues"))));
+		feedback.setOpaque(false);
+		feedback.add(new Words(w("feedback"), MUTED));
+		feedback.add(buttons);
 	}
 
 	/** T-347 (Eric: "Lets' do B"): each card's border and the shadow under it, in the gaps, so no card's size changes. */
@@ -77,8 +86,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 		super.paintComponent(g);
 		for (Component c : getComponents())
 		{
-			// The line before a fight's first attack isn't a card.
-			if (c != head || last.card != null)
+			// The line before a fight's first attack isn't a card, nor is the last one.
+			if (c != feedback && (c != head || last.card != null))
 			{
 				Rectangle r = c.getBounds();
 				// The shadow's steps, each a pixel wider and lower and a shade lighter, and the border last, over them. Solid
@@ -213,6 +222,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			first.add(new Words(t.empty, SECONDARY));
 			add(first);
 		}
+		add(feedback);
 		revalidate();
 	}
 
@@ -227,21 +237,6 @@ final class SidePanelFight extends JPanel implements Scrollable
 		b.add(new Words(t.warning, SECONDARY));
 		b.add(button("Save debug log", SAVE_TIP, actions::saveDebugLog));
 		add(b);
-	}
-
-	/** T-349: under the scrolling cards, whatever they show (T-238): a line, Save log and where to report what's wrong. */
-	JPanel footer()
-	{
-		JPanel buttons = new JPanel(new GridLayout(1, 0, BLOCK_GAP, 0));
-		buttons.setOpaque(false);
-		buttons.add(button("Save log", SAVE_TIP, actions::saveDebugLog));
-		buttons.add(button("GitHub", w("issues"), () -> LinkBrowser.browse(w("issues"))));
-		JPanel f = new JPanel(new SidePanelStack(BLOCK_GAP));
-		f.setBackground(PANEL);
-		f.setBorder(new EmptyBorder(BLOCK_GAP, SIDE_BORDER, BLOCK_GAP, SIDE_BORDER));
-		f.add(new Words(w("feedback"), MUTED));
-		f.add(buttons);
-		return f;
 	}
 
 	JButton button(String text, String tip, Runnable action)
@@ -474,13 +469,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 					owner.clockBox.setBounds(0, y, left + clockW, lineH);
 				}
 				boolean rolled = !c.live && !Double.isNaN(c.luckP);
-				Text word = rolled ? Text.title(luckText(c.luckP), luckInk(c.luckP)) : c.luckWord.text.isEmpty()
-					? Text.small("rolling", SECONDARY) : c.luckWord;
 				int room = right - left - clockW;
+				Text word = c.luckWord;
 				textRight(word.text, word.type, word.colour, right, y + lineH - small() - word.type.lineHeight, room);
 				textRight(c.luckTime == null ? "luck" : "luck · " + c.luckTime, Type.SMALL, LUCK, right,
 					y + lineH - small(), room);
-				// T-277, T-309: the bar is always there; its marker, live, from the fifth attack.
+				// T-277, T-309: the bar is always there; its marker once there's luck.
 				track(left, y + lineH + 9, right - left, c.luckP, rolled ? VALUE : luckInk(c.luckP));
 				y += lineH + 9 + TRACK_H + 9;
 				// T-199, T-275, T-319: the DPS line as Damage's header, its label left and its figures right; always there, so the
@@ -535,9 +529,9 @@ final class SidePanelFight extends JPanel implements Scrollable
 	 * Damage's body (spec 3.1, T-196): the share bar, then a row per source: a 36 × 32 icon (an item's image or a spell's sprite, a
 	 * swatch of its colour until it comes), the name and damage, the sub-line and share, and its share
 	 * as a bar under them (T-319). The weapon rows' sub-lines take
-	 * one form, the longest that fits them all (T-085). T-294: no hover (its details went to pay for the one switch).
+	 * one form, the longest that fits them all (T-085). T-353: a weapon's row opens on a click, its figures under it.
 	 */
-	static final class Rows extends JComponent
+	static class Rows extends Clickable
 	{
 		static final int ICON_W = 36;
 		static final int ICON_H = 32;
@@ -546,11 +540,22 @@ final class SidePanelFight extends JPanel implements Scrollable
 		String empty;
 		String healed;
 		final Map<Integer, BufferedImage> images = new HashMap<>();
+		/** T-353: the rows opened by a click, by name, until clicked again: any number, through kills, for the session. */
+		static final Set<String> open = new HashSet<>();
 
 		Rows(SidePanelIcons icons)
 		{
 			this.icons = icons;
-			setToolTipText("");
+			onPick = i ->
+			{
+				String name = list.get(i).name;
+				if (!open.remove(name))
+				{
+					open.add(name);
+				}
+				revalidate();
+				repaint();
+			};
 		}
 
 		void set(List<Source> rows, String empty, String healed)
@@ -566,7 +571,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			for (Source s : rows)
 			{
-				int key = s.itemId >= 0 ? s.itemId : s.spriteId >= 0 ? -2 - s.spriteId : Integer.MIN_VALUE;
+				int key = key(s);
 				if (key != Integer.MIN_VALUE && !images.containsKey(key))
 				{
 					images.put(key, null);
@@ -586,6 +591,12 @@ final class SidePanelFight extends JPanel implements Scrollable
 				}
 			}
 			repaint();
+		}
+
+		/** Its icon's place in {@link #images}: an item's, a sprite's, or that of none. */
+		static int key(Source s)
+		{
+			return s.itemId >= 0 ? s.itemId : s.spriteId >= 0 ? -2 - s.spriteId : Integer.MIN_VALUE;
 		}
 
 		/** For tests: the sub-lines the last paint drew, in its form. */
@@ -612,30 +623,29 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return 2 * CARD_PAD_V + small();
 		}
 
-		/** T-350: the box of the weapon row under the mouse; none over the share bar, nor on a row that isn't a weapon's. */
-		@Override
-		public String getToolTipText(MouseEvent e)
-		{
-			int i = Math.floorDiv(e.getY() - top(0), top(1) - top(0));
-			return i < 0 || i >= list.size() ? null : list.get(i).detail.get();
-		}
-
-		/** The box's own look, its words' colours in its HTML, not the client's. */
-		@Override
-		public JToolTip createToolTip()
-		{
-			JToolTip t = super.createToolTip();
-			t.setFont(Type.SMALL.font);
-			t.setBackground(new Color(0x141414));
-			t.setBorder(BorderFactory.createLineBorder(SEGMENT_ON));
-			// Smooth, as the panel's own text (textHints); the client's setting leaves a small font rough.
-			t.putClientProperty(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-			return t;
-		}
-
+		/** Where row {@code i} starts, the open rows' figures above it included. */
 		int top(int i)
 		{
-			return barHeight() + ROW_GAP + i * (rowHeight() + ROW_GAP);
+			int y = barHeight() + ROW_GAP;
+			for (Source s : list.subList(0, i))
+			{
+				y += rowHeight() + ROW_GAP + (open.contains(s.name) ? s.detail.split("\n").length * (small() + 2) + 4 : 0);
+			}
+			return y;
+		}
+
+		/** The row under the mouse, a weapon's or a special's; the others don't open. */
+		@Override
+		int at(MouseEvent e)
+		{
+			for (int i = 0; i < list.size(); i++)
+			{
+				if (e.getY() >= top(i) && e.getY() < top(i + 1) && list.get(i).detail != null)
+				{
+					return i;
+				}
+			}
+			return -1;
 		}
 
 		/** Eric, 2026-12-27: 12 px clear under the last row's bar, or under the last note's words. */
@@ -677,6 +687,11 @@ final class SidePanelFight extends JPanel implements Scrollable
 			}
 			for (int i = 0; i < list.size(); i++)
 			{
+				if (i == hover)
+				{
+					g.setColor(SEGMENT_TRACK);
+					g.fillRect(0, top(i), w, top(i + 1) - top(i) - ROW_GAP);
+				}
 				row(g, list.get(i), top(i), w);
 			}
 			// 10 px from the last row's bar to the line over a note (Eric, 2026-12-28), about what's under the line.
@@ -705,8 +720,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		void row(Graphics2D g, Source s, int y, int w)
 		{
 			int h = rowHeight();
-			BufferedImage img = images.get(s.itemId >= 0 ? s.itemId : s.spriteId >= 0 ? -2 - s.spriteId
-				: Integer.MIN_VALUE);
+			BufferedImage img = images.get(key(s));
 			int iconX = 2;
 			int iconY = y + 2 + (h - 4 - ICON_H) / 2;
 			if (img != null)
@@ -742,6 +756,19 @@ final class SidePanelFight extends JPanel implements Scrollable
 			text(g, sub, Type.SMALL, SECONDARY, x, top + body + 3,
 				r - sw - 6 - x, false);
 			bar(g, x, y + h - 8, r - x, 4, 0, new double[]{s.shareFraction, Math.max(0, 1 - s.shareFraction)}, s.colour, null);
+			if (open.contains(s.name))
+			{
+				// T-353: its figures, a line each: what it is, actual, expected; the head has no name, luck no actual.
+				y += h;
+				for (String line : s.detail.split("\n"))
+				{
+					String[] f = line.split("\t", 3);
+					text(g, f[0], Type.SMALL, SECONDARY, x, y, r - x, false);
+					text(g, f[1], Type.SMALL, f[0].isEmpty() ? SECONDARY : VALUE, r - 44, y, r - x, true);
+					text(g, f[2], Type.SMALL, f[1].isEmpty() ? VALUE : SECONDARY, r, y, r - x, true);
+					y += small() + 2;
+				}
+			}
 		}
 	}
 

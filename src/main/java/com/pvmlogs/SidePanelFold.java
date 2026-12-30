@@ -236,13 +236,11 @@ class SidePanelFold extends JPanel
 	 * secondary text; under the mouse a lighter ground and the hand cursor, each choice its own tooltip. A hover or a
 	 * pick is a repaint.
 	 */
-	static class Switch extends JComponent
+	static class Switch extends Clickable
 	{
 		static final int PAD_X = 4;
 		final String[] words;
 		final String[] tips;
-		int picked;
-		int hover = -1;
 		/** A note after the choice's own tooltip (Damage's: the damage and time on that view); null for none. */
 		String note;
 
@@ -251,34 +249,9 @@ class SidePanelFold extends JPanel
 			this.words = words.clone();
 			this.tips = tips.clone();
 			this.picked = picked;
+			this.onPick = onPick;
 			setOpaque(false);
 			setToolTipText("");
-			MouseAdapter mouse = new MouseAdapter()
-			{
-				@Override
-				public void mouseMoved(MouseEvent e)
-				{
-					hover(at(e.getX()));
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					hover(-1);
-				}
-
-				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					int i = at(e.getX());
-					if (i >= 0 && i != Switch.this.picked)
-					{
-						onPick.accept(i);
-					}
-				}
-			};
-			addMouseListener(mouse);
-			addMouseMotionListener(mouse);
 		}
 
 		/** The pill {@code i}'s box. */
@@ -292,8 +265,10 @@ class SidePanelFold extends JPanel
 			return new Rectangle(x, 1, width(Type.SMALL, words[i]) + 2 * PAD_X, getHeight() - 2);
 		}
 
-		int at(int x)
+		@Override
+		int at(MouseEvent e)
 		{
+			int x = e.getX();
 			for (int i = 0; i < words.length; i++)
 			{
 				Rectangle r = pill(i);
@@ -336,7 +311,7 @@ class SidePanelFold extends JPanel
 		@Override
 		public String getToolTipText(MouseEvent e)
 		{
-			int i = at(e.getX());
+			int i = at(e);
 			String own = i < 0 ? null : tips[i];
 			return tip(own == null ? note : note == null ? own : own + "<br>" + note);
 		}
@@ -347,6 +322,53 @@ class SidePanelFold extends JPanel
 			note = n;
 			repaint();
 		}
+	}
+
+	/**
+	 * T-207, T-353: a painted part with places to click, the switch's choices or Damage's rows: the hand over one, its
+	 * paint saying so; a repaint only as the mouse reaches or leaves one.
+	 */
+	abstract static class Clickable extends JComponent
+	{
+		/** The place under the mouse, and the one a click wouldn't change; -1 for none. */
+		int hover = -1;
+		int picked = -1;
+		IntConsumer onPick;
+
+		Clickable()
+		{
+			MouseAdapter mouse = new MouseAdapter()
+			{
+				@Override
+				public void mouseMoved(MouseEvent e)
+				{
+					hover(at(e));
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e)
+				{
+					hover(-1);
+				}
+
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					int i = at(e);
+					if (i >= 0 && i != picked)
+					{
+						onPick.accept(i);
+						// A row closed under the mouse leaves it over another.
+						hover(at(e));
+					}
+				}
+			};
+			addMouseListener(mouse);
+			addMouseMotionListener(mouse);
+		}
+
+		/** The place at the mouse; -1 for none. */
+		abstract int at(MouseEvent e);
 
 		void hover(int i)
 		{

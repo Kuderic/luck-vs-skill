@@ -40,7 +40,7 @@ public final class SidePanelPictures
 		// T-319: the card's other states.
 		states.put("h-vardorvis-lucky", () -> vardorvis(true, 5, 0.94, "+18 s"));
 		states.put("i-vardorvis-unlucky", () -> fight(SidePanelKillCardExamples.vardorvisKill()));
-		states.put("j-vardorvis-calculating", () -> vardorvis(false, 2, Double.NaN, null));
+		states.put("j-vardorvis-first-attack", () -> vardorvis(false, 1, 0.88, null));
 		states.put("k-vardorvis-live", () -> fight(SidePanelKillCardExamples.vardorvisLive()));
 		states.put("l-no-seconds", () -> vardorvis(true, 5, 0.55, null));
 		states.put("m-not-random", () -> raid("Wardens", SidePanelNotRandomTest.room("Wardens", 11753, 77, 2347, 2415.3,
@@ -91,7 +91,7 @@ public final class SidePanelPictures
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
 		states.put("z-bottom-finished", () -> vardorvis(true, 5, 0.0004, "-1:42"));
 		states.put("z-bottom-live", () -> vardorvis(false, 5, 0.0004, null));
-		// T-349: the whole panel, its cards over the footer, in a sidebar 760 px high.
+		// T-349: the whole panel in a sidebar 760 px high.
 		for (String key : new String[]{"w-melee-burn", "t-party-five", "w-warning", "f-before-the-first-kill"})
 		{
 			ImageIO.write(SidePanelProbe.whole(SidePanelProbe.panel(states.get(key).get()), 760, 2), "png", out.resolve("whole-"

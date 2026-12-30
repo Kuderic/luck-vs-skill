@@ -106,14 +106,14 @@ public class SidePanelNotRandomTest
 	}
 
 	@Test
-	public void liveItSaysCalculatingUntilTheFifthAttack()
+	public void liveItSaysNotRandomFromTheFirstAttack()
 	{
-		for (int attacks : new int[]{4, 5})
+		for (int attacks : new int[]{1, 4, 5})
 		{
 			final SidePanelModel.Input in = SidePanelTargetExamples.input(room("Wardens", 11753, attacks, 160, 157, 2));
 			final PanelSnapshot.KillCard c = SidePanelModel.figures(new PanelSnapshot.KillCard(true, "Wardens",
 				SidePanelStyle.MELEE, -1, "", null, "live", "0:12"), in, new LedgerRows.Numbers(in.scope), false);
-			assertEquals(attacks < 5 ? "calculating" : "not random", c.luckWord.text);
+			assertEquals("not random", c.luckWord.text);
 		}
 	}
 

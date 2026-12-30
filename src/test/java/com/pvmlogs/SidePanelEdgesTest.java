@@ -94,8 +94,9 @@ public class SidePanelEdgesTest
 	{
 		final SidePanelFight tab = burn().fightTab;
 		final BufferedImage img = SidePanelProbe.draw(tab, 1);
-		assertEquals(2, tab.getComponentCount());
-		for (Component c : tab.getComponents())
+		// The card, Damage, and "Looks wrong?", which is no card (T-353, SidePanelFeedbackTest).
+		assertEquals(3, tab.getComponentCount());
+		for (Component c : new Component[]{tab.head, tab.damage})
 		{
 			final int below = c.getY() + c.getHeight();
 			for (int[] p : new int[][]{{c.getX() + 50, c.getY() - 1}, {c.getX() - 1, c.getY() + 9},

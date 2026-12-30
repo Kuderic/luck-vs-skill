@@ -79,8 +79,6 @@ public class SidePanelLuckBandTest
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
 			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s)));
-			// T-350: a weapon's box is a table, not a sentence (WeaponBoxTest).
-			tips.removeIf(t -> t.contains("<table"));
 		}
 		assertTrue(tips.size() > 20);
 		for (String t : tips)
