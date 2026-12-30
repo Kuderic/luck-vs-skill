@@ -24,7 +24,7 @@ After a boss kill, the side panel shows where your damage fell among the ways th
 
 The same kill in the side panel, sped up.
 
-Hover over the kill card to see what each number means. Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
+Settings: [docs/SETTINGS.md](docs/SETTINGS.md).
 
 ## How it's made
 The code for Luck vs Skill is written with Claude Code. I've put a lot of my own time into designing, testing and improving it: I play OSRS, I use the plugin in my own PvM sessions, and when a number doesn't look right I chase it down.
@@ -39,16 +39,18 @@ I take accuracy seriously and I maintain the plugin. If you see a wrong number o
 - **Nothing else leaves your computer,** and it never shows the boss's attacks. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Known limits
-- A thrall's, recoil's, vengeance's and cannon's damage counts as yours (a thrall's expected damage is added, so luck stays about right).
+- A thrall's damage has a row of its own, told from yours by its size, so a few small hits of yours can count as your thrall's. Recoil's, vengeance's and a cannon's damage still count as yours.
 - When someone outside your RuneLite party drains a boss's Defence, only the dragon warhammer and Bandos godsword are counted.
 - Only bosses get a kill card.
 
 The full list: [docs/LIMITS.md](docs/LIMITS.md).
 
 ## Planned
-These features of the full version are planned for later updates: kill history and personal bests, Skill grading, the in-fight overlay, CSV export, and thrall damage kept apart from yours.
+These features of the full version are planned for later updates: kill history and personal bests, Skill grading, the in-fight overlay and CSV export.
 
 ## Changelog
+**1.2.0:** your thrall's damage has a row of its own; thrall, burn, poison and venom each have a colour, always under your weapons; the side panel and the DPS meter's bars have edges; a setting hides the DPS overlay's Spec section; and Save log is at the bottom of the side panel, with a link for feedback.
+
 **1.1.1:** the DPS meter keeps its place after a restart, also beside Customizable XP Drops (place it once more after this update); at The Nightmare and Phosani's Nightmare, damage to the totems counts, a hit on her while they're up expects nothing, and The Nightmare's kills no longer run into each other (the Nightmares' changes haven't been seen in a client yet); a melee hit for 0 on Akkha while he can't be hurt expects nothing; Ocellus's last phase uses his lower ranged and magic defences (from the OSRS Wiki, not yet checked against a real kill), so luck there no longer reads too high; the warnings at Bork and Ocellus say what isn't counted yet.
 
 **1.1.0:** a DPS meter on the screen at every boss, alone or in a party (**Show DPS meter** turns it off, **Keep DPS meter up** leaves it up between fights), with its table under the kill card in a party; a simpler side panel that is always live, and fewer settings; one boss · adds · all switch for the card, the meter and the damage rows; time on a boss's small adds no longer lowers your DPS on the boss; a partner's opening warhammer or godsword special now counts; after a raid the last room stays on show; spells that aren't attacks no longer count as misses; and luck under 1% reads to a tenth of a percent. The rest: [CHANGELOG.md](CHANGELOG.md).

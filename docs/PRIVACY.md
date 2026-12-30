@@ -19,8 +19,8 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
   - The plugin also reads the special attacks your party members' clients announce (RuneLite's Special Attack Counter and Better Party Defence send them), to follow the Defence they drain.
 - **Everything else stays on your computer,** in `~/.runelite/plugin-data/luck-vs-skill/`:
   - `monsters.json`, the downloaded monster stats;
-  - debug logs (`pvm-debug-*.log`), only while **Debug logging** is on or when you press **Save log** or **Save debug log**.
-  - Boss icons come from the game client itself.
+  - debug logs (`pvm-debug-*.log`), only while **Debug logging** is on or when you press **Save log** or **Save debug log**. A log holds the plugin's version, the gear you wore, the monsters you fought, your prayers, your hits and what was expected of them, your luck, a kill's count or time, and the world number. No player's name goes in it, yours or a party member's, and no chat;
+- **Boss icons** come from the game client itself.
 
 ## What it never shows during a fight
 Only your own output and your party members' own output: your damage, DPS, luck so far and the clock, theirs as they share it, and the Defence your and your party's special attacks took. Of the boss, only its name and the hitpoints it has left. Nothing about its attacks, no timers, and nothing about when to do anything, as Jagex's rules for third-party clients require. Damage changes judged from what the boss does (the Alchemical Hydra's shield, for one) count in a kill's expected damage, but never move the live figures.

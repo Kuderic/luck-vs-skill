@@ -55,7 +55,7 @@ body:
     attributes:
       label: Debug log
       description: |
-        To save one: turn on **Debug logging** in the plugin's settings (Data & debugging) before the fight, or press **Save log** under the side panel's Tools right after it.
+        To save one: turn on **Debug logging** in the plugin's settings (Data & debugging) before the fight, or press **Save log** at the bottom of the side panel right after it.
         The file is in `.runelite/plugin-data/luck-vs-skill/` (on Windows, `%USERPROFILE%\.runelite\plugin-data\luck-vs-skill\`), named `pvm-debug-….log`. Drag it into this box.
     validations:
       required: false
