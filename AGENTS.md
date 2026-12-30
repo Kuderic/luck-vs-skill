@@ -46,6 +46,7 @@ Once released, users' settings live in the settings group and their fight histor
   - All file access goes through `net.runelite.client.util.Filepath`, never `java.io.File` or `java.nio.file.Files` (a Plugin Hub rule).
   - Never write a folder name as a literal.
 - **Settings group:** `PvmPerformanceConfig.GROUP` = `luckvsskill`.
+- **The DPS meter's overlay name:** `LuckVsSkillMeter` (`PartyOverlay.getName()`). RuneLite saves its place, size and corner under it.
 - **No `legacyDataDirectory`,** and none of Arodab's names (`pvmperformance`, `pvm-performance-tracker`).
 - **The tests that guard these:**
   - `NamesTest` pins the names;

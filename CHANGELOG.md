@@ -1,12 +1,23 @@
 # Changelog
 
+## 1.2.0
+- **A row for your thrall.** With a thrall out, its damage has a row of its own, so a weapon's row is the weapon alone.
+- **Colours on the Damage card:** your thrall, burn, poison and venom each have a colour of their own. They are always under your weapons, by damage. Burn, poison and venom rows show the game's own hitsplat.
+- **Weapon rows open.** Click a weapon in the Damage card and its row opens with its attacks and luck, and its hit rate, average hit, damage and biggest hit beside what was expected. Click it again to close it.
+- **Luck from your first attack.** It no longer waits for five, so it swings widely over the first few hits.
+- **The DPS meter updates as your hit lands,** for you and your party. It could be an attack behind.
+- **Edges:** the side panel's cards and bars have a thin border and a little shading. The DPS meter's bars have a light edge on top and a dark one below.
+- **Show spec,** a new setting, hides the Spec section of the DPS overlay when you turn it off.
+- **Save log** is under the Damage card, with a link for feedback. Its hover says that no names or personal information are saved.
+- **Three hovers are gone:** the ones on Damage, luck and DPS.
+
 ## 1.1.1
 - **The DPS meter keeps the place you gave it** after a restart. It was lost at every start of the client for anyone who also runs Customizable XP Drops, whose overlay shared an internal name with it. Place it once more after this update.
 - **The Nightmare and Phosani's Nightmare.** These changes haven't been seen in a client yet:
   - The Nightmare's next kill no longer has the last one's figures added to it.
   - Damage to the totems counts.
   - Nothing is expected of a hit on her while the totems are up, so luck no longer reads low there.
-  - A hit on a husk, a parasite or a sleepwalker no longer ends her fight.
+  - A hit on a parasite at Phosani's Nightmare no longer ends her fight.
 - **Akkha:** a melee hit for 0 while he can't be hurt, with a shadow up, expects nothing, as a ranged or magic attack already did.
 - **Ocellus's last phase** (from a quarter of his hitpoints down) uses his lower ranged and magic defences, as the OSRS Wiki and its DPS calculator give them. Ranged and magic attacks there were expected to miss too often, so luck read too high. This is worked out from the wiki and not yet checked against a real kill.
 - **Bork and Ocellus:** the side panel's warning says which parts of those fights aren't counted yet.
