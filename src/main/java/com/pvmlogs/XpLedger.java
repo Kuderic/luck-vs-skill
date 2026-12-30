@@ -580,12 +580,18 @@ class XpLedger
 	 */
 	boolean paidExactly(int amount, int tick)
 	{
+		return paid(amount, tick, true);
+	}
+
+	/** T-345: {@link #paidExactly}, and with {@code part} false only a splat that finishes the award, for the thrall's tally. */
+	boolean paid(int amount, int tick, boolean part)
+	{
 		final Award a = awardFor(amount, tick);
 		// T-263: or part of what a melee blow's award paid, the tick after it: the dual macuahuitl's 1 and 1 on the
 		// Hueycoatl's tail are paid as one 2. Not a shot's or a cast's award, which stays open while it flies: that is
 		// where the thrall's splat took one.
 		return a != null && amount <= a.remainingHigh
-			&& (amount >= a.remainingLow || a.tick == tick - 1 && a.gains[RANGED] + a.gains[MAGIC] == 0);
+			&& (amount >= a.remainingLow || part && a.tick == tick - 1 && a.gains[RANGED] + a.gains[MAGIC] == 0);
 	}
 
 	int attackTickFor(int amount, int tick)

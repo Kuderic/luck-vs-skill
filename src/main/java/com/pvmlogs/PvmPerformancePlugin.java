@@ -782,6 +782,10 @@ public class PvmPerformancePlugin extends Plugin
 			// misses opened no burst and went unbooked with a thrall out. A 0 is left to the cooldown rule below.
 			final boolean thralls = thralls(hitsplat.getAmount(), thrallSized,
 				xpLedger.paidExactly(hitsplat.getAmount(), tick()));
+			// T-345: whose damage it is, for the Thrall row alone: his only when it finishes an award. The test above also takes
+			// part of a melee blow's award for his (T-263), and a thrall's splat beside a bigger blow is that.
+			final int thrall = thralls(hitsplat.getAmount(), thrallSized, xpLedger.paid(hitsplat.getAmount(), tick(), false))
+				? hitsplat.getAmount() : 0;
 			final int paidOnTick = thralls ? NEVER : xpLedger.attackTickFor(hitsplat.getAmount(), tick());
 			// Whether Ranged or Magic paid it (T-136), asked here for the same reason: once the splat is spent below, the award
 			// that paid it is used up and no longer answers (T-137: the Judge's casts kept booking as Emberlight blows).
@@ -1022,7 +1026,7 @@ public class PvmPerformancePlugin extends Plugin
 				noteElementalKill(npc, tick);
 			}
 			countSplat(npc, tick, booked ? tick - bookingLag : NEVER, flight);
-			attributeForTimeline(current, npc.getIndex());
+			attributeForTimeline(current, npc.getIndex(), thrall);
 		}
 		else if (actor instanceof NPC && !hitsplat.isMine())
 		{
@@ -3226,13 +3230,16 @@ public class PvmPerformancePlugin extends Plugin
 	}
 
 	// Whose the splat just counted is (T-035): the attack of its burst, which countSplat has just opened or continued.
-	private void attributeForTimeline(Fight fight, int npcIndex)
+	// T-345: the thrall's damage is no attack's. Its landing stays, as the blow beside it may have been counted by it.
+	void attributeForTimeline(Fight fight, int npcIndex, int thrall)
 	{
 		final FightTimeline line = timelines.of(fight);
 		if (line == null)
 		{
 			return;
 		}
+		fight.thrall += thrall;
+		line.pendingAmount -= thrall;
 		final AttackSplats.Burst burst = bursts.get(npcIndex);
 		line.attributeSplat(burst == null ? NEVER : burst.bookedTick());
 	}
@@ -6540,7 +6547,7 @@ public class PvmPerformancePlugin extends Plugin
 		debug.log("fight END %s (npc %d) %s: attempts=%d made=%d damage=%d thrallDamage=%d cannonDamage=%d hits=%d "
 				+ "ticksLost=%d combatTicks=%d expDamage=%.1f",
 			current.getTargetName(), current.getTargetId(), reason, current.getAttempts(), current.getAttacksMade(),
-			current.getDamageDealt(), 0, 0, current.getHits(),
+			current.getDamageDealt(), current.thrall, 0, current.getHits(),
 			0, current.getCombatTicks(), current.getSumExpectedAverageHit());
 		debug.log("%s", luckLine(current));
 		// T-059: weapon damage the timeline could give no attack, which the Damage card shows as "Not matched to an attack".

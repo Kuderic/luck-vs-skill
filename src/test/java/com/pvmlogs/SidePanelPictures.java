@@ -73,6 +73,14 @@ public final class SidePanelPictures
 				return s;
 			});
 		}
+		// T-345: a thrall's damage in its own row.
+		states.put("w-akkha-thrall", () ->
+		{
+			final SidePanelModel.Input in = SidePanelTargetExamples.input(SidePanelTargetExamples.akkhaWithAThrall());
+			in.ended = false;
+			in.killed = false;
+			return fight(in);
+		});
 		// T-332: luck's words under 1%.
 		states.put("x-top-finished", () -> vardorvis(true, 5, 0.996, "+1:18"));
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));

@@ -98,6 +98,8 @@ final class SidePanelModel
 		boolean unscored;
 		/** The player's other damage on the scored fights: DoT by kind (T-063). */
 		int scoredDot;
+		/** T-345: the thrall's part of the damage on the scored fights. */
+		int thrall;
 		Map<String, Integer> scoredDotByKind = Collections.emptyMap();
 		/** T-188: the game's kill count, 0 when unknown. */
 		int kc;
@@ -171,6 +173,7 @@ final class SidePanelModel
 			if (f.isScored())
 			{
 				in.scoredDot += Math.max(0, f.getDotDamage());
+				in.thrall += f.thrall;
 				DotKinds.addAll(dotByKind, f.getDotDamageByKind());
 			}
 		}
@@ -260,7 +263,7 @@ final class SidePanelModel
 		{
 			t.unscoredNote = w("unscored", in.scoredName, duration(n.scoredClock));
 		}
-		t.damage = damage(n, in, warning, t.card);
+		t.damage = damage(n, in, warning);
 		if (in.bossOnly != null && in.addsOnly != null)
 		{
 			t.byTarget = Arrays.asList(side(BOSS, in.bossOnly, warning, t.card), side(ADDS, in.addsOnly, warning,
@@ -283,7 +286,7 @@ final class SidePanelModel
 		String time = LedgerRows.clock(p.scope.combatTicks());
 		Numbers n = new Numbers(p.scope);
 		TargetView v = p.noneScored ? new TargetView(label, null, time + " on the " + p.scoredName + ", not scored. "
-			+ WHOLE_KILL, w("noneScored", p.scoredName)) : new TargetView(label, damage(n, p, warning, null),
+			+ WHOLE_KILL, w("noneScored", p.scoredName)) : new TargetView(label, damage(n, p, warning),
 			number(whole(n, p)) + " on the " + p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 		v.card = figures(new KillCard(room.live, room.boss, room.tint, room.icon, room.sub, room.subShort, room.corner,
 			time), p, n, warning, "the time on the " + p.scoredName);
@@ -502,7 +505,7 @@ final class SidePanelModel
 	 * of them, scored fights only, so they add to 100%. Weapon damage no attack holds gets a row of its own, so the rows
 	 * always add up to the scope's totals. T-199: the header against expected, {@code 952 · exp 803}.
 	 */
-	static Sources damage(Numbers n, Input in, boolean warning, KillCard card)
+	static Sources damage(Numbers n, Input in, boolean warning)
 	{
 		List<WeaponRow> weapons = in.weaponRows != null ? in.weaponRows : SidePanelWeaponRows.rows(in.view);
 		int whole = whole(n, in);
@@ -532,19 +535,21 @@ final class SidePanelModel
 			}
 			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
 			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
-			int unmatched = Math.max(0, n.damage) - held;
+			int unmatched = Math.max(0, n.damage) - held - in.thrall;
 			double unmatchedExpected = Math.max(0, n.expected) - heldExpected;
+			// T-345: the thrall's own row. The expected no attack holds is its (T-258), with no damage of it yet too.
+			// 1270 is RuneLite's SPELL_RESURRECT_LESSER_GHOST: it has no greater one.
+			if (in.thrall > 0 || unmatched == 0 && unmatchedExpected >= 0.5)
+			{
+				rows.add(new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
+					number(in.thrall), (double) in.thrall / Math.max(1, whole), MUTED, -1, 1270));
+			}
 			if (unmatched != 0)
 			{
-				rows.add(new Source("Not matched to an attack", warning ? "weapon damage"
+				rows.add(new Source("Not matched to an attack", warning || in.thrall > 0 ? "weapon damage"
 					: "weapon damage (average " + number(Math.round(unmatchedExpected)) + ")", warning ? null
 					: Collections.singletonList("weapon damage"), number(unmatched), whole <= 0 ? 0
 					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1));
-			}
-			// T-258: expected with no damage is the thrall's (its splats are in the weapons' rows): no row, a word.
-			else if (card != null && unmatchedExpected >= 0.5)
-			{
-				card.dpsTip = tipLines(card.dpsTip, w("thrallExpected"));
 			}
 		}
 		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())

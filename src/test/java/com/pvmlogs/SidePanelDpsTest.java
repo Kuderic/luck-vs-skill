@@ -8,8 +8,11 @@ import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import net.runelite.api.SpriteID;
 import org.junit.Test;
 
 /**
@@ -59,23 +62,25 @@ public class SidePanelDpsTest
 
 	/**
 	 * Eric, 2026-12-10: "Not matched to an attack · 0 · average 78 · 0%" on a Yama kill. T-258's thrall expected is no
-	 * weapon's, and its splats are in the weapons' rows, so expected with no damage gets no row: the DPS line's hover
-	 * says expected counts the thrall. Damage no attack holds still gets its row.
+	 * weapon's: since T-345 it's the Thrall row's, there from its first attack, with no damage yet too. Damage no attack
+	 * holds still gets its own row.
 	 */
 	@Test
-	public void theThrallsExpectedAloneShowsNoRowAndTheHoverSaysSo()
+	public void theThrallsExpectedAloneIsItsRow()
 	{
-		final String thrall = SidePanelStyle.w("thrallExpected");
 		final SidePanelModel.Input plain = SidePanelExamples.dead();
 		final PanelSnapshot.FightTab without = SidePanelModel.fight(plain);
 		assertFalse(names(without).contains("Not matched to an attack"));
-		assertFalse(card(without).dpsTip, card(without).dpsTip.contains(thrall));
+		assertFalse(names(without).contains("Thrall"));
 
 		final SidePanelModel.Input withThrall = SidePanelExamples.dead();
 		((LedgerExamples.FakeScope) withThrall.scope).expectedDamage += 78;
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(withThrall);
-		assertEquals(names(without), names(t));
-		assertTrue(card(t).dpsTip, card(t).dpsTip.contains(thrall));
+		final List<String> rows = names(t);
+		assertFalse(rows.contains("Not matched to an attack"));
+		assertTrue(rows.remove("Thrall"));
+		assertEquals(names(without), rows);
+		assertEquals("0, exp 78", thrall(t));
 		// The 78 is still in the kill's expected: 688 against 778 + 78.
 		assertEquals("688 · exp 856", t.damage.hint.text);
 
@@ -83,7 +88,85 @@ public class SidePanelDpsTest
 		((LedgerExamples.FakeScope) unheld.scope).damage += 20;
 		final PanelSnapshot.FightTab u = SidePanelModel.fight(unheld);
 		assertTrue(names(u).toString(), names(u).contains("Not matched to an attack"));
-		assertFalse(card(u).dpsTip, card(u).dpsTip.contains(thrall));
+		assertFalse(names(u).contains("Thrall"));
+	}
+
+	/**
+	 * T-345 (Eric, 2026-12-30, at Akkha: every weapon above its expected, luck below the middle): the thrall's damage is in a
+	 * row of its own, so a weapon's row is the weapon alone, and the rows add up to the card's on both sides.
+	 */
+	@Test
+	public void theThrallHasItsOwnRow()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.akkhaWithAThrall();
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
+		assertEquals("1,043 · exp 1,095", t.damage.hint.text);
+		assertEquals(Arrays.asList("Bow of faerdhinen 704, 6.7 dps · exp 7.0", "Eye of ayak 224, 6.9 dps · exp 7.3",
+			"Eye of ayak (spec) 43, exp 46 · 2 specs", "Thrall 72, exp 75"),
+			t.damage.rows.stream().map(s -> s.name + " " + s.damage + ", " + s.sub).collect(Collectors.toList()));
+		// A thrall's spell has its picture; RuneLite has the lesser ghost's and no greater one's.
+		assertEquals(SpriteID.SPELL_RESURRECT_LESSER_GHOST, t.damage.rows.get(3).spriteId);
+		// Boss data unsure: its expected is hidden, as the weapons' is.
+		assertEquals("", SidePanelModel.damage(new LedgerRows.Numbers(LedgerRows.of(r.room)),
+			SidePanelTargetExamples.input(r), true).rows.get(3).sub);
+	}
+
+	/** Each side of the switch by its own fights' thrall. */
+	@Test
+	public void eachSideHasItsOwnThrall()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		final Fight yama = SidePanelTargetExamples.fights(r).get(0);
+		final Fight judge = SidePanelTargetExamples.fights(r).get(2);
+		yama.thrallAttack(DamageMoments.fixed(30));
+		judge.thrallAttack(DamageMoments.fixed(7));
+		SidePanelTargetExamples.thrallHit(r, yama, 28);
+		SidePanelTargetExamples.thrallHit(r, judge, 5);
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
+		assertEquals("28, exp 30", thrall(t.byTarget.get(0).damage.rows));
+		assertEquals("5, exp 7", thrall(t.byTarget.get(1).damage.rows));
+		assertEquals("33, exp 37", thrall(t));
+	}
+
+	/** The tally moves nothing the card or the log's LUCK line reads: the same splats, the thrall's told apart or not. */
+	@Test
+	public void theTallyChangesNoFigureOfTheFight()
+	{
+		final Fight[] f = new Fight[2];
+		for (int told = 0; told < 2; told++)
+		{
+			final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+			f[told] = SidePanelTargetExamples.fights(r).get(0);
+			for (int amount : new int[]{3, 1, 2})
+			{
+				f[told].thrallAttack(DamageMoments.capped(3, 3));
+				f[told].recordDamageDealt(amount, 0L, true);
+				r.plugin.attributeForTimeline(f[told], f[told].getTargetIndex(), told * amount);
+			}
+			final FightTimeline line = r.store.of(f[told]);
+			final List<FightTimeline.Attack> attacks = line.attacks();
+			final int held = attacks.stream().mapToInt(a -> a.damage).sum();
+			assertEquals(line.totalDamage - told * 6, held);
+			// The landing stays with the attack it was counted by: a blow beside the splat may have no other.
+			assertEquals(f[told].getHits(), attacks.stream().mapToInt(a -> a.hits).sum());
+		}
+		assertEquals(0, f[0].thrall);
+		assertEquals(6, f[1].thrall);
+		assertEquals(PvmPerformancePlugin.luckLine(f[0]), PvmPerformancePlugin.luckLine(f[1]));
+		assertEquals(f[0].getDamageDealt(), f[1].getDamageDealt());
+		assertEquals(f[0].getAttempts(), f[1].getAttempts());
+		assertEquals(f[0].getSumExpectedAverageHit(), f[1].getSumExpectedAverageHit(), 0);
+	}
+
+	private static String thrall(PanelSnapshot.FightTab t)
+	{
+		return thrall(t.damage.rows);
+	}
+
+	private static String thrall(List<PanelSnapshot.Source> rows)
+	{
+		return rows.stream().filter(s -> s.name.equals("Thrall")).map(s -> s.damage + ", " + s.sub)
+			.collect(Collectors.joining("; "));
 	}
 
 	private static List<String> names(PanelSnapshot.FightTab t)
