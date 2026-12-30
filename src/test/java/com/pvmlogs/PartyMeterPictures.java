@@ -207,6 +207,11 @@ public final class PartyMeterPictures
 		for (Color c : new Color[]{new Color(20, 34, 64, 200), new Color(200, 200, 200, 110)})
 		{
 			ground = c;
+			// T-347: five, and alone ahead of expected.
+			scene(out, "maiden-" + c.getBlue(), new Fight("The Maiden of Sugadinti", 8360, 1, 3500, 1_000L,
+				RaidType.THEATRE_OF_BLOOD, 1), "Scythe of vitur", PartyMeterExamples.maidenFive(), 175, 0.05);
+			scene(out, "alone-above-" + c.getBlue(), new Fight("Vardorvis", 12223, 1, 700, 1_000L, null, 0), "Emberlight", alone, 418,
+				0.597);
 			scene(out, "ground-" + c.getBlue(), new Fight("Yama", 14176, 1, 2500, 1_000L, null, 0), "Emberlight",
 				PartyMeterExamples.yamaDuo(), 1645, 0.658);
 		}

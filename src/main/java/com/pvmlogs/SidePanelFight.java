@@ -77,10 +77,11 @@ final class SidePanelFight extends JPanel implements Scrollable
 			if (c != head || last.card != null)
 			{
 				Rectangle r = c.getBounds();
-				// The shadow's steps, each a pixel wider and lower, and the border last, over them.
+				// The shadow's steps, each a pixel wider and lower and a shade lighter, and the border last, over them. Solid
+				// colours: see-through ones made a paint five times as slow (T-218's budget).
 				for (int i = 6; i > 0; i--)
 				{
-					g.setColor(i > 1 ? new Color(0, 0, 0, 30) : TRACK);
+					g.setColor(i > 1 ? new Color(0x10101 * (11 + 4 * i)) : TRACK);
 					g.fillRect(r.x - i, r.y - 1, r.width + 2 * i, r.height + 1 + i);
 				}
 			}
