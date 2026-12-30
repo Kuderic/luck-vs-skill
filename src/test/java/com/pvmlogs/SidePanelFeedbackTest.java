@@ -3,9 +3,10 @@ package com.pvmlogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import java.awt.BorderLayout;
 import java.awt.Container;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,16 +16,12 @@ import javax.swing.JButton;
 import org.junit.Test;
 
 /**
- * T-349 (Eric, 2026-12-30: "Let's move Tools somewhere less visible, maybe to the bottom of the side panel?"): the footer,
- * in every state (#295, T-238: Save log is there at any time), and Tools nowhere.
+ * T-353 (Eric, 2026-12-30: "Let's move the Looks wrong? section from the bottom to instead be below the weapon row like it
+ * was before, but don't put it in a subsection box"): the line and its two buttons after the last card, in every state
+ * (#295, T-238: Save log is there at any time), and nothing at the sidebar's bottom.
  */
-public class SidePanelFooterTest
+public class SidePanelFeedbackTest
 {
-	private static Container footer(PvmPerformancePanel p)
-	{
-		return (Container) ((BorderLayout) p.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
-	}
-
 	private static List<JButton> buttons(Container c)
 	{
 		return SidePanelProbe.components(c).stream().filter(k -> k instanceof JButton).map(k -> (JButton) k)
@@ -32,39 +29,53 @@ public class SidePanelFooterTest
 	}
 
 	@Test
-	public void inEveryStateWithToolsNowhere()
+	public void lastInEveryStateAndNothingAtTheSidebarsBottom()
 	{
 		for (Map.Entry<String, PanelSnapshot> e : SidePanelProbe.states().entrySet())
 		{
 			final PvmPerformancePanel p = SidePanelProbe.panel(e.getValue());
-			final List<JButton> b = buttons(footer(p));
+			final SidePanelFight tab = p.fightTab;
+			assertSame(e.getKey(), tab.feedback, tab.getComponent(tab.getComponentCount() - 1));
+			final List<JButton> b = buttons(tab.feedback);
 			assertEquals(e.getKey(), Arrays.asList("Save log", "GitHub"),
 				b.stream().map(JButton::getText).collect(Collectors.toList()));
 			assertEquals(SidePanelFight.SAVE_TIP, Tips.plain(b.get(0).getToolTipText()));
 			// A link's hover is its address.
 			assertEquals("https://github.com/Kuderic/luck-vs-skill/issues/new/choose", Tips.plain(b.get(1).getToolTipText()));
 			final List<String> drawn = SidePanelProbe.drawn(p);
+			assertEquals(e.getKey(), 1, SidePanelProbe.components(p).stream().filter(k -> k instanceof SidePanelFold.Words
+				&& ((SidePanelFold.Words) k).text.equals("Looks wrong? Save a log and tell us.")).count());
 			assertFalse(e.getKey(), drawn.contains("Tools"));
 			// Among the cards only the warning box has a button, its own.
-			assertEquals(e.getKey(), e.getValue().fight.warning == null ? 0 : 1, buttons(p.fightTab).size());
+			assertEquals(e.getKey(), e.getValue().fight.warning == null ? 2 : 3, buttons(tab).size());
+			// The cards' scroll pane is all the sidebar has.
+			assertEquals(e.getKey(), 1, p.getComponentCount());
 		}
 	}
 
-	/** At the panel's end in a short sidebar and a tall one: the cards scroll, the footer doesn't, and its line is on one line. */
+	/** After an update that builds the cards again, once; and right under the last card, on the panel's own ground, with no border or shadow. */
 	@Test
-	public void itStaysAtTheBottom()
+	public void itIsNoCard()
 	{
-		for (int height : new int[]{300, 900})
+		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelExamples.empty());
+		p.apply(new PanelSnapshot(SidePanelModel.fight(SidePanelTargetExamples.input(SidePanelTargetExamples.meleeAndBurn()))));
+		final SidePanelFight tab = p.fightTab;
+		final BufferedImage img = SidePanelProbe.draw(tab, 1);
+		assertEquals(3, tab.getComponentCount());
+		final int under = tab.damage.getY() + tab.damage.getHeight();
+		assertEquals(under + SidePanelStyle.BLOCK_GAP, tab.feedback.getY());
+		final int ground = SidePanelStyle.PANEL.getRGB();
+		final SidePanelFold.Words line = SidePanelProbe.find(tab.feedback, SidePanelFold.Words.class);
+		assertEquals(SidePanelStyle.MUTED, line.colour);
+		// Down both sides of it, and between its line and its buttons, nothing is drawn.
+		for (int y = tab.feedback.getY() + 1; y < tab.getHeight(); y++)
 		{
-			final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelTargetExamples.input(
-				SidePanelTargetExamples.meleeAndBurn()));
-			SidePanelProbe.whole(p, height, 1);
-			final Container f = footer(p);
-			assertEquals(height, f.getY() + f.getHeight());
-			assertEquals(p.getWidth(), f.getWidth());
-			final SidePanelFold.Words line = SidePanelProbe.find(f, SidePanelFold.Words.class);
-			assertEquals(1, line.lines(line.getWidth()).size());
-			assertEquals(SidePanelStyle.MUTED, line.colour);
+			assertEquals(ground, img.getRGB(tab.feedback.getX() - 2, y));
+			assertEquals(ground, img.getRGB(tab.feedback.getX() + tab.feedback.getWidth() + 1, y));
+		}
+		for (int x = 0; x < SidePanelProbe.SIDEBAR - SidePanelProbe.SCROLLBAR; x++)
+		{
+			assertEquals(ground, img.getRGB(x, tab.feedback.getY() + line.getHeight() + 2));
 		}
 	}
 
@@ -73,7 +84,7 @@ public class SidePanelFooterTest
 	public void saveLogsHoverSaysNoNamesAreSaved()
 	{
 		final PvmPerformancePanel p = SidePanelProbe.panel(SidePanelExamples.unsure());
-		for (JButton b : Arrays.asList(buttons(footer(p)).get(0), buttons(p.fightTab).get(0)))
+		for (JButton b : Arrays.asList(buttons(p.fightTab.feedback).get(0), buttons(p.fightTab).get(0)))
 		{
 			assertTrue(b.getText(), Tips.plain(b.getToolTipText()).endsWith("No names or personal information are saved in it."));
 		}
@@ -90,14 +101,14 @@ public class SidePanelFooterTest
 		assertTrue(p.fightTab.getWidth() <= p.getWidth());
 	}
 
-	/** Save log saves, from the footer and from the warning box. */
+	/** Save log saves, from under the cards and from the warning box. */
 	@Test
 	public void saveLogSaves()
 	{
 		final List<String> saved = new ArrayList<>();
 		final SidePanelFight tab = new SidePanelFight(() -> saved.add("saved"), null);
 		tab.apply(SidePanelModel.fight(SidePanelExamples.unsure()));
-		buttons(tab.footer()).get(0).doClick();
+		buttons(tab.feedback).get(0).doClick();
 		buttons(tab).get(0).doClick();
 		assertEquals(Arrays.asList("saved", "saved"), saved);
 	}
@@ -115,7 +126,6 @@ public class SidePanelFooterTest
 		}
 		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab;
 		assertNull(tab.damage.getToolTipText());
-		// The share bar, over the weapon rows with a box of their own (T-350).
-		assertNull(tab.rows.getToolTipText(new java.awt.event.MouseEvent(tab.rows, 0, 0, 0, 90, 8, 0, false)));
+		assertNull(tab.rows.getToolTipText());
 	}
 }

@@ -13,7 +13,10 @@ final class PartyShare
 	{
 	}
 
-	/** At most one live update every this many ticks (T-046's rate; RuneLite asks plugins not to strain its party servers). */
+	/**
+	 * While no hit of yours lands, a live update every this many ticks (T-046's rate; RuneLite asks plugins not to strain its
+	 * party servers). T-353: a hit sends one on its tick ({@link #due(int, int, boolean)}).
+	 */
 	static final int INTERVAL_TICKS = 5;
 
 	/**
@@ -54,6 +57,12 @@ final class PartyShare
 	static boolean due(int tick, int lastSent)
 	{
 		return lastSent == Integer.MIN_VALUE || tick - lastSent >= INTERVAL_TICKS || tick < lastSent;
+	}
+
+	/** T-353: the same, or a hit counted since the last one ({@code hit}): on its tick, two ticks after the last at soonest. */
+	static boolean due(int tick, int lastSent, boolean hit)
+	{
+		return due(tick, lastSent) || hit && tick - lastSent > 1;
 	}
 
 	/**

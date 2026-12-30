@@ -89,7 +89,7 @@ final class SidePanelProbe
 		return img;
 	}
 
-	/** T-349: the whole panel in a sidebar this high, its cards scrolling over the footer, as RuneLite lays it out. */
+	/** T-349: the whole panel in a sidebar this high, its cards scrolling, as RuneLite lays it out. */
 	static BufferedImage whole(PvmPerformancePanel p, int height, double scale)
 	{
 		for (int i = 0; i < 2; i++)

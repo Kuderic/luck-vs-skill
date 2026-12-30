@@ -62,7 +62,8 @@ public class SidePanelAlignmentTest
 		for (double p : new double[]{0.20, 0.245, Double.NaN})
 		{
 			c.luckP = p;
-			c.luckWord = PanelSnapshot.Text.small("not random", SidePanelStyle.MUTED);
+			c.luckWord = Double.isNaN(p) ? PanelSnapshot.Text.small("not random", SidePanelStyle.MUTED)
+				: PanelSnapshot.Text.title(LedgerRows.band(p), SidePanelStyle.LUCK);
 			final List<String> drawn = SidePanelProbe.drawn(SidePanelProbe.panel(new PanelSnapshot(t))
 				.fightTab.head);
 			final String at = drawn.toString();

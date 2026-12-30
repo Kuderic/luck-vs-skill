@@ -95,7 +95,6 @@ class PvmPerformancePanel extends PluginPanel
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.getViewport().setBackground(PANEL);
 		add(scroll, BorderLayout.CENTER);
-		add(fightTab.footer(), BorderLayout.SOUTH);
 		// Until the first snapshot arrives: the empty state, so the tab is never blank.
 		apply(new PanelSnapshot(SidePanelModel.fight(new SidePanelModel.Input())));
 	}
@@ -336,7 +335,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * while the side panel's copy is read on, its card being still this fight's. T-329: the side panel's copy is read
 	 * whether it's open or the meter is on, and kept as it was at those 10 seconds, so a member's next kill of the same
 	 * boss doesn't change it. Asked each tick, read again only when a member's update
-	 * came in, the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
+	 * came in, a hit of yours was counted (T-353), the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
 	 */
 	PartyTab table()
 	{
@@ -369,7 +368,7 @@ class PvmPerformancePanel extends PluginPanel
 		if (!over || at != leftAt || room != seenRoom)
 		{
 			party = tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
-				SidePanelFight.target), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
+				SidePanelFight.target, samples(room)), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
 		}
 		return config.overlayParty() && at != leftAt ? party : null;
 	}

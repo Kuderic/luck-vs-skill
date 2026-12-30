@@ -525,6 +525,8 @@ public class PvmPerformancePlugin extends Plugin
 	private Encounter partyRoom;
 	private boolean partyRoomEndSent;
 	private int partyLastSent = NEVER;
+	// T-353: the room's hits of yours the last update had.
+	private int partyHits;
 	private boolean partyEcho;
 	private volatile boolean partyEchoSeen;
 	private int partySent;
@@ -3793,8 +3795,8 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	/**
 	 * T-124: the player's own figures to the party, once a tick at most: a live
-	 * update every {@link PartyShare#INTERVAL_TICKS} ticks while a fight in a
-	 * boss's room runs, and the room's summary once it has ended. Only in a
+	 * update every {@link PartyShare#INTERVAL_TICKS} ticks, and as a hit of
+	 * yours is counted (T-353), while a fight in a boss's room runs, and the room's summary once it has ended. Only in a
 	 * party and with the setting on.
 	 */
 	private void shareWithParty()
@@ -3811,7 +3813,7 @@ public class PvmPerformancePlugin extends Plugin
 		final Encounter room = currentEncounter;
 		final int tick = tick();
 		if (room == null || room.isEnded() || !room.hasAttempts() || current == null
-			|| current.isEnded() || !PartyShare.due(tick, partyLastSent))
+			|| current.isEnded() || !PartyShare.due(tick, partyLastSent, PvmPerformancePanel.samples(room) != partyHits))
 		{
 			return;
 		}
@@ -3821,6 +3823,7 @@ public class PvmPerformancePlugin extends Plugin
 			partyRoomEndSent = false;
 		}
 		partyLastSent = tick;
+		partyHits = PvmPerformancePanel.samples(room);
 		sendToParty(PartyShare.build(LuckVsSkillUpdate.LIVE, room, roomAttacks(room), raidNumber(room)));
 	}
 

@@ -30,7 +30,7 @@ import net.runelite.client.party.messages.PartyMemberMessage;
 public final class LuckVsSkillUpdate extends PartyMemberMessage
 {
 	static final int VERSION = 1;
-	/** {@link #k}: a running room's figures, at most every {@link PartyShare#INTERVAL_TICKS} ticks. */
+	/** {@link #k}: a running room's figures, as a hit is counted, else every {@link PartyShare#INTERVAL_TICKS} ticks (T-353). */
 	static final int LIVE = 0;
 	/** {@link #k}: a room's summary as it ended. */
 	static final int ROOM_END = 1;
