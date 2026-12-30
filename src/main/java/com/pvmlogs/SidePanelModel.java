@@ -11,7 +11,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -511,6 +510,18 @@ final class SidePanelModel
 		List<WeaponRow> weapons = in.weaponRows != null ? in.weaponRows : SidePanelWeaponRows.rows(in.view);
 		int whole = whole(n, in);
 		List<Source> rows = new ArrayList<>(weapons.size() + 4);
+		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
+		{
+			String kind = e.getKey();
+			int damage = e.getValue();
+			if (damage > 0)
+			{
+				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
+					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
+					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1,
+					Integer.parseInt(SidePanelStyle.WORDS.getProperty("sprite." + kind, "-1"))));
+			}
+		}
 		if (!weapons.isEmpty())
 		{
 			// T-306: a style's colour for its first weapon, a step darker for each one after, in the order first used (the
@@ -524,13 +535,17 @@ final class SidePanelModel
 					shades.put(w.name, shades.merge(w.style, styleColour(w), (a, b) -> a.darker()));
 				}
 			}
+			weapons.sort((a, b) -> b.damage - a.damage);
+			// T-346: weapons by damage, then the thrall and each kind of damage over time in a fixed order, so they're
+			// found in the same place every kill; what no attack holds last.
+			int at = 0;
 			int held = 0;
 			double heldExpected = 0;
 			for (WeaponRow w : weapons)
 			{
 				held += w.damage;
 				heldExpected += w.expected;
-				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning,
+				rows.add(at++, weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning,
 					shades.getOrDefault(w.name, styleColour(w))));
 			}
 			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
@@ -541,7 +556,7 @@ final class SidePanelModel
 			// 1270 is RuneLite's SPELL_RESURRECT_LESSER_GHOST: it has no greater one.
 			if (in.thrall > 0 || unmatched == 0 && unmatchedExpected >= 0.5)
 			{
-				rows.add(new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
+				rows.add(at, new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
 					number(in.thrall), (double) in.thrall / Math.max(1, whole), LUCK, -1, 1270));
 			}
 			if (unmatched != 0)
@@ -552,24 +567,10 @@ final class SidePanelModel
 					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1));
 			}
 		}
-		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
-		{
-			String kind = e.getKey();
-			int damage = e.getValue();
-			if (damage > 0)
-			{
-				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
-					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
-					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1,
-					Integer.parseInt(SidePanelStyle.WORDS.getProperty("sprite." + kind, "-1"))));
-			}
-		}
 		if (rows.isEmpty())
 		{
 			return null;
 		}
-		// T-346: by damage whatever dealt it, as added where equal; what no attack holds (the one row of its colour) last.
-		rows.sort(Comparator.comparingDouble(r -> r.colour == UNSCORED ? 1 : -r.shareFraction));
 		String all = number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName : "");
 		if (warning || n.expected <= 0)
 		{

@@ -29,8 +29,8 @@ public class SidePanelModelTest
 		assertEquals("700 HP · solo · 3:31 pm", t.card.sub);
 		assertEquals("2:16", t.card.clock);
 		assertEquals("-14 s", t.card.luckTime);
-		assertEquals("Burn", t.damage.rows.get(1).name);
-		assertEquals("80", t.damage.rows.get(1).damage);
+		assertEquals("Burn", t.damage.rows.get(2).name);
+		assertEquals("80", t.damage.rows.get(2).damage);
 		// T-134: the DPS counts the burn; its hover keeps the weapon's alone.
 		assertTrue(t.card.dpsTip, t.card.dpsTip.contains("weapon 5.0, burn 0.6"));
 	}
