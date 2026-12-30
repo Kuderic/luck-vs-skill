@@ -38,23 +38,25 @@ public class DamageRowsTest
 		return d.rows.stream().map(s -> s.name + " " + s.damage).collect(Collectors.toList());
 	}
 
-	/** Eric, 2026-12-30: "I think thrall and burn / poison / status effects should go at the bottom after weapons". */
+	/**
+	 * Eric, 2026-12-30: "I think thrall and burn / poison / status effects should go at the bottom after weapons", and
+	 * "poison should be below venom since it did less damage".
+	 */
 	@Test
-	public void weaponsByDamageThenTheRestInAFixedOrder()
+	public void weaponsByDamageThenTheRestByDamage()
 	{
 		final PanelSnapshot.Sources burn = damage(SidePanelTargetExamples.meleeAndBurn());
 		assertEquals(Arrays.asList("Emberlight 472", "Soulreaper axe 111", "Burning claws (spec) 59", "Burn 138"),
 			withDamage(burn));
-		// Poison before venom though venom did more: the same place every kill.
 		final PanelSnapshot.Sources venom = damage(SidePanelTargetExamples.rangedPoisonAndVenom());
-		assertEquals(Arrays.asList("Toxic blowpipe 352", "Bow of faerdhinen 78", "Poison 41", "Venom 96"),
+		assertEquals(Arrays.asList("Toxic blowpipe 352", "Bow of faerdhinen 78", "Venom 96", "Poison 41"),
 			withDamage(venom));
-		// The thrall between the weapons, a small special included, and the burn.
+		// The thrall under the weapons, a small special included, and under a burn that did more.
 		final SidePanelTargetExamples.Room akkha = SidePanelTargetExamples.akkhaWithAThrall();
 		SidePanelTargetExamples.fights(akkha).get(0).recordDotDamage(300, HitsplatID.BURN);
 		final PanelSnapshot.Sources thrall = damage(akkha);
-		assertEquals(Arrays.asList("Bow of faerdhinen 704", "Eye of ayak 224", "Eye of ayak (spec) 43", "Thrall 72",
-			"Burn 300"), withDamage(thrall));
+		assertEquals(Arrays.asList("Bow of faerdhinen 704", "Eye of ayak 224", "Eye of ayak (spec) 43", "Burn 300",
+			"Thrall 72"), withDamage(thrall));
 		for (PanelSnapshot.Sources d : new PanelSnapshot.Sources[]{burn, venom, thrall})
 		{
 			// They still add up to all of it, and the bar over them has their order.
@@ -102,8 +104,8 @@ public class DamageRowsTest
 	{
 		final List<PanelSnapshot.Source> venom = damage(SidePanelTargetExamples.rangedPoisonAndVenom()).rows;
 		assertEquals(SpriteID.Hitmark.BURN_DAMAGE, damage(SidePanelTargetExamples.meleeAndBurn()).rows.get(3).spriteId);
-		assertEquals(SpriteID.Hitmark.HITSPLAT_DARK_GREEN_VENOM, venom.get(3).spriteId);
-		assertEquals(SpriteID.Hitmark.HITSPLAT_GREEN_POISON, venom.get(2).spriteId);
+		assertEquals(SpriteID.Hitmark.HITSPLAT_DARK_GREEN_VENOM, venom.get(2).spriteId);
+		assertEquals(SpriteID.Hitmark.HITSPLAT_GREEN_POISON, venom.get(3).spriteId);
 		// What has no hitsplat of its own keeps the square.
 		final SidePanelModel.Input in = SidePanelExamples.burn(SidePanelExamples.dead(), 80);
 		in.scoredDotByKind = null;
