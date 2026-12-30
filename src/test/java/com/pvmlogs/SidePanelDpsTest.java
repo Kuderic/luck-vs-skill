@@ -8,8 +8,10 @@ import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.Test;
 
 /**
@@ -59,8 +61,8 @@ public class SidePanelDpsTest
 
 	/**
 	 * Eric, 2026-12-10: "Not matched to an attack · 0 · average 78 · 0%" on a Yama kill. T-258's thrall expected is no
-	 * weapon's, and its splats are in the weapons' rows, so expected with no damage gets no row: the DPS line's hover
-	 * says expected counts the thrall. Damage no attack holds still gets its row.
+	 * weapon's, and its splats are in the weapons' rows, so expected with no damage gets no row of its own (T-344: the
+	 * weapons share it): the DPS line's hover says expected counts the thrall. Damage no attack holds still gets its row.
 	 */
 	@Test
 	public void theThrallsExpectedAloneShowsNoRowAndTheHoverSaysSo()
@@ -84,6 +86,63 @@ public class SidePanelDpsTest
 		final PanelSnapshot.FightTab u = SidePanelModel.fight(unheld);
 		assertTrue(names(u).toString(), names(u).contains("Not matched to an attack"));
 		assertFalse(card(u).dpsTip, card(u).dpsTip.contains(thrall));
+	}
+
+	/**
+	 * T-344 (Eric, 2026-12-30, at Akkha: every weapon above its expected, luck below the middle): a thrall's damage is in the
+	 * rows, so its expected is shared among them by the time on each, and they add up to the card's.
+	 */
+	@Test
+	public void theThrallsExpectedIsSharedAmongTheWeapons()
+	{
+		final SidePanelModel.Input in = SidePanelTargetExamples.input(SidePanelTargetExamples.akkhaWithAThrall());
+		in.weaponRows = SidePanelWeaponRows.rows(in.view);
+		// Without the share, each of them reads above expected, and they are the thrall's 75 short of the card's 1,095.
+		for (SidePanelModel.WeaponRow w : in.weaponRows)
+		{
+			assertTrue(w.name, w.special || w.damage > w.expected);
+		}
+		assertEquals(1020, expected(in), 0.01);
+		final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
+		assertEquals("1,043 · exp 1,095", t.damage.hint.text);
+		assertEquals(1095, expected(in), 0.01);
+		// 75 over 176 ticks with the bow, 54 with the staff and 10 on its specials.
+		assertEquals(Arrays.asList("7.2 dps · exp 7.5", "7.4 dps · exp 7.8", "exp 49 · 2 specs"),
+			t.damage.rows.stream().map(s -> s.sub).collect(Collectors.toList()));
+	}
+
+	/** Each side of the switch by its own fights' thrall. Damage no attack holds takes the expected as before: no share. */
+	@Test
+	public void eachSidesRowsAddUpToItsOwnExpected()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.yama();
+		SidePanelTargetExamples.fights(r).get(0).thrallAttack(DamageMoments.fixed(30));
+		SidePanelTargetExamples.fights(r).get(2).thrallAttack(DamageMoments.fixed(7));
+		final SidePanelModel.Input in = SidePanelTargetExamples.input(r);
+		final double[] own = new double[3];
+		final SidePanelModel.Input[] sides = {in.bossOnly, in.addsOnly, in};
+		for (int i = 0; i < 3; i++)
+		{
+			sides[i].weaponRows = SidePanelWeaponRows.rows(sides[i].view);
+			own[i] = expected(sides[i]);
+		}
+		SidePanelModel.fight(in);
+		assertEquals(own[0] + 30, expected(in.bossOnly), 0.01);
+		assertEquals(own[1] + 7, expected(in.addsOnly), 0.01);
+		assertEquals(own[2] + 37, expected(in), 0.01);
+
+		final SidePanelModel.Input unheld = SidePanelExamples.dead();
+		unheld.weaponRows = SidePanelWeaponRows.rows(unheld.view);
+		final double before = expected(unheld);
+		((LedgerExamples.FakeScope) unheld.scope).damage += 20;
+		((LedgerExamples.FakeScope) unheld.scope).expectedDamage += 78;
+		SidePanelModel.fight(unheld);
+		assertEquals(before, expected(unheld), 0);
+	}
+
+	private static double expected(SidePanelModel.Input in)
+	{
+		return in.weaponRows.stream().mapToDouble(w -> w.expected).sum();
 	}
 
 	private static List<String> names(PanelSnapshot.FightTab t)

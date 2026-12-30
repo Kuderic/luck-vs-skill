@@ -131,6 +131,29 @@ final class SidePanelTargetExamples
 				FightTimeline.Style.MELEE, 5, SidePanelTimelineExamples.hits(14, 45, 0, 36, 52, 21), 27.5, 61, 0.62, 0)));
 	}
 
+	/**
+	 * T-344, shaped on Eric's Akkha (2026-12-30): 1,043 dealt of 1,095 expected, 75 of it a thrall's 50 attacks, with the
+	 * bow, the staff and its special each above the expected of their own attacks. The hits are made up.
+	 */
+	static Room akkhaWithAThrall()
+	{
+		final FightTimeline.Style magic = FightTimeline.Style.MAGIC;
+		final Room r = room("Akkha", new Leg("Akkha", NpcID.AKKHA_MELEE, 1,
+			weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, FightTimeline.Style.RANGED, 4,
+				SidePanelTimelineExamples.hits(40, 0, 31, 22, 0, 14, 35, 9, 27, 0, 34), 16.75, 41, 0.8, 0),
+			weapon("Bow of faerdhinen", ItemID.BOW_OF_FAERDHINEN, FightTimeline.Style.RANGED, 4,
+				new int[]{18, 0, 33, 19}, 16.75, 41, 0.8, 0),
+			new SidePanelTimelineExamples.Stretch("Eye of ayak", ItemID.EYE_OF_AYAK, magic, true, 5, new int[]{45, 0}, 23,
+				57, 0.8, 0),
+			weapon("Eye of ayak", ItemID.EYE_OF_AYAK, magic, 3,
+				SidePanelTimelineExamples.hits(18, 0, 21, 11, 27, 0, 16, 8, 19, 18), 237 / 18., 38, 0.7, 0)));
+		for (int i = 0; i < 50; i++)
+		{
+			fights(r).get(0).thrallAttack(DamageMoments.capped(3, 3));
+		}
+		return r;
+	}
+
 	/** The Sire: Emberlight on him in his forms, the respiratory systems (not scored) between. */
 	static Room sire()
 	{

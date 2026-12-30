@@ -513,27 +513,31 @@ final class SidePanelModel
 			// list's, before the sort). Ordinary attacks only, so opening with another weapon's special doesn't move the
 			// main one off its colour.
 			Map<Object, Color> shades = new LinkedHashMap<>();
+			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
+			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
+			int unmatched = Math.max(0, n.damage);
+			double unmatchedExpected = Math.max(0, n.expected);
+			int ticks = 0;
 			for (WeaponRow w : weapons)
 			{
+				unmatched -= w.damage;
+				unmatchedExpected -= w.expected;
+				ticks += w.ticks;
 				if (!w.special)
 				{
 					shades.put(w.name, shades.merge(w.style, styleColour(w), (a, b) -> a.darker()));
 				}
 			}
 			weapons.sort((a, b) -> b.damage - a.damage);
-			int held = 0;
-			double heldExpected = 0;
+			// T-258: expected with no damage is the thrall's, whose splats are in the weapons' rows. T-344: so each row takes
+			// a share, by the time on it, and the rows' expected add up to the card's.
+			double share = unmatched == 0 && unmatchedExpected >= 0.5 ? unmatchedExpected / Math.max(1, ticks) : 0;
 			for (WeaponRow w : weapons)
 			{
-				held += w.damage;
-				heldExpected += w.expected;
+				w.expected += share * w.ticks;
 				rows.add(weapon(w, whole <= 0 ? 0 : (double) Math.max(0, w.damage) / whole, warning,
 					shades.getOrDefault(w.name, styleColour(w))));
 			}
-			// What no attack holds: damage waiting for its attack's booking, or from a fight the timeline didn't record.
-			// T-076: measured against the scope's expected as thrown (T-254: which the scope's expected now is).
-			int unmatched = Math.max(0, n.damage) - held;
-			double unmatchedExpected = Math.max(0, n.expected) - heldExpected;
 			if (unmatched != 0)
 			{
 				rows.add(new Source("Not matched to an attack", warning ? "weapon damage"
@@ -541,8 +545,7 @@ final class SidePanelModel
 					: Collections.singletonList("weapon damage"), number(unmatched), whole <= 0 ? 0
 					: (double) Math.max(0, unmatched) / whole, UNSCORED, -1, -1));
 			}
-			// T-258: expected with no damage is the thrall's (its splats are in the weapons' rows): no row, a word.
-			else if (card != null && unmatchedExpected >= 0.5)
+			else if (card != null && share > 0)
 			{
 				card.dpsTip = tipLines(card.dpsTip, w("thrallExpected"));
 			}
