@@ -79,10 +79,6 @@ public class SidePanelLuckStrengthTest
 		assertEquals("average", SidePanelModel.luckText(0.75));
 		assertEquals("top 25%", SidePanelModel.luckText(0.7501));
 		assertEquals("top 0.1%", SidePanelModel.luckText(0.9999));
-		// T-332: the sentence on the card's hover counts as finely as the word.
-		assertEquals("Top 0.4%: 996 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0.996));
-		assertEquals("Bottom 0.1%: 1 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0));
-		assertEquals("Top 1%: 99 in 100 rolls of these attacks dealt less.", SidePanelModel.luckSentence(0.99));
 	}
 
 	@Test
@@ -117,18 +113,4 @@ public class SidePanelLuckStrengthTest
 		System.out.println(said);
 	}
 
-	@Test
-	public void theTooltipsWords()
-	{
-		// T-201: the band explained once, then the damage against average and the seconds.
-		// T-276: one line each at the tooltip's 56-character wrap.
-		assertEquals("Top 4%: 96 in 100 rolls of these attacks dealt less.<br>Dealt 112% of expected, 9 s faster.",
-			SidePanelModel.luckWords(0.96, 1120, 1000, 9));
-		assertEquals("Bottom 9%: 9 in 100 rolls of these attacks dealt less.<br>Dealt 88% of expected, 14 s slower.",
-			SidePanelModel.luckWords(0.09, 880, 1000, -14));
-		assertEquals("Average: 50 in 100 rolls of these attacks dealt less.<br>Dealt 101% of expected, 1 s faster.",
-			SidePanelModel.luckWords(0.5, 1010, 1000, 1));
-		// The top is 0.1%, not 0%; the parts not known are left out.
-		assertEquals("Top 0.1%: 999 in 1000 rolls of these attacks dealt less.", SidePanelModel.luckWords(1.0, 0, 0, Double.NaN));
-	}
 }

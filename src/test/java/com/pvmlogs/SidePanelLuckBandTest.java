@@ -78,7 +78,7 @@ public class SidePanelLuckBandTest
 		final List<String> tips = new ArrayList<>();
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
-			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s).fightTab));
+			tips.addAll(SidePanelProbe.tips(SidePanelProbe.panel(s)));
 		}
 		assertTrue(tips.size() > 20);
 		for (String t : tips)
@@ -180,8 +180,8 @@ public class SidePanelLuckBandTest
 		for (PanelSnapshot s : SidePanelProbe.states().values())
 		{
 			final PvmPerformancePanel p = SidePanelProbe.panel(s);
-			out.addAll(SidePanelProbe.drawn(p.fightTab));
-			out.addAll(SidePanelProbe.tips(p.fightTab));
+			out.addAll(SidePanelProbe.drawn(p));
+			out.addAll(SidePanelProbe.tips(p));
 		}
 		out.removeIf(s -> s == null);
 		return out;

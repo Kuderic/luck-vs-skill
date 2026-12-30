@@ -37,8 +37,6 @@ final class SidePanelModel
 	static final String WHOLE_KILL = w("wholeKill");
 	/** T-132: the card's label in a RuneLite party. */
 	static final String PARTY = "party";
-	/** T-199: the sign rule, said on the hovers of every signed time. */
-	static final String SIGN_RULE = w("signRule");
 	/** T-276: a special's row name ends so. */
 	static final String SPEC = " (spec)";
 
@@ -290,7 +288,7 @@ final class SidePanelModel
 			+ WHOLE_KILL, w("noneScored", p.scoredName)) : new TargetView(label, damage(n, p, warning),
 			number(whole(n, p)) + " on the " + p.scoredName + " over " + time + ". " + WHOLE_KILL, null);
 		v.card = figures(new KillCard(room.live, room.boss, room.tint, room.icon, room.sub, room.subShort, room.corner,
-			time), p, n, warning, "the time on the " + p.scoredName);
+			time), p, n, warning);
 		v.card.what = label;
 		return v;
 	}
@@ -314,46 +312,6 @@ final class SidePanelModel
 	{
 		return percentile < LOW_QUARTILE ? LUCK_DIM : percentile > HIGH_QUARTILE
 			? LUCK_BRIGHT : LUCK;
-	}
-
-	/** T-201: the band explained once: {@code Top 19%: 81 in 100 rolls of these attacks dealt less.} T-332: under 1%, in 1000. */
-	static String luckSentence(double percentile)
-	{
-		String band = luckText(percentile);
-		int of = band.contains(".") ? 1000 : 100;
-		return w("luckSentence", Character.toUpperCase(band.charAt(0)) + band.substring(1), Math.max(1, Math.min(of - 1,
-			Math.round(of * percentile))), of);
-	}
-
-	/** T-194, T-201: luck's tooltip lines: the band explained, then {@code Dealt 112% of expected, 9 s faster.} */
-	static String luckWords(double percentile, double damage, double expected, double luckSeconds)
-	{
-		List<String> parts = new ArrayList<>(2);
-		if (expected > 0)
-		{
-			parts.add("dealt " + Math.round(100 * damage / expected) + "% of expected");
-		}
-		if (!Double.isNaN(luckSeconds))
-		{
-			parts.add(fasterOrSlower(luckSeconds));
-		}
-		String rest = String.join(", ", parts);
-		return tipLines(luckSentence(percentile), rest.isEmpty() ? null : Character.toUpperCase(rest.charAt(0))
-			+ rest.substring(1) + ".");
-	}
-
-	/** T-199: a tooltip's lines joined by {@code <br>}, leaving out any that's null or empty. */
-	static String tipLines(String... lines)
-	{
-		StringBuilder out = new StringBuilder();
-		for (String l : lines)
-		{
-			if (l != null && !l.trim().isEmpty() && !"null".equals(l))
-			{
-				out.append(out.length() > 0 ? "<br>" : "").append(l);
-			}
-		}
-		return out.length() == 0 ? null : out.toString();
 	}
 
 	/** T-198: luck's time on the card: {@code +10 s} when it saved time, {@code -9 s} when it cost some. */
@@ -402,14 +360,13 @@ final class SidePanelModel
 		int rgb = in.raidType != null ? BossColours.of(in.raidType) : BossColours.of(in.name);
 		return figures(new KillCard(live, in.name, new Color(rgb < 0 ? BossColours.ACCENT
 			: rgb), icon, String.join(DOT, sub), shorter, live ? "live" : in.kc > 0 ? "kill " + number(in.kc)
-			: "", clock), in, n, warning, null);
+			: "", clock), in, n, warning);
 	}
 
 	/**
-	 * The card's figures: the DPS line and luck, for {@code in}'s fights. T-294: {@code over} names a side of the
-	 * switch's fights ({@code the time on the boss}); null for the whole kill.
+	 * The card's figures: the DPS line and luck, for {@code in}'s fights: the whole kill's, or a side's of the switch (T-294).
 	 */
-	static KillCard figures(KillCard c, Input in, Numbers n, boolean warning, String over)
+	static KillCard figures(KillCard c, Input in, Numbers n, boolean warning)
 	{
 		boolean live = c.live;
 		// T-200: DPS over the time every landed attack's whole cooldown takes, so the first hits read the gear's rate.
@@ -419,19 +376,12 @@ final class SidePanelModel
 		boolean none = n.scoredClock <= 0 || seconds <= 0;
 		c.dps = none ? null : oneDecimal((n.damage + n.other) / seconds);
 		c.expDps = none || warning || n.expected <= 0 ? null : oneDecimal((n.expected + n.other) / seconds);
-		// T-286: the expected line says how expected is worked out.
-		c.dpsTip = tipLines(c.dps == null ? w("noDps") : null, none ? null : dpsParts(n, in, seconds), c.expDps == null
-			? null : w("expDps", c.expDps) + "<br>" + w("expectedHow"), c.dps == null ? null : w("perSecond", over == null
-			? "the whole kill" : over), warning
-			? w("unsureExpected") : null);
 		if (warning)
 		{
 			c.luckWord = Text.small("unsure", MUTED);
-			c.luckTip = w("unsureLuck");
 			return c;
 		}
 		boolean spread = !Double.isNaN(n.percentile);
-		String covers = n.flat ? w("notRandom") : covers(over);
 		c.luckP = n.percentile;
 		if (!spread)
 		{
@@ -441,8 +391,7 @@ final class SidePanelModel
 		{
 			// T-198, T-276, T-277: luck so far as the finished card reads it, "top 5%", from the fifth attack; before it
 			// (one hit swings it by tens of points) "calculating", the bar with no marker.
-			boolean soon = in.scope.attacksMade() < 5;
-			if (soon)
+			if (in.scope.attacksMade() < 5)
 			{
 				c.luckWord = Text.small("calculating", MUTED);
 				c.luckP = Double.NaN;
@@ -451,51 +400,12 @@ final class SidePanelModel
 			{
 				c.luckWord = Text.title(luckText(n.percentile), luckInk(n.percentile));
 			}
-			c.luckTip = (n.expected > 0 ? w("dealtSoFar", number(n.damage), number(Math.round(n.expected))) : "")
-				+ (soon ? w("luckSoon") : covers);
-			return c;
 		}
-		List<String> tip = new ArrayList<>(4);
-		if (spread)
+		else if (!Double.isNaN(n.luck))
 		{
-			c.luckWords = luckWords(n.percentile, n.damage, n.expected, n.luck);
-			tip.add(c.luckWords);
-		}
-		if (!Double.isNaN(n.luck))
-		{
-			// T-276: the dealt-against-expected line above says it; four lines in all.
 			c.luckTime = luckTime(n.luck);
-			tip.add(SIGN_RULE);
 		}
-		// T-286: what it covers.
-		tip.add(covers);
-		c.luckTip = String.join("<br>", tip);
 		return c;
-	}
-
-	/** T-286, T-294: what luck covers, the whole kill's boss and adds or one side's fights. */
-	static String covers(String over)
-	{
-		return w("luckCovers", over == null ? "the whole kill: boss and adds" : over);
-	}
-
-	/**
-	 * T-134: the DPS line's parts, each over the same seconds: {@code 22.9 DPS over 2:05 of scored fighting:} then
-	 * {@code weapon 21.1, venom 0.3.} Null without other damage.
-	 */
-	static String dpsParts(Numbers n, Input in, double over)
-	{
-		if (n.other <= 0)
-		{
-			return null;
-		}
-		List<String> parts = new ArrayList<>();
-		parts.add("weapon " + oneDecimal(n.damage / over));
-		for (Map.Entry<String, Integer> e : DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER).entrySet())
-		{
-			parts.add(e.getKey() + " " + oneDecimal(e.getValue() / over));
-		}
-		return oneDecimal((n.damage + n.other) / over) + " DPS: " + String.join(", ", parts) + ".";
 	}
 
 	// ---- Damage ----
@@ -575,14 +485,9 @@ final class SidePanelModel
 		String all = number(whole) + (in.unscored && in.kind == Kind.ROOM ? " on the " + in.scoredName : "");
 		if (warning || n.expected <= 0)
 		{
-			return new Sources(Text.small(all, SECONDARY), rows, null);
+			return new Sources(Text.small(all, SECONDARY), rows);
 		}
-		String damage = number(n.damage);
-		String expected = number(Math.round(n.expected));
-		String other = otherDamage(in);
-		return new Sources(Text.small(damage + DOT + "exp " + expected, SECONDARY), rows,
-			tipLines("Your weapons dealt " + damage + "; expected from the same attacks: " + expected + ".", other.isEmpty()
-			? null : "Not in either: " + other + ".", "All your damage: " + all.split(" ")[0] + "."));
+		return new Sources(Text.small(number(n.damage) + DOT + "exp " + number(Math.round(n.expected)), SECONDARY), rows);
 	}
 
 	/**
@@ -649,19 +554,6 @@ final class SidePanelModel
 	{
 		return w.style == FightTimeline.Style.RANGED ? RANGED : w.style == FightTimeline.Style.MAGIC
 			? MAGIC : w.style == FightTimeline.Style.MELEE ? MELEE : SECONDARY;
-	}
-
-	/** {@code 8 burn}: the player's other damage on the scored fights, kind by kind. */
-	static String otherDamage(Input in)
-	{
-		if (in.scoredDot <= 0)
-		{
-			return "";
-		}
-		// T-063: by the kind it was; "40 DoT" for several kinds or none.
-		Map<String, Integer> lines = DotKinds.split(in.scoredDotByKind, in.scoredDot, DotKinds.REMAINDER);
-		Map.Entry<String, Integer> only = lines.size() == 1 ? lines.entrySet().iterator().next() : null;
-		return only != null ? number(only.getValue()) + " " + only.getKey() : number(in.scoredDot) + " " + DotKinds.REMAINDER;
 	}
 
 	// ---- formats ----

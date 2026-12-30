@@ -95,6 +95,7 @@ class PvmPerformancePanel extends PluginPanel
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.getViewport().setBackground(PANEL);
 		add(scroll, BorderLayout.CENTER);
+		add(fightTab.footer(), BorderLayout.SOUTH);
 		// Until the first snapshot arrives: the empty state, so the tab is never blank.
 		apply(new PanelSnapshot(SidePanelModel.fight(new SidePanelModel.Input())));
 	}

@@ -28,32 +28,34 @@ public class SidePanelCardFixesTest
 	@Test
 	public void theCardsTooltipsWrap()
 	{
-		// Every tip on the tab, the card's (luck, DPS, the clock) with Damage's.
+		// Every tip on the panel: the live clock's, the switch's, the warning's and the buttons'.
 		int tips = 0;
-		for (String tip : SidePanelProbe.tips(SidePanelProbe.panel(SidePanelKillCardExamples.allBadges()).fightTab))
+		for (String tip : SidePanelProbe.states().values().stream().flatMap(s -> SidePanelProbe.tips(SidePanelProbe.panel(s))
+			.stream()).collect(java.util.stream.Collectors.toList()))
 		{
 			tips++;
 			assertTrue(tip, tip.startsWith("<html>"));
 			for (String line : tip.replaceAll("</?html>", "").split("<br>"))
 			{
-				assertTrue(line, line.replaceAll("<[^>]*>", "").length() <= SidePanelStyle.TIP_LINE);
+				// An address has no space to break at.
+				assertTrue(line, line.length() <= SidePanelStyle.TIP_LINE || !line.contains(" "));
 			}
 		}
-		assertTrue(tips >= 3);
+		assertTrue(tips > 20);
 	}
 
-	/** T-325: Damage's header says what its figure is on hover, over the header alone; nothing on it is clickable. */
+	/** T-325: nothing on Damage is clickable; T-349: nor has it a hover. */
 	@Test
-	public void theHeaderHasItsHoverAndNothingToClick()
+	public void damageHasNoHoverAndNothingToClick()
 	{
 		final SidePanelFight tab = SidePanelProbe.panel(SidePanelKillCardExamples.araxxorKill()).fightTab;
 		final SidePanelFold damage = tab.damage;
 		SidePanelProbe.draw(tab, 1);
-		assertEquals(SidePanelStyle.tip(SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).damage.tooltip),
-			damage.getToolTipText(at(damage, 5)));
-		assertNull(damage.getToolTipText(at(damage, damage.getHeight() - 5)));
-		// The one listener is Swing's own, for the tooltip.
-		assertEquals(1, damage.getMouseMotionListeners().length);
+		for (int y = 0; y < damage.getHeight(); y++)
+		{
+			assertNull(damage.getToolTipText(at(damage, y)));
+		}
+		assertEquals(0, damage.getMouseMotionListeners().length);
 		final int height = damage.getHeight();
 		damage.dispatchEvent(new MouseEvent(damage, MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false));
 		SidePanelProbe.draw(tab, 1);

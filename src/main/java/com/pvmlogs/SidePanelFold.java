@@ -28,7 +28,6 @@ class SidePanelFold extends JPanel
 
 	final String title;
 	String hint = "";
-	String tip;
 
 	SidePanelFold(String title, JComponent body)
 	{
@@ -37,21 +36,13 @@ class SidePanelFold extends JPanel
 		setBackground(CARD);
 		setBorder(new EmptyBorder(STRIP_TOP + Type.TITLE.lineHeight + 2, 0, 0, 0));
 		add(body);
-		setToolTipText("");
 	}
 
-	/** The header's text on the right, and what it is, on the header's hover; a repaint. */
-	void setHint(String h, String t)
+	/** The header's text on the right; a repaint. */
+	void setHint(String h)
 	{
 		hint = h;
-		tip = t;
 		repaint();
-	}
-
-	@Override
-	public String getToolTipText(MouseEvent e)
-	{
-		return e.getY() < getInsets().top ? tip(tip) : null;
 	}
 
 	@Override

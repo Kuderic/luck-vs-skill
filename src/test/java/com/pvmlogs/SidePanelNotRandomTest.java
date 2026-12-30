@@ -15,8 +15,6 @@ import org.junit.Test;
  */
 public class SidePanelNotRandomTest
 {
-	private static final String TIP = "Hits here can't miss and barely vary, so luck isn't measured.";
-
 	@After
 	public void reset()
 	{
@@ -62,7 +60,6 @@ public class SidePanelNotRandomTest
 		assertEquals(SidePanelStyle.MUTED, c.luckWord.colour);
 		assertTrue(Double.isNaN(c.luckP));
 		assertNull(c.luckTime);
-		assertTrue(c.luckTip, c.luckTip.endsWith(TIP));
 	}
 
 	/** Eric's log: {@code LUCK Elidinis' Warden (npc 11753): A 2347, E 2415.3, sd 22.2 ... percentile 0.1%}. */
@@ -89,7 +86,6 @@ public class SidePanelNotRandomTest
 		final PanelSnapshot.KillCard c = card(room("Zebak", 11730, 90, 2600, 2532, 190));
 		assertEquals(DamageMoments.percentile(2600, 2532, 190 * 190), c.luckP, 1e-9);
 		assertFalse(c.luckTime == null);
-		assertFalse(c.luckTip, c.luckTip.contains(TIP));
 	}
 
 	/** A spread nobody recorded isn't a certain hit. */
@@ -98,7 +94,6 @@ public class SidePanelNotRandomTest
 	{
 		final PanelSnapshot.KillCard c = card(room("Zebak", 11730, 90, 2600, 2532, -1));
 		assertEquals("no spread", c.luckWord.text);
-		assertFalse(c.luckTip, c.luckTip.contains(TIP));
 	}
 
 	@Test
@@ -117,9 +112,8 @@ public class SidePanelNotRandomTest
 		{
 			final SidePanelModel.Input in = SidePanelTargetExamples.input(room("Wardens", 11753, attacks, 160, 157, 2));
 			final PanelSnapshot.KillCard c = SidePanelModel.figures(new PanelSnapshot.KillCard(true, "Wardens",
-				SidePanelStyle.MELEE, -1, "", null, "live", "0:12"), in, new LedgerRows.Numbers(in.scope), false, null);
+				SidePanelStyle.MELEE, -1, "", null, "live", "0:12"), in, new LedgerRows.Numbers(in.scope), false);
 			assertEquals(attacks < 5 ? "calculating" : "not random", c.luckWord.text);
-			assertEquals(attacks >= 5, c.luckTip.endsWith(TIP));
 		}
 	}
 

@@ -145,7 +145,6 @@ public class SidePanelRateTest
 		// Thrown, not landed: no DPS and no exp (the card's line reads "DPS —"), as its damage isn't booked yet.
 		assertNull(c.expDps);
 		assertNull(c.dps);
-		assertTrue(c.dpsTip, c.dpsTip.contains("when your first attack lands"));
 	}
 
 	@Test

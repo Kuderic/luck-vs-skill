@@ -209,7 +209,7 @@ public class SidePanelChartsTest
 		final SidePanelModel.Input in = SidePanelTimelineExamples.input(kill, true);
 		final LedgerRows.Numbers n = new LedgerRows.Numbers(in.scope);
 		final PanelSnapshot.Sources d = SidePanelModel.damage(n, in, false);
-		assertTrue(d.tooltip, d.tooltip.endsWith("All your damage: 688."));
+		assertEquals("688 · exp 778", d.hint.text);
 		assertEquals("Abyssal tentacle", d.rows.get(0).name);
 		assertEquals("612", d.rows.get(0).damage);
 		assertEquals(ItemID.ABYSSAL_TENTACLE, d.rows.get(0).itemId);

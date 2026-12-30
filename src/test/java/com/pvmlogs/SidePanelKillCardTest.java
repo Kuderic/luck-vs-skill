@@ -26,11 +26,11 @@ public class SidePanelKillCardTest
 		return SidePanelProbe.panel(in).fightTab;
 	}
 
-	/** Every word the card says, on the panel and in its tooltips. */
+	/** Every word the card says. */
 	private static List<String> words(PanelSnapshot.KillCard c)
 	{
-		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.luckTime, c.luckWord.text, c.luckTip,
-			c.dps, c.expDps, c.dpsTip, c.luckWords));
+		final List<String> out = new ArrayList<>(Arrays.asList(c.corner, c.clock, c.luckTime, c.luckWord.text,
+			c.dps, c.expDps));
 		out.removeIf(java.util.Objects::isNull);
 		return out;
 	}
@@ -49,23 +49,16 @@ public class SidePanelKillCardTest
 	}
 
 	@Test
-	public void luckIsItsBandItsTrackAndItsTimeWithTheWordsOnHover()
+	public void luckIsItsBandItsTrackAndItsTime()
 	{
 		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
 		assertEquals("+10 s", c.luckTime);
-		// T-201: the band, explained once.
 		assertEquals(0.81, c.luckP, 0.005);
-		assertTrue(c.luckTip, c.luckTip.startsWith("Top 19%: 81 in 100 rolls of these attacks dealt less."));
-		// T-276: four lines at the tooltip's wrap: the band, the damage against expected and the time, the sign, the rule.
-		assertTrue(c.luckTip, c.luckTip.contains("Dealt 112% of expected, 10 s faster."));
-		assertEquals(4, SidePanelStyle.tip(c.luckTip).split("<br>").length);
 		final PanelSnapshot.KillCard v = SidePanelModel.fight(SidePanelKillCardExamples.vardorvisKill()).card;
 		assertEquals("-16 s", v.luckTime);
-		assertTrue(v.luckTip, v.luckTip.contains("Dealt 88% of expected, 16 s slower."));
 		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorKill()));
 		assertTrue(drawn.toString(), drawn.contains("luck · +10 s"));
-		assertTrue(SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill())).toString(),
-			String.join("\n", SidePanelProbe.tips(tab(SidePanelKillCardExamples.araxxorKill()))).contains("81 in 100 rolls"));
+		assertTrue(drawn.toString(), drawn.contains("top 19%"));
 	}
 
 	/**
@@ -89,7 +82,6 @@ public class SidePanelKillCardTest
 			assertEquals(r[1], c.luckWord.text);
 			assertEquals(r[2], c.luckWord.colour);
 			assertEquals(SidePanelModel.luckText(c.luckP), c.luckWord.text);
-			assertFalse(c.luckTip, c.luckTip.contains("comes when"));
 			s.attacksMade = 4;
 			final PanelSnapshot.KillCard early = SidePanelModel.fight(in).card;
 			assertEquals("calculating", early.luckWord.text);
@@ -101,7 +93,7 @@ public class SidePanelKillCardTest
 	/**
 	 * T-277 (Eric, 2026-12-15: "i DON'T LIKE how the luck bar is missing at the start and says rolling"): the live tile at
 	 * 0, 4 and 5 attacks: "calculating" with the bar and no marker, then the band and the marker; the tile keeps its
-	 * height, and the hover says why in one line.
+	 * height.
 	 */
 	@Test
 	public void theLiveLuckTileKeepsItsBarAndSaysCalculating()
@@ -125,46 +117,12 @@ public class SidePanelKillCardTest
 			assertTrue(attacks + ": the bar", bar);
 			assertEquals(attacks + ": the word", attacks < 5 ? "calculating" : "average", t.card.luckWord.text);
 			assertEquals(attacks + ": the marker", attacks < 5, head.markerX < 0);
-			assertEquals(attacks < 5, t.card.luckTip.endsWith("Luck shows from the fifth attack, once it settles."));
 			assertTrue(height < 0 || height == head.getPreferredSize().height);
 			height = head.getPreferredSize().height;
 		}
 	}
 
-	/**
-	 * T-286 (Eric, 2026-12-20: "we want to build user trust that the luck and dps calculated by the plugin is correct"):
-	 * each hover says, in one line at the tooltip's wrap, what its figure covers.
-	 */
-	@Test
-	public void theHoversSayWhatTheFiguresCover()
-	{
-		final PanelSnapshot.FightTab kill = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill());
-		assertTrue(kill.card.luckTip, kill.card.luckTip.endsWith("<br>Luck, not skill, over the whole kill: boss and adds."));
-		assertTrue(kill.card.dpsTip, kill.card.dpsTip.contains(
-			"<br>Per attack, vs Defence after everyone's specs drain it."));
-		// T-294: the weapon rows' hover is gone; live luck says what it covers as the finished card does.
-		final PanelSnapshot.FightTab live = SidePanelModel.fight(SidePanelKillCardExamples.araxxorLive());
-		assertTrue(live.card.luckTip, live.card.luckTip.endsWith("Luck, not skill, over the whole kill: boss and adds."));
-		assertTrue(SidePanelStyle.w("expectedHow").length() <= 56);
-	}
 
-	/** T-276: every tooltip the panel builds is plain text before {@code tip}, so no tag shows as text on hover. */
-	@Test
-	public void noTooltipShowsATag()
-	{
-		for (SidePanelModel.Input in : new SidePanelModel.Input[]{SidePanelKillCardExamples.araxxorKill(),
-			SidePanelKillCardExamples.araxxorLive(), SidePanelKillCardExamples.vardorvisKill(), SidePanelExamples.sireWeapons(),
-			SidePanelExamples.burn(SidePanelExamples.dead(), 40)})
-		{
-			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final List<String> tips = new ArrayList<>(Arrays.asList(t.card.luckTip, t.card.dpsTip, t.damage.tooltip));
-			for (String tip : tips)
-			{
-				final String shown = SidePanelStyle.tip(tip);
-				assertFalse(shown, shown != null && shown.contains("&lt;"));
-			}
-		}
-	}
 
 	@Test
 	public void noSentenceOnTheCardOrInDamagesHeader()
@@ -242,10 +200,9 @@ public class SidePanelKillCardTest
 		assertTrue(c.live);
 		assertEquals("live", c.corner);
 		assertEquals("0:42", c.clock);
-		// Luck so far: one word, its strength; the damage against expected on hover (T-225).
+		// Luck so far: one word, its strength.
 		assertEquals("average", c.luckWord.text);
 		assertEquals(SidePanelStyle.LUCK, c.luckWord.colour);
-		assertTrue(c.luckTip, c.luckTip.contains("You've dealt 428. Expected: 403."));
 		final List<String> drawn = SidePanelProbe.drawn(tab(SidePanelKillCardExamples.araxxorLive()));
 		assertTrue(drawn.toString(), drawn.contains("live"));
 		assertTrue(drawn.toString(), drawn.contains("average"));
@@ -286,8 +243,7 @@ public class SidePanelKillCardTest
 				titles.add(((SidePanelFold) k).title);
 			}
 		}
-		// Tools under it, with Save log (#295).
-		assertEquals(Arrays.asList("Damage", "Tools"), titles);
+		assertEquals(Arrays.asList("Damage"), titles);
 		// T-319: the share bar has no names under it; the rows below say them.
 		final List<String> drawn = SidePanelProbe.drawn(tab);
 		assertFalse(drawn.toString(), drawn.contains("tentacle") || drawn.contains("crossbow · spec"));

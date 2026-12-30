@@ -44,8 +44,8 @@ public class SidePanelSmokeTest
 			panel.apply(new PanelSnapshot(SidePanelModel.fight(e.getValue())));
 			paint(panel);
 			assertTrue(e.getKey(), panel.fightTab.getComponentCount() > 0);
-			// T-238: before the first attack it's the title alone (no Loadout or Last fight).
-			assertTrue(e.getKey(), panel.fightTab.getPreferredSize().height > (e.getKey().contains("pre-attack") ? 20
+			// T-238: before the first attack it's the title alone (no Loadout or Last fight); T-349: with no fight, one line.
+			assertTrue(e.getKey(), panel.fightTab.getPreferredSize().height > (e.getKey().matches(".*(pre-attack|empty)") ? 20
 				: 100));
 		}
 	}

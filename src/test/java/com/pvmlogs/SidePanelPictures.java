@@ -91,6 +91,12 @@ public final class SidePanelPictures
 		states.put("y-top-live", () -> vardorvis(false, 5, 0.996, null));
 		states.put("z-bottom-finished", () -> vardorvis(true, 5, 0.0004, "-1:42"));
 		states.put("z-bottom-live", () -> vardorvis(false, 5, 0.0004, null));
+		// T-349: the whole panel, its cards over the footer, in a sidebar 760 px high.
+		for (String key : new String[]{"w-melee-burn", "t-party-five", "w-warning", "f-before-the-first-kill"})
+		{
+			ImageIO.write(SidePanelProbe.whole(SidePanelProbe.panel(states.get(key).get()), 760, 2), "png", out.resolve("whole-"
+				+ key + ".png").toFile());
+		}
 		clocks(out);
 		for (double scale : new double[]{1, 2})
 		{

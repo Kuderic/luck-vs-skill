@@ -153,13 +153,10 @@ final class PanelSnapshot
 		/** T-199: {@code DPS 5.9 · exp 5.3}; null for none yet or hidden. */
 		String dps;
 		String expDps;
-		String dpsTip;
 		/** After the kill: the band's percentile and luck's seconds; live: its word, and where the marker sits. */
 		double luckP = Double.NaN;
 		String luckTime;
 		Text luckWord = Text.NONE;
-		String luckTip;
-		String luckWords;
 		/** T-294: the DPS line's label, the view's: {@code Kill}, {@code Boss} or {@code Adds}. */
 		String what = "Kill";
 
@@ -208,18 +205,16 @@ final class PanelSnapshot
 		}
 	}
 
-	/** The Damage section's rows, its header's figure and what that figure is, on hover. */
+	/** The Damage section's rows and its header's figure. */
 	static final class Sources
 	{
 		final Text hint;
 		final List<Source> rows;
-		final String tooltip;
 
-		Sources(Text hint, List<Source> rows, String tooltip)
+		Sources(Text hint, List<Source> rows)
 		{
 			this.hint = hint;
 			this.rows = list(rows);
-			this.tooltip = tooltip;
 		}
 	}
 

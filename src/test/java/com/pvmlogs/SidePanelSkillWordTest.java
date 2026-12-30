@@ -109,8 +109,6 @@ public class SidePanelSkillWordTest
 				}
 			}
 		}
-		final PanelSnapshot.KillCard c = SidePanelModel.fight(SidePanelKillCardExamples.araxxorKill()).card;
-		assertTrue(c.luckTip, c.luckTip.contains(SidePanelModel.SIGN_RULE));
 	}
 
 	@Test
@@ -151,18 +149,10 @@ public class SidePanelSkillWordTest
 	{
 		for (SidePanelModel.Input in : inputs())
 		{
-			final PanelSnapshot.FightTab t = SidePanelModel.fight(in);
-			final PanelSnapshot.KillCard c = t.card;
-			for (String tip : new String[]{c.luckTip, c.dpsTip, t.damage == null ? null : t.damage.tooltip})
-			{
-				clean(in.name + " " + (c.live ? "live" : "kill"), tip);
-			}
-			final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
-			for (String tip : SidePanelProbe.tips(tab))
+			for (String tip : SidePanelProbe.tips(SidePanelProbe.panel(in)))
 			{
 				clean(in.name, tip);
 			}
-			clean("damage", SidePanelStyle.tip(tab.damage.tip));
 		}
 	}
 
@@ -177,7 +167,6 @@ public class SidePanelSkillWordTest
 			assertNotNull(t.card.expDps);
 			assertTrue(t.card.dps, t.card.dps.matches("\\d+\\.\\d"));
 			assertTrue(t.card.expDps, t.card.expDps.matches("\\d+\\.\\d"));
-			assertTrue(t.card.dpsTip, t.card.dpsTip.contains("Exp " + t.card.expDps));
 		}
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelExamples.burn(SidePanelKillCardExamples.araxxorKill(), 51));
 		final PanelSnapshot.Source tentacle = t.damage.rows.get(0);
@@ -186,8 +175,6 @@ public class SidePanelSkillWordTest
 		assertEquals("10.8", SidePanelWeaponDpsTest.dps(tentacle, 1));
 		assertEquals("9.3", SidePanelWeaponDpsTest.dps(tentacle, 2));
 		assertEquals("901 · exp 804", t.damage.hint.text);
-		assertTrue(t.damage.tooltip, t.damage.tooltip.contains("51 burn"));
-		assertTrue(t.damage.tooltip, t.damage.tooltip.contains("All your damage: 952."));
 		// Under the warning: no expected anywhere.
 		final SidePanelModel.Input unsure = SidePanelKillCardExamples.araxxorKill();
 		unsure.warning = "unsure";
@@ -221,7 +208,7 @@ public class SidePanelSkillWordTest
 	/** Every word the tab shows for this fight: drawn, and every tooltip. */
 	private static List<String> strings(SidePanelModel.Input in)
 	{
-		final SidePanelFight tab = SidePanelProbe.panel(in).fightTab;
+		final PvmPerformancePanel tab = SidePanelProbe.panel(in);
 		final List<String> out = new ArrayList<>(SidePanelProbe.drawn(tab));
 		out.addAll(SidePanelProbe.tips(tab));
 		return out;

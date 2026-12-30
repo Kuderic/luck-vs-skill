@@ -36,9 +36,6 @@ public class SidePanelDotKindsTest
 			names.add(r.name);
 		}
 		assertTrue(names.toString(), names.containsAll(java.util.Arrays.asList("Bleed", "Disease", "Damage over time")));
-		in.scoredDot = 12;
-		in.scoredDotByKind = SidePanelExamples.kinds("bleed", 12);
-		assertTrue(SidePanelModel.otherDamage(in), SidePanelModel.otherDamage(in).endsWith("12 bleed"));
 	}
 
 	@Test
@@ -85,7 +82,6 @@ public class SidePanelDotKindsTest
 		SidePanelModel.fillRoom(in, room);
 		assertEquals(34, in.scoredDot);
 		assertEquals(SidePanelExamples.kinds("venom", 30, "burn", 4), in.scoredDotByKind);
-		assertEquals("34 DoT", SidePanelModel.otherDamage(in));
 	}
 
 	private static int sourceRows(SidePanelFight tab)

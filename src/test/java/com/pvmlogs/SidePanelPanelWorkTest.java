@@ -74,7 +74,7 @@ public class SidePanelPanelWorkTest
 		final PanelSnapshot.FightTab fresh = SidePanelModel.fight(live.input(new SidePanelWeaponRows(), 0, false));
 		assertEquals(fresh.card.clock, before.card.clock);
 		assertEquals(fresh.card.dps, before.card.dps);
-		assertEquals(fresh.card.luckTip, before.card.luckTip);
+		assertEquals(fresh.card.luckP, before.card.luckP, 0);
 		assertEquals(fresh.damage.rows.get(0).damage, before.damage.rows.get(0).damage);
 		assertEquals(fresh.damage.rows.get(0).sub, before.damage.rows.get(0).sub);
 	}
@@ -95,7 +95,7 @@ public class SidePanelPanelWorkTest
 				assertEquals(live.card.clock, copy.card.clock);
 				assertEquals(live.card.dps, copy.card.dps);
 				assertEquals(live.card.luckTime, copy.card.luckTime);
-				assertEquals(live.card.dpsTip, copy.card.dpsTip);
+				assertEquals(live.card.expDps, copy.card.expDps);
 			}
 			assertEquals(live.damage == null, copy.damage == null);
 			if (live.damage != null)

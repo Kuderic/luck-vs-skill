@@ -89,6 +89,22 @@ final class SidePanelProbe
 		return img;
 	}
 
+	/** T-349: the whole panel in a sidebar this high, its cards scrolling over the footer, as RuneLite lays it out. */
+	static BufferedImage whole(PvmPerformancePanel p, int height, double scale)
+	{
+		for (int i = 0; i < 2; i++)
+		{
+			p.setSize(SIDEBAR, height);
+			layoutTree(p);
+		}
+		final BufferedImage img = new BufferedImage((int) (SIDEBAR * scale), (int) (height * scale), BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = img.createGraphics();
+		g.scale(scale, scale);
+		p.printAll(g);
+		g.dispose();
+		return img;
+	}
+
 	/** Every text the tab draws, as drawn, and its buttons' words. */
 	static List<String> drawn(JComponent tab)
 	{

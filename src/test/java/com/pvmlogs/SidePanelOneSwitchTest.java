@@ -56,10 +56,8 @@ public class SidePanelOneSwitchTest
 		assertTrue(all == t.card);
 		// The header's names are the room's on every view; the clock is the view's own (T-336).
 		assertEquals(all.boss, adds.boss);
-		// Luck is each view's own, and says what it covers.
-		assertTrue(boss.luckTip, boss.luckTip.endsWith("Luck, not skill, over the time on the boss."));
-		assertTrue(all.luckTip, all.luckTip.endsWith("Luck, not skill, over the whole kill: boss and adds."));
-		assertTrue(boss.dpsTip, boss.dpsTip.contains("Per second of the time on the boss, idle time included"));
+		// Luck is each view's own.
+		assertTrue(boss.luckP != all.luckP);
 		// Damage follows as before: the boss's Demonbane row is its time on Yama, 673 damage.
 		assertEquals("673", t.damage(BOSS).rows.get(0).damage);
 	}

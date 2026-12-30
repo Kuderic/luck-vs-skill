@@ -82,7 +82,7 @@ public class SidePanelEdgesTest
 		final BufferedImage img = SidePanelProbe.draw(tab, 1);
 		final int x = tab.head.getX() + tab.head.markerX;
 		int run = 0;
-		for (int y = tab.head.getY() + tab.head.luckBox.y; run < 10; y++)
+		for (int y = tab.head.getY() + tab.head.clockBox.y + tab.head.clockBox.height; run < 10; y++)
 		{
 			run = img.getRGB(x, y) == Color.WHITE.getRGB() ? run + 1 : 0;
 			assertTrue(y < tab.damage.getY());
@@ -94,7 +94,7 @@ public class SidePanelEdgesTest
 	{
 		final SidePanelFight tab = burn().fightTab;
 		final BufferedImage img = SidePanelProbe.draw(tab, 1);
-		assertEquals(3, tab.getComponentCount());
+		assertEquals(2, tab.getComponentCount());
 		for (Component c : tab.getComponents())
 		{
 			final int below = c.getY() + c.getHeight();
