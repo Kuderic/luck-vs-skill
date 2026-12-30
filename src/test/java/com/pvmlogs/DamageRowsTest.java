@@ -77,7 +77,7 @@ public class DamageRowsTest
 		final PanelSnapshot.Sources burn = damage(SidePanelTargetExamples.meleeAndBurn());
 		final PanelSnapshot.Sources venom = damage(SidePanelTargetExamples.rangedPoisonAndVenom());
 		final Color[] own = {colour(thrall, "Thrall"), colour(burn, "Burn"), colour(venom, "Poison"), colour(venom, "Venom")};
-		assertEquals(Arrays.asList(new Color(0xA94BE3), new Color(0xF24A1D), new Color(0x12BF5B), new Color(0x1F7A55)),
+		assertEquals(Arrays.asList(new Color(0xA94BE3), new Color(0xF5834F), new Color(0x12BF5B), new Color(0x1F7A55)),
 			Arrays.asList(own));
 		for (Color c : own)
 		{
