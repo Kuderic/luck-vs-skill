@@ -525,11 +525,11 @@ final class SidePanelModel
 		{
 			forms = warning || !w.expectedKnown ? Collections.singletonList(count) : Arrays.asList(total + DOT + count, count);
 		}
-		int sprite = SidePanelIcons.spellSprite(w.spell);
 		// T-276: a special's row says so, "Blazing blowpipe (spec)".
 		String name = w.special ? w.name + SPEC : w.name;
 		Source s = new Source(name, forms.get(0), forms.subList(1, forms.size()), number(w.damage),
-			share, w.special ? towardWhite(shade, 0.7) : shade, sprite >= 0 ? -1 : w.itemId, sprite);
+			share, w.special ? towardWhite(shade, 0.7) : shade, w.itemId,
+			SidePanelIcons.spellSprite(w.spell));
 		s.rate = dps != null;
 		s.detail = detail(w, warning);
 		return s;

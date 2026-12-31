@@ -158,7 +158,7 @@ public class PvmPerformancePlugin extends Plugin
 	private ScheduledExecutorService executor;
 
 	@Inject
-	private CombatCalc combatCalc;
+	CombatCalc combatCalc;
 
 	@Inject
 	private MonsterStatsProvider monsterStats;

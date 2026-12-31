@@ -10,7 +10,6 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.overlay.OverlayPanel;
@@ -93,8 +92,7 @@ class PartyOverlay extends OverlayPanel
 	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved,
 		Color ground, int pad)
 	{
-		List<PartyRow> rows = new ArrayList<>(tab.rows);
-		rows.sort(Comparator.comparingDouble(r -> -r.rate));
+		List<PartyRow> rows = tab.rows;
 		List<String[]> lines = new ArrayList<>();
 		lines.add(new String[]{rows.size() < 2 ? "" : "Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));

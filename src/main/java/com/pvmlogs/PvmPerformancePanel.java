@@ -388,6 +388,7 @@ class PvmPerformancePanel extends PluginPanel
 		for (int v = 0; v < 3; v++)
 		{
 			t.view(v).tint = tint;
+			t.view(v).rows.sort(java.util.Comparator.comparingDouble(r -> -r.rate));
 		}
 		return t.view(SidePanelFight.target);
 	}
@@ -485,6 +486,8 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			partySeen.clear();
 			partySeenScope = scopeKey;
+			// T-357: the next fight starts on your own rows.
+			fightTab.member = null;
 		}
 		for (PartyBoard.View v : views)
 		{
@@ -503,6 +506,7 @@ class PvmPerformancePanel extends PluginPanel
 			}
 			PartyMember pm = member(party, v.memberId);
 			m.avatar = pm == null ? null : pm.getAvatar();
+			m.sources = theirs(m.figures);
 			in.members.add(m);
 			partySeen.put(v.memberId, m);
 		}
@@ -550,6 +554,34 @@ class PvmPerformancePanel extends PluginPanel
 		{
 			return null;
 		}
+	}
+
+	/**
+	 * T-357: a member's Damage rows from the attack rows they sent, the whole room's: the message has no style, clock or
+	 * split for them. Null from one who sent none, so your own too. Client thread, for the weapons' names.
+	 */
+	Sources theirs(LuckVsSkillUpdate u)
+	{
+		if (u.w == null || u.w.isEmpty())
+		{
+			return null;
+		}
+		List<Source> rows = new ArrayList<>();
+		double all = Math.max(1, u.all());
+		for (LuckVsSkillUpdate.Row r : u.w)
+		{
+			Spell spell = Spell.forVarbit(r.s);
+			// PartyShare.rows sums the smallest into one with no item; bare hands have none either.
+			rows.add(new Source((spell != null ? spell.getDisplayName() : r.i < 0 ? "Other attacks"
+				: plugin.combatCalc.itemLabel(r.i)) + (r.x ? SPEC : ""), "exp " + number(Math.round(r.e)) + DOT + r.a
+				+ (r.x ? " spec" : " attack") + (r.a == 1 ? "" : "s"), null, number(r.d), r.d / all, spell == null
+				? SECONDARY : MAGIC, r.i, SidePanelIcons.spellSprite(spell)));
+		}
+		if (u.o > 0)
+		{
+			rows.add(new Source("Other damage", "no luck either way", null, number(u.o), u.o / all, UNSCORED, -1, -1));
+		}
+		return new Sources(Text.small(number(u.all()) + DOT + "exp " + number(Math.round(u.e + u.o)), SECONDARY), rows);
 	}
 
 	/** T-125: a member's figures for the scope on show; null when they have none for it. */

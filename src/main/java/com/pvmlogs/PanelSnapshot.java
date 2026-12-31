@@ -39,7 +39,7 @@ final class PanelSnapshot
 		{
 			this.where = where;
 			this.clock = clock;
-			this.rows = list(rows);
+			this.rows = rows;
 		}
 
 		PartyTab view(int v)
@@ -63,6 +63,8 @@ final class PanelSnapshot
 		final double rate;
 		final String rateText;
 		boolean you;
+		/** T-357: a member's Damage rows, shown by a click on theirs; null for a row that has none. */
+		Sources sources;
 		/** T-247: expected DPS; 0 and empty where not known. */
 		double expRate;
 		String expRateText = "";
