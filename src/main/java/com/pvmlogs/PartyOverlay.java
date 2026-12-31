@@ -62,7 +62,8 @@ class PartyOverlay extends OverlayPanel
 	{
 		// Read once: the plugin's stop clears it on another thread.
 		PvmPerformancePanel panel = plugin.panel;
-		return panel == null ? null : draw(graphics, panel.table, panel.hitpoints, panel.left);
+		return panel == null ? null : draw(graphics, panel.table, panel.config.overlayPartyTitle() ? panel.hitpoints : null,
+			panel.left);
 	}
 
 	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints, double left)
@@ -102,7 +103,8 @@ class PartyOverlay extends OverlayPanel
 		FontMetrics metrics = screen.getFontMetrics(LoadoutOverlay.FontRoles.of(screen.getFont()).detail);
 		int gap = Math.max(4, pad);
 		int height = metrics.getHeight() + gap;
-		int title = big.getHeight() + gap + STRIP;
+		// T-354: none with Show boss title off, nor in the side panel.
+		int title = hitpoints == null ? 0 : big.getHeight() + gap + STRIP;
 		int[] columns = new int[5];
 		// Alone with no picture (out of a party): no square, as there's nobody to tell you from.
 		int icon = rows.size() < 2 && rows.get(0).avatar == null ? 0 : height;
@@ -117,8 +119,8 @@ class PartyOverlay extends OverlayPanel
 		}
 		// The names' column takes what a long title needs, its digits all as wide as a 0 so the table doesn't twitch.
 		String clock = hitpoints + tab.clock;
-		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - 2 * EDGE - width) : Math.max(0,
-			big.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
+		int names = saved != null ? Math.max((pad < PAD ? 0 : 40) - columns[0], saved.width - 2 * EDGE - width) : title == 0 ? 0
+			: Math.max(0, big.stringWidth(tab.where + tab.side + clock.replaceAll("\\d", "0")) + 4 * pad - width);
 		width += names;
 		// As much again as the edge under the last row.
 		Rectangle box = new Rectangle(-EDGE, -EDGE, width + 2 * EDGE, height * lines.size() + title + 3 * EDGE);
@@ -128,20 +130,23 @@ class PartyOverlay extends OverlayPanel
 		g.setFont(screen.getFont());
 		g.translate(EDGE, EDGE);
 		new BackgroundComponent(ground, box, true).render(g);
-		// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel color
-		// but a darkened shade").
-		fill(g, ground.getRGB() | 0xE0000000, 0, width, title);
-		fill(g, 0x73000000, 0, width, title);
-		fill(g, 0xFF5A2226, title - STRIP, left > 0 ? width : 0, STRIP);
-		fill(g, 0xFFF04848, title - STRIP, (int) Math.ceil(width * left), STRIP);
 		// One scale for every row's bar and its mark at expected: the largest of them all is the full width. Expected with no
 		// mark doesn't count, so in a fight that isn't random the longest bar is full (Eric, 2026-12-28).
 		double scale = width / rows.stream().mapToDouble(r -> r.luckP < 0 ? r.rate : Math.max(r.rate, r.expRate)).max().getAsDouble();
 		int y = big.getAscent() + gap / 2;
-		String where = LedgerRows.cut(tab.where, big::stringWidth, width - 4 * pad - big.stringWidth(tab.side + clock));
-		text(g, where, pad, y, tab.tint);
-		text(g, tab.side, pad + big.stringWidth(where), y, -1);
-		text(g, clock, width - pad - big.stringWidth(clock), y, -1);
+		if (title > 0)
+		{
+			// The title: the same colour, nearly opaque, at 0.55 of its brightness (Eric, 2026-12-28: "following the panel
+			// color but a darkened shade").
+			fill(g, ground.getRGB() | 0xE0000000, 0, width, title);
+			fill(g, 0x73000000, 0, width, title);
+			fill(g, 0xFF5A2226, title - STRIP, left > 0 ? width : 0, STRIP);
+			fill(g, 0xFFF04848, title - STRIP, (int) Math.ceil(width * left), STRIP);
+			String where = LedgerRows.cut(tab.where, big::stringWidth, width - 4 * pad - big.stringWidth(tab.side + clock));
+			text(g, where, pad, y, tab.tint);
+			text(g, tab.side, pad + big.stringWidth(where), y, -1);
+			text(g, clock, width - pad - big.stringWidth(clock), y, -1);
+		}
 		g.setFont(metrics.getFont());
 		y = metrics.getAscent() + gap / 2;
 		for (int i = 0; i < lines.size(); i++)
@@ -158,9 +163,6 @@ class PartyOverlay extends OverlayPanel
 				fill(g, bar < mark ? c.getRGB() & 0x1FFFFFFF : SidePanelStyle.towardWhite(c, 0.1).getRGB(), top,
 					Math.max(bar, mark), height - 1);
 				fill(g, c.getRGB(), top, Math.min(bar, mark), height - 1);
-				// T-347 (Eric: "A"): a light line along the bar's top and a dark one along its bottom; none past it, on the hint.
-				fill(g, 0x47FFFFFF, top, bar, 1);
-				fill(g, 0x5C000000, top + height - 2, bar, 1);
 				if (row.luckP >= 0)
 				{
 					// See-through, so a figure it stands behind still reads.
@@ -169,10 +171,7 @@ class PartyOverlay extends OverlayPanel
 				}
 				// Their Discord picture; their colour where RuneLite has none.
 				fill(g, row.colour.getRGB(), top, icon - 1, height - 1);
-				if (row.avatar != null)
-				{
-					g.drawImage(scale(row.avatar, height - 1), 0, top, null);
-				}
+				g.drawImage(scale(row.avatar, height - 1), 0, top, null);
 			}
 			int right = icon + names - pad;
 			for (int c = 0; c < 5; c++)
@@ -188,15 +187,13 @@ class PartyOverlay extends OverlayPanel
 		return image;
 	}
 
-	/** A picture scaled to {@code px} square, smoothly. */
+	/** A picture scaled to {@code px} square, smoothly; with none, nothing on it. */
 	static BufferedImage scale(BufferedImage src, int px)
 	{
 		BufferedImage out = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = out.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 		g.drawImage(src, 0, 0, px, px, null);
-		g.dispose();
 		return out;
 	}
 

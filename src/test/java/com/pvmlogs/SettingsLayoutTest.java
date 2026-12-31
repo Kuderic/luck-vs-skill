@@ -30,9 +30,9 @@ import org.junit.Test;
  */
 public class SettingsLayoutTest
 {
-	/** The four settings in no section, in their order. */
+	/** The five settings in no section, in their order. */
 	private static final List<String> LOOSE = Arrays.asList("overlayShowLoadout", "overlayParty", "overlayPartyAlways",
-		"shareWithParty");
+		"overlayPartyTitle", "shareWithParty");
 
 	/** Every setting's key, in the panel's order: RuneLite sorts sections and loose settings together, by position. */
 	static List<String> keys()
@@ -94,7 +94,7 @@ public class SettingsLayoutTest
 
 	/** T-321 (Eric, 2026-12-28: "Put the important visibility options at the top"). */
 	@Test
-	public void fourSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
+	public void fiveSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
 	{
 		final Map<String, ConfigSection> sections = sections();
 		final int first = sections.values().stream().mapToInt(ConfigSection::position).min().getAsInt();
@@ -114,7 +114,7 @@ public class SettingsLayoutTest
 		}
 		loose.sort(Comparator.comparingInt(LOOSE::indexOf));
 		assertEquals(LOOSE, loose);
-		assertEquals(LOOSE, keys().subList(0, 4));
+		assertEquals(LOOSE, keys().subList(0, 5));
 	}
 
 	@Test
@@ -122,7 +122,7 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "shareWithParty",
+			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "overlayPartyTitle", "shareWithParty",
 			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayShowSpec",
 			"debugLogging"), keys());
 	}
@@ -148,6 +148,7 @@ public class SettingsLayoutTest
 		// T-073: the loadout overlay is the DPS overlay; its key stays.
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
 		assertEquals("Show DPS meter", names.get("overlayParty"));
+		assertEquals("Show boss title", names.get("overlayPartyTitle"));
 		// T-321: the section names the overlay.
 		assertEquals("Always show", names.get("overlayAlwaysDps"));
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
@@ -178,6 +179,8 @@ public class SettingsLayoutTest
 		assertEquals(60, d.overlayDpsIdleSeconds());
 		// T-348: the Spec section stays until it's unticked.
 		assertTrue(d.overlayShowSpec());
+		// T-354: and the meter's title.
+		assertTrue(d.overlayPartyTitle());
 		assertFalse(d.debugLogging());
 		// T-124: on, as RuneLite's DPS Counter shares when it's on (flagged for Eric).
 		assertTrue(d.shareWithParty());

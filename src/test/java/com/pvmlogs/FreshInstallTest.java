@@ -36,6 +36,7 @@ public class FreshInstallTest
 		d.put("overlayShowSpec", "true"); // T-348
 		d.put("overlayParty", "true"); // T-318
 		d.put("overlayPartyAlways", "false"); // T-331: no table on the screen all day unasked
+		d.put("overlayPartyTitle", "true"); // T-354
 		// T-124: on by default, as RuneLite's DPS Counter shares when enabled (Eric, T-197: stays on).
 		d.put("shareWithParty", "true");
 		// Data & debugging: no debug file is written until the player turns it on.

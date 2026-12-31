@@ -77,6 +77,18 @@ public interface PvmPerformanceConfig extends Config
 		return false;
 	}
 
+	// T-354 (Eric, 2026-12-30: "can we have an option to hide the boss tilte").
+	@ConfigItem(
+		keyName = "overlayPartyTitle",
+		name = "Show boss title",
+		description = "The boss's name, hitpoints and clock above the DPS meter's rows.",
+		position = 3
+	)
+	default boolean overlayPartyTitle()
+	{
+		return true;
+	}
+
 	/**
 	 * T-124: send the player's own figures to their RuneLite party. On by default, as RuneLite's DPS Counter shares when
 	 * it's on. Off, nothing is sent; others' figures are still shown.
@@ -86,7 +98,7 @@ public interface PvmPerformanceConfig extends Config
 		name = "Share with my RuneLite party",
 		description = "In a RuneLite party, send your damage, expected damage, luck<br>and weapons to members with "
 			+ "this plugin. Never your name,<br>armour or location. Off: nothing is sent.",
-		position = 3
+		position = 4
 	)
 	default boolean shareWithParty()
 	{
@@ -97,7 +109,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigSection(
 		name = "DPS overlay",
 		description = "The box over the game with your attack's DPS",
-		position = 4
+		position = 5
 	)
 	String OVERLAYS_SECTION = "overlays";
 
@@ -160,7 +172,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",
-		position = 5,
+		position = 6,
 		closedByDefault = true
 	)
 	String DATA_SECTION = "data";
