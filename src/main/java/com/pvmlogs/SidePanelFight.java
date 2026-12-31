@@ -169,7 +169,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		if (others(t) > 0)
 		{
-			// T-329: the DPS meter's table, painted as the screen's is, its title out of sight over the top.
+			// T-329: the DPS meter's table, painted as the screen's is, with no title.
 			int h = Type.SMALL.metrics.getHeight() + 4;
 			JComponent party = new JComponent()
 			{
@@ -179,8 +179,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 					Graphics2D g = (Graphics2D) g0.create();
 					textHints(g);
 					g.setFont(Type.SMALL.font);
-					g.translate(-PartyOverlay.EDGE, -h - PartyOverlay.STRIP - PartyOverlay.EDGE);
-					PartyOverlay.paint(g, last.party.view(target), "", 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3);
+					g.translate(-PartyOverlay.EDGE, -PartyOverlay.EDGE);
+					PartyOverlay.paint(g, last.party.view(target), null, 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3);
 				}
 			};
 			party.setPreferredSize(new Dimension(0, h * (others(t) + 2)));
