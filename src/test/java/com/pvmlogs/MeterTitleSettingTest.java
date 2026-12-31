@@ -77,7 +77,7 @@ public class MeterTitleSettingTest
 			for (SidePanelParty.Input in : parties())
 			{
 				final Meter m = new Meter(new PartyOverlay(new PvmPerformancePlugin()), in);
-				m.overlay.setPreferredSize(new Dimension(300, 0));
+				m.overlay.setPreferredSize(new Dimension(300, 190));
 				final Dimension on = m.overlay.render(g);
 				final BufferedImage with = m.overlay.picture.value;
 				m.title[0] = false;
@@ -138,7 +138,7 @@ public class MeterTitleSettingTest
 
 	private static BufferedImage paint(Graphics2D g, PanelSnapshot.PartyTab t, String hitpoints)
 	{
-		return PartyOverlay.paint(g, t, hitpoints, 0.66, null, ComponentConstants.STANDARD_BACKGROUND_COLOR, PartyOverlay.PAD);
+		return PartyOverlay.paint(g, t, hitpoints, 0.66, null, ComponentConstants.STANDARD_BACKGROUND_COLOR, PartyOverlay.PAD, 99);
 	}
 
 	/**

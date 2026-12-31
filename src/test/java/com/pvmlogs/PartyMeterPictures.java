@@ -92,9 +92,9 @@ public final class PartyMeterPictures
 					}
 					if (width > 0)
 					{
-						overlay.setPreferredSize(new Dimension(width, 0));
+						overlay.setPreferredSize(new Dimension(width, 190));
 					}
-					final Dimension table = overlay.draw(g, tab, hp, left);
+					final Dimension table = overlay.draw(g, tab, hp, left, 0);
 					w = Math.max(dps.width, table.width) + 12;
 					h = dps.height + 2 + table.height + 12;
 					g.dispose();
@@ -124,7 +124,7 @@ public final class PartyMeterPictures
 			at.setFont(FontManager.getRunescapeFont());
 			final PanelSnapshot.PartyTab tab = PvmPerformancePanel.table(in, BossColours.of(in.scope));
 			tab.rows.get(0).name = tab.rows.size() < 2 ? "Tamsin Vale" : tab.rows.get(0).name;
-			final Dimension size = PartyMeterExamples.at(x, y, 260, true).draw(at, tab, "", 0);
+			final Dimension size = PartyMeterExamples.at(x, y, 260, true).draw(at, tab, "", 0, 0);
 			at.setColor(Color.YELLOW);
 			at.drawRect(-1, -1, size.width + 1, size.height + 1);
 			at.fillRect(-4, -4, 7, 7);

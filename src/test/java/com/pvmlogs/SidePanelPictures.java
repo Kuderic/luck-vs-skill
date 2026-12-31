@@ -179,7 +179,7 @@ public final class SidePanelPictures
 				.createGraphics();
 			g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
 			ImageIO.write(PartyOverlay.paint(g, meter, "", 0, null, new java.awt.Color(70, 61, 50),
-				PartyOverlay.PAD), "png", out.resolve("clock-meter-" + v + ".png").toFile());
+				PartyOverlay.PAD, 99), "png", out.resolve("clock-meter-" + v + ".png").toFile());
 		}
 		SidePanelFight.target = SidePanelModel.DEFAULT_TARGET;
 	}

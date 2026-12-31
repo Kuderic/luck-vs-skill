@@ -208,7 +208,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 					textHints(g);
 					g.setFont(Type.SMALL.font);
 					g.translate(-PartyOverlay.EDGE, -PartyOverlay.EDGE);
-					PartyOverlay.paint(g, last.party.view(target), null, 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3);
+					PartyOverlay.paint(g, last.party.view(target), null, 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3, 99);
 					if (hover >= 0)
 					{
 						// g0, as the table's paint has disposed of g.

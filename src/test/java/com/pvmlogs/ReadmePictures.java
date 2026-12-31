@@ -447,7 +447,7 @@ public final class ReadmePictures
 		final java.awt.Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
 		final BufferedImage table = PartyOverlay.paint(g, PvmPerformancePanel.table(in, BossColours.of("Tombs of Amascut")), "", 0,
-			null, net.runelite.client.ui.overlay.components.ComponentConstants.STANDARD_BACKGROUND_COLOR, PartyOverlay.PAD);
+			null, net.runelite.client.ui.overlay.components.ComponentConstants.STANDARD_BACKGROUND_COLOR, PartyOverlay.PAD, 99);
 		final BufferedImage img = new BufferedImage((int) (table.getWidth() * SCALE), (int) (table.getHeight() * SCALE),
 			BufferedImage.TYPE_INT_ARGB);
 		final java.awt.Graphics2D out = img.createGraphics();

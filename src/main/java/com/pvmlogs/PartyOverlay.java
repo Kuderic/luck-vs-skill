@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.inject.Inject;
+import net.runelite.client.ui.ClientUI;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.components.BackgroundComponent;
@@ -40,8 +41,6 @@ class PartyOverlay extends OverlayPanel
 	{
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
-		// Alt and drag an edge, as every OverlayPanel. The names' column takes the width; the text keeps its size.
-		setMinimumSize(190);
 		// Until RuneLite hands over the player's.
 		setPreferredColor(ComponentConstants.STANDARD_BACKGROUND_COLOR);
 	}
@@ -56,29 +55,76 @@ class PartyOverlay extends OverlayPanel
 		return "LuckVsSkillMeter";
 	}
 
+	/**
+	 * T-356: which edge Alt is dragging, as RuneLite's own {@code OverlayRenderer} tells it, by the cursor: 10 and 11 the
+	 * left and the right, 4 to 9 the others.
+	 */
+	int cursor()
+	{
+		ClientUI ui = PvmPerformancePanel.instance(plugin, ClientUI.class);
+		return ui == null ? 0 : ui.getCurrentCursor().getType();
+	}
+
+	/** The height it was dragged to; 190 for none. */
+	int height()
+	{
+		return getPreferredSize() == null ? 190 : getPreferredSize().height;
+	}
+
+	/** RuneLite has one for both directions: the width's, unless the height is being dragged. */
+	@Override
+	public int getMinimumSize()
+	{
+		return cursor() > 9 ? 190 : 40;
+	}
+
+	/**
+	 * T-356: Alt and drag an edge, as every OverlayPanel. The names' column takes the width; the height limits the rows. A
+	 * drag of the left or right edge leaves the height as it was.
+	 */
+	@Override
+	public void setPreferredSize(Dimension size)
+	{
+		if (size != null && cursor() > 0)
+		{
+			// From 190 a pixel more, so never the 190 of before.
+			size.setSize(Math.max(190, size.width), cursor() < 10 ? size.height + size.height / 190 : height());
+		}
+		super.setPreferredSize(size);
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
 		// Read once: the plugin's stop clears it on another thread.
 		PvmPerformancePanel panel = plugin.panel;
 		return panel == null ? null : draw(graphics, panel.table, panel.config.overlayPartyTitle() ? panel.hitpoints : null,
-			panel.left);
+			panel.left, panel.config.overlayPartyRows());
 	}
 
-	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints, double left)
+	Dimension draw(Graphics2D graphics, PartyTab tab, String hitpoints, double left, int most)
 	{
 		if (tab == null)
 		{
 			return null;
 		}
+		int line = graphics.getFontMetrics(LoadoutOverlay.FontRoles.of(graphics.getFont()).detail).getHeight() + PAD;
+		// With one row.
+		int least = 3 * EDGE + 2 * line + (hitpoints == null ? 0 : graphics.getFontMetrics().getHeight() + PAD + STRIP);
+		// T-356: the lower of the setting's limit (0 for none) and the rows that fit a height dragged to under 190, to the
+		// nearest; that or more fits all.
+		int shown = Math.min(most > 0 ? most : 99, height() >= 190 ? 99 : Math.max(1, (height() - least + line * 3 / 2) / line));
 		BufferedImage image = picture.get(Arrays.asList(tab, hitpoints, left, graphics.getFont(), getPreferredSize(),
-			getPreferredColor()), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor(), PAD));
+			getPreferredColor(), shown), () -> paint(graphics, tab, hitpoints, left, getPreferredSize(), getPreferredColor(), PAD,
+			shown));
 		// T-333 (Eric, 2026-12-28: "I would like it to expand upwards"): dragged to a spot of its own low on the screen, its
-		// box is the lowest row's with the title's room, whose corner RuneLite saves, and the rest stands above the box.
-		int above = getPreferredLocation() != null && getBounds().y > plugin.client.getRealDimensions().height / 2
-			? (tab.rows.size() - 1) * (graphics.getFontMetrics(LoadoutOverlay.FontRoles.of(graphics.getFont()).detail).getHeight() + PAD) : 0;
-		graphics.drawImage(image, 0, -above, null);
-		return new Dimension(image.getWidth(), image.getHeight() - above);
+		// box is the lowest row's with the title's room, whose corner RuneLite saves, and the rest stands above the box. T-356:
+		// with a height of its own the box is that high, the rows at its bottom, so its edges are where they're dragged. 190 is
+		// what every drag before that saved, which had no height.
+		int box = getPreferredLocation() != null && getBounds().y > plugin.client.getRealDimensions().height / 2
+			? height() == 190 ? least : height() : image.getHeight();
+		graphics.drawImage(image, 0, box - image.getHeight(), null);
+		return new Dimension(image.getWidth(), box);
 	}
 
 	/** A row's cells: name, damage, DPS, expected DPS, and DPS over expected: empty with no luck to measure. */
@@ -90,9 +136,14 @@ class PartyOverlay extends OverlayPanel
 
 	/** The table, on a picture of its own; T-329: with less than {@link #PAD} round a figure, straight on the side panel. */
 	static BufferedImage paint(Graphics2D screen, PartyTab tab, String hitpoints, double left, Dimension saved,
-		Color ground, int pad)
+		Color ground, int pad, int most)
 	{
-		List<PartyRow> rows = tab.rows;
+		List<PartyRow> rows = new ArrayList<>(tab.rows);
+		// T-356: the top so many; your own row takes the last place when it would be cut.
+		for (int i = rows.size(); i-- > most;)
+		{
+			rows.remove(rows.get(i).you ? i - 1 : i);
+		}
 		List<String[]> lines = new ArrayList<>();
 		lines.add(new String[]{rows.size() < 2 ? "" : "Player", pad < PAD ? "Dmg" : "Damage", "DPS", "Exp", "+/-"});
 		rows.forEach(r -> lines.add(cells(r)));
