@@ -89,6 +89,18 @@ public interface PvmPerformanceConfig extends Config
 		return true;
 	}
 
+	// T-356 (Eric, 2026-12-31).
+	@ConfigItem(
+		keyName = "overlayPartyRows",
+		name = "Most rows",
+		description = "The most rows the DPS meter shows: the top by DPS, your own<br>always among them. 0 shows everyone.",
+		position = 4
+	)
+	default int overlayPartyRows()
+	{
+		return 0;
+	}
+
 	/**
 	 * T-124: send the player's own figures to their RuneLite party. On by default, as RuneLite's DPS Counter shares when
 	 * it's on. Off, nothing is sent; others' figures are still shown.
@@ -98,7 +110,7 @@ public interface PvmPerformanceConfig extends Config
 		name = "Share with my RuneLite party",
 		description = "In a RuneLite party, send your damage, expected damage, luck<br>and weapons to members with "
 			+ "this plugin. Never your name,<br>armour or location. Off: nothing is sent.",
-		position = 4
+		position = 5
 	)
 	default boolean shareWithParty()
 	{
@@ -109,7 +121,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigSection(
 		name = "DPS overlay",
 		description = "The box over the game with your attack's DPS",
-		position = 5
+		position = 6
 	)
 	String OVERLAYS_SECTION = "overlays";
 
@@ -172,7 +184,7 @@ public interface PvmPerformanceConfig extends Config
 	@ConfigSection(
 		name = "Data & debugging",
 		description = "Files for chasing a problem",
-		position = 6,
+		position = 7,
 		closedByDefault = true
 	)
 	String DATA_SECTION = "data";
