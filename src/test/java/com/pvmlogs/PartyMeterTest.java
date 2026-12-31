@@ -679,7 +679,8 @@ public class PartyMeterTest
 		assertEquals("[Tamsin Vale]", names(panel.table).toString());
 		plugin.board.accept(11, dealt(300, now), "Brindle", now + 1);
 		panel.onTick();
-		assertEquals("[you, Brindle]", names(panel.table).toString());
+		// T-357: in the table's order, most DPS first.
+		assertEquals("[Brindle, you]", names(panel.table).toString());
 	}
 
 	/** T-331 (Eric's pick, B): in RuneLite's regular font the rows are in the DPS box's detail font, the title as it was. */

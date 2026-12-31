@@ -64,8 +64,6 @@ public class MeterRowsTest
 			other += you ? 0 : 1;
 			rows.add(r);
 		}
-		// Not in the order shown.
-		rows.add(rows.remove(1));
 		return new PanelSnapshot.PartyTab("Yama", "2:24", rows);
 	}
 

@@ -60,6 +60,8 @@ final class SidePanelParty
 		 * shown back, for testing. Shown, but never counted: not taken from others, not in the total, not ranked.
 		 */
 		boolean echo;
+		/** T-357: their Damage rows, the whole room's; null when they sent none, and for you. */
+		PanelSnapshot.Sources sources;
 		/** T-294: a side of the switch shown from the whole room's figures: the member sends no split. */
 		boolean whole;
 
@@ -83,6 +85,7 @@ final class SidePanelParty
 			Member m = new Member(id, name, you, f == null ? figures : figures.part(f));
 			m.slot = slot;
 			m.avatar = avatar;
+			m.sources = sources;
 			m.echo = echo;
 			m.whole = f == null;
 			return m;
@@ -274,6 +277,7 @@ final class SidePanelParty
 		String a = m.whole ? APPROX : "";
 		PartyRow r = new PartyRow(m.name, m.colour(), m.avatar, a + compact(f.all()), rate, a + dps(rate));
 		r.you = m.you;
+		r.sources = m.sources;
 		r.luckP = f.p;
 		if (f.e > 0)
 		{

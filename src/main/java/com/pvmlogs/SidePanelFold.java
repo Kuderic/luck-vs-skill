@@ -26,7 +26,7 @@ class SidePanelFold extends JPanel
 	/** T-207: the share bar's height. */
 	static final int BAR = 6;
 
-	final String title;
+	String title;
 	String hint = "";
 
 	SidePanelFold(String title, JComponent body)

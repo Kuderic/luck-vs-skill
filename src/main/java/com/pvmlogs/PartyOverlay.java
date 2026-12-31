@@ -10,7 +10,6 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
 import net.runelite.client.ui.ClientUI;
@@ -140,7 +139,6 @@ class PartyOverlay extends OverlayPanel
 		Color ground, int pad, int most)
 	{
 		List<PartyRow> rows = new ArrayList<>(tab.rows);
-		rows.sort(Comparator.comparingDouble(r -> -r.rate));
 		// T-356: the top so many; your own row takes the last place when it would be cut.
 		for (int i = rows.size(); i-- > most;)
 		{

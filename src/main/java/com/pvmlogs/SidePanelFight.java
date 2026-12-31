@@ -60,6 +60,8 @@ final class SidePanelFight extends JPanel implements Scrollable
 	Rows rows;
 	SidePanelFold damage;
 	Switch targets;
+	/** T-357: the party member whose rows Damage shows, while they're in the table; null for yours. */
+	String member;
 	/** T-353: "Looks wrong?" and its buttons, after the last card in every state; no card itself. */
 	final JPanel feedback = new JPanel(new SidePanelStack(BLOCK_GAP));
 
@@ -106,6 +108,16 @@ final class SidePanelFight extends JPanel implements Scrollable
 	{
 		last = t;
 		Sources d = t.damage(target);
+		String whose = member;
+		member = null;
+		for (PartyRow r : party(t))
+		{
+			if (r.sources != null && r.name.equals(whose))
+			{
+				member = whose;
+				d = r.sources;
+			}
+		}
 		String s = t.state + "|" + (t.card != null) + (t.header != null) + (t.warning != null)
 			+ (t.unscoredNote != null) + (t.byTarget == null ? -1 : target) + (d == null) + others(t);
 		if (!s.equals(shape))
@@ -119,8 +131,9 @@ final class SidePanelFight extends JPanel implements Scrollable
 		}
 		if (damage != null)
 		{
+			damage.title = member == null ? "Damage" : member;
 			rows.set(d == null ? Collections.emptyList() : d.rows, t.byTarget == null ? null
-				: t.byTarget.get(target).empty, t.healed);
+				: member == null ? t.byTarget.get(target).empty : target < 2 ? w("theirs") : null, t.healed);
 			if (targets != null)
 			{
 				targets.set(target, t.byTarget.get(target).note);
@@ -134,10 +147,16 @@ final class SidePanelFight extends JPanel implements Scrollable
 		repaint();
 	}
 
+	/** The party's rows on this side of the switch, in the table's order; none before a fight. */
+	static List<PartyRow> party(FightTab t)
+	{
+		return t.party == null ? Collections.emptyList() : t.party.view(target).rows;
+	}
+
 	/** T-329: the party's rows besides yours; with none there's no table, as the card has your figures. */
 	static int others(FightTab t)
 	{
-		return t.party == null ? 0 : t.party.view(target).rows.size() - 1;
+		return party(t).size() - 1;
 	}
 
 	/** The rows with a share, in their order: the share bar's. */
@@ -171,8 +190,17 @@ final class SidePanelFight extends JPanel implements Scrollable
 		{
 			// T-329: the DPS meter's table, painted as the screen's is, with no title.
 			int h = Type.SMALL.metrics.getHeight() + 4;
-			JComponent party = new JComponent()
+			Clickable party = new Clickable()
 			{
+				/** T-357: the member's row under the mouse, if they sent any; yours while one of theirs is on show. */
+				@Override
+				int at(MouseEvent e)
+				{
+					int i = e.getY() / h - 1;
+					List<PartyRow> all = party(last);
+					return i < 0 || i >= all.size() || (all.get(i).you ? member : all.get(i).sources) == null ? -1 : i;
+				}
+
 				@Override
 				protected void paintComponent(Graphics g0)
 				{
@@ -181,7 +209,20 @@ final class SidePanelFight extends JPanel implements Scrollable
 					g.setFont(Type.SMALL.font);
 					g.translate(-PartyOverlay.EDGE, -PartyOverlay.EDGE);
 					PartyOverlay.paint(g, last.party.view(target), null, 0, new Dimension(getWidth() + 2 * PartyOverlay.EDGE, 0), CARD, 3, 99);
+					if (hover >= 0)
+					{
+						// g0, as the table's paint has disposed of g.
+						g0.setColor(new Color(0x20FFFFFF, true));
+						g0.fillRect(0, (hover + 1) * h, getWidth(), h - 1);
+					}
 				}
+			};
+			party.onPick = i ->
+			{
+				// Again, or your own row: none, which is yours.
+				String name = party(last).get(i).name;
+				member = name.equals(member) ? null : name;
+				apply(last);
 			};
 			party.setPreferredSize(new Dimension(0, h * (others(t) + 2)));
 			add(party);
@@ -580,7 +621,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 						images.put(key, img);
 						repaint();
 					};
-					if (s.itemId >= 0)
+					if (s.spriteId < 0)
 					{
 						icons.item(s.itemId, done);
 					}
@@ -596,7 +637,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 		/** Its icon's place in {@link #images}: an item's, a sprite's, or that of none. */
 		static int key(Source s)
 		{
-			return s.itemId >= 0 ? s.itemId : s.spriteId >= 0 ? -2 - s.spriteId : Integer.MIN_VALUE;
+			return s.spriteId >= 0 ? -2 - s.spriteId : s.itemId >= 0 ? s.itemId : Integer.MIN_VALUE;
 		}
 
 		/** For tests: the sub-lines the last paint drew, in its form. */
@@ -623,13 +664,19 @@ final class SidePanelFight extends JPanel implements Scrollable
 			return 2 * CARD_PAD_V + small();
 		}
 
+		/** Whether its figures are out: never a party member's, whose weapon may have your open one's name (T-357). */
+		static boolean open(Source s)
+		{
+			return s.detail != null && open.contains(s.name);
+		}
+
 		/** Where row {@code i} starts, the open rows' figures above it included. */
 		int top(int i)
 		{
 			int y = barHeight() + ROW_GAP;
 			for (Source s : list.subList(0, i))
 			{
-				y += rowHeight() + ROW_GAP + (open.contains(s.name) ? s.detail.split("\n").length * (small() + 2) + 4 : 0);
+				y += rowHeight() + ROW_GAP + (open(s) ? s.detail.split("\n").length * (small() + 2) + 4 : 0);
 			}
 			return y;
 		}
@@ -756,7 +803,7 @@ final class SidePanelFight extends JPanel implements Scrollable
 			text(g, sub, Type.SMALL, SECONDARY, x, top + body + 3,
 				r - sw - 6 - x, false);
 			bar(g, x, y + h - 8, r - x, 4, 0, new double[]{s.shareFraction, Math.max(0, 1 - s.shareFraction)}, s.colour, null);
-			if (open.contains(s.name))
+			if (open(s))
 			{
 				// T-353: its figures, a line each: what it is, actual, expected; the head has no name, luck no actual.
 				y += h;
