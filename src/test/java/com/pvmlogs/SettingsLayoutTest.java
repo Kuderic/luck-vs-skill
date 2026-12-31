@@ -30,9 +30,9 @@ import org.junit.Test;
  */
 public class SettingsLayoutTest
 {
-	/** The five settings in no section, in their order. */
+	/** The six settings in no section, in their order. */
 	private static final List<String> LOOSE = Arrays.asList("overlayShowLoadout", "overlayParty", "overlayPartyAlways",
-		"overlayPartyTitle", "shareWithParty");
+		"overlayPartyTitle", "overlayPartyRows", "shareWithParty");
 
 	/** Every setting's key, in the panel's order: RuneLite sorts sections and loose settings together, by position. */
 	static List<String> keys()
@@ -94,7 +94,7 @@ public class SettingsLayoutTest
 
 	/** T-321 (Eric, 2026-12-28: "Put the important visibility options at the top"). */
 	@Test
-	public void fiveSwitchesSitAboveTheSectionsAndEveryOtherSettingInOne()
+	public void sixSettingsSitAboveTheSectionsAndEveryOtherSettingInOne()
 	{
 		final Map<String, ConfigSection> sections = sections();
 		final int first = sections.values().stream().mapToInt(ConfigSection::position).min().getAsInt();
@@ -114,7 +114,7 @@ public class SettingsLayoutTest
 		}
 		loose.sort(Comparator.comparingInt(LOOSE::indexOf));
 		assertEquals(LOOSE, loose);
-		assertEquals(LOOSE, keys().subList(0, 5));
+		assertEquals(LOOSE, keys().subList(0, 6));
 	}
 
 	@Test
@@ -122,7 +122,7 @@ public class SettingsLayoutTest
 	{
 		// Every kept setting keeps its key, so users keep their values (T-040 proposal, section 5).
 		assertEquals(Arrays.asList(
-			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "overlayPartyTitle", "shareWithParty",
+			"overlayShowLoadout", "overlayParty", "overlayPartyAlways", "overlayPartyTitle", "overlayPartyRows", "shareWithParty",
 			"overlayAlwaysDps", "overlayDpsIdleSeconds", "overlayBossesOnly", "overlayShowSpec",
 			"debugLogging"), keys());
 	}
@@ -149,6 +149,7 @@ public class SettingsLayoutTest
 		assertEquals("Show DPS overlay", names.get("overlayShowLoadout"));
 		assertEquals("Show DPS meter", names.get("overlayParty"));
 		assertEquals("Show boss title", names.get("overlayPartyTitle"));
+		assertEquals("Most rows", names.get("overlayPartyRows"));
 		// T-321: the section names the overlay.
 		assertEquals("Always show", names.get("overlayAlwaysDps"));
 		// T-284 (Eric, 2026-12-19): one timer for both modes, the key of the default mode's.
