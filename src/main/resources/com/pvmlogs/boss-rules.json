@@ -305,6 +305,16 @@
       }
     },
     {
+      "name": "Kalphite Queen",
+      "npcIds": [963, 965, 4303, 4304, 6500, 6501],
+      "versionByNpcId": {
+        "4303": "Crawling", "4304": "Airborne",
+        "6500": "Crawling", "6501": "Airborne"
+      },
+      "hpRestoredOnLeaving": [963, 4303, 6500],
+      "notes": "T-359. Her two forms have 255 hitpoints each, on one npc index: killing the crawling one turns her into the airborne one at full (OSRS Wiki, Kalphite Queen, read 2026-12-31). Measured on her overhead bar in Eric's oracle log of 2026-12-26: 0/60 on 963, then 56/60 on 965 after a 16. Only leaving the crawling form restores the count: by the wiki, if the airborne one lives 20 minutes she goes back with what it had left. Ids: 963 and 965 are the lair's (Eric's logs, the DPS calc's data). 4303/4304 (SWAN_KALPHITE) and 6500/6501 (CLANCUP_KALPHITE) are the other pairs in the game's cache with her levels and hitpoints; the DPS calc doesn't list them, so their forms are named here. The League 6 pair (15616, 15617) can't be attacked, and is left out."
+    },
+    {
       "name": "Bork",
       "npcIds": [16640],
       "unmodelled": "His flat armour (8 to 14) and magic resistance (0 to 6) grow as the Smorks lose health, and while he is stunned he has neither and melee can't miss. None of this is tracked.",
