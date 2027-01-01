@@ -6,6 +6,7 @@
 - **Weapon rows open.** Click a weapon in the Damage card and its row opens with its attacks and luck, and its hit rate, average hit, damage and biggest hit beside what was expected. Click it again to close it.
 - **Luck from your first attack.** It no longer waits for five, so it swings widely over the first few hits.
 - **The DPS meter updates as your hit lands,** for you and your party. It could be an attack behind.
+- **Party members' figures show as they arrive,** on the meter and in the side panel; in the side panel they could wait for your next hit. A member still on 1.1.1 sends theirs only every 3 seconds.
 - **Edges:** the side panel's cards and bars have a thin border and a little shading.
 - **Show spec,** a new setting, hides the Spec section of the DPS overlay when you turn it off.
 - **Show boss title,** a new setting: turn it off to hide the boss's name, hitpoints and clock on the DPS meter, for a smaller table.
