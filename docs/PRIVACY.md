@@ -14,7 +14,7 @@ One download, your own numbers to your RuneLite party if you're in one, and noth
     - your attacks, combat ticks and the kill;
     - your luck (its percentile and seconds);
     - the same figures for the boss alone and for its adds, when the room has adds;
-    - up to 8 attack rows, each a weapon or spell by its game id, with its attacks, landings, damage and expected damage.
+    - up to 8 attack rows, each a weapon or spell by its game id, with its attacks, landings, damage and expected damage. Members can see these: a click on your row in their side panel lists them.
   - **Never sent:** your name (members see it from RuneLite's party, as in any party plugin), your armour, location, stats or account.
   - The plugin also reads the special attacks your party members' clients announce (RuneLite's Special Attack Counter and Better Party Defence send them), to follow the Defence they drain.
 - **Everything else stays on your computer,** in `~/.runelite/plugin-data/luck-vs-skill/`:

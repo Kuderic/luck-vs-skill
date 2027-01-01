@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for reporting. A debug log lets us see what the plugin saw, so please attach one if you can.
 
-        **Before attaching a log or screenshot,** check it for names: yours, your party's and anyone else's. A screenshot can show them in the party meter, the chat box or the window title. Cover or crop them, or remove the lines from the log.
+        **Before attaching a log or screenshot,** check it for names: yours, your party's and anyone else's. A screenshot can show them in the party meter, the Damage card, the chat box or the window title. Cover or crop them, or remove the lines from the log.
   - type: input
     id: boss
     attributes:

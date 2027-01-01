@@ -6,9 +6,14 @@
 - **Weapon rows open.** Click a weapon in the Damage card and its row opens with its attacks and luck, and its hit rate, average hit, damage and biggest hit beside what was expected. Click it again to close it.
 - **Luck from your first attack.** It no longer waits for five, so it swings widely over the first few hits.
 - **The DPS meter updates as your hit lands,** for you and your party. It could be an attack behind.
+- **Party members' figures show as they arrive,** on the meter and in the side panel; in the side panel they could wait for your next hit. A member still on 1.1.1 sends theirs only every 3 seconds.
 - **Edges:** the side panel's cards and bars have a thin border and a little shading.
 - **Show spec,** a new setting, hides the Spec section of the DPS overlay when you turn it off.
 - **Show boss title,** a new setting: turn it off to hide the boss's name, hitpoints and clock on the DPS meter, for a smaller table.
+- **The DPS meter's rows are yours to limit:** **Most rows,** a new setting, shows the top so many by DPS with yours always among them; or hold Alt and drag the meter's top or bottom edge. At 190 pixels high or more it shows everyone.
+- **Click a party member** in the side panel's table to see their weapons in the Damage card. Click them again, or your own row, for yours.
+- **Kalphite Queen:** her second form's hitpoints are counted afresh, so its expected damage and the kill's luck are right. They read far too lucky.
+- **Corporeal Beast:** leaving her cave to restore your special attack and coming back is one fight now, however many trips a kill takes, and the hitpoints she heals while you're out are counted. Each trip was a fight of its own, and some read far too lucky. Not seen in a client yet.
 - **Save log** is under the Damage card, with a link for feedback. Its hover says that no names or personal information are saved.
 - **Three hovers are gone:** the ones on Damage, luck and DPS.
 
