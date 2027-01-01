@@ -108,6 +108,7 @@ public class SidePanelBossIconsTest
 		final Map<String, HiscoreSkill> m = new LinkedHashMap<>();
 		// The boss rules (boss-rules.json).
 		m.put("Vardorvis", HiscoreSkill.VARDORVIS);
+		m.put("Kalphite Queen", HiscoreSkill.KALPHITE_QUEEN);
 		m.put("Araxxor", HiscoreSkill.ARAXXOR);
 		// T-098: a rules entry for Araxxor's araxytes, which are fought in his room (grouped "Araxxor") and name none of
 		// their own.
