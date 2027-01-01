@@ -216,6 +216,11 @@ class BossRules
 		 * world is the same boss, whatever its index.
 		 */
 		boolean onePerWorld;
+		/**
+		 * T-360: it regains hitpoints while nobody is with it (the Corporeal Beast, her cave empty), so one found fuller
+		 * on the player's return is the same one healed, not a fresh one: {@link BossAway#regained}.
+		 */
+		boolean healsWhileLeft;
 		/** T-086: an attack on the tick of one of its animations that ignores the weapon's attack delay; null for none. */
 		MeleePunish meleePunish;
 		/** T-135: the hitpoints it spawns with while another boss is low (Yama's phase 3 flares, at half); null for full. */

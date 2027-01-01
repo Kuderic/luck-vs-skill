@@ -129,7 +129,8 @@ final class BossAway
 	 * T-164: whether a fight on a boss can be held for the player's return rather than ended - after their death, an
 	 * idle pause, or a logout. Outside a raid (a raid's room goes on by itself, T-100, T-155), never a run of monsters
 	 * (T-089) or an add (the boss's room, not the add's, is what's resumed), and only with the boss alive and hurt:
-	 * nothing counted on it is nothing to carry on.
+	 * nothing counted on it is nothing to carry on. T-360: a boss that heals while left counts as hurt here, since its
+	 * fight is one through every trip, the first included.
 	 */
 	static boolean resumable(boolean inRaid, boolean add, boolean targetDead, boolean hurt)
 	{
@@ -191,6 +192,33 @@ final class BossAway
 			return false;
 		}
 		return (double) ratio / scale > (double) remaining / maxHp + 1.0 / scale + 0.1;
+	}
+
+	/**
+	 * T-360: what a boss that heals while nobody is with it has regained, by the first overhead bar after a return
+	 * ({@code BossRules.Boss.healsWhileLeft}: the Corporeal Beast regains 75 hitpoints every 7 ticks her cave is empty,
+	 * and 10 more each time; OSRS Wiki, Corporeal Beast/Strategies). Where every other boss is judged fresh or not
+	 * ({@link #freshOnReturn}), she is the same one, healed, and never a fresh one: the count is raised to the most that
+	 * bar allows, the safe side for a cap, and the rise is booked as hers regained, so what was dealt less what she
+	 * regained still comes to her hitpoints.
+	 *
+	 * <p>Eric's Corporeal Beast of 2026-12-31 ({@code pvm-debug-20261231-191416.log}, build {@code 68b6664}, [32515] to
+	 * [35138]): one kill by the leave-and-come-back method was nine fights, five of them ended as "a fresh one on
+	 * return" and one as her death at [35066], 72 ticks before she died, the count having run out with her healing
+	 * unseen. 4,853 was dealt to her 2,000.
+	 *
+	 * <p>What this can't tell: another player's kill while the player was away. Her respawn stands on the same index
+	 * (22835 before and after his own kill in that log) and reads full, as she does healed.
+	 *
+	 * @param splat the player's splat the bar was read with: the reading may or may not show it yet, so it is allowed
+	 * on top, as T-146's bound does
+	 * @return the hitpoints to book as regained; none when 0 or less (the bar shows no more than the count), or when
+	 * the bar says nothing
+	 */
+	static int regained(int ratio, int scale, int remaining, int maxHp, int splat)
+	{
+		int most = TargetHealth.mostLeftForRatio(ratio, scale, maxHp);
+		return most < 0 ? 0 : Math.min(maxHp, most + splat) - remaining;
 	}
 
 	/** T-164: the hold, for the HOLD and RESUME lines. */

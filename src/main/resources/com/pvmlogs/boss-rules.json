@@ -570,6 +570,8 @@
     {
       "name": "Corporeal Beast",
       "npcIds": [319],
+      "healsWhileLeft": true,
+      "healsWhileLeftSource": "T-360 (Eric, 2027-01-01: the method of leaving, restoring special attack and coming back, twenty times a kill). OSRS Wiki, read 2027-01-01, Corporeal Beast/Strategies, Stat regeneration: with no players in the cave she heals 75 hitpoints every 7 ticks, and 10 more each time; her drained stats come back one level every 20 ticks whether or not anyone is in the room (defenceDrain.regenTicks below), and the page says nothing of them resetting when the cave empties. So a Corporeal Beast found fuller on the return is the same one healed: her fight is held for the return even with nothing dealt yet, is never ended as 'a fresh one', her count is raised to the first overhead bar read, and her drains are kept. Eric's log of 2026-12-31 19:14 (build 68b6664): one kill was nine fights.",
       "defenceDrain": {
         "godswordDoubled": true,
         "regenTicks": 20,
