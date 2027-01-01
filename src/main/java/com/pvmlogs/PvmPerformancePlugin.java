@@ -865,24 +865,7 @@ public class PvmPerformancePlugin extends Plugin
 				resumeFight(npc);
 			}
 			noteBossAttacked(npc);
-			// After a trip (T-088): the first overhead bar on the target says whether it is still the one left part-way down.
-			// Read with this splat, before its damage is counted: a fresh one shows more of its bar than the fight has left.
-			if (barCheckOnReturn && npc.getIndex() == current.getTargetIndex())
-			{
-				barCheckOnReturn = false;
-				final int left = health.remaining(npc.getIndex(), tick());
-				final boolean fresh = BossAway.freshOnReturn(npc.getHealthRatio(), npc.getHealthScale(), left,
-					current.getMaxHp());
-				if (fresh)
-				{
-					finalizeFight(false, returnLastSeenMillis, "a fresh one on return: the one left was another's kill or reset");
-					// Nothing carried to it: what was counted, and drained, was the other one's.
-					health.forget(npc.getIndex());
-					damageByIndex.remove(npc.getIndex());
-					drain.forget(npc);
-					startFight(npc, now);
-				}
-			}
+			barOnReturn(npc, hitsplat.getAmount(), now);
 			// Hitsplats arriving together are one attack: a claw special lands four across two ticks, a dark bow two on one.
 			// Grouped by adjacency, and nothing swings faster than two ticks, so no two real attacks merge.
 			final int tick = tick();
@@ -1371,8 +1354,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** T-219: the boss rule that makes another's splat on this npc the room's even with others there, or null. */
 	private BossRules.RoomDamageRule mechanicRuleFor(NPC npc, int amount, int leftBefore)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
+		final BossRules.Boss boss = bossRules(npc.getId());
 		return boss == null ? null : RoomDamage.mechanicFor(boss.roomDamage, amount, leftBefore,
 			state -> damageModifiers.isOpen(npc, state));
 	}
@@ -3494,8 +3476,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** Whether this spell's state on this npc resets the player's attack delay (T-078: the Leviathan's stun). */
 	private boolean resetsDelayWith(NPC npc, Spell spell)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		return npc != null && rules != null && resetsAttackDelay(rules.forNpc(npc.getId()), spell);
+		return npc != null && resetsAttackDelay(bossRules(npc.getId()), spell);
 	}
 
 	static boolean resetsAttackDelay(BossRules.Boss boss, Spell spell)
@@ -3613,8 +3594,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** Whether this spell starts one of this npc's damage-modifier states (T-057's stun). */
 	private boolean stunsWith(NPC npc, Spell spell)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		return npc != null && rules != null && startsAState(rules.forNpc(npc.getId()), spell);
+		return npc != null && startsAState(bossRules(npc.getId()), spell);
 	}
 
 	static boolean startsAState(BossRules.Boss boss, Spell spell)
@@ -3761,8 +3741,7 @@ public class PvmPerformancePlugin extends Plugin
 	/** The melee punish of this npc's boss (T-086: the Maggot King's slam), or null for none. */
 	private BossRules.MeleePunish punishRuleFor(int npcId)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		final BossRules.Boss boss = bossRules(npcId);
 		return boss == null ? null : boss.meleePunish;
 	}
 
@@ -4039,12 +4018,53 @@ public class PvmPerformancePlugin extends Plugin
 			&& open.lastTick() == tick - 1;
 	}
 
+	/**
+	 * After a trip (T-088): the first overhead bar on the target says whether it is still the one left part-way down.
+	 * Read with the player's splat, before its damage is counted: a fresh one shows more of its bar than the fight has
+	 * left. T-360: one that heals while left (the Corporeal Beast) is the same one, and its count is raised to the bar.
+	 */
+	private void barOnReturn(NPC npc, int splat, long now)
+	{
+		if (barCheckOnReturn && npc.getIndex() == current.getTargetIndex())
+		{
+			barCheckOnReturn = false;
+			final int left = health.remaining(npc.getIndex(), tick());
+			if (healsWhileLeft(npc.getId()))
+			{
+				health.heal(npc.getIndex(), npc.getId(), BossAway.regained(npc.getHealthRatio(), npc.getHealthScale(),
+					left, current.getMaxHp(), splat), tick());
+			}
+			else if (BossAway.freshOnReturn(npc.getHealthRatio(), npc.getHealthScale(), left, current.getMaxHp()))
+			{
+				finalizeFight(false, returnLastSeenMillis, "a fresh one on return: the one left was another's kill or reset");
+				/* Nothing carried to it: what was counted, and drained, was the other one's. */
+				health.forget(npc.getIndex());
+				damageByIndex.remove(npc.getIndex());
+				drain.forget(npc);
+				startFight(npc, now);
+			}
+		}
+	}
+
 	/** Whether a world has only one of this boss (T-088: the Giant Mole), so it is the same one after a trip away. */
 	private boolean onePerWorld(int npcId)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npcId);
+		final BossRules.Boss boss = bossRules(npcId);
 		return boss != null && boss.onePerWorld;
+	}
+
+	/** T-360: whether this boss heals while nobody is with it (the Corporeal Beast): its fight is one through trips. */
+	private boolean healsWhileLeft(int npcId)
+	{
+		final BossRules.Boss boss = bossRules(npcId);
+		return boss != null && boss.healsWhileLeft;
+	}
+
+	/** The rules of the boss this npc is, or null: one lookup for the rules that are a flag or a field of it. */
+	private BossRules.Boss bossRules(int npcId)
+	{
+		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
+		return rules == null ? null : rules.forNpc(npcId);
 	}
 
 	/** The fight's target despawned alive (T-088): its fight is held for it. */
@@ -4079,7 +4099,7 @@ public class PvmPerformancePlugin extends Plugin
 		final boolean hurt = left >= 0 && full > 0 ? left < full
 			: current.getDamageDealt() > 0;
 		return BossAway.resumable(raidType != null, EncounterGroup.isUnscored(current.getTargetId()),
-			targetDead, hurt);
+			targetDead, hurt || healsWhileLeft(current.getTargetId()));
 	}
 
 	/** T-164: the npc id a hold waits for: the target's as last seen, its form now. */
@@ -4132,7 +4152,8 @@ public class PvmPerformancePlugin extends Plugin
 			// Still the same attempt (T-100), on the index it left from or, for a boss of one per world, another.
 			currentEncounter.noteBack(from);
 		}
-		if (away.playerLeft)
+		/* T-360: one that heals while left is read again however it was left: its cave was empty either way. */
+		if (away.playerLeft || healsWhileLeft(npc.getId()))
 		{
 			current.resumeAfterTrip(to);
 			// The first overhead bar after the return says whether she is still the one left part-way down.
@@ -6293,8 +6314,7 @@ public class PvmPerformancePlugin extends Plugin
 	 */
 	private int spawnHp(NPC npc, int tableHp)
 	{
-		final BossRules rules = monsterStats == null ? null : monsterStats.rules();
-		final BossRules.Boss boss = rules == null ? null : rules.forNpc(npc.getId());
+		final BossRules.Boss boss = bossRules(npc.getId());
 		final BossRules.SpawnHp rule = boss == null ? null : boss.spawnHp;
 		if (rule == null || rule.hp <= 0 || rule.hudNpcIds == null)
 		{
