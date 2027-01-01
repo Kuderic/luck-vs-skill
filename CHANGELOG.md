@@ -12,6 +12,7 @@
 - **The DPS meter's rows are yours to limit:** **Most rows,** a new setting, shows the top so many by DPS with yours always among them; or hold Alt and drag the meter's top or bottom edge. At 190 pixels high or more it shows everyone.
 - **Click a party member** in the side panel's table to see their weapons in the Damage card. Click them again, or your own row, for yours.
 - **Kalphite Queen:** her second form's hitpoints are counted afresh, so its expected damage and the kill's luck are right. They read far too lucky.
+- **Corporeal Beast:** leaving her cave to restore your special attack and coming back is one fight now, however many trips a kill takes, and the hitpoints she heals while you're out are counted. Each trip was a fight of its own, and some read far too lucky. Not seen in a client yet.
 - **Save log** is under the Damage card, with a link for feedback. Its hover says that no names or personal information are saved.
 - **Three hovers are gone:** the ones on Damage, luck and DPS.
 

@@ -12,8 +12,9 @@ What Luck vs Skill gets wrong or doesn't cover, and what it was checked against.
   - Vardorvis, the Abyssal Sire, the Leviathan, Araxxor, Cerberus, Venenatis, Yama (duo), Hespori, the Great Olm (Chambers of Xeric, solo), the Alchemical Hydra, the Barrows brothers, Sarachnis, the Moons of Peril, Brutus;
   - and in the Tombs of Amascut, Kephri, Ba-Ba, Zebak and the Wardens.
 
-  Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl and Akkha were fixed from logs and wait for a check. Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
+  Vorkath, the Royal Titans, the Hueycoatl, Doom of Mokhaiotl, Akkha, the Kalphite Queen and the Corporeal Beast were fixed from logs and wait for a check. Every other boss comes from the OSRS Wiki and the DPS calculator, not yet from logs.
 - **In the Tombs of Amascut,** the party size is read from the raid's party slots, which was checked on one duo raid; a boss's hitpoints also come from its health bar.
+- **The Corporeal Beast, over many trips out of her cave:** in her private cave each return starts a new fight. In the shared one, if another team kills her while you're out and you're back within ten minutes, their kill can be joined to yours.
 - **Not modelled:**
   - the Awakened Desert Treasure II mechanics beyond their stats;
   - Umbra's and Glacies' Vows (Leagues only) and Defence-lowering spells;
