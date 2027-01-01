@@ -131,27 +131,13 @@ class PvmPerformancePanel extends PluginPanel
 	 * nothing while the panel is closed, or when nothing on show changed; while a
 	 * fight runs, builds on the tick an attack of the player's is booked, at most
 	 * every 3 ticks, and otherwise every {@link #UPDATE_TICKS} ticks (T-046,
-	 * T-223: {@link SidePanelCadence}).
+	 * T-223: {@link SidePanelCadence}); T-361: and on the tick after a party
+	 * member's update.
 	 */
 	void onTick()
 	{
 		ticks++;
-		if (plugin == null)
-		{
-			return;
-		}
-		table = table();
-		if (table == null && config.overlayParty() && config.overlayPartyAlways())
-		{
-			// T-331: between fights the last one's, on the switch's side, until your next fight's first attack.
-			table = party.view(SidePanelFight.target);
-		}
-		if (table != null && table.rows.size() < 2)
-		{
-			// T-331 (Eric, 2026-12-28): alone the row has your name in the game, "you" until it's known.
-			Player me = plugin.client.getLocalPlayer();
-			table.rows.get(0).name = me == null || me.getName() == null ? YOU_NAME : me.getName();
-		}
+		meter();
 		if (!active)
 		{
 			return;
@@ -165,28 +151,52 @@ class PvmPerformancePanel extends PluginPanel
 		boolean over = LoadoutOverlay.isOver(fight, room);
 		boolean fighting = fight != null && !over && !pre;
 		List<Object> shape = Arrays.asList(fight, over, pre, room, raid);
-		boolean force = dirty;
 		boolean sameShape = shape.equals(lastShape);
 		// T-223: the expected samples, one int a tick: bumped at the splat (resolvePendingSample), when the hit's damage
 		// and expected damage are in. Attacks made is bumped at the throw for a projectile or a cast, a tick or two early.
 		// T-248: the room's fights', not the trip's (the session totals go in T-245).
-		if (!cadence.due(ticks, samples(room), force, fighting, sameShape))
+		if (cadence.due(ticks, samples(room), dirty, fighting, sameShape))
+		{
+			cadence.built(ticks);
+		}
+		// T-361: a member's update builds too. The cadence doesn't count that one, so your bookings' builds come when they did.
+		else if (revision == builtRevision)
 		{
 			return;
 		}
 		// A running fight's clock changes every tick, so its key always differs: only out of a fight is it worth comparing.
-		List<Object> key = fighting && sameShape && !force ? null : key(shape, fight, room, pre);
-		if (key != null && !force && key.equals(lastKey))
+		List<Object> key = fighting && sameShape && !dirty ? null : key(shape, fight, room, pre);
+		if (key != null && !dirty && key.equals(lastKey))
 		{
 			return;
 		}
 		dirty = false;
 		lastKey = key;
 		lastShape = shape;
-		cadence.built(ticks);
+		builtRevision = revision;
 		// T-218: the read and its copy here; the build on Swing's thread, off the game's.
 		SidePanelModel.Input in = ready(read(fight, room, raid, pre));
 		SwingUtilities.invokeLater(() -> apply(new PanelSnapshot(SidePanelModel.fight(in))));
+	}
+
+	/**
+	 * The table on the screen, read again if anything in it changed: at the end of each tick, and T-361: on the first frame
+	 * after a member's update, which comes between two ticks. Client thread.
+	 */
+	void meter()
+	{
+		table = table();
+		if (table == null && config.overlayParty() && config.overlayPartyAlways())
+		{
+			// T-331: between fights the last one's, on the switch's side, until your next fight's first attack.
+			table = party.view(SidePanelFight.target);
+		}
+		if (table != null && table.rows.size() < 2)
+		{
+			// T-331 (Eric, 2026-12-28): alone the row has your name in the game, "you" until it's known.
+			Player me = plugin.client.getLocalPlayer();
+			table.rows.get(0).name = me == null || me.getName() == null ? YOU_NAME : me.getName();
+		}
 	}
 
 	/** Everything that can change what the Fight tab shows; a running fight's clock changes it every tick. */
@@ -321,7 +331,10 @@ class PvmPerformancePanel extends PluginPanel
 	final Map<Long, Member> partySeen = new java.util.LinkedHashMap<>();
 	Object partySeenScope;
 
-	/** T-320: the party's table on the screen, as of this tick; null for none. Client thread, as the overlay is. */
+	/** T-361: the board's count of updates as the table last read it, and as the side panel last built with it. Client thread. */
+	long revision;
+	long builtRevision;
+	/** T-320: the party's table on the screen, as last read; null for none. Client thread, as the overlay is. */
 	PartyTab table;
 	final LoadoutOverlay.OncePerKey<PartyTab> tables = new LoadoutOverlay.OncePerKey<>();
 	/** T-329: the table as last read, for the side panel. T-331: before any fight, your row with no figures, to drag. */
@@ -334,7 +347,7 @@ class PvmPerformancePanel extends PluginPanel
 	 * a logout, an idle pause) starts the 10 seconds as the fight's end does; the meter is then down until your next attack,
 	 * while the side panel's copy is read on, its card being still this fight's. T-329: the side panel's copy is read
 	 * whether it's open or the meter is on, and kept as it was at those 10 seconds, so a member's next kill of the same
-	 * boss doesn't change it. Asked each tick, read again only when a member's update
+	 * boss doesn't change it. Asked each tick, and on a frame after an update (T-361); read again only when a member's update
 	 * came in, a hit of yours was counted (T-353), the room, its end or the switch changed, or, during the fight, every {@link #UPDATE_TICKS} ticks.
 	 */
 	PartyTab table()
@@ -343,6 +356,8 @@ class PvmPerformancePanel extends PluginPanel
 		Encounter room = plugin.getDisplayEncounter();
 		PartyBoard board = plugin.getPartyBoard();
 		boolean over = LoadoutOverlay.isOver(fight, room);
+		// Before the read: an update that comes during it is a later one.
+		revision = board.revision();
 		if (board.isEmpty())
 		{
 			partySlots.clear();
@@ -367,7 +382,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		if (!over || at != leftAt || room != seenRoom)
 		{
-			party = tables.get(Arrays.asList(board.revision(), room, over ? 0 : ticks / UPDATE_TICKS, over,
+			party = tables.get(Arrays.asList(revision, room, over ? 0 : ticks / UPDATE_TICKS, over,
 				SidePanelFight.target, samples(room)), () -> table(readParty(fight, room), LoadoutOverlay.versusColour(fight)));
 		}
 		return config.overlayParty() && at != leftAt ? party : null;
