@@ -4146,7 +4146,6 @@ public class PvmPerformancePlugin extends Plugin
 			health.move(from, to);
 			drain.move(from, to);
 		}
-		final long gone = System.currentTimeMillis() - away.millis;
 		if (currentEncounter != null)
 		{
 			// Still the same attempt (T-100), on the index it left from or, for a boss of one per world, another.

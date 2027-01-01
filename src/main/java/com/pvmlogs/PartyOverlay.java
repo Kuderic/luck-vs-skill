@@ -98,6 +98,11 @@ class PartyOverlay extends OverlayPanel
 	{
 		// Read once: the plugin's stop clears it on another thread.
 		PvmPerformancePanel panel = plugin.panel;
+		// T-361: a member's update since the table was read is on it now, not at the end of the next tick.
+		if (panel != null && plugin.getPartyBoard().revision() != panel.revision)
+		{
+			panel.meter();
+		}
 		return panel == null ? null : draw(graphics, panel.table, panel.config.overlayPartyTitle() ? panel.hitpoints : null,
 			panel.left, panel.config.overlayPartyRows());
 	}
