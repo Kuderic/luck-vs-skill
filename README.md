@@ -18,7 +18,7 @@ Your weapon's DPS, max hit and accuracy against the monster you're fighting, and
 <img src="docs/images/overlay-loadout.png" alt="The DPS overlay for a Dragon warhammer against General Graardor: DPS, max hit and accuracy, and the special attack's max hit, accuracy and expected damage" width="246">
 
 ### Luck for every kill
-After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), how many seconds your luck saved or cost you, and each weapon's DPS against expected. In a party the meter's table is there too.
+After a boss kill, the side panel shows where your damage fell among the ways the same attacks could have rolled (top 5%, average, bottom 5%), how many seconds your luck saved or cost you, and each weapon's DPS against expected. In a party the meter's table is there too; click a member who has the plugin to see their weapons.
 
 <img src="docs/images/recorded-party-kill.webp" alt="The side panel through the end of a duo Yama kill: the clock, your luck and DPS, the party's table and the damage by weapon change as hits land, then the finished kill card reads luck bottom 17%, 18 seconds lost" width="292">
 
@@ -49,7 +49,7 @@ The full list: [docs/LIMITS.md](docs/LIMITS.md).
 These features of the full version are planned for later updates: kill history and personal bests, Skill grading, the in-fight overlay and CSV export.
 
 ## Changelog
-**1.2.0:** your thrall's damage has a row of its own; thrall, burn, poison and venom each have a colour, always under your weapons; clicking a weapon opens its figures beside what was expected; luck shows from your first attack; the DPS meter updates as your hit lands, for you and your party; the side panel has edges; one new setting hides the DPS overlay's Spec section and another the boss title on the DPS meter; and Save log is under the Damage card, with a link for feedback.
+**1.2.0:** your thrall's damage has a row of its own; thrall, burn, poison and venom each have a colour, always under your weapons; clicking a weapon opens its figures beside what was expected; luck shows from your first attack; the DPS meter updates as your hit lands, for you and your party; the side panel has edges; one new setting hides the DPS overlay's Spec section and another the boss title on the DPS meter; a setting or a drag of its height limits the DPS meter's rows; a click on a party member shows their weapons; and Save log is under the Damage card, with a link for feedback.
 
 **1.1.1:** the DPS meter keeps its place after a restart, also beside Customizable XP Drops (place it once more after this update); at The Nightmare and Phosani's Nightmare, damage to the totems counts, a hit on her while they're up expects nothing, and The Nightmare's kills no longer run into each other (the Nightmares' changes haven't been seen in a client yet); a melee hit for 0 on Akkha while he can't be hurt expects nothing; Ocellus's last phase uses his lower ranged and magic defences (from the OSRS Wiki, not yet checked against a real kill), so luck there no longer reads too high; the warnings at Bork and Ocellus say what isn't counted yet.
 
