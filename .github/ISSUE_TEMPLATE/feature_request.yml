@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Some features of the full version are planned to return (the README's "Planned" list). If yours is one of them, say so: it helps decide the order.
+        Kill history is planned next (the README's "Planned" section). If that's what you're after, say so, and what you'd want from it.
 
         The plugin follows Jagex's rules for third-party clients: during a fight it shows only your own and your party's output, never the boss's attacks or when to do anything.
   - type: textarea
