@@ -141,4 +141,53 @@ public class ZulrahKillTest
 			.isEmpty());
 
 	}
+
+	/**
+	 * T-363: she regains a hitpoint about every 6 ticks (fitted to Eric's 15 kills of 2027-01-01). Made up: 520 dealt to
+	 * her 500 over 130 ticks. At the usual 20 ticks the count had 6 left before the last 20.
+	 */
+	@Test
+	public void theCountFollowsWhatSheRegains()
+	{
+		final TargetHealth h = new TargetHealth();
+		h.setRules(RULES);
+		ShortForms.setTableMaxHp(h, 7, SERPENTINE, 500, 1000);
+		int form = SERPENTINE;
+		for (int tick = 1000; tick < 1130; tick++)
+		{
+			if (tick % 5 == 0)
+			{
+				// 26 hits of 20 over 130 ticks; she changes form on the way.
+				form = tick < 1040 ? SERPENTINE : tick < 1080 ? MAGMA : TANZANITE;
+				final int left = h.countedRemaining(7);
+				assertTrue("tick " + tick + ": " + left + " left for a 20", left > 0);
+				if (tick == 1125)
+				{
+					assertEquals("what the last hitsplat shows", 20, left, 5);
+				}
+				h.damage(7, form, 20, tick);
+			}
+			if (tick < 1125)
+			{
+				h.regenerate(7, tick);
+			}
+		}
+		assertEquals(520, ShortForms.damageCounted(h, 7));
+	}
+
+	/** T-363: hers alone: every other boss keeps the usual 20. */
+	@Test
+	public void noOtherBossRegainsAtHerRate()
+	{
+		assertEquals(6, RULES.forNpc(SERPENTINE).hpRegenTicks);
+		for (int npc = 0; npc < 20_000; npc++)
+		{
+			final BossRules.Boss boss = RULES.forNpc(npc);
+			if (boss == null)
+			{
+				continue;
+			}
+			assertEquals(boss.name, "Zulrah".equals(boss.name) ? 6 : TargetHealth.REGEN_TICKS, boss.hpRegenTicks);
+		}
+	}
 }

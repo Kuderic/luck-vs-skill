@@ -211,7 +211,8 @@ class TargetHealth
 	/**
 	 * T-161: a tick on the fight's target, alive: below full, it regains a hitpoint every {@link #REGEN_TICKS}, the first
 	 * {@link #REGEN_FIRST_TICKS} after it was first found below full; back at full, the timer stops. Counted as healed,
-	 * so the count, and the cap at what is left, follow it. Returns what it gave back on this tick.
+	 * so the count, and the cap at what is left, follow it. Returns what it gave back on this tick. T-363: at the boss's
+	 * own rate where its rule has one ({@code hpRegenTicks}: Zulrah's 6).
 	 *
 	 * <p>T-164: a boss with a bar only once the bar has shown it regaining one ({@link #hud}), and from then on at the
 	 * bar's own ticks. Not every npc regenerates: the Leviathan's six kills on 2026-11-03 took exactly its 900, its bar
@@ -251,12 +252,13 @@ class TargetHealth
 			e.nextRegenTick = tick + REGEN_FIRST_TICKS;
 			return 0;
 		}
+		BossRules.Boss boss = rules.forNpc(e.npcId);
 		int gave = 0;
 		while (tick >= e.nextRegenTick && max - e.damage + e.healed < max)
 		{
 			e.healed++;
 			e.regenerated++;
-			e.nextRegenTick += REGEN_TICKS;
+			e.nextRegenTick += boss == null ? REGEN_TICKS : boss.hpRegenTicks;
 			gave++;
 		}
 		return gave;

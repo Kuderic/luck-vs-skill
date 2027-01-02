@@ -16,6 +16,7 @@
 - **Corporeal Beast:** leaving her cave to restore your special attack and coming back is one fight now, however many trips a kill takes, and the hitpoints she heals while you're out are counted. Each trip was a fight of its own, and some read far too lucky. Not seen in a client yet.
 - **Save log** is under the Damage card, with a link for feedback. Its hover says that no names or personal information are saved.
 - **Three hovers are gone:** the ones on Damage, luck and DPS.
+- **Zulrah:** a hit on her is capped at 50 as the game does it (one over 50 becomes 45 to 50), and the hitpoints she regains through the fight are counted. Big hits were expected a little too high, and a kill's last hits too low.
 
 ## 1.1.1
 - **The DPS meter keeps the place you gave it** after a restart. It was lost at every start of the client for anyone who also runs Customizable XP Drops, whose overlay shared an internal name with it. Place it once more after this update.

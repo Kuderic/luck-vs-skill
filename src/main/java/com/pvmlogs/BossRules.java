@@ -127,6 +127,8 @@ class BossRules
 		 * up to the cap alike. False holds it at the cap.
 		 */
 		boolean reroll;
+		/** T-363: the least a re-rolled hitsplat deals (Zulrah: one over 50 deals 45 to 50); 0 when left out. */
+		int rerollFrom;
 		/** What a missed hitsplat shows (the tail: 1, measured); 0 for the usual 0. */
 		int missDeals;
 
@@ -200,6 +202,8 @@ class BossRules
 		int[] hpRestoredOnLeaving;
 		/** Schema 2: how many hitpoints the count is known to run low by; the overkill cap allows this much above it. */
 		int countedHpMargin;
+		/** T-363: ticks between each hitpoint it regains ({@link TargetHealth#regenerate}), where its own is measured. */
+		int hpRegenTicks = TargetHealth.REGEN_TICKS;
 		/** Schema 2: the experience bonus the game pays on every version, where the formula disagrees. 0 means none. */
 		double xpBonus;
 		/** Schema 4: how its stats drain; null for the wiki's default, to 0 with no special cases. */
