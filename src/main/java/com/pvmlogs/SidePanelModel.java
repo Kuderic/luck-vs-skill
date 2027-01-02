@@ -451,12 +451,11 @@ final class SidePanelModel
 			int unmatched = Math.max(0, n.damage) - held - in.thrall;
 			double unmatchedExpected = Math.max(0, n.expected) - heldExpected;
 			// T-345: the thrall's own row. The expected no attack holds is its (T-258), with no damage of it yet too.
-			// T-364: it reads "no luck", and stays in the fight's expected and luck.
 			// 1270 is RuneLite's SPELL_RESURRECT_LESSER_GHOST: it has no greater one.
 			if (in.thrall > 0 || unmatched == 0 && unmatchedExpected >= 0.5)
 			{
-				rows.add(new Source("Thrall", warning ? "" : "no luck", null, number(in.thrall), (double) in.thrall
-					/ Math.max(1, whole), LUCK, -1, 1270));
+				rows.add(new Source("Thrall", warning ? "" : "exp " + number(Math.round(unmatchedExpected)), null,
+					number(in.thrall), (double) in.thrall / Math.max(1, whole), LUCK, -1, 1270));
 			}
 			if (unmatched != 0)
 			{

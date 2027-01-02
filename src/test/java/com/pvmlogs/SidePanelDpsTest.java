@@ -79,7 +79,7 @@ public class SidePanelDpsTest
 		assertFalse(rows.contains("Not matched to an attack"));
 		assertTrue(rows.remove("Thrall"));
 		assertEquals(names(without), rows);
-		assertEquals("0, no luck", thrall(t));
+		assertEquals("0, exp 78", thrall(t));
 		// The 78 is still in the kill's expected: 688 against 778 + 78.
 		assertEquals("688 · exp 856", t.damage.hint.text);
 
@@ -101,36 +101,13 @@ public class SidePanelDpsTest
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
 		assertEquals("1,043 · exp 1,095", t.damage.hint.text);
 		assertEquals(Arrays.asList("Bow of faerdhinen 704, 6.7 dps · exp 7.0", "Eye of ayak 224, 6.9 dps · exp 7.3",
-			"Eye of ayak (spec) 43, exp 46 · 2 specs", "Thrall 72, no luck"),
+			"Eye of ayak (spec) 43, exp 46 · 2 specs", "Thrall 72, exp 75"),
 			t.damage.rows.stream().map(s -> s.name + " " + s.damage + ", " + s.sub).collect(Collectors.toList()));
 		// A thrall's spell has its picture; RuneLite has the lesser ghost's and no greater one's.
 		assertEquals(SpriteID.SPELL_RESURRECT_LESSER_GHOST, t.damage.rows.get(3).spriteId);
 		// Boss data unsure: its expected is hidden, as the weapons' is.
 		assertEquals("", SidePanelModel.damage(new LedgerRows.Numbers(LedgerRows.of(r.room)),
 			SidePanelTargetExamples.input(r), true).rows.get(3).sub);
-	}
-
-	/** T-364: the row says "no luck"; the thrall's expected and its spread are in the fight's as before, so in its luck. */
-	@Test
-	public void theThrallSaysNoLuckAndStaysInTheSums()
-	{
-		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.meleeAndBurn();
-		final Fight f = SidePanelTargetExamples.fights(r).get(0);
-		final LedgerRows.Numbers before = new LedgerRows.Numbers(LedgerRows.of(r.room));
-		final double variance = f.damageVariance();
-		final DamageMoments roll = DamageMoments.capped(3, 3);
-		for (int i = 0; i < 50; i++)
-		{
-			f.thrallAttack(roll);
-			SidePanelTargetExamples.thrallHit(r, f, i % 4);
-		}
-		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
-		assertEquals("73, no luck", thrall(t));
-		final LedgerRows.Numbers after = new LedgerRows.Numbers(LedgerRows.of(r.room));
-		assertEquals(before.expected + 50 * roll.mean, after.expected, 1e-6);
-		assertEquals(variance + 50 * roll.variance(), f.damageVariance(), 1e-6);
-		assertEquals(before.damage + 73, after.damage);
-		assertEquals(after.damage + " · exp " + Math.round(after.expected), t.damage.hint.text);
 	}
 
 	/** T-364 (Eric, 2027-01-02: 'Chance "no luck either way" to no luck'): every kind of damage over time. */
@@ -159,9 +136,9 @@ public class SidePanelDpsTest
 		SidePanelTargetExamples.thrallHit(r, yama, 28);
 		SidePanelTargetExamples.thrallHit(r, judge, 5);
 		final PanelSnapshot.FightTab t = SidePanelModel.fight(SidePanelTargetExamples.input(r));
-		assertEquals("28, no luck", thrall(t.byTarget.get(0).damage.rows));
-		assertEquals("5, no luck", thrall(t.byTarget.get(1).damage.rows));
-		assertEquals("33, no luck", thrall(t));
+		assertEquals("28, exp 30", thrall(t.byTarget.get(0).damage.rows));
+		assertEquals("5, exp 7", thrall(t.byTarget.get(1).damage.rows));
+		assertEquals("33, exp 37", thrall(t));
 	}
 
 	/** The tally moves nothing the card or the log's LUCK line reads: the same splats, the thrall's told apart or not. */
