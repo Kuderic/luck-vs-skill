@@ -1369,7 +1369,7 @@ class CombatCalcOld
 			}
 			// T-028: the variance from the same walk, the miss as the accuracy roll in front of it.
 			return magic.onHit(mitigation(npcId), damageCap(npcId), capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate),
-				capRerolls(npcId)).landingOr(accuracy, missDeals(npcId));
+				capRerolls(npcId) ? 0 : -1).landingOr(accuracy, missDeals(npcId));
 		}
 		// Averages, not best cases: a keris crit or an ahrim's proc raises the max hit but only lifts sustained damage by a
 		// few percent.

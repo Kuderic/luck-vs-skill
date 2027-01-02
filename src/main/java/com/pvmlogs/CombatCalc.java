@@ -1159,7 +1159,7 @@ class CombatCalc
 			}
 			// T-028: the variance from the same walk, the miss as the accuracy roll in front of it.
 			return magic.onHit(mitigation(npcId), damageCap(npcId), capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate),
-				capRerolls(npcId)).landingOr(accuracy, missDeals(npcId));
+				rerollFrom(npcId)).landingOr(accuracy, missDeals(npcId));
 		}
 		// Averages, not best cases: a keris crit or an ahrim's proc raises the max hit but only lifts sustained damage by a
 		// few percent.
@@ -1176,8 +1176,10 @@ class CombatCalc
 		// A scythe swing is several hits, each rolling its own accuracy and damage, so one attack is expected to deal their
 		// sum. Each max is half the one before ROUNDED DOWN, which is why this walks them rather than multiplying by 1.75: a
 		// 51 max is 51, 25, 12, which is 88 and not 89.25.
+		final int reroll = rerollCap(npcId);
+		final int from = rerollFrom(npcId);
 		final DamageMoments ordinary = shapeMoments(ordinaryShape(), averageMax, accuracy, hitsPerAttack(npcId), cap, push,
-			shift, rerollCap(npcId), missDeals(npcId));
+			shift, reroll, from, missDeals(npcId));
 
 		EnchantedBolt bolt = loadedBolt(npcId);
 		if (bolt == null)
@@ -1190,11 +1192,15 @@ class CombatCalc
 			case RUBY:
 				// Fires regardless of the accuracy roll and replaces the hit entirely, so the two outcomes are weighted rather than
 				// scaled.
-				return rubyMoments(procChance, EnchantedBolt.rubyDamage(targetCurrentHp(npcId)), ordinary);
+				final int ruby = EnchantedBolt.rubyDamage(targetCurrentHp(npcId));
+				// T-363: Zulrah's cap holds a proc too: over it, 45 to 50.
+				return from > 0 && ruby > reroll
+					? DamageMoments.shot(from, reroll, cap, push, 0).weighted(procChance).or(ordinary.weighted(1.0 - procChance))
+					: rubyMoments(procChance, ruby, ordinary);
 			case DIAMOND:
 				// Also ignores accuracy, but rolls damage normally against a raised max, so a proc always lands. T-156: the DPS
 				// calc pushes its 0 too (an accurate roll from 0).
-				return roll(1.15 * averageMax, Integer.MAX_VALUE, push, shift)
+				return roll(1.15 * averageMax, Integer.MAX_VALUE, push, shift, from > 0 ? reroll : Integer.MAX_VALUE, from)
 					.weighted(procChance)
 					.or(ordinary.weighted(1.0 - procChance));
 			case DRAGONSTONE:
@@ -1289,40 +1295,40 @@ class CombatCalc
 	 * @param scytheHits the scythe's hits on this target; read by {@link OrdinaryShape#SCYTHE} alone
 	 */
 	static DamageMoments shapeMoments(OrdinaryShape shape, double averageMax, double accuracy, int scytheHits, int cap,
-		boolean push, int shift, int reroll, int missDeals)
+		boolean push, int shift, int reroll, int from, int missDeals)
 	{
 		switch (shape)
 		{
 			case SCYTHE:
-				return ordinaryMoments(averageMax, accuracy, scytheHits, cap, push, shift, reroll, missDeals);
+				return ordinaryMoments(averageMax, accuracy, scytheHits, cap, push, shift, reroll, from, missDeals);
 			case SPLIT:
 			{
 				double first = Math.floor(averageMax / 2.0);
-				return roll(first, cap, push, shift, reroll).landingOr(accuracy, missDeals)
-					.plus(roll(averageMax - first, cap, push, shift, reroll).landingOr(accuracy, missDeals));
+				return roll(first, cap, push, shift, reroll, from).landingOr(accuracy, missDeals)
+					.plus(roll(averageMax - first, cap, push, shift, reroll, from).landingOr(accuracy, missDeals));
 			}
 			case MACUAHUITL:
 			{
 				// The second lands only if the first did and its own roll passes: B1 (Y1 + B2 Y2).
 				final double first = Math.floor(averageMax / 2.0);
-				return roll(first, cap, push, shift, reroll)
-					.plus(roll(averageMax - first, cap, push, shift, reroll).landingOr(accuracy, missDeals))
+				return roll(first, cap, push, shift, reroll, from)
+					.plus(roll(averageMax - first, cap, push, shift, reroll, from).landingOr(accuracy, missDeals))
 					.landingOr(accuracy, 2 * missDeals);
 			}
 			case TWO_FULL:
 			{
-				DamageMoments arrow = roll(averageMax, cap, push, shift, reroll).landingOr(accuracy, missDeals);
+				DamageMoments arrow = roll(averageMax, cap, push, shift, reroll, from).landingOr(accuracy, missDeals);
 				return arrow.plus(arrow);
 			}
 			case TWO_THREE_QUARTERS:
 			{
-				DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
+				DamageMoments thrown = roll(averageMax * 0.75, cap, push, shift, reroll, from).landingOr(accuracy, missDeals);
 				return thrown.plus(thrown);
 			}
 			case THREE_QUARTERS:
-				return roll(averageMax * 0.75, cap, push, shift, reroll).landingOr(accuracy, missDeals);
+				return roll(averageMax * 0.75, cap, push, shift, reroll, from).landingOr(accuracy, missDeals);
 			default:
-				return ordinaryMoments(averageMax, accuracy, 1, cap, push, shift, reroll, missDeals);
+				return ordinaryMoments(averageMax, accuracy, 1, cap, push, shift, reroll, from, missDeals);
 		}
 	}
 
@@ -1342,12 +1348,18 @@ class CombatCalc
 	}
 
 	/**
-	 * As below, T-226: a roll over a re-rolling cap ({@code reroll}) is rolled again from 0 to it, so every value up to it
-	 * is alike: the max lowered to it.
+	 * As below, T-226: a roll over a re-rolling cap ({@code reroll}) is rolled again from {@code from} to it. From 0 every
+	 * value up to it is alike: the max lowered to it. T-363: Zulrah's from 45, in the share of the rolls that are over.
 	 */
-	private static DamageMoments roll(double max, int cap, boolean push, int shift, int reroll)
+	private static DamageMoments roll(double max, int cap, boolean push, int shift, int reroll, int from)
 	{
-		return roll(Math.min(max, reroll), cap, push, shift);
+		DamageMoments kept = roll(Math.min(max, reroll), cap, push, shift);
+		if (from <= 0 || max <= reroll)
+		{
+			return kept;
+		}
+		double over = 1 - (reroll + 1) / Math.floor(max + 1);
+		return kept.weighted(1 - over).or(DamageMoments.shot(from, reroll, cap, push, shift).weighted(over));
 	}
 
 	/**
@@ -1440,13 +1452,13 @@ class CombatCalc
 	 * for most weapons, a scythe's two or three. Uncapped, the roll keeps the max's fraction. The rest as {@link #shapeMoments}.
 	 */
 	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift,
-		int reroll, int missDeals)
+		int reroll, int from, int missDeals)
 	{
 		DamageMoments total = DamageMoments.ZERO;
 		double max = averageMax;
 		for (int hit = 0; hit < hits; hit++)
 		{
-			total = total.plus(roll(max, cap, push, shift, reroll).landingOr(accuracy, missDeals));
+			total = total.plus(roll(max, cap, push, shift, reroll, from).landingOr(accuracy, missDeals));
 			max = Math.floor(max / 2.0);
 		}
 		return total;
@@ -2769,7 +2781,7 @@ class CombatCalc
 	 * T-226: the most one hitsplat may deal on this npc, by its boss's {@code hitsplatCaps} rule (boss-rules.json):
 	 * Verzik's first phase (10 melee, 3 ranged and magic), the Hueycoatl's tail (9 if crush is the highest attack bonus,
 	 * else 4). Integer.MAX_VALUE where none holds. Whether one over it is re-rolled within it or held at it is
-	 * {@link #capRerolls}.
+	 * {@link #rerollFrom}.
 	 *
 	 * <p>The Dawnbringer exemption is NOT written here, and deliberately: the phase exempts Pulsate, not the staff, so an
 	 * exemption at this level would uncap the Dawnbringer's ordinary attacks too. It lives on the special instead, as
@@ -2787,11 +2799,11 @@ class CombatCalc
 		return modifiers == null ? null : modifiers.hitsplatCap(npcId);
 	}
 
-	/** T-226: whether a hitsplat over {@link #damageCap} is rolled again within it, rather than held at it. */
-	private boolean capRerolls(int npcId)
+	/** T-226: the least a hitsplat over {@link #damageCap} deals when it is rolled again within it; -1 where held at it. */
+	private int rerollFrom(int npcId)
 	{
 		BossRules.HitsplatCap rule = capRule(npcId);
-		return rule != null && rule.reroll;
+		return rule == null || !rule.reroll ? -1 : rule.rerollFrom;
 	}
 
 	/**
@@ -2800,7 +2812,7 @@ class CombatCalc
 	 */
 	private int rerollCap(int npcId)
 	{
-		return capRerolls(npcId) ? damageCap(npcId) : Integer.MAX_VALUE;
+		return rerollFrom(npcId) >= 0 ? damageCap(npcId) : Integer.MAX_VALUE;
 	}
 
 	/** T-226: what a missed hitsplat shows on this npc: 1 on the Hueycoatl's tail (measured), else 0. */
@@ -2816,7 +2828,7 @@ class CombatCalc
 	 */
 	private int heldCap(int npcId)
 	{
-		return capRerolls(npcId) ? capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate) : hitCap(npcId);
+		return rerollFrom(npcId) >= 0 ? capFor(Integer.MAX_VALUE, overkillCap(npcId), gearRate) : hitCap(npcId);
 	}
 
 	private boolean crushIsHighestAttackBonus()

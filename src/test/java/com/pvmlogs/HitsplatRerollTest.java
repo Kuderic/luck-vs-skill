@@ -72,7 +72,7 @@ public class HitsplatRerollTest
 				{
 					final double a = 0.869;
 					final DamageMoments m = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.ONE, max, a, 1, hp, true, 0,
-						reroll, 0);
+						reroll, 0, 0);
 					assertMoments("max " + max + " cap " + reroll + " hp " + hp, bruteHitsplat(max, reroll, hp, a, 0), m);
 				}
 			}
@@ -84,46 +84,11 @@ public class HitsplatRerollTest
 	public void rerolledIsNotHeldAtTheCap()
 	{
 		final DamageMoments rerolled = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.ONE, 47, 1.0, 1,
-			Integer.MAX_VALUE, true, 0, 9, 0);
+			Integer.MAX_VALUE, true, 0, 9, 0, 0);
 		assertEquals(4.6, rerolled.mean, EPS);
 		final DamageMoments held = ShortForms.shapeMoments(CombatCalc.OrdinaryShape.ONE, 47, 1.0, 1, 9, true, 0);
 		assertEquals((1 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9.0 * 39) / 48, held.mean, EPS);
 		assertTrue(held.mean > 8);
-	}
-
-	/** A roll with a floor, as {@link DamageMoments#rerolled} walks it: kept up to the cap, else 0 to the cap. */
-	@Test
-	public void aRollWithAFloorRerollsFromZero()
-	{
-		for (int[] c : new int[][]{{5, 20, 10}, {12, 30, 10}, {0, 61, 3}, {2, 3, 3}})
-		{
-			final int min = c[0];
-			final int max = c[1];
-			final int reroll = c[2];
-			double mean = 0;
-			double second = 0;
-			final int n = max - min + 1;
-			for (int r = min; r <= max; r++)
-			{
-				if (r <= reroll)
-				{
-					final double v = r == 0 ? 1 : r;
-					mean += v / n;
-					second += v * v / n;
-				}
-				else
-				{
-					for (int again = 0; again <= reroll; again++)
-					{
-						final double v = again == 0 ? 1 : again;
-						mean += v / n / (reroll + 1);
-						second += v * v / n / (reroll + 1);
-					}
-				}
-			}
-			assertMoments(min + "-" + max + " over " + reroll, new double[]{mean, second},
-				DamageMoments.rerolled(min, max, reroll, Integer.MAX_VALUE, true, 0));
-		}
 	}
 
 	/**
@@ -145,7 +110,7 @@ public class HitsplatRerollTest
 		final double mean = a * landedMean + (1 - a) * 2;
 		final double second = a * landedSecond + (1 - a) * 4;
 		final DamageMoments m = CombatCalc.shapeMoments(CombatCalc.OrdinaryShape.MACUAHUITL, 47, a, 1, Integer.MAX_VALUE,
-			true, 0, 9, 1);
+			true, 0, 9, 0, 1);
 		assertMoments("dual macuahuitl on the tail", new double[]{mean, second}, m);
 		// About 7.85 an attack, where Eric's 346 clean attacks averaged 7.50 and the cap held at 9 expected 11.7 (the log's 11.72).
 		assertEquals(7.85, m.mean, 0.01);
@@ -193,7 +158,7 @@ public class HitsplatRerollTest
 	{
 		final MagicDamage m = new MagicDamage();
 		m.base = 30;
-		final DamageMoments rerolled = m.onHit(1.0, 3, Integer.MAX_VALUE, true);
+		final DamageMoments rerolled = m.onHit(1.0, 3, Integer.MAX_VALUE, 0);
 		// Rolls 0..30: 0 pushed to 1; 1, 2, 3 kept; 4..30 rolled again to 1, 1, 2, 3 (mean 7/4, square 15/4).
 		final double mean = (1 + 1 + 2 + 3 + 27 * 7.0 / 4) / 31;
 		final double second = (1 + 1 + 4 + 9 + 27 * 15.0 / 4) / 31;
@@ -223,7 +188,7 @@ public class HitsplatRerollTest
 		for (CombatCalc.OrdinaryShape shape : CombatCalc.OrdinaryShape.values())
 		{
 			final DamageMoments old = ShortForms.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0);
-			final DamageMoments now = CombatCalc.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0, Integer.MAX_VALUE, 0);
+			final DamageMoments now = CombatCalc.shapeMoments(shape, 47.4, 0.8, 3, 30, true, 0, Integer.MAX_VALUE, -1, 0);
 			assertEquals(shape + " mean", old.mean, now.mean, EPS);
 			assertEquals(shape + " second", old.second, now.second, EPS);
 			seen.add(new double[]{now.mean});

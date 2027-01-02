@@ -102,6 +102,8 @@ public class CombatCalcRewriteTest
 		final List<Integer> npcs = new ArrayList<>(npcIds);
 		final MonsterStatsProvider.Parsed parsed = monsters(npcs, random);
 		final BossRules rules = parsed.rules;
+		// T-363's cap (one over 50 deals 45 to 50, a bolt's proc too) is newer than the old engine: ZulrahCapTest has it.
+		rules.forNpc(NpcID.SNAKEBOSS_BOSS_RANGED).hitsplatCaps = null;
 
 		final Client client = client();
 		final CombatCalc now = engine(client, parsed, rules, CombatCalc.class);

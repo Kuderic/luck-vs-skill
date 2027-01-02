@@ -36,7 +36,7 @@ final class ShortForms
 	static DamageMoments shapeMoments(CombatCalc.OrdinaryShape shape, double averageMax, double accuracy, int scytheHits,
 		int cap, boolean push, int shift)
 	{
-		return CombatCalc.shapeMoments(shape, averageMax, accuracy, scytheHits, cap, push, shift, NO_REROLL, 0);
+		return CombatCalc.shapeMoments(shape, averageMax, accuracy, scytheHits, cap, push, shift, NO_REROLL, -1, 0);
 	}
 
 	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap)
@@ -51,7 +51,7 @@ final class ShortForms
 
 	static DamageMoments ordinaryMoments(double averageMax, double accuracy, int hits, int cap, boolean push, int shift)
 	{
-		return CombatCalc.ordinaryMoments(averageMax, accuracy, hits, cap, push, shift, NO_REROLL, 0);
+		return CombatCalc.ordinaryMoments(averageMax, accuracy, hits, cap, push, shift, NO_REROLL, -1, 0);
 	}
 
 	static DamageMoments withExtraSplat(int meleeMax, double accuracy, int cap, SpecialAttack spec)
@@ -72,7 +72,7 @@ final class ShortForms
 
 	static DamageMoments onHit(MagicDamage magic, double mitigation, int splatCap, int attackCap)
 	{
-		return magic.onHit(mitigation, splatCap, attackCap, false);
+		return magic.onHit(mitigation, splatCap, attackCap, -1);
 	}
 
 	static int attackMaxHit(MagicDamage magic)

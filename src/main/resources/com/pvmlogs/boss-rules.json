@@ -638,6 +638,11 @@
     {
       "name": "Zulrah",
       "npcIds": [2042, 2043, 2044],
+      "hpRegenTicks": 6,
+      "notes": "T-363, hpRegenTicks: she regains a hitpoint about every 6 ticks. Measured on Eric's 15 kills of 2027-01-01 (build f503ee8), 99 to 200 ticks long, which took 515 to 532 for her 500: a hitpoint every 6 ticks gives each kill's excess to within 1, where the usual 20 is 10 to 22 short. Every 5, as her stats come back, is 3 to 6 over, so either her dives pause it (User:Orion/Regen says so of her stats) or the rate is 6; counted flat, the two can't be told apart here.",
+      "hitsplatCaps": [
+        {"cap": 50, "reroll": true, "rerollFrom": 45, "source": "T-363. OSRS Wiki, Zulrah, read 2027-01-02: 'Damage at Zulrah is capped at 50, with any hits greater than this amount dealing 45-50 damage instead.' That 45 to 50 are alike is a guess: the page gives no spread. Measured by the Orchestrator on Eric's kills of 2027-01-01: no hitsplat over 50, where the XP of the same kills shows rolls of 53 to 92. All three forms."}
+      ],
       "defenceDrain": {
         "regenTicks": 5,
         "source": "OSRS Wiki, read 2026-10-28: Zulrah/Strategies: 'Drains to Zulrah's defence carry over between phases'; User:Orion/Regen: a level every 5 ticks (paused through phase changes, not modelled)."
