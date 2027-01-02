@@ -1,6 +1,6 @@
 # Luck vs Skill
 
-A party DPS meter for bossing. It measures every player against what they should have hit, worked out the way the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does.
+A party DPS meter for bossing, and the only one on the Plugin Hub that measures every player against an accurate expected DPS, weapon by weapon. Expected damage is worked out the way the [OSRS Wiki's DPS calculator](https://tools.runescape.wiki/osrs-dps/) does, from gear, boosts, prayers and Defence-draining specials.
 
 AI disclosure: Yes, this was written with the help of Claude code, but I'm also a software engineer by profession. If you see a wrong number, missing boss mechanics, or something unexpected, please [open an issue](https://github.com/Kuderic/luck-vs-skill/issues/new/choose) with a saved debug log so I can get it fixed.
 
