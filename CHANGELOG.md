@@ -17,6 +17,7 @@
 - **Save log** is under the Damage card, with a link for feedback. Its hover says that no names or personal information are saved.
 - **Three hovers are gone:** the ones on Damage, luck and DPS.
 - **Zulrah:** a hit on her is capped at 50 as the game does it (one over 50 becomes 45 to 50), and the hitpoints she regains through the fight are counted. Big hits were expected a little too high, and a kill's last hits too low.
+- **Two faults fixed:** a party member's special attack is now handled on the game's own thread, and a monster leaving the scene mid-attack no longer stops the plugin's work for that tick.
 
 ## 1.1.1
 - **The DPS meter keeps the place you gave it** after a restart. It was lost at every start of the client for anyone who also runs Customizable XP Drops, whose overlay shared an internal name with it. Place it once more after this update.

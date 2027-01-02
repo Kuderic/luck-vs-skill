@@ -3337,18 +3337,23 @@ public class PvmPerformancePlugin extends Plugin
 	/**
 	 * A drain landed by another party member, from the special attack counter's
 	 * message. It carries only what others did, so it adds to rather than
-	 * replaces watching our own energy.
+	 * replaces watching our own energy. On any npc, not only the fight's target
+	 * (T-049): a teammate's hammer on the boss before the player engages counts.
+	 *
+	 * <p>T-362: the party's socket thread posts it (an OkHttp thread, from
+	 * {@code WSClient.onMessage}), so all of it goes to the client thread: the
+	 * world, the local player, the npc and the drains are read and changed there
+	 * and nowhere else. Handled where it arrived, the npc's name failed the
+	 * client's own thread check with assertions on (Eric's client: 558 messages
+	 * from 2026-12-10 to 2027-01-01, each dropped), and without them the drains
+	 * were changed from the socket's thread. RuneLite's own counter reads the
+	 * member and the world where the message arrives and hands the rest to the
+	 * client thread the same way.
 	 */
 	@Subscribe
 	public void onSpecialCounterUpdate(SpecialCounterUpdate event)
 	{
-		handleSpecialCounterUpdate(event);
-	}
-
-	private void handleSpecialCounterUpdate(SpecialCounterUpdate event)
-	{
-		// On any npc, not only the fight's target (T-049): a teammate's hammer on the boss before the player engages counts.
-		drain.onSpecialCounterUpdate(event);
+		clientThread.invoke(() -> drain.onSpecialCounterUpdate(event));
 	}
 
 	/**
@@ -4267,10 +4272,16 @@ public class PvmPerformancePlugin extends Plugin
 		return listedAdd || trash ? Swat.NO_FIGHT : Swat.NONE;
 	}
 
-	/** T-180: {@link #weakAddSwat} for this npc, against the fight open now. */
+	/**
+	 * T-180: {@link #weakAddSwat} for this npc, against the fight open now. T-362: none for one with no name: the npc an
+	 * attack was seen at ({@code attackObservedNpc}) is kept until the tick's end, where the attack is booked, and one
+	 * that has left the scene by then has none. Its name threw here and the tick's work stopped with the attack unbooked
+	 * (Eric's client log of 2027-01-01 04:06:22: Akkha, the fight's own target, despawned alive between a shot being
+	 * seen and its booking; another plugin's line on that tick reads the same npc as id -1, no name).
+	 */
 	private Swat swatOf(NPC npc)
 	{
-		if (npc == null || EncounterGroup.isBossForm(npc.getId()))
+		if (npc == null || npc.getName() == null || EncounterGroup.isBossForm(npc.getId()))
 		{
 			return Swat.NONE;
 		}
@@ -4671,8 +4682,9 @@ public class PvmPerformancePlugin extends Plugin
 			if (belongsToAimedNpc(attackObservedFromProjectile, lastAttackSplashes, attackObservedNpcIndex, attacker))
 			{
 				final NPC aimed = attackObservedNpc;
+				/* T-362: not one that has left the scene: it has no name for isFightable and startFight to read. */
 				final boolean reopen = aimed != null && aimed.getIndex() == attackObservedNpcIndex && !aimed.isDead()
-					&& swatOf(aimed) == Swat.NONE
+					&& aimed.getName() != null && swatOf(aimed) == Swat.NONE
 					&& isFightable(aimed);
 				if (reopen)
 				{
