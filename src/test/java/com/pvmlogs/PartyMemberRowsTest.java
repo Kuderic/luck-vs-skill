@@ -171,7 +171,7 @@ public class PartyMemberRowsTest
 
 	private static final List<String> BRINDLES = Arrays.asList("Twisted bow|exp 1,050 · 40 attacks|1,204|76%",
 		"Ice Barrage|exp 121 · 1 attack|180|11%", "Dragon claws (spec)|exp 85 · 2 specs|100|6%",
-		"Other damage|no luck either way|96|6%");
+		"Other damage|no luck|96|6%");
 
 	@Test
 	public void aClickOnAMemberShowsTheirRows()

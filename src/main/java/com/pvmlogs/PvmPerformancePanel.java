@@ -594,7 +594,7 @@ class PvmPerformancePanel extends PluginPanel
 		}
 		if (u.o > 0)
 		{
-			rows.add(new Source("Other damage", "no luck either way", null, number(u.o), u.o / all, UNSCORED, -1, -1));
+			rows.add(new Source("Other damage", "no luck", null, number(u.o), u.o / all, UNSCORED, -1, -1));
 		}
 		return new Sources(Text.small(number(u.all()) + DOT + "exp " + number(Math.round(u.e + u.o)), SECONDARY), rows);
 	}

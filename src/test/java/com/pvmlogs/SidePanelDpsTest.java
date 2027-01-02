@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.runelite.api.HitsplatID;
 import net.runelite.api.SpriteID;
 import org.junit.Test;
 
@@ -107,6 +108,20 @@ public class SidePanelDpsTest
 		// Boss data unsure: its expected is hidden, as the weapons' is.
 		assertEquals("", SidePanelModel.damage(new LedgerRows.Numbers(LedgerRows.of(r.room)),
 			SidePanelTargetExamples.input(r), true).rows.get(3).sub);
+	}
+
+	/** T-364 (Eric, 2027-01-02: 'Chance "no luck either way" to no luck'): every kind of damage over time. */
+	@Test
+	public void damageOverTimeSaysNoLuck()
+	{
+		final SidePanelTargetExamples.Room r = SidePanelTargetExamples.rangedPoisonAndVenom();
+		SidePanelTargetExamples.fights(r).get(0).recordDotDamage(12, HitsplatID.BURN);
+		final SidePanelModel.Input in = SidePanelTargetExamples.input(r);
+		// 7 of a kind nobody named.
+		in.scoredDot += 7;
+		final List<PanelSnapshot.Source> rows = SidePanelModel.fight(in).damage.rows;
+		assertEquals(Arrays.asList("Venom no luck", "Poison no luck", "Burn no luck", "Damage over time no luck"),
+			rows.subList(2, rows.size()).stream().map(s -> s.name + " " + s.sub).collect(Collectors.toList()));
 	}
 
 	/** Each side of the switch by its own fights' thrall. */

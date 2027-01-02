@@ -472,7 +472,7 @@ final class SidePanelModel
 			if (damage > 0)
 			{
 				rows.add(new Source(DotKinds.REMAINDER.equals(kind) ? "Damage over time" : kind.isEmpty() ? kind
-					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck either way", null, number(damage),
+					: Character.toUpperCase(kind.charAt(0)) + kind.substring(1), "no luck", null, number(damage),
 					whole <= 0 ? 0 : (double) damage / whole, dealt(kind), -1,
 					Integer.parseInt(SidePanelStyle.WORDS.getProperty("sprite." + kind, "-1"))));
 			}
